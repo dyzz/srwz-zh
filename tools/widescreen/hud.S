@@ -86,7 +86,7 @@ hud_tag:
         # Ten adjacent full-height sprites implement the tactical screen fade.
         # Preserve their entire width, including the newly visible map edges.
         li      $t5,0x44
-        bne     $t1,$t5,hud_test_scene
+        bne     $t1,$t5,hud_mask_clear
         li      $t5,10
         bne     $a2,$t5,hud_test_scene
         li      $t5,1
@@ -108,6 +108,31 @@ hud_fill_level:
 hud_end_fill:
         b       hud_tag
         addiu   $a1,$a1,160
+hud_mask_clear:
+        # Map effects clear destination alpha in ten transparent 64-pixel sprites.
+        # A centered clear leaves stale alpha in both widescreen margins, where
+        # later overscanned portrait and sky layers then become visible.
+        li      $t5,0x441               # packed RGBAQ, XYZF2, XYZF2
+        bne     $t1,$t5,hud_test_scene
+        dsrl    $t5,$t0,46
+        li      $t6,0xc08d              # NREG=3, PACKED, PRE, sprite
+        bne     $t5,$t6,hud_test_scene
+        li      $t5,10
+        bne     $a2,$t5,hud_test_scene
+        nop
+        ld      $t5,0($a1)             # transparent black
+        ld      $t6,8($a1)
+        or      $t5,$t5,$t6
+        bnez    $t5,hud_test_scene
+        ld      $t5,16($a1)
+        dli     $t6,0x790000006c00      # native upper left and lower right
+        bne     $t5,$t6,hud_test_scene
+        ld      $t5,464($a1)
+        dli     $t6,0x870000009400
+        bne     $t5,$t6,hud_test_scene
+        nop
+        b       hud_tag
+        addiu   $a1,$a1,480
 hud_test_scene:
         # UV/ST geometry makes this a visible field. A native black matte
         # submitted BEFORE later scene sprites is a backdrop, not a fade.

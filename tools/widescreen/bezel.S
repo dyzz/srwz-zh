@@ -3,6 +3,7 @@
 .align 2
 bezel_age: .word 0
 
+.ifndef BUILTIN_BITMAP             # built-in bitmap discs never read the shape tables
 # GS colours are packed as 0xBBGGRR, without lighting or texture sampling.
 bezel_palette: .word 0x211912,0x352d24,0x463b31,0x211b16,0x524538,0x17110c,0x5b5146,0x3f352c,0x302820,0x211b15,0x231b13
 bezel_shapes:
@@ -44,6 +45,7 @@ bezel_shapes:
         panel 40,9,11,15,18,15,18
         panel 40,213,215,15,18,15,18
 bezel_shapes_end:
+.endif
 .align 2
 # Append one GIFtag per trapezoid. REGLIST: PRIM, RGBAQ, XYZ2 x4.
 bezel_append:
