@@ -58,6 +58,18 @@ def check_variants(source, params, spans):
                 pos += 8 + size + (-size % 4)
 
 
+def caption_layout(elf, edition):
+    """Identify the localized, screen-space caption quad in a file-backed segment."""
+    address = (0x820000 if edition == "sp" else 0x790000) + 0x1C2C
+    geometry = struct.pack("<I8h", 0x8019, -254, 82, 254, 82, 254, 102, -254, 102)
+    if any(va <= address and address + len(geometry) <= va + size
+           for _, _, va, _, size, *_ in elf.loads):
+        if elf.get(address, len(geometry)) != geometry:
+            raise ValueError("unexpected event caption geometry")
+        return {"CAPTION_QUAD": address}
+    return {}
+
+
 def graphics_layout(edition):
     map_call, update, terrain, unit, display, _ = LAYOUT[edition]
     hud_call, hud_submit, hud_chain, hud_arena = {

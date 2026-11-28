@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from build import EDITIONS, branch, dual, graphics_layout, reserve, symbols
+from build import EDITIONS, branch, caption_layout, dual, graphics_layout, reserve, symbols
 
 HD_TEXTURE_BYTES = 2 * 236800
 HD_RESERVATION = (4096 + HD_TEXTURE_BYTES + 4095) & ~4095
@@ -35,6 +35,7 @@ def generate(edition, iso, output, *, bitmap=False, hd=False):
     bitmap = bitmap or hd
     base, writes = reserve(elf, edition, HD_RESERVATION if hd else 40960 if bitmap else 4096)
     defs, hooks, expected = graphics_layout(edition)
+    defs.update(caption_layout(elf, edition))
     display = defs["DISPLAY_RETURN"] - 8
     if any(elf.word(addr) != word for addr, word in expected.items()):
         raise ValueError("source does not match the original graphics hooks")

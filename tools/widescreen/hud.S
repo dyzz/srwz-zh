@@ -19,6 +19,23 @@ right_menu:
 menu_start: .word 0
 menu_size: .word 0
 hud_submit:
+.ifdef CAPTION_QUAD
+        # The late event subtitle pass reads a separate animation quad after
+        # HUD submission. Scale its destination only; keep the atlas UVs intact.
+        # Vertices are integral, so a 381-pixel span is centered to half a pixel.
+        lw      $t0,wide_enabled
+        li      $t1,-254
+        beqz    $t0,caption_edges
+        li      $t2,254
+        li      $t1,-190
+        li      $t2,191
+caption_edges:
+        la      $t0,CAPTION_QUAD
+        sh      $t1,4($t0)
+        sh      $t2,8($t0)
+        sh      $t2,12($t0)
+        sh      $t1,16($t0)
+.endif
         lw      $t0,map_drawn
         bnez    $t0,hud_field
         nop
