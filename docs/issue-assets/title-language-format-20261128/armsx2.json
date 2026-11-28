@@ -1,0 +1,59 @@
+{
+  "runner": "headless ARMSX2",
+  "source_member": "PS2.rar / PS2/Mcd001.ps2",
+  "source_sha256": "47ebe237a3987f843fc19b0f801ce1edc1690768ef6b18e4b03a12ca6b298358",
+  "editions": {
+    "original": {
+      "iso_sha256": "14e43dc3e4ce407e09a5e974e2964bc330a7e35f001151d947bc44d02e399793",
+      "card_sha256": {
+        "cancel": "47ebe237a3987f843fc19b0f801ce1edc1690768ef6b18e4b03a12ca6b298358",
+        "accept": "ef577ec92583ce88ea26394c2d1ce23369328fd6122687511a985883a0e119c4",
+        "reboot": "ef577ec92583ce88ea26394c2d1ce23369328fd6122687511a985883a0e119c4",
+        "overwrite": "e3fc491c4121b038e2068917d8312bdd57b3aa6d38fcd85be4485f28bf142e02",
+        "recheck": "e3fc491c4121b038e2068917d8312bdd57b3aa6d38fcd85be4485f28bf142e02",
+        "swapped": "ef577ec92583ce88ea26394c2d1ce23369328fd6122687511a985883a0e119c4"
+      },
+      "boot_languages": [
+        "tw",
+        "hk"
+      ],
+      "slot_disabled": "write error",
+      "formatted_replacement_on_confirmation": "write error, unchanged card"
+    },
+    "best": {
+      "iso_sha256": "08793df6ddf6c78def9fe7f131c3d9167a8118355160a30159183ab89dcc5883",
+      "card_sha256": {
+        "cancel": "47ebe237a3987f843fc19b0f801ce1edc1690768ef6b18e4b03a12ca6b298358",
+        "accept": "ef577ec92583ce88ea26394c2d1ce23369328fd6122687511a985883a0e119c4",
+        "reboot": "ef577ec92583ce88ea26394c2d1ce23369328fd6122687511a985883a0e119c4",
+        "overwrite": "e3fc491c4121b038e2068917d8312bdd57b3aa6d38fcd85be4485f28bf142e02",
+        "recheck": "e3fc491c4121b038e2068917d8312bdd57b3aa6d38fcd85be4485f28bf142e02",
+        "swapped": "ef577ec92583ce88ea26394c2d1ce23369328fd6122687511a985883a0e119c4"
+      },
+      "boot_languages": [
+        "tw",
+        "hk"
+      ],
+      "slot_disabled": "write error",
+      "formatted_replacement_on_confirmation": "write error, unchanged card"
+    },
+    "sp": {
+      "iso_sha256": "58f8036ab466c7fed504523fd36e889410f9e776f5e4afaf996562b4e8ed6330",
+      "card_sha256": {
+        "cancel": "47ebe237a3987f843fc19b0f801ce1edc1690768ef6b18e4b03a12ca6b298358",
+        "accept": "3aadcc4cffac2d7d9d587457099678d4739391037966aac5a1cfc7769ae18b91",
+        "reboot": "3aadcc4cffac2d7d9d587457099678d4739391037966aac5a1cfc7769ae18b91",
+        "overwrite": "5c2bccc63b90f1b6bace6fad2d587bc264d55db5805080ab471162ed625a5858",
+        "recheck": "5c2bccc63b90f1b6bace6fad2d587bc264d55db5805080ab471162ed625a5858",
+        "swapped": "3aadcc4cffac2d7d9d587457099678d4739391037966aac5a1cfc7769ae18b91"
+      },
+      "boot_languages": [
+        "tw",
+        "hk"
+      ],
+      "slot_disabled": "write error",
+      "formatted_replacement_on_confirmation": "write error, unchanged card"
+    }
+  },
+  "scope": "Card-absent and replacement tests resume a title-panel snapshot with the specified slot configuration. Cold boot without a card did not reach the panel in the harness. Language readbacks boot the ISO in fresh processes."
+}

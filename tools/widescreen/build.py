@@ -187,6 +187,13 @@ def build(edition, source, output, work, lang_build, *, replace=False):
         struct.pack_into("<II", elf.b, entry + 16, size + grow, size + grow)
         elf = dual.Elf(elf.b)
         end += grow
+    # Stock save flow: slot 1, sceMcFormat(0, 0) after rechecking the card.
+    format_call = {"original": 0x18E590, "best": 0x18E930, "sp": 0x1902A0}[edition]
+    checks[format_call] = branch(ed.hook["MC_FORMAT"])
+    checks[format_call + 4] = 0x0000282D  # move a1,zero
+    # Native question 2 has two choices, with choice 1 (No) initially selected.
+    if elf.get(ed.hook["MSG_ATTR"] + 2 * 7, 3) != bytes((0, 3, 1)):
+        raise ValueError("unexpected native format question or default selection")
     checks.update({
         ed.boot_site[0]: branch(old["lang_hook"]),
         ed.title_site[0]: branch(old["title_hook"]),

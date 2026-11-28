@@ -277,7 +277,12 @@ mc_wait:
         addiu   $a1, $sp, 16
         jal     MC_SYNC
         addiu   $a2, $sp, 20
+        .ifdef WIDE_PANEL
+        blez    $v0, mc_sync_done               # no completed command: discard the result slot
+        li      $v0, -100
+        .endif
         lw      $v0, 20($sp)
+mc_sync_done:
         ld      $ra, 0($sp)
         jr      $ra
         addiu   $sp, $sp, 32
@@ -358,11 +363,40 @@ th_active:
         b       th_draw
         nop
 th_result:
+        .ifdef WIDE_PANEL
+        li      $t1, 4                          # draw the native progress message before starting libmc
+        bne     $t0, $t1, 1f
+        nop
+        jal     format_and_save
+        nop
+        b       th_draw
+        nop
+1:
+        .endif
         lui     $a0, %hi(PAD_BUF)
         jal     MB_INPUT                        # result line: any answer closes
         addiu   $a0, $a0, %lo(PAD_BUF)          # pad state
         beqz    $v0, th_draw
         nop
+        .ifdef WIDE_PANEL
+        lw      $t0, %lo(dlg_state)($s1)
+        li      $t1, 3
+        bne     $t0, $t1, th_close
+        nop
+        bgtz    $v0, format_accepted            # native input: Yes = +1, No / cross = -1
+        nop
+        jal     show_panel                      # keep the player's draft after cancelling
+        nop
+        li      $t1, 1
+        b       th_draw
+        sw      $t1, %lo(dlg_state)($s1)
+format_accepted:
+        jal     MB_SELECT
+        li      $a0, 5                          # native "formatting" message
+        li      $t1, 4
+        b       th_draw
+        sw      $t1, %lo(dlg_state)($s1)
+        .endif
 th_close:
         jal     MB_DESTROY
         nop
@@ -519,9 +553,47 @@ pi_close:
         b       pi_ret
         addiu   $v0, $zero, -1
 pi_save:
+        .ifdef WIDE_PANEL
+        jal     card_format_status
+        nop
+        bltz    $v1, pi_write_failed
+        nop
+        bnez    $v1, pi_write
+        nop
+        jal     MB_SELECT
+        li      $a0, 2                          # native unformatted-card question, default No
+        li      $t1, 3
+        lui     $t0, %hi(dlg_state)
+        b       pi_keep
+        sw      $t1, %lo(dlg_state)($t0)
+
+format_and_save:
+        addiu   $sp, $sp, -16
+        sd      $ra, 0($sp)
+        jal     card_format_status
+        nop
+        bnez    $v1, pi_write_failed            # only an unformatted PS2 card
+        nop
+        bnez    $v0, pi_write_failed            # native recheck requires the same card (result 0)
+        move    $a0, $zero
+        jal     MC_FORMAT
+        move    $a1, $zero
+        bnez    $v0, pi_write_failed
+        nop
+        jal     mc_wait
+        nop
+        bnez    $v0, pi_write_failed
+        nop
+        jal     card_format_status
+        nop
+        li      $t0, 1
+        bne     $v1, $t0, pi_write_failed
+        nop
+pi_write:
+        .endif
         jal     write_setting
         nop
-        beqz    $v0, 2f
+        beqz    $v0, pi_write_failed
         nop
         lui     $t9, %hi(panel)                 # saved: the language waits for a restart, the look is now
         addiu   $t9, $t9, %lo(panel)
@@ -545,7 +617,8 @@ pi_save:
         addiu   $a2, $a2, %lo(attr_ok)
         b       3f
         addiu   $a0, $zero, 12                  # saved
-2:      lui     $a2, %hi(attr_fail)
+pi_write_failed:
+        lui     $a2, %hi(attr_fail)
         addiu   $a2, $a2, %lo(attr_fail)
         addiu   $a0, $zero, 13                  # write failed
 3:      sd      $a2, 8($sp)
@@ -754,6 +827,43 @@ restore_msg:
         sw      $zero, 0($t9)
 7:      jr      $ra
         nop
+
+        .ifdef WIDE_PANEL
+# Return v1 = 0 unformatted, 1 formatted, -1 unknown. Preserve the GetInfo
+# completion result in v0 so a changed card cannot inherit a confirmation.
+card_format_status:
+        addiu   $sp, $sp, -48
+        sd      $ra, 0($sp)
+        li      $t1, -1
+        sw      $t1, 24($sp)
+        sw      $t1, 32($sp)
+        move    $a0, $zero
+        move    $a1, $zero
+        addiu   $a2, $sp, 24
+        move    $a3, $zero
+        jal     MC_GETINFO
+        addiu   $t0, $sp, 32
+        bnez    $v0, cf_return
+        li      $v1, -1
+        jal     mc_wait
+        nop
+        addiu   $t0, $v0, 2                     # native accepts 0, -1, -2 for card detection
+        sltiu   $t0, $t0, 3
+        beqz    $t0, cf_return
+        li      $v1, -1
+        lw      $t0, 24($sp)
+        li      $t1, 2                          # PS2 card
+        bne     $t0, $t1, cf_return
+        lw      $t0, 32($sp)
+        sltiu   $t1, $t0, 2
+        beqz    $t1, cf_return
+        nop
+        move    $v1, $t0
+cf_return:
+        ld      $ra, 0($sp)
+        jr      $ra
+        addiu   $sp, $sp, 48
+        .endif
 
 # write_setting() -> 1 when /BISLPS-25887L/LANG.BIN now holds the panel's values. A newly created directory also gets
 # icon.sys (the executable's template at 0x414080 with our title lent in) and the save icon (0x414450), so
@@ -978,7 +1088,7 @@ attr_fail:
         .include "messages.inc"                                 # fragments + msg_table (16 halfword offsets a language)
         .align  2
 dlg_state:
-        .word   0                       # 0 closed, 1 settings panel, 2 result line
+        .word   0                       # 0 closed, 1 settings, 2 result, 3 format question, 4 format in progress
 pending:
         .word   -1                      # language the card now asks for (-1: not read yet = lang)
 panel:  .word   0, 0, 0, 0              # cursor row, language, plain zero, Japanese quotes
