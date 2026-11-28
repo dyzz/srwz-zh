@@ -160,6 +160,7 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     if elf.get(ed.cave[0], len(code)) != code:
         raise ValueError("language build differs from the input disc")
     defs, graphics_hooks, checks = graphics_layout(edition)
+    defs.update(caption_layout(elf, edition))
     pixels = Path(__file__).with_name("default-bezel.rgbx").read_bytes()
     if len(pixels) != 2 * 40 * 112 * 4:
         raise ValueError("expected two 40x112 RGBX bezel panels")
