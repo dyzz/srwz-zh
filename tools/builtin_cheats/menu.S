@@ -16,6 +16,7 @@ lang_imports: .word LANG_ID, LANG_SET, LANG_RESTORE
         lw \reg,LANG_ID
 .endif
 .endm
+.equ SELECT_PENDING, 19              # unused byte before the saved message pointer
 .globl cheat_home
 cheat_home:
         li $t9,HOME_DRAW
@@ -75,9 +76,26 @@ screen:
         sh $t0,32($sp)
         lbu $t1,17($s1)
         bnez $t1,active
-        andi $t1,$t0,0x100            # SELECT on this screen
-        beqz $t1,draw_screen
         nop
+        # Arm on a fresh, solitary SELECT edge. Another held key cancels the
+        # gesture until the next press, including shoulders held before SELECT.
+        lhu $t2,PAD_PRESSED-2           # held buttons
+        li $t3,0x100
+        beqz $t2,select_up
+        nop
+        bne $t2,$t3,select_cancel
+        nop
+        bne $t0,$t3,draw_screen
+        li $t1,1
+        b draw_screen
+        sb $t1,SELECT_PENDING($s1)
+select_cancel:
+        b draw_screen
+        sb $zero,SELECT_PENDING($s1)
+select_up:
+        lbu $t1,SELECT_PENDING($s1)
+        beqz $t1,draw_screen
+        sb $zero,SELECT_PENDING($s1)
         ld $t0,0($s1)
         sd $t0,8($s1)
         sb $zero,16($s1)
@@ -220,8 +238,9 @@ cheat_icon:
         j KVP_DRAW
         move $t2,$t1
 pass_screen:
+        lui $t0,%hi(settings+SELECT_PENDING)
         jr $t9
-        nop
+        sb $zero,%lo(settings+SELECT_PENDING)($t0)
 
 # Native intermission sprites and the pilot portrait can be nearer in Z
 # than the Report window. Keep the native geometry, scissor and alpha test.
