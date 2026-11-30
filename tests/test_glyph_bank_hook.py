@@ -7,6 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tests')]
 from test_library_protagonist_names import run_mips
+from srwz.proportional_metrics import CJK_NATIVE
+from srwz.proportional_scene_dispatch import SCENES
 from srwz import latin_bank
 from srwz.proportional_hooks import glyph_bank_hook
 
@@ -42,7 +44,7 @@ OPTIONS = 0x3800
 
 class GlyphBankHookTests(unittest.TestCase):
     def run_hook(self, code, *, native_index=1234, size=(21, 12), explicit=True, source=0x2010, owner=0x2000, end=0x2040,
-                 options=None):
+                 options=None, edition="original"):
         hook = glyph_bank_hook(GLOBALS, DESCRIPTORS, STATE, SITE, bank_base=BASE, punctuation=PUNCTUATION, dynamic_path=DYNAMIC,
                                options=None if options is None else OPTIONS)
 
@@ -51,9 +53,11 @@ class GlyphBankHookTests(unittest.TestCase):
             memory[CODE:CODE + len(hook)] = hook
             memory[trap:trap + 4] = b'\xff\xff\xff\xff'           # the other exit must not be reached
             memory[GLOBALS:GLOBALS + 8] = struct.pack('<II', owner, end)
-            # Scenes: 21x12 dialogue, 20x11 map dialogue, 16x9 list; a zero word ends the table.
-            memory[DESCRIPTORS:DESCRIPTORS + 76] = (struct.pack('<6I', 21, 12, 0, 0, 21, 0) + struct.pack('<6I', 20, 11, 0, 0, 20, 0)
-                                                    + struct.pack('<6I', 16, 9, 0, 0, 16, 0) + bytes(4))
+            descriptors = bytearray()
+            for scene in SCENES[edition]:
+                width, height = CJK_NATIVE[scene]
+                descriptors.extend(struct.pack('<6I', width, height, 0, 0, width, 0))
+            memory[DESCRIPTORS:DESCRIPTORS + len(descriptors)] = descriptors
             if options is not None:
                 memory[OPTIONS:OPTIONS + 4] = struct.pack('<I', options)
             memory[SCRATCH + 0x60:SCRATCH + 0x62] = struct.pack('<H', code)
@@ -123,6 +127,14 @@ class GlyphBankHookTests(unittest.TestCase):
             self.assertEqual(self.run_hook(code, options=2, size=(16, 9))[:3], (SITE + 8, 1234, 1234), hex(code))
             self.assertEqual(self.run_hook(code, options=2, owner=0)[:3], (SITE + 8, 1234, 1234), hex(code))
         self.assertEqual(self.run_hook(0x824F, options=2)[2], BASE)        # the zero keeps its dot
+
+    def test_battle_quotes_follow_the_setting_in_all_three_editions(self):
+        for edition in ('original', 'best', 'sp'):
+            for code, slot in ((0x9141, 80), (0x8167, 80), (0x8FE7, 81), (0x8168, 81)):
+                for option, expected in ((0, 1234), (2, BASE + slot)):
+                    with self.subTest(edition=edition, code=code, option=option):
+                        result = self.run_hook(code, size=CJK_NATIVE['battle'], options=option, edition=edition)
+                        self.assertEqual(result[:3], (SITE + 8, expected, expected))
 
     def test_extra_slots_are_free_bank_cells(self):
         self.assertFalse(set(latin_bank.EXTRA_SLOTS) & set(latin_bank.slot_characters()))

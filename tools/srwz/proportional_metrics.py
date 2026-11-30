@@ -14,7 +14,8 @@ from .font import decode_glyph, standard_glyph_index
 # HarmonyOS Latin bank (srwz.latin_bank) and are drawn in the scene's own hanzi cell:
 # same width and height as the hanzi, no lift and no baseline residual, because the
 # bank shares the hanzi rasterizer and baseline (user decision 2026-11-12).
-SCENES = ('story', 'sp_story_map', 'battle', 'main_flow', 'sp_flow', 'main_scroll',
+DIALOGUE_SCENES = ('story', 'sp_story_map', 'battle')
+SCENES = (*DIALOGUE_SCENES, 'main_flow', 'sp_flow', 'main_scroll',
           'main_scroll_strip', 'sp_scroll', 'weapon', 'weapon_main', 'library_character',
           'keyword_list', 'library_robot', 'library_glossary')
 

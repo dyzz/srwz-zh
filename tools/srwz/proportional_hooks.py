@@ -4,7 +4,7 @@ Hook only the measure loop, retaining native CJK classification, control state,
 return semantics and caller ABI. Unselected source ranges execute native code.
 """
 import struct
-from .proportional_metrics import contextual_slots, METRIC_BYTES
+from .proportional_metrics import contextual_slots, DIALOGUE_SCENES, METRIC_BYTES
 R={name:i for i,name in enumerate('zero at v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 s0 s1 s2 s3 s4 s5 s6 s7 t8 t9 k0 k1 gp sp fp ra'.split())}
 class Asm:
     def __init__(self):self.words=[];self.labels={};self.fixups=[]
@@ -318,7 +318,6 @@ DISPLAY_OPTIONS_MARKER=b'SRWZOPT1'
 OPTION_PLAIN_ZERO=1
 OPTION_JAPANESE_QUOTES=2
 QUOTE_CODES=((80,(0x9141,0x8167)),(81,(0x8FE7,0x8168)))   # bank slot, (narrow alias, primary) of “ / ”
-QUOTE_SCENES=2                                            # descriptors 0-1: story dialogue box, map dialogue box
 
 def glyph_bank_hook(globals_,descriptors,state,site,*,bank_base,punctuation,dynamic_path,options=None):
     """Draw Latin text from the HarmonyOS glyph bank in the proportional scenes.
@@ -376,7 +375,7 @@ def glyph_bank_hook(globals_,descriptors,state,site,*,bank_base,punctuation,dyna
     if options is not None:
         # quotes: only in the dialogue scenes (a0 = the matched scene descriptor)
         a.i(0xb,'v1','at',80);a.branch(5,'at','zero','latin_hit')
-        a.li('at',descriptors);a.r('a0','at','at',0x23);a.i(0xb,'at','at',24*QUOTE_SCENES)
+        a.li('at',descriptors);a.r('a0','at','at',0x23);a.i(0xb,'at','at',24*len(DIALOGUE_SCENES))
         a.branch(4,'at','zero','resume')
         a.label('latin_hit')
     a.i(0xb,'v1','a0',10)                                  # digits take the per-occurrence path
