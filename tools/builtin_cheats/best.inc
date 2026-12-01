@@ -1,11 +1,6 @@
 .equ SP_EDITION, 0
 .equ HOME_STATE, 0x595fa0
 .equ HOME_ROOT, 0x595fa8
-.equ MAP_MODE, 0x558ee1
-.equ CURSOR_ROOT, 0x42bcb0
-.equ MAP_BUSY, 0x46ec60
-.equ UNIT_BUSY, 0x594b20
-.equ EVENT_BUSY, 0x594b08
 .equ MSG_PTR, 0x6d6568
 .equ CASH, 0x558d60
 .equ BS, 0x558da8
@@ -14,7 +9,6 @@
 .equ TEXT_DRAW, 0x13c5a0
 .equ SP_DEBIT, 0x277ba0
 .equ HOME_DRAW, 0x184c30
-.equ MAP_DRAW, 0x13f7e0
 .equ TICK_DONE, 0x3e2ea0
 .equ FRAME_DRAW, 0x36bac0
 .equ STOCK_TEXT, 0x13c5a0

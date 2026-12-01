@@ -41,28 +41,6 @@ cheat_home:
         nop
         b screen
         nop
-cheat_map:
-        li $t9,MAP_DRAW
-        lbu $t0,MAP_MODE
-        li $t1,1
-        bne $t0,$t1,pass_screen
-        nop
-        lw $t0,CURSOR_ROOT
-        beqz $t0,pass_screen
-        nop
-        lb $t1,4($t0)
-        bltz $t1,pass_screen
-        addu $t0,$t0,$t1
-        lbu $t1,6($t0)                # native free-cursor controller is slot 0
-        bnez $t1,pass_screen
-        nop
-        lw $t0,MAP_BUSY
-        lw $t1,UNIT_BUSY
-        or $t0,$t0,$t1
-        lw $t1,EVENT_BUSY
-        or $t0,$t0,$t1
-        bnez $t0,pass_screen
-        nop
 screen:
         addiu $sp,$sp,-64
         sd $ra,0($sp)
@@ -111,9 +89,16 @@ select_up:
         nop
 active:
         la $t0,PAD_PRESSED
+        # The main loop soft-resets when exactly L1+L2+R1+R2+SELECT+START are
+        # held. It tests after this screen, so leave that state to it.
+        lhu $t1,-2($t0)
+        li $t2,0x90f
+        beq $t1,$t2,menu_input_kept
+        nop
         sh $zero,-2($t0)
         sh $zero,0($t0)
         sh $zero,4($t0)
+menu_input_kept:
         lw $t0,20($s1)
         lui $t1,%hi(MSG_PTR)
         sw $t0,%lo(MSG_PTR)($t1)
