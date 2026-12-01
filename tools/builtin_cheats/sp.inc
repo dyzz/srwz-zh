@@ -1,6 +1,11 @@
 .equ SP_EDITION, 1
 .equ HOME_STATE, 0x61e6a0
 .equ HOME_ROOT, 0x61e6a8
+.equ MAP_MODE, 0x5dbca1
+.equ CURSOR_ROOT, 0x48b6f8
+.equ MAP_BUSY, 0x4ed6e0
+.equ UNIT_BUSY, 0x61be10
+.equ EVENT_BUSY, 0x61bdf8
 .equ MSG_PTR, 0x762998
 .equ CASH, 0x5dbb20
 .equ BS, 0x5dbb68
@@ -9,6 +14,7 @@
 .equ TEXT_DRAW, 0x13d050
 .equ SP_DEBIT, 0x27e300
 .equ HOME_DRAW, 0x1864e0
+.equ MAP_DRAW, 0x140290
 .equ TICK_DONE, 0x4399b0
 .equ FRAME_DRAW, 0x390d70
 .equ STOCK_TEXT, 0x363510
@@ -28,3 +34,4 @@
 .equ XP_HIGH, 0x63
 .equ UP_STACK, 0x10
 .equ PLAYER_SLOTS, 280
+.equ HELP_COUNT, 0x761638
