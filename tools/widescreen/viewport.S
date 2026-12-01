@@ -6,7 +6,7 @@
 .equ TEXTURE_FIELD_BYTES,236800
 .equ BITMAP_PACKET,80+TEXTURE_FIELD_BYTES
 .else
-.equ BITMAP_PACKET, 80+16+24*40*112*2
+.equ BITMAP_PACKET, 64+16+24*40*112*2
 .endif
 .endif
 .ifdef PNACH
@@ -128,7 +128,7 @@ movie_wait_gif:
         li      $a0,HUD_ARENA+0x30000000
         bnez    $t1,movie_wait_gif
         nop
-        dli     $t1,0x1000000000008001
+        dli     $t1,0x1000000000008002
         sd      $t1,0($a0)
         li      $t1,14
         sd      $t1,8($a0)
@@ -136,14 +136,18 @@ movie_wait_gif:
         sd      $t1,16($a0)
         li      $t1,0x4c
         sd      $t1,24($a0)
+        dli     $t1,0x0000790000006c00  # this blit's own native origin
+        sd      $t1,32($a0)
+        li      $t1,0x18                # XYOFFSET_1
+        sd      $t1,40($a0)
         li      $v0,1                   # movie reads 448 rows per frame
         bal     bezel_append
-        addiu   $a0,$a0,32
+        addiu   $a0,$a0,48
         li      $t0,0x1000a000
         li      $t2,HUD_ARENA
         sw      $t2,16($t0)
 .ifdef BITMAP_BEZEL
-        li      $t2,(32+BITMAP_PACKET)/16
+        li      $t2,(48+BITMAP_PACKET)/16
 .else
         li      $t2,(96+128*((bezel_shapes_end-bezel_shapes)/7))/16
 .endif

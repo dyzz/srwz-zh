@@ -16,12 +16,12 @@
         li      $t7,32
         sllv    $t7,$t7,$v0            # height of one cell in GS subpixels
         sll     $t7,$t7,16
-        move    $t1,$zero
+        li      $t1,NATIVE_X
 bitmap_side:
-        move    $t2,$zero              # row Y, in upper half of XYZ2
+        lui     $t2,NATIVE_Y           # row Y, in upper half of XYZ2
         li      $t3,112
 bitmap_row:
-        or      $a1,$t2,$t1            # X starts at 0 or 560 * 16
+        or      $a1,$t2,$t1            # X starts at 0 or 560 pixels
         li      $t4,40
 bitmap_cell:
         lwu     $a2,0($t0)
@@ -41,7 +41,7 @@ bitmap_cell:
         or      $a3,$a3,$a2
         sd      $a3,0($a0)
         sd      $a1,8($a0)
-        addiu   $a1,$a1,32
+        daddiu  $a1,$a1,32             # keep Z = 0 when Y sets bit 31
         daddu   $a2,$a1,$t7
         sd      $a2,16($a0)
         addiu   $t0,$t0,4
@@ -52,8 +52,9 @@ bitmap_cell:
         addiu   $t3,$t3,-1
         bnez    $t3,bitmap_row
         nop
-        beqz    $t1,bitmap_side
-        li      $t1,8960
+        li      $t8,NATIVE_X
+        beq     $t1,$t8,bitmap_side
+        li      $t1,NATIVE_X+8960
         jr      $ra
         nop
 # Reserve the pixel data in the private heap prefix, outside the boot code.

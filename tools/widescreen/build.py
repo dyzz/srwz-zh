@@ -82,7 +82,15 @@ def graphics_layout(edition):
         "best": (0x352B3C, 0x35191C, 0x3FA140),
         "sp": (0x377A5C, 0x37697C, 0x4542F0),
     }[edition]
+    # Overlay pass (SELECT help, captured-frame effects): its chain submission
+    # and the state word its prologue loads (1 = captured frame, 2 = help).
+    help_call, help_state = {
+        "original": (0x1CD890, 0x5A3AD8),
+        "best": (0x1CDC50, 0x5A42D8),
+        "sp": (0x1D0F70, 0x62DEF8),
+    }[edition]
     defs = dict(
+        HELP_STATE=help_state,
         MOVIE_PIXELS={"original": 0x59BF88, "best": 0x59C788, "sp": 0x624E88}[edition],
         COMPASS_VECTOR=compass_vector,
         HUD_CHAIN=hud_chain,
@@ -96,8 +104,10 @@ def graphics_layout(edition):
     )
     hooks = {command: ("right_menu", True), unit_menu: ("right_menu", True),
              map_call: ("map_projection", True), hud_call: ("hud_submit", True),
-             display: ("display_output", False)}
+             help_call: ("help_submit", True), display: ("display_output", False)}
     checks = {
+        help_call: branch(hud_submit),
+        help_call - 0x614: 0x8C220000 | (help_state & 0xFFFF),  # lw v0,state(at)
         command: 0x0320F809,
         unit_menu: 0x0320F809,
         command + 4: 0x0200282D,

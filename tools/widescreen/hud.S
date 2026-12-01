@@ -18,6 +18,16 @@ right_menu:
         addiu   $sp,$sp,16
 menu_start: .word 0
 menu_size: .word 0
+# The SELECT help layer is a second pass that rebuilds the UI chain after the
+# field's main submission (state 2). Center it like the page beneath it. State 1
+# redraws a captured full-screen frame, which is already composited.
+help_submit:
+        lw      $t0,HELP_STATE
+        li      $t1,1
+        bne     $t0,$t1,hud_submit
+        nop
+        j       HUD_SUBMIT
+        nop
 hud_submit:
 .ifdef CAPTION_QUAD
         # The late event subtitle pass reads a separate animation quad after

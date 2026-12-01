@@ -29,6 +29,8 @@
 - SP 名场面中途退出会跳过原生的镜头清理，留下残余镜头，靠状态重置解决。（`SP_GALLERY_STATE_RESET_20261106.md`）
 - SP 名场面字幕：字号 32，区域 x 64–576、y 388–428，白字加描边。（`SP_EVENT_SUBTITLE_QUALITY_V7_20261013.md`）
 - SP 名场面的关卡初始化和魔神 Z 机体替换，由原生的机体交换机制处理。（`SP_EVENT_STAGE_AND_SUBTITLES_V6_20261013.md`）
+- 子画面按 SELECT 出现的「按键说明」层是主 UI 链提交之后的第二遍绘制：本篇 0x1CD250、BEST 0x1CD610、SP 0x1D0930，状态字 0x5A3AD8／0x5A42D8／0x62DEF8，2 为说明层，1 为重画截下的整屏画面。第二遍不设 XYOFFSET_1，沿用主链结束时的状态；两套绘制环境（BEST 0x3FDB00／0x3FDBF0）的 OFY 按缓冲区在 0x7900 与 0x7908 之间交替。宽屏边框因此不能改写 XYOFFSET，要按原生原点 (0x6C00, 0x7900) 写顶点；说明层在其提交点（0x1CD890／0x1CDC50／0x1D0F70）接入宽屏居中，状态 1 不变换。（`tools/widescreen/`，2026-12-01）
+- 主循环在按住的按键字（`PAD_PRESSED-2`）恰为 0x90F（L1+L2+R1+R2+SELECT+START）时软复位，检查位置在画面处理之后（本篇／BEST 0x143710，SP 0x144A10）。覆盖输入的菜单要放过这一组合。地图上 SELECT 原生用于指令说明，内置金手指只挂在整备主菜单（原生 SELECT 无功能）。（`tools/builtin_cheats/menu.S`，2026-12-01）
 
 ## 语料与构建
 
