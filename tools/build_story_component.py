@@ -1293,6 +1293,7 @@ def build(
                 entry.text,
                 translated,
                 source_speakers[entry.speaker_id],
+                entry_id=entry.entry_id,
                 has_keyword_links=has_keyword_links,
             )
             quote_style_counts[verdict.expected] += 1

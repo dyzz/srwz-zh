@@ -7059,6 +7059,7 @@ def main() -> int:
                     source_entry.text,
                     expected_translation,
                     source_speakers[source_entry.speaker_id],
+                    entry_id=entry_id,
                     has_keyword_links=("《" in source_entry.text),
                 )
                 dialogue_quote_style_counts[quote_verdict.expected] += 1
