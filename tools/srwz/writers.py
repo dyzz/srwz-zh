@@ -207,6 +207,11 @@ def encode_stage_message(
     must force the original codes back into the translated message.
     """
 
+    # Keep the approved note in the corpus. On the two-byte STAGE surface
+    # render its ASCII brackets with the localized parenthesis glyphs.
+    if entry_id == "story/016/dialogue/02.01/0042":
+        replacement = replacement.replace("(日本棒球梗，都是队伍名)", "（日本棒球梗，都是队伍名）")
+
     if prepared_encoders is not None:
         return prepared_encoders.encode(
             entry_id=entry_id,
