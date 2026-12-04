@@ -55,6 +55,7 @@ from srwz.text import (
     project_runtime_text_table,
 )
 from srwz.writers import (
+    stage_display_text,
     PreparedStageMessageEncoders,
     StageExactAddressContract,
     build_executable_offset_patch_plan,
@@ -1288,7 +1289,7 @@ def build(
                 )
             # Passing the gate already proves the stored text fits this
             # profile, so fitting it again would return it unchanged.
-            fitted_dialogue[entry.entry_id] = translated
+            fitted_dialogue[entry.entry_id] = stage_display_text(entry.entry_id, translated)
             verdict = evaluate_story_quote(
                 entry.text,
                 translated,

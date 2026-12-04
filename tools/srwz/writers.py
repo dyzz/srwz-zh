@@ -188,6 +188,14 @@ class PreparedStageMessageEncoders:
         return encoder.encode(replacement, terminate=terminate)
 
 
+def stage_display_text(entry_id: str, replacement: str) -> str:
+    # Keep the approved note in the corpus. On the two-byte STAGE surface
+    # render its ASCII brackets with the localized parenthesis glyphs.
+    if entry_id == "story/016/dialogue/02.01/0042":
+        replacement = replacement.replace("(日本棒球梗，都是队伍名)", "（日本棒球梗，都是队伍名）")
+    return replacement
+
+
 def encode_stage_message(
     table: TextTable,
     overrides: Mapping[str, int] | None,
@@ -207,10 +215,7 @@ def encode_stage_message(
     must force the original codes back into the translated message.
     """
 
-    # Keep the approved note in the corpus. On the two-byte STAGE surface
-    # render its ASCII brackets with the localized parenthesis glyphs.
-    if entry_id == "story/016/dialogue/02.01/0042":
-        replacement = replacement.replace("(日本棒球梗，都是队伍名)", "（日本棒球梗，都是队伍名）")
+    replacement = stage_display_text(entry_id, replacement)
 
     if prepared_encoders is not None:
         return prepared_encoders.encode(

@@ -155,7 +155,7 @@ from srwz.text import (
     two_byte_visible_spaces,
 )
 from srwz.squad_name_ligature import stored_squad_name
-from srwz.writers import PreparedStageMessageEncoders, encode_stage_message
+from srwz.writers import PreparedStageMessageEncoders, encode_stage_message, stage_display_text
 from srwz.verified_cache import (
     collect_locked_paths,
     collect_tree_paths,
@@ -6590,7 +6590,7 @@ def main() -> int:
                 if stage_index(entry_id) == stage
             }
             expected_texts = {
-                **dialogue,
+                **{k: stage_display_text(k, t) for k, t in dialogue.items()},
                 **stage_conditions,
             }
             if len(expected_texts) != len(dialogue) + len(stage_conditions):
