@@ -15,7 +15,7 @@ UNKNOWN = "unknown"
 # An approved translator note is displayed after the spoken line. Check the
 # dialogue delimiters separately; payload encoding and ISO readback use the full text.
 _REVIEWED_TRAILING_NOTES = {
-    "story/016/dialogue/02.01/0042": "\n　(日本棒球梗，都是队伍名)",
+    "story/016/dialogue/02.01/0042": ("\n　(日本棒球梗，都是队伍名)", "\n　（日本棒球梗，都是球隊名）"),
 }
 
 _CONTINUATION = re.compile(r"\n[　 ]*")
@@ -96,8 +96,12 @@ def evaluate_story_quote(
         speaker_text,
         has_keyword_links=has_keyword_links,
     )
-    note = _REVIEWED_TRAILING_NOTES.get(entry_id)
-    spoken_text = translated_text.removesuffix(note) if note and expected == SPOKEN_QUOTE else translated_text
+    spoken_text = translated_text
+    if expected == SPOKEN_QUOTE:
+        for note in _REVIEWED_TRAILING_NOTES.get(entry_id, ()):
+            if translated_text.endswith(note):
+                spoken_text = translated_text.removesuffix(note)
+                break
     actual = translated_quote_style(spoken_text)
     return StoryQuoteVerdict(
         expected=expected,
