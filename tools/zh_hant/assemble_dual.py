@@ -50,7 +50,7 @@ EXE = ED.exe
 CAVE, CAVE_END = ED.cave
 SCRATCH, SCRATCH_MAX = 0x1C00000, 0x80000
 GLYPHS = 4992                            # font buffer sized once for both languages (Traditional profile: 4,992)
-FONT_CHUNK, TITLE_GROUP, MENU_CHUNK = 2, 8, 6     # main game (Original, BEST): addresses in editions.Edition.main
+FONT_CHUNK, TITLE_GROUP, MENU_CHUNK, MARKER_CHUNK = 2, 8, 6, 7   # main game (Original, BEST): addresses in editions.Edition.main
 TITLE_COUNT, VT1_CHUNKS = 117, 15
 SP_VT1_TABLE, SP_FONT_CHUNK, SP_FONT_DONOR, SP_VT1_TAIL = 0x452E10, 3, 1, 37   # SP: font chunk 3 (chunk 1 donates its
                                                          # zero tail when a bigger font is installed), tail groups 37..
@@ -375,6 +375,7 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
         """Members, VT1 and executable of one Traditional variant against the Simplified disc."""
         V = {'tag': tag, 'report': {'identical_members': 0, 'copied_members': {}, 'vt1': {}}, 'vmap_rows': [], 'copied': {},
              'font': None, 'font_offset': None, 'menu_chunk': None, 'menu_bytes': None, 'title_shift': None,
+             'marker_chunk': None, 'marker_bytes': None,
              'vt1_tail_lba': None}
         report, vmap_rows, copied = V['report'], V['vmap_rows'], V['copied']
         label = (lambda s: s) if tag == 'tc' else (lambda s: f'HK {s}')
@@ -443,6 +444,7 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
             font_offset = (font_lba - vt1m.extent_lba) * 2048
             title_shift = None
             menu_chunk = menu_bytes = None                          # (VT1-relative offset, size) of the TC title-menu chunk
+            marker_chunk = marker_bytes = None                      # the same for the TC map-marker atlas
             for i in range(len(o_sc) - 1):
                 if i == FONT_CHUNK or same_chunk(i): continue
                 if i == TITLE_GROUP:
@@ -451,12 +453,18 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
                 elif i == MENU_CHUNK:
                     menu_bytes = chunk(v_tc, o_tc, i).rstrip(b'\0'); glba = place(label('TC title menu (VT1 chunk 6)'), menu_bytes)
                     menu_chunk = ((glba - vt1m.extent_lba) * 2048, len(menu_bytes))
+                elif i == MARKER_CHUNK:
+                    # Simplified redraws 援護/艦防/搭載 (srwz/map_marker_atlas.py); Traditional keeps the stock words.
+                    g = chunk(v_tc, o_tc, i); marker_bytes = g[:decode(g).consumed]
+                    glba = place(label('TC map markers (VT1 chunk 7)'), marker_bytes)
+                    marker_chunk = ((glba - vt1m.extent_lba) * 2048, len(marker_bytes))
                 else:
                     raise SystemExit(f'VT1 chunk {i} differs and has no Traditional loader')
-            V.update(font=font, font_offset=font_offset, menu_chunk=menu_chunk, menu_bytes=menu_bytes, title_shift=title_shift)
+            V.update(font=font, font_offset=font_offset, menu_chunk=menu_chunk, menu_bytes=menu_bytes, title_shift=title_shift,
+                     marker_chunk=marker_chunk, marker_bytes=marker_bytes)
             report['vt1'] = {'font_bytes': len(font), 'font': font_report, 'sc_font_bytes': o_sc[FONT_CHUNK + 1] - o_sc[FONT_CHUNK],
                              'font_vt1_relative_offset': font_offset, 'title_group_shift': title_shift,
-                             'title_menu_chunk': menu_chunk}
+                             'title_menu_chunk': menu_chunk, 'map_marker_chunk': marker_chunk}
 
             # ---- executable ------------------------------------------------------------------------------
             vt1_table = ED.main['vt1_table']
@@ -478,6 +486,17 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
                 start, size = menu_chunk; end = start + size
                 sites = [va for va, _ in ED.main['menu_loader']]
                 for va, w in zip(sites, [lui(5, start >> 16), ori(5, start & 0xFFFF),
+                                         lui(2, end >> 16), ori(2, end & 0xFFFF), 0, 0]):
+                    tc_exe.putw(va, w)
+            if marker_chunk is not None:
+                # The map reads chunk 7 at 0x139F80-0x139FC8: a1 = table[hw +0x1A], v0 = table[hw +0x1C] (lh/sll/addu/lw
+                # each, interleaved with other setup), then 0x139620(VT1 handle, a1, v0 - a1) with the subtraction in the
+                # delay slot. a1/v0 become the DMY offset and its end; the index loads and lookups become nops.
+                for va, w in ED.main['marker_loader']:
+                    if tc_exe.word(va) != w: raise SystemExit(f'map-marker loader preimage drift at {va:#x}')
+                start, size = marker_chunk; end = start + size
+                sites = [va for va, _ in ED.main['marker_loader']]
+                for va, w in zip(sites, [lui(5, start >> 16), ori(5, start & 0xFFFF), 0, 0,
                                          lui(2, end >> 16), ori(2, end & 0xFFFF), 0, 0]):
                     tc_exe.putw(va, w)
             if title_shift is not None:
@@ -625,6 +644,8 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
                 raise SystemExit(f"readback {V['tag']} font")
             if V['menu_chunk'] is not None and at(vt1m.extent_lba * 2048 + V['menu_chunk'][0], V['menu_chunk'][1]) != V['menu_bytes']:
                 raise SystemExit(f"readback {V['tag']} title menu")
+            if V['marker_chunk'] is not None and at(vt1m.extent_lba * 2048 + V['marker_chunk'][0], V['marker_chunk'][1]) != V['marker_bytes']:
+                raise SystemExit(f"readback {V['tag']} map markers")
             if V['title_shift'] is not None:
                 table, count, group = (SP_TITLE_TABLE, 28, SP_TITLE_GROUP) if ED.key == 'sp' else (ED.main['title_table'], TITLE_COUNT, TITLE_GROUP)
                 inner = struct.unpack('<%dI' % count, V['exe_out'].get(table, count * 4))

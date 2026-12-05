@@ -89,10 +89,19 @@ def verify_title_bindings(compdata):
                     'SP stage-title native selector/branch binding drift')
 
 
-def verify_stage_titles(archive, exe):
+def verify_stage_titles(archive, exe, *, require_intro=False):
+    """Verify the fixed title slots, and require this language's intro cells in full builds."""
     snapshot, offsets, a, b = inputs(exe)
-    require(sha(archive[a:b]) == snapshot['output_group_sha256'],
-            'SP stage-title output group drift')
+    group = archive[a:b]
+    group_sha256 = sha(group)
+    if require_intro or group_sha256 != snapshot['output_group_sha256']:
+        # The episode intro-card atlas (piece 4, before the titles) is redrawn after this step
+        # (writeback/viewer_menu_atlas.py); every title slot is still checked one by one below.
+        from srwz.intro_atlas import verify_intro_group
+        try:
+            verify_intro_group(group, ROOT, 'sp')
+        except ValueError as error:
+            raise ValueError(f'SP stage-title output group drift ({error})') from error
     for title in snapshot['titles']:
         i = title['table_index']
         stored = archive[a + offsets[i]:a + offsets[i + 1]]
@@ -103,7 +112,7 @@ def verify_stage_titles(archive, exe):
                 sha(decoded.output[:start] + decoded.output[end:]) == title['non_image_sha256'] and
                 not any(stored[decoded.consumed:]), 'SP stage-title pixels/palette/trailer drift')
     return dict(count=21, rewritten=sum(not t['preserve_original'] for t in snapshot['titles']),
-                group_sha256=sha(archive[a:b]), titles=[dict(selector=t['selector'],
+                group_sha256=group_sha256, titles=[dict(selector=t['selector'],
                 translation=t['translation'], chunks=t['stage_chunks']) for t in snapshot['titles']])
 
 

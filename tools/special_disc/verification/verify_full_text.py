@@ -222,9 +222,16 @@ def main(iso=None, work=None):
     world_titles=verify_world_map_titles(member('MAP/MAPMODEL.BIN'),exe)
     require(world_titles==manifest['world_map_titles'],'world-map title receipt drift')
     counts['inherited_world_map_titles']=world_titles['count']
-    title_report=verify_stage_titles(member('DATA/VT1.BIN'),exe)
+    intro=manifest.get('vt1_pictures',{}).get('intro_atlas')
+    title_report=verify_stage_titles(member('DATA/VT1.BIN'),exe,require_intro=intro is not None)
     verify_title_bindings(decode_production(member('DATA/COMPDATA.BN')).output)
-    require(all(manifest['stage_titles'][k]==v for k,v in title_report.items()),'stage-title receipt drift')
+    expected_titles=dict(manifest['stage_titles'])
+    # Earlier receipts stored the final group hash only in the intro writeback section.
+    if intro and 'group_sha256' in intro:
+        require(expected_titles['group_sha256'] in
+                (intro['group_sha256'],load(TITLE_SNAPSHOT)['output_group_sha256']),'stage-title receipt drift')
+        expected_titles['group_sha256']=intro['group_sha256']
+    require(all(expected_titles[k]==v for k,v in title_report.items()),'stage-title receipt drift')
     require(file_sha(TITLE_SNAPSHOT)==manifest['stage_titles']['snapshot']['sha256'],'stage-title snapshot drift')
     counts['stage_entry_title_slots']=title_report['count']
     counts['stage_entry_title_images_rewritten']=title_report['rewritten']

@@ -7,6 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import json
 import shutil
+import struct
 import sys
 
 import cv2
@@ -25,6 +26,9 @@ import retitle_hsfc110_nisv128 as titles
 import retitle_logo as logo
 import build_preview as preview
 from special_disc.event_gallery import author_banner as gallery
+from special_disc.baselines import baseline_iso
+from install_font import VT1_TABLE
+from viewer_menu_atlas import CONFIG as VIEWER_MENU_CONFIG, digest, picture_state
 
 KIT = preview.KIT
 JOBS = buttons.OUT / 'jobs'
@@ -39,11 +43,11 @@ def metadata(slug, filename='rebuild.json'):
     return json.loads((JOBS / slug / filename).read_text())
 
 
-def pair(name, left, right):
+def pair(name, left, right, labels=('简体', '繁體')):
     canvas = Image.new('RGB', (left.width + right.width + 12, max(left.height, right.height) + 24), '#272a30')
     d = ImageDraw.Draw(canvas)
     font = ImageFont.truetype(str(buttons.FONT), 14)
-    for x, label, im in [(0, '简体', left), (left.width + 12, '繁體', right)]:
+    for x, label, im in [(0, labels[0], left), (left.width + 12, labels[1], right)]:
         d.text((x + 5, 1), label, fill='white', font=font)
         im = im.convert('RGBA')
         canvas.paste(im, (x, 24), im)
@@ -69,17 +73,17 @@ def records():
     return result
 
 
-def atlas(slug, names):
+def render_button_atlas(slug, names):
     report = metadata(slug, 'render.json')
-    sc = np.load(KIT / slug / 'final-zh-indexes.npy')
-    pal = np.load(KIT / slug / 'final-zh-palette.npy')
     source = np.array(Image.open(JOBS / slug / 'source.png').convert('RGBA'))
-    opaque = source[..., 3] > 0
     assert buttons.sha256((buttons.PLATES / 'ai-original.png').read_bytes()) == buttons.AI_SHA256
     final = np.zeros(source.shape[:2] + (3,), np.float64)
+    painted = np.zeros(source.shape[:2], bool)
     boxes = next(j['mask_boxes'] for j in json.loads((JOBS.parent / 'manifest.json').read_text())['jobs']
                  if j['slug'] == slug)
     for entry, text in zip(report['buttons'], names, strict=True):
+        if text is None:
+            continue
         col, row = entry['tile']
         tiles = [source[buttons.tile_slice(col, row, s)] for s in range(5)]
         for s, tile in enumerate(tiles):
@@ -98,7 +102,16 @@ def atlas(slug, names):
             params = np.array([*st['glow_rgb'], st['glow_opacity'], *st['rim_rgb'], *st['rim_weights'],
                                *st['fill_rgb'], st['fill_opacity']])
             styled = buttons.compose_label(fill, face, params, st['glow_sigma'])
-            final[buttons.tile_slice(col, row, s)] = face + masks[s][..., None] * (styled - face)
+            area = buttons.tile_slice(col, row, s)
+            final[area] = face + masks[s][..., None] * (styled - face)
+            painted[area] = source[area][..., 3] > 0
+    return final, painted
+
+
+def atlas(slug, names):
+    sc = np.load(KIT / slug / 'final-zh-indexes.npy')
+    pal = np.load(KIT / slug / 'final-zh-palette.npy')
+    final, opaque = render_button_atlas(slug, names)
     entries, ids = buttons.fit_palette(final[opaque])
     palette = np.zeros_like(pal)
     palette[1:, :3] = entries
@@ -297,5 +310,52 @@ def main():
     (TC.parent / 'preview.json').write_text(json.dumps(snap, ensure_ascii=False, indent=2) + '\n')
 
 
+def simplified_viewer_menu():
+    """Redraw the hidden Simplified TRI and 单机 buttons using the canary palette."""
+    assert buttons.sha256(buttons.FONT.read_bytes()) == buttons.FONT_LOCK['sha256']
+    config_path = ROOT / VIEWER_MENU_CONFIG
+    config = json.loads(config_path.read_text())
+    base = baseline_iso('text-canary')
+    members = preview.member_map(preview.scan_iso9660(base))
+    with base.open('rb') as stream:
+        stream.seek(members['SLPS_259.20'].extent_lba * 2048 + VT1_TABLE + config['chunk'] * 4)
+        start, end = struct.unpack('<2I', stream.read(8))
+        stream.seek(members['DATA/VT1.BIN'].extent_lba * 2048 + start)
+        old, palette = picture_state(preview.decode_production(stream.read(end - start)).output)
+    if digest(old, palette) not in (config['before'], config['after']):
+        raise ValueError('viewer menu text-canary picture drift')
+
+    slug = 'vt1-53-battle-viewer-menu'
+    final, painted = render_button_atlas(slug, [None, 'TRI', None, '单机'])
+    opaque = palette[old][..., 3] == 255
+    if painted[:200].any() or not np.array_equal(painted[200:], opaque[200:]):
+        raise ValueError('viewer menu hidden row layout drift')
+    pixels = np.clip(np.rint(final[painted]), 0, 255).astype(np.int32)
+    entries = np.flatnonzero(palette[:, 3] == 255)
+    indexes = old.copy()
+    closest = []
+    for batch in np.array_split(pixels, (len(pixels) + 4095) // 4096):
+        distances = ((batch[:, None, :] - palette[entries, :3]) ** 2).sum(axis=2)
+        closest.append(entries[distances.argmin(axis=1)])
+    indexes[painted] = np.concatenate(closest)
+
+    REVIEW.mkdir(parents=True, exist_ok=True)
+    pair(slug, Image.fromarray(palette[old][:400].astype(np.uint8)),
+         Image.fromarray(palette[indexes][:400].astype(np.uint8)), labels=('旧简体', '新简体'))
+    np.save(KIT / config['indexes'], indexes)
+    np.save(KIT / config['palette'], palette.astype(np.uint8))
+    snap = json.loads((KIT.parent / 'preview.json').read_text())
+    for row in snap['files']:
+        if row['path'] in (config['indexes'], config['palette']):
+            p = KIT / row['path']
+            row.update(sha256=preview.sha256(p.read_bytes()), size=p.stat().st_size)
+    (KIT.parent / 'preview.json').write_text(json.dumps(snap, ensure_ascii=False, indent=2) + '\n')
+    # A refreshed canary can carry the previous output. Keep accepting the
+    # currently verified canary if another redraw changes the output again.
+    config['before'] = digest(old, palette)
+    config['after'] = digest(indexes, palette)
+    config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + '\n')
+
+
 if __name__ == '__main__':
-    main()
+    simplified_viewer_menu() if sys.argv[1:] == ['--simplified-viewer-menu'] else main()

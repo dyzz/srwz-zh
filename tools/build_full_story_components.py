@@ -196,6 +196,8 @@ try:
     )
     from srwz.tim2 import scan_tim2
     from srwz.title_menu import TitleMenuError, build_title_menu
+    from srwz.map_marker_atlas import rewrite_marker_stream
+    from srwz.intro_atlas import rewrite_intro_group
     from srwz.terrain_names import TerrainNameError, build_terrain_names
     from srwz.veff_tutorial_titles import (
         VeffTutorialTitleError,
@@ -415,6 +417,8 @@ except ModuleNotFoundError:
     )
     from tools.srwz.tim2 import scan_tim2
     from tools.srwz.title_menu import TitleMenuError, build_title_menu
+    from tools.srwz.map_marker_atlas import rewrite_marker_stream
+    from tools.srwz.intro_atlas import rewrite_intro_group
     from tools.srwz.terrain_names import TerrainNameError, build_terrain_names
     from tools.srwz.veff_tutorial_titles import (
         VeffTutorialTitleError,
@@ -9878,6 +9882,18 @@ def _build_components(
         "codec_round_trip_exact": True,
     }
 
+    # Tactical-map marker words (援護/艦防/搭載) in VT1 chunk 7, in place: frozen cells, same slot.
+    marker_chunk_index = 7
+    marker_start, marker_end = output_offsets[marker_chunk_index : marker_chunk_index + 2]
+    try:
+        marker_slot, map_marker_report = rewrite_marker_stream(
+            output_vt1[marker_start:marker_end], PROJECT_ROOT
+        )
+    except ValueError as error:
+        raise FullStoryComponentError(f"map-marker writeback failed: {error}") from error
+    output_vt1 = output_vt1[:marker_start] + marker_slot + output_vt1[marker_end:]
+    map_marker_report.update(member=VT1_MEMBER, chunk_index=marker_chunk_index)
+
     compdata_workspace = CompressedStreamWorkspace.open(
         "DATA/COMPDATA.BN",
         original_payloads["compdata"],
@@ -9955,6 +9971,19 @@ def _build_components(
         config["full_pilot_names"]["codec"],
         workspace=compdata_workspace,
     )
+
+    # Episode intro-card words (第N話 strip, 最終話) in the stage-title group (VT1 chunk 8, piece 5), in place right after
+    # the stage-title writer, which locks the whole group: frozen cells, same piece slot. BEST shares this layout.
+    intro_group_index = 8
+    intro_start, intro_end = output_offsets[intro_group_index : intro_group_index + 2]
+    try:
+        intro_group, intro_atlas_report = rewrite_intro_group(
+            output_vt1[intro_start:intro_end], PROJECT_ROOT, "original"
+        )
+    except ValueError as error:
+        raise FullStoryComponentError(f"intro-atlas writeback failed: {error}") from error
+    output_vt1 = output_vt1[:intro_start] + intro_group + output_vt1[intro_end:]
+    intro_atlas_report.update(member=VT1_MEMBER, chunk_index=intro_group_index)
     (
         output_slps,
         output_compdata,
@@ -11401,6 +11430,8 @@ def _build_components(
         "pilot_names": pilot_name_report,
         "stage_titles": stage_title_report,
         "title_menu": title_menu_report,
+        "map_marker": map_marker_report,
+        "intro_atlas": intro_atlas_report,
         "release_menu": release_menu_report,
         "stage_overviews": stage_overview_report,
         "world_history": world_history_report,

@@ -28,6 +28,7 @@ class Edition:
     #   title_table   inner table of the stage-title group (117 words)
     #   font_loader   [(va, stock word)] x7: length lui/ori, offset lui/ori, the subtraction, the glyph fallback pair
     #   menu_loader   [(va, stock word)] x6: the title screen's read of VT1 chunk 6
+    #   marker_loader [(va, stock word)] x8: the tactical map's read of VT1 chunk 7 (援護/艦防/搭載 markers)
     main: dict = field(default_factory=dict)
 
 
@@ -64,6 +65,9 @@ ORIGINAL = Edition(
         # lh v0,-0x7998(at); sll; addu a1; addu v0; lw a1; lw v0
         menu_loader=[(0x154C8C, 0x84228668), (0x154C90, 0x00021080), (0x154C98, 0x00A22821), (0x154CA0, 0x00621021),
                      (0x154CA4, 0x8CA50000), (0x154CA8, 0x8C420000)],
+        # lh v1,-0x7996(at); sll; addu v1,a2; lw a1; lh v0,-0x7994(at); sll; addu v0,a2; lw v0
+        marker_loader=[(0x139F80, 0x8423866A), (0x139F98, 0x00031880), (0x139FA0, 0x00C31821), (0x139FA8, 0x8C650000),
+                       (0x139FAC, 0x8422866C), (0x139FB0, 0x00021080), (0x139FB8, 0x00C21021), (0x139FC0, 0x8C420000)],
     ),
 )
 
@@ -100,6 +104,8 @@ BEST = Edition(
                      (0x13A1A8, 0x00453023), (0x13A95C, 0x1000000C), (0x13A960, 0xA4200062)],
         menu_loader=[(0x15502C, 0x84228DE8), (0x155030, 0x00021080), (0x155038, 0x00A22821), (0x155040, 0x00621021),
                      (0x155044, 0x8CA50000), (0x155048, 0x8C420000)],
+        marker_loader=[(0x139F80, 0x84238DEA), (0x139F98, 0x00031880), (0x139FA0, 0x00C31821), (0x139FA8, 0x8C650000),
+                       (0x139FAC, 0x84228DEC), (0x139FB0, 0x00021080), (0x139FB8, 0x00C21021), (0x139FC0, 0x8C420000)],
     ),
 )
 

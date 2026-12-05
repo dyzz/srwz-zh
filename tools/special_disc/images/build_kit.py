@@ -173,7 +173,7 @@ atlases = [
      "原图第 4 行（亮绿状态）的第一格残留了「スペシャルシアター」字样，原版如此，按“剧情模式”处理即可"),
     ("vt1-53-battle-viewer-menu", "VT1 块53 #185 战斗演出鉴赏按钮图集", 185,
      [("ノーマル", "普通", "沿用本篇 Q&A"), ("シンプル", "简易", "待定"),
-      ("トライ", "TRI", "沿用本篇 TRI 写法"), ("シングル", "单机", "待定")], ""),
+      ("トライ", "TRI", "沿用本篇 TRI 写法"), ("シングル", "单机", "2026-12-04 定")], ""),
 ]
 for slug, title, idx, labels, note in atlases:
     im = Image.open(diff_png(idx)).convert("RGBA")
@@ -328,7 +328,6 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 
 
 NOTES = {
-    "vt1-53-battle-viewer-menu": "「トライ」「シングル」两个按钮暂保留日文（游戏里的出处未确认）。",
     "aid-banner-5": "壁纸一览在挑战模式全部通关后才开放，预览镜像里未能实机查看。",
     "vt1-28-logo": "“特别篇”是 Special Disc 的译名建议，待确认；主 logo 不动。",
 }

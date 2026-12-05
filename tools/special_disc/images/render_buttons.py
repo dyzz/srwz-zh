@@ -66,9 +66,11 @@ ATLASES = [
 ]
 # Label order above: (col 0, row 0), (col 0, row 1), (col 1, row 0), (col 1, row 1).
 BUTTONS = [(0, 0), (0, 1), (1, 0), (1, 1)]
-PENDING = {"简易", "单机"}
-# Left in Japanese for now (user, 2026-09-17): where these two appear in game is not known yet.
-KEEP_JAPANESE = {("vt1-53-battle-viewer-menu", 0, 1), ("vt1-53-battle-viewer-menu", 1, 1)}
+PENDING = {"简易"}
+# Kept in Japanese from 2026-09-17 to 2026-12-04. The game never shows トライ／シングル (menu code 0x4473E0 draws
+# two buttons), but the user had them translated anyway; the frozen atlas is now drawn by
+# tools/zh_hant/paint_sp_pictures.py --simplified-viewer-menu, which reuses this module's recipe.
+KEEP_JAPANESE: set = set()
 
 
 def sha256(data: bytes) -> str:

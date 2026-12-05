@@ -11,6 +11,7 @@ sys.path[:0] = [str(ROOT/'tools'), str(ROOT/'tools/special_disc/writeback')]
 from special_disc.writeback import stage_titles as titles
 from migrate_stage_dialogue import read_disc_member
 from srwz.codec import decode_production
+from srwz.intro_atlas import rewrite_intro_group
 
 
 class StageTitleTests(unittest.TestCase):
@@ -43,6 +44,27 @@ class StageTitleTests(unittest.TestCase):
         struct.pack_into('<H', data, titles.RECORD_START+28, 2)
         with self.assertRaisesRegex(ValueError, 'selector/branch binding drift'):
             titles.verify_title_bindings(data)
+
+    def test_final_group_requires_language_intro_cells_and_reports_actual_hash(self):
+        _, _, start, end = titles.inputs(self.exe)
+        output, report = titles.apply_stage_titles(self.source, self.exe)
+        group = output[start:end]
+        self.assertEqual(report['group_sha256'], titles.sha(group))
+        with self.assertRaisesRegex(ValueError, 'intro atlas cell preimage drift'):
+            titles.verify_stage_titles(output, self.exe, require_intro=True)
+
+        painted, _ = rewrite_intro_group(group, ROOT, 'sp')
+        result = output[:start] + painted + output[end:]
+        final = titles.verify_stage_titles(result, self.exe, require_intro=True)
+        self.assertEqual(final['group_sha256'], titles.sha(painted))
+        self.assertEqual(final['titles'], report['titles'])
+        self.assertNotEqual(final['group_sha256'], report['group_sha256'])
+
+        with patch.object(titles, 'ROOT', ROOT / 'config/zh-hant/overlay'):
+            traditional = titles.verify_stage_titles(output, self.exe, require_intro=True)
+            self.assertEqual(traditional['group_sha256'], report['group_sha256'])
+            with self.assertRaisesRegex(ValueError, 'outside the cells'):
+                titles.verify_stage_titles(result, self.exe, require_intro=True)
 
     def test_branch_aliases_are_bound_and_covered(self):
         by_selector = {t['selector']:t for t in self.snapshot['titles']}

@@ -40,7 +40,7 @@ from weapon_detail_labels import apply_weapon_detail_labels, verify_weapon_detai
 from migrate_slps_text import encoding_tables
 from special_disc.writeback.terrain_names import apply_terrain_names, verify_terrain_names, MEMBER as TERRAIN_MEMBER
 from special_disc.writeback.title_version import apply_title_version
-from special_disc.writeback.stage_titles import apply_stage_titles, verify_title_bindings
+from special_disc.writeback.stage_titles import apply_stage_titles, verify_stage_titles, verify_title_bindings
 from special_disc.source import CURRENT_ISO
 from special_disc.writeback.qa_layout import MEMBER as QA_MEMBER
 from special_disc.writeback.qa_native import apply_reviewed_qa as apply_qa_layout
@@ -344,6 +344,10 @@ def assemble():
     patches[VT1],title_report=timed('stage-titles',apply_stage_titles,patches[VT1],patches[EXE])
     patches[EXE],patches[VT1],link_report=apply_data_link_bonus(
         patches[EXE],patches[VT1],source_table,stored_overrides,runtime_table)
+    from viewer_menu_atlas import apply_sp_vt1_pictures
+    patches[VT1],vt1_pictures_report=apply_sp_vt1_pictures(
+        patches[VT1],sp_offsets(patches[EXE],VT1_TABLE,len(patches[VT1])),ROOT)
+    title_report.update(verify_stage_titles(patches[VT1],patches[EXE],require_intro=True))
     badge = load(ROOT/'config/assets/title-menu-zh.json')['version_badge']
     patches[VT1],patches[EXE],version_report=apply_title_version(patches[VT1],patches[EXE],badge)
     patches[EXE],skip_report=apply_skip(patches[EXE])
@@ -435,6 +439,7 @@ def assemble():
     report['dialogue_speaker_colors']=dialogue_color_report
     report['native_parentheses']=parenthesis_report
     report['data_link_bonus']=link_report
+    report['vt1_pictures']=vt1_pictures_report
     report['battle_square_skip']=skip_report
     report['style_slot_scissor']=style_scissor_report
     report['qa_layout']=qa_report
