@@ -18,14 +18,12 @@ lang_imports: .word LANG_ID, LANG_SET, LANG_RESTORE
 .endm
 .equ SELECT_PENDING, 19              # unused byte before the saved message pointer
 # Every frame, before the screen, the main loop counts a solitary held SELECT in
-# HELP_COUNT and opens the native help on the tenth frame. On the map a tap opens
-# the cheat menu instead: the count is held at idle for MAP_TAP frames, then set
-# one frame short so the native help opens on the next tick.
-.equ MAP_TAP, 20
-.equ HELP_HOLD, 10
+# HELP_COUNT and opens the native help on the tenth frame. Hold SELECT alone for
+# CHEAT_HOLD frames (4 s at 60 fps) on the intermission top menu or map free
+# cursor to open the cheat menu; while counting, HELP_COUNT is held at -1.
+.equ CHEAT_HOLD, 240
 .globl cheat_home
 cheat_home:
-        li $t8,0                         # stock SELECT does nothing here; no hold limit
         li $t9,HOME_DRAW
         lw $t0,HOME_STATE
         bnez $t0,pass_screen
@@ -50,7 +48,6 @@ cheat_home:
         nop
 .globl cheat_map
 cheat_map:
-        li $t8,MAP_TAP
         li $t9,MAP_DRAW
         lbu $t0,MAP_MODE
         li $t1,1
@@ -88,7 +85,7 @@ screen:
         nop
         # Arm on a fresh, solitary SELECT edge. Another held key cancels the
         # gesture until the next press, including shoulders held before SELECT.
-        # $t8 = tap window in frames (0: no native help to share SELECT with).
+        # Hold solitary SELECT for CHEAT_HOLD frames (240 = 4 s) to open.
         lhu $t2,PAD_PRESSED-2           # held buttons
         li $t3,0x100
         beqz $t2,select_up
@@ -103,29 +100,11 @@ select_held:
         lbu $t1,SELECT_PENDING($s1)
         beqz $t1,draw_screen
         nop
-        beqz $t8,draw_screen
         addiu $t1,$t1,1
-        sltu $t4,$t1,$t8
+        sltiu $t4,$t1,CHEAT_HOLD
         bnez $t4,select_wait
         sb $t1,SELECT_PENDING($s1)
-        # Held past the window: it is a request for the native help.
-        sb $zero,SELECT_PENDING($s1)
-        li $t4,HELP_HOLD-1
-        lui $t5,%hi(HELP_COUNT)
-        b draw_screen
-        sw $t4,%lo(HELP_COUNT)($t5)
-select_wait:
-        beqz $t8,draw_screen
-        li $t4,-1
-        lui $t5,%hi(HELP_COUNT)
-        b draw_screen
-        sw $t4,%lo(HELP_COUNT)($t5)
-select_cancel:
-        b draw_screen
-        sb $zero,SELECT_PENDING($s1)
-select_up:
-        lbu $t1,SELECT_PENDING($s1)
-        beqz $t1,draw_screen
+        # Held for CHEAT_HOLD frames: open the cheat menu.
         sb $zero,SELECT_PENDING($s1)
         ld $t0,0($s1)
         sd $t0,8($s1)
@@ -140,6 +119,19 @@ select_up:
         sw $t0,24($s1)
         jal refresh
         nop
+        b active
+        nop
+select_wait:
+        li $t4,-1
+        lui $t5,%hi(HELP_COUNT)
+        b draw_screen
+        sw $t4,%lo(HELP_COUNT)($t5)
+select_cancel:
+        b draw_screen
+        sb $zero,SELECT_PENDING($s1)
+select_up:
+        b draw_screen
+        sb $zero,SELECT_PENDING($s1)
 active:
         la $t0,PAD_PRESSED
         # The main loop soft-resets when exactly L1+L2+R1+R2+SELECT+START are
