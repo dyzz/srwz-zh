@@ -204,6 +204,9 @@ def apply_menu_restore(atlas, drawings, root: Path, edition='original', config=N
             require(cell['before_sha256'] == sha(bytes(len(pos))), 'menu relocation is not blank')
             require(any(1 <= v <= 7 for v in pixels) and any(8 <= v <= 15 for v in pixels),
                     'menu indexed fill/outline layer missing')
+        elif cell['kind'] == 'blank':
+            # A retired cell that no drawing samples any more: clear it to the background index.
+            require(not any(pixels), 'menu blank cell is not blank')
         else:
             require(cell['kind'] == 'native_restore' and cell['source_indices_sha256'] == cell['sha256'],
                     'menu native source identity drift')

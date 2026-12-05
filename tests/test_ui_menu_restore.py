@@ -83,7 +83,11 @@ class MenuRestoreGuardTests(unittest.TestCase):
         self.assertEqual(profiles['original']['restored_chunks'],[158,159,160,161,162,204])
         self.assertEqual(profiles['sp']['restored_chunks'],[162,163,164,165,167,168,169])
         for c in profiles.values():
-            self.assertEqual(len(c['cells']),6 if c is profiles['original'] else 5)
+            self.assertEqual(len(c['cells']),7 if c is profiles['original'] else 6)
+            # The retired FORMATION cell (old 按键/排序 pixels nothing samples) is cleared to index 0.
+            blank=next(x for x in c['cells'] if x['id']=='retired-formation')
+            self.assertEqual((blank['kind'],blank['page'],blank['rect']),('blank',4,[0,80,88,16]))
+            self.assertEqual(zlib.decompress(base64.b64decode(blank['indices_zlib_base64'])),bytes(88*16))
             for p in c['patches']:
                 if p['operation']=='native_restore':self.assertEqual(p['native_hex'],p['after_hex'])
                 else:self.assertNotIn(p['chunk'],c['restored_chunks'])

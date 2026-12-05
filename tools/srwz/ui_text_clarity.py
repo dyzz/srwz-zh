@@ -23,7 +23,8 @@ def apply_atlas(atlas, root: Path, edition='original', *, reverse=False, strict=
         raise ValueError('clarity atlas size drift')
     result = bytearray(atlas)
     for cell in config['cells']:
-        start = cell['page'] * 33344
+        # Pages 0-8 sit at fixed 33344-byte strides; later chunks (the chunk-11 stage-clear ticker) name their offset.
+        start = cell.get('chunk_offset', cell['page'] * 33344)
         chunk = atlas[start:start + 33344]
         pic = parse_tim2(chunk).pictures[0]
         a = pic.offset + pic.header_size

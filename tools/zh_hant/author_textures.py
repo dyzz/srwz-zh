@@ -346,7 +346,7 @@ class Author:
         prof = mr_doc['profiles']['original']
         prof['before']['atlas'] = sha(atlas)
         for cell in prof['cells']:                                         # native restores now cover Traditional text
-            if cell['kind'] == 'native_restore':
+            if cell['kind'] in ('native_restore', 'blank'):
                 cell['before_sha256'] = sha(cell_pixels(atlas, cell['page'], cell['rect']))
         for page in prof['pages']:
             n = page['index']; a = n * 33344
@@ -358,6 +358,8 @@ class Author:
         texts = {'formation': '阵型', 'select': '选择', 'key': '按键', 'help': '说明', 'item': '项目', 'sort': '排序'}
         cl_doc = load_json(c / tcl.CONFIG)
         for cell in cl_doc['profiles']['original']['cells']:
+            if 'glyph' in cell:                                            # drawn by tools/author_ui_glyph_cells.py
+                continue
             x, y, w, h = cell['rect']
             before = cell_pixels(atlas, cell['page'], cell['rect'])
             after = self.artwork('clarity', cell['id'], self.text(texts[cell['id']]), w, h)

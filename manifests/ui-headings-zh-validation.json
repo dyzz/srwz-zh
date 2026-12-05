@@ -6,7 +6,7 @@
     "config": {
       "path": "config/assets/ui-headings-zh.json",
       "size": 36781,
-      "sha256": "c90cd90fa83cf7107058339fad663fc835c29879a2dd92e27a5db4172e2323b3"
+      "sha256": "d2ca5b7a0fded2250c5e34ec75061729e6e3e7a0eecdb5adef09ccbf99629b2a"
     },
     "base_atlas": {
       "path": "work/build/ui-atlas-suite-zh/components/KURODATA/KVMDATA.BIN",
@@ -25,13 +25,13 @@
     },
     "menu_restore": {
       "path": "config/assets/ui-menu-native-restore.json",
-      "size": 48134,
-      "sha256": "d999f79547627832e27ad0b0730a627f3cd2d1956c5609a1c3ca114ded3eae0a"
+      "size": 49406,
+      "sha256": "07a44f33f2badc660fdbf8a20e87ec9927216a7817baaa0ab8831d4c52c05841"
     },
     "text_clarity": {
       "path": "config/assets/ui-text-clarity.json",
-      "size": 14229,
-      "sha256": "8f5fc2e9775be370fe42461ea793217ed10e5b6dfece6878ff95f40539237ebc"
+      "size": 55639,
+      "sha256": "42750982511536f8498323929598dcefd5a2533db846d71471339cb3943179cf"
     },
     "native_select": {
       "path": "config/assets/ui-select-native.json",
@@ -70,7 +70,7 @@
     "sha256": "39caf7f108b6f98226d9bd5860fc6287389e5ba69a69f3e443434ccec55c5e2a"
   },
   "menu_restore": {
-    "config_sha256": "d999f79547627832e27ad0b0730a627f3cd2d1956c5609a1c3ca114ded3eae0a",
+    "config_sha256": "07a44f33f2badc660fdbf8a20e87ec9927216a7817baaa0ab8831d4c52c05841",
     "profile": "original",
     "restored_chunks": [
       158,
@@ -83,14 +83,21 @@
     "moved_cells": 3,
     "runtime": "pending",
     "text_clarity": {
-      "config_sha256": "8f5fc2e9775be370fe42461ea793217ed10e5b6dfece6878ff95f40539237ebc",
+      "config_sha256": "42750982511536f8498323929598dcefd5a2533db846d71471339cb3943179cf",
       "cells": [
         "formation",
         "select",
         "key",
         "help",
         "item",
-        "sort"
+        "confirm",
+        "attack-strike",
+        "graviton-critical",
+        "charge-complete",
+        "squad-deployed",
+        "ticker-episode",
+        "ticker-sortie",
+        "ticker-squad"
       ]
     },
     "native_select": {
@@ -194,7 +201,7 @@
     "KURODATA/KVMDATA.BIN": {
       "path": "work/build/ui-headings-zh/components/KURODATA/KVMDATA.BIN",
       "size": 3335408,
-      "sha256": "53d09387b3803f5988a4e2f77cd40e5675626dee84087c8d5a152e34bac17ae3"
+      "sha256": "7277267065d395cb094eeb71832706cac46e3a99cb74531d27af2a5ab7aace20"
     },
     "KURODATA/KVPDATA.BIN": {
       "path": "work/build/ui-headings-zh/components/KURODATA/KVPDATA.BIN",
