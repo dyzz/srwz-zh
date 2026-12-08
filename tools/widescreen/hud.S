@@ -236,6 +236,37 @@ hud_wipe_alpha:
         move    $t6,$zero
 hud_store_matte:
         sw      $t6,20($sp)
+        # A full-field black composite covers the widened tactical map.
+        # Its opacity also drives the bezel above. Keep smaller panels and
+        # partial shutters on the ordinary HUD path.
+        lw      $t5,map_drawn
+        beqz    $t5,hud_after_matte
+        li      $t5,1
+        bne     $a2,$t5,hud_after_matte
+        nop
+        ld      $t5,16($a1)
+        dli     $t6,0x790000006c00      # upper left
+        bne     $t5,$t6,hud_after_matte
+        li      $t8,3
+        beq     $a3,$t8,hud_matte_bottom   # packed two-corner sprite
+        addiu   $t8,$a1,32
+        ld      $t5,32($a1)
+        dli     $t6,0x790000009400      # upper right
+        bne     $t5,$t6,hud_after_matte
+        li      $t5,5
+        bne     $a3,$t5,hud_after_matte
+        nop
+        ld      $t5,48($a1)
+        dli     $t6,0x870000006c00      # lower left
+        bne     $t5,$t6,hud_after_matte
+        addiu   $t8,$a1,64
+hud_matte_bottom:
+        ld      $t5,0($t8)
+        dli     $t6,0x870000009400      # lower right
+        bne     $t5,$t6,hud_after_matte
+        nop
+        b       hud_tag
+        addiu   $a1,$t8,16
 hud_after_matte:
         # Movement, attack and roster previews share this colored world quad.
         # Their corners already use the tactical camera. Applying the UI
