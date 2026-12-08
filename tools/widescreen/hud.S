@@ -1,3 +1,6 @@
+.ifdef EXTERNAL_HUD
+.section .wide_hud,"awx",@progbits
+.endif
 # The native UI submits one contiguous GIF stream after the field's world pass.
 # Keep world matrices and texture coordinates intact. Map UI vertices and
 # horizontal clip intervals to the same centered 4:3 layout.
@@ -60,6 +63,7 @@ hud_field:
         # First finalize the last REF. Uploads can split a single menu into
         # several REF chunks well before the world has drawn for this field.
         addiu   $sp,$sp,-32
+        sw      $zero,28($sp)             # quick battle: 1 = backdrop, 2 = weapon bar
         sw      $zero,16($sp)           # textured scene geometry seen
         li      $t0,128
         sw      $t0,20($sp)             # native full-screen fade multiplier
@@ -110,6 +114,103 @@ hud_tag:
         addiu   $a1,$a1,16
         beqz    $a2,hud_tag
         dsrl    $a3,$t0,60              # NREG (zero encodes sixteen)
+        # Quick battle starts its grid with a four-vertex gradient across
+        # (0,0)-(640,16), immediately followed by the middle black strip.
+        # Keep its layered background at field width. Unit sprites, hit effects
+        # and glyphs are submitted afterwards and retain the normal UI scale.
+        li      $t5,0x41
+        bne     $t1,$t5,hud_quick_state
+        li      $t5,4
+        bne     $a2,$t5,hud_quick_state
+        addiu   $t5,$a1,224
+        sltu    $t6,$a0,$t5
+        bnez    $t6,hud_quick_state
+        nop
+        ld      $t5,16($a1)
+        dli     $t6,0x790000006c00
+        bne     $t5,$t6,hud_quick_state
+        nop
+        ld      $t5,112($a1)
+        dli     $t6,0x7a0000009400
+        bne     $t5,$t6,hud_quick_state
+        nop
+        ld      $t5,136($a1)
+        li      $t6,0x44441
+        bne     $t5,$t6,hud_quick_state
+        li      $t5,1
+        # Extend the opaque middle of the three-band matte beneath both
+        # gradients. In 4:3 their transparent ends reveal the map at top/bottom.
+        ld      $t6,160($a1)
+        dli     $t8,0x7a0000006c00
+        bne     $t6,$t8,hud_quick_state
+        nop
+        ld      $t6,208($a1)
+        dli     $t8,0x848000009400
+        bne     $t6,$t8,hud_quick_state
+        li      $t6,0x7900
+        sh      $t6,164($a1)
+        sh      $t6,180($a1)
+        li      $t6,0x8700
+        sh      $t6,196($a1)
+        sh      $t6,212($a1)
+        sw      $t5,28($sp)
+hud_quick_state:
+        lw      $t5,28($sp)
+        li      $t6,1
+        bne     $t5,$t6,hud_quick_bar
+        nop
+        li      $t6,0x41414141
+        # Last backdrop color strip spans y=184..200. The world-quad path
+        # already preserves this strip, so resume normal UI processing here.
+        bne     $t1,$t6,hud_quick_background
+        nop
+        lhu     $t5,20($a1)
+        li      $t6,0x8580
+        bne     $t5,$t6,hud_quick_background
+        nop
+        lhu     $t5,52($a1)
+        li      $t6,0x8480
+        bne     $t5,$t6,hud_quick_background
+        nop
+        sw      $zero,28($sp)
+        b       hud_color_quad
+        nop
+hud_quick_background:
+        # The backdrop uses packed GIF tags. Advance over the tag without
+        # transforming its native vertices or scissor.
+        bnez    $t2,hud_format
+        multu   $a2,$a3
+        mflo    $t5
+        sll     $t5,$t5,4
+        b       hud_tag
+        addu    $a1,$a1,$t5
+hud_quick_bar:
+        li      $t5,0x4141
+        bne     $t1,$t5,hud_quick_icon
+        li      $t5,12
+        bne     $a2,$t5,hud_quick_icon
+        nop
+        ld      $t5,16($a1)
+        dli     $t6,0x848000009540      # weapon ribbon's outer corner (660,184)
+        bne     $t5,$t6,hud_quick_icon
+        li      $t5,2
+        sw      $t5,28($sp)
+hud_quick_icon:
+        lw      $t5,28($sp)
+        li      $t6,2
+        bne     $t5,$t6,hud_standard
+        nop
+        li      $t6,0x434318
+        bne     $t1,$t6,hud_standard
+        nop
+        # Anchor the left edge of the weapon icon at its native fractional
+        # screen position. Its label follows with the same pixel spacing.
+        lhu     $t5,48($a1)
+        addiu   $t5,$t5,-32768
+        sra     $t5,$t5,6
+        lui     $t6,%hi(quick_label_offset)
+        sw      $t5,%lo(quick_label_offset)($t6)
+hud_standard:
         # Ten adjacent full-height sprites implement the tactical screen fade.
         # Preserve their entire width, including the newly visible map edges.
         li      $t5,0x44
@@ -380,6 +481,25 @@ hud_xyz_test:
         bne     $t6,$t8,hud_next
         nop
         lhu     $t5,0($a1)
+        lw      $t8,28($sp)
+        li      $t6,2
+        bne     $t8,$t6,hud_scale_x
+        sltiu   $t8,$t5,0x6c01
+        bnez    $t8,hud_next
+        ori     $t6,$zero,0x9400
+        sltu    $t8,$t5,$t6
+        beqz    $t8,hud_next
+        nop
+        li      $t6,0x434318
+        beq     $t1,$t6,hud_weapon_anchor
+        andi    $t8,$t1,0xffff
+        li      $t6,0x3160             # deferred weapon-name glyphs
+        bne     $t8,$t6,hud_scale_x
+        nop
+hud_weapon_anchor:
+        lw      $t6,quick_label_offset
+        sw      $t6,24($sp)
+hud_scale_x:
         ori     $t6,$zero,0x8000
         subu    $t6,$t6,$t5
         addiu   $t6,$t6,2
@@ -456,3 +576,8 @@ hud_done:
         ld      $a0,8($sp)
         jr      $ra
         addiu   $sp,$sp,32
+
+.align 2
+quick_label_offset: .word 0
+
+.text

@@ -178,9 +178,14 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     # changes its ELF CRC. Keep the versioned descriptor at the heap boundary.
     descriptor_tag = b"SRWZAR01"
     descriptor_size = len(descriptor_tag) + 8
-    segment_base, heap_writes = reserve(elf, edition, descriptor_size + len(pixels))
+    # SP has no room for the full HUD routine in its language segment.
+    hud_budget = 4096 if edition == "sp" else 0
+    segment_size = descriptor_size + len(pixels) + hud_budget
+    segment_base, heap_writes = reserve(elf, edition, segment_size)
     pixel_base = segment_base + descriptor_size
     defs.update(BITMAP_BEZEL=1, BUILTIN_BITMAP=pixel_base)
+    if hud_budget:
+        defs["EXTERNAL_HUD"] = 1
     compass_vector = defs["COMPASS_VECTOR"]
     if elf.get(compass_vector, 12) != struct.pack("<3f", 2.6, -88.55, -129):
         raise ValueError("unexpected compass origin")
@@ -232,7 +237,7 @@ def build(edition, source, output, work, lang_build, *, replace=False):
         )
     }
     protected = [(a, a + 4) for a in (*checks, *heap_writes)]
-    protected.extend([(segment_base, pixel_base + len(pixels)), (start, end),
+    protected.extend([(segment_base, segment_base + segment_size), (start, end),
                       (compass_vector, compass_vector + 4)])
     check_variants(source, params, protected)
     if extra:
@@ -299,6 +304,7 @@ def build(edition, source, output, work, lang_build, *, replace=False):
         "ld",
         "-EL",
         f"-Ttext={start:#x}",
+        *([f"--section-start=.wide_hud={pixel_base + len(pixels):#x}"] if hud_budget else []),
         "-e",
         "lang_hook",
         "-o",
@@ -371,10 +377,16 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     headers = [struct.unpack_from("<8I", elf.b, ph + 32 * i) for i in range(count)]
     image, _ = make_header_room(elf.b, ph, count, headers)
     segment = descriptor_tag + struct.pack("<II", sy["wide_enabled"], 0) + pixels
+    if hud_budget:
+        tool("objcopy", "-O", "binary", "-j", ".wide_hud", work / "wide.elf", work / "hud.bin")
+        hud = (work / "hud.bin").read_bytes()
+        if not 0 < len(hud) <= hud_budget:
+            raise ValueError("HUD exceeds reserved RAM")
+        segment += hud
     offset = len(image) + (segment_base - len(image)) % 4096
     image.extend(bytes(offset - len(image)) + segment)
     struct.pack_into("<8I", image, ph + 32 * count, 1, offset, segment_base,
-                     segment_base, len(segment), len(segment), 4, 64)
+                     segment_base, len(segment), len(segment), 7 if hud_budget else 4, 64)
     struct.pack_into("<H", image, 44, count + 1)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
@@ -389,6 +401,8 @@ def build(edition, source, output, work, lang_build, *, replace=False):
         verify_relocation(staged, disc.m, members, proof)
         final = dual.Disc(staged)
         final_elf = dual.Elf(final.read(ed.exe))
+        if final_elf.get(segment_base, len(segment)) != segment:
+            raise ValueError("widescreen segment readback mismatch")
         words = {hex(address): final_elf.word(address) for address in writes}
         if any(words[hex(address)] != value for address, value in writes.items()):
             raise ValueError("widescreen ELF readback mismatch")
