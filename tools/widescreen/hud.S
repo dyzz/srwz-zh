@@ -293,9 +293,9 @@ hud_scene_checked:
 hud_check_matte:
         bnez    $t2,hud_after_matte
         ld      $t5,0($a1)
-        bnez    $t5,hud_after_matte
+        bnez    $t5,hud_full_field      # colored: map-script tint, no fade weight
         lwu     $t5,8($a1)
-        bnez    $t5,hud_after_matte
+        bnez    $t5,hud_full_field
         lhu     $t5,20($a1)
         li      $t6,0x7900
         bne     $t5,$t6,hud_after_matte
@@ -339,7 +339,9 @@ hud_store_matte:
         sw      $t6,20($sp)
         # A full-field black composite covers the widened tactical map.
         # Its opacity also drives the bezel above. Keep smaller panels and
-        # partial shutters on the ordinary HUD path.
+        # partial shutters on the ordinary HUD path. Map scripts also tint the
+        # field (white flash, grey) with one colored sprite over the same rect.
+hud_full_field:
         lw      $t5,map_drawn
         beqz    $t5,hud_after_matte
         li      $t5,1
@@ -369,6 +371,48 @@ hud_matte_bottom:
         b       hud_tag
         addiu   $a1,$t8,16
 hud_after_matte:
+        # Map-script screen effects (zoom trail, wave) redraw the framebuffer
+        # as seven UV strips. Each row starts with a two-vertex head at the
+        # left field edge, then twenty column pairs ending at the right edge;
+        # inner vertices carry the warp. The texture is the whole widened
+        # frame, so the destination keeps the full field width too.
+        li      $t5,0x4343              # UV, XYZF2, UV, XYZF2
+        bne     $t1,$t5,hud_world_strip
+        li      $t5,4
+        bne     $a3,$t5,hud_world_strip
+        nop
+        bnez    $t2,hud_world_strip
+        nop
+        lw      $t5,map_drawn
+        beqz    $t5,hud_world_strip
+        li      $t5,1
+        bne     $a2,$t5,hud_fx_row
+        addiu   $t5,$a1,64
+        sltu    $t5,$a0,$t5
+        bnez    $t5,hud_world_strip
+        lhu     $t5,16($a1)
+        li      $t6,0x6c00
+        bne     $t5,$t6,hud_world_strip
+        lhu     $t5,48($a1)
+        bne     $t5,$t6,hud_world_strip
+        nop
+        b       hud_tag
+        addiu   $a1,$a1,64
+hud_fx_row:
+        li      $t5,20
+        bne     $a2,$t5,hud_world_strip
+        addiu   $t5,$a1,1280
+        sltu    $t5,$a0,$t5
+        bnez    $t5,hud_world_strip
+        lhu     $t5,1232($a1)
+        ori     $t6,$zero,0x9400
+        bne     $t5,$t6,hud_world_strip
+        lhu     $t5,1264($a1)
+        bne     $t5,$t6,hud_world_strip
+        nop
+        b       hud_tag
+        addiu   $a1,$a1,1280
+hud_world_strip:
         # Movement, attack and roster previews share this colored world quad.
         # Their corners already use the tactical camera. Applying the UI
         # transform here would move their edges off the corresponding tiles.
