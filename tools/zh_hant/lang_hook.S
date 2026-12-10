@@ -190,12 +190,9 @@ read_setting:
         jal     mc_wait
         nop
         sw      $v0, 36($sp)                    # 0 same card, -1 new formatted card; others: no usable card
-        addiu   $t0, $zero, -1
-        slt     $t1, $v0, $t0
-        bnez    $t1, rs_no
-        slt     $t1, $zero, $v0
-        bnez    $t1, rs_no
-        nop
+        addiu   $t1, $v0, 1
+        sltiu   $t1, $t1, 2
+        beqz    $t1, rs_no
         move    $a0, $zero                      # port 0
         move    $a1, $zero                      # slot 0
         lui     $a2, %hi(lang_path)
@@ -303,7 +300,7 @@ title_hook:
         lui     $s1, %hi(dlg_state)
         lw      $t0, %lo(dlg_state)($s1)
         bnez    $t0, th_active
-        nop
+        lui     $t9, %hi(PAD_PRESSED)           # (both paths)
         .if TITLE_MODE_WORD
         lui     $t1, %hi(TITLE_MODE_WORD)       # SP: the dispatcher's mode word, menu waiting for input
         lw      $t1, %lo(TITLE_MODE_WORD)($t1)
@@ -317,12 +314,13 @@ title_hook:
         addiu   $t2, $zero, TITLE_IDLE
         bne     $t1, $t2, th_title
         .endif
-        lui     $t3, %hi(PAD_PRESSED)
-        lhu     $t3, %lo(PAD_PRESSED)($t3)      # pressed this frame
+        lhu     $t3, %lo(PAD_PRESSED)($t9)      # pressed this frame
         andi    $t3, $t3, 0x0100                # SELECT
         beqz    $t3, th_title
-        nop
-        sd      $a0, 24($sp)
+        lhu     $t2, %lo(PAD_PRESSED-2)($t9)    # held: SELECT alone. The six-button soft reset includes SELECT;
+        xori    $t2, $t2, 0x0100                # opening on its edge would leave the panel open across the reset
+        bnez    $t2, th_title
+        sd      $a0, 24($sp)                    # (delay slot)
         jal     open_panel
         nop
         ld      $a0, 24($sp)
@@ -332,7 +330,6 @@ th_title:
         b       th_ret
         nop
 th_active:
-        lui     $t9, %hi(PAD_PRESSED)
         lhu     $t2, %lo(PAD_PRESSED)($t9)      # pressed edges
         lhu     $t3, %lo(PAD_REPEAT)($t9)       # repeat edges
         sh      $t2, 34($sp)
@@ -352,10 +349,30 @@ th_active:
         lhu     $t3, 36($sp)
         sh      $t2, %lo(PAD_PRESSED)($t9)
         sh      $t3, %lo(PAD_REPEAT)($t9)
-        lw      $t0, %lo(dlg_state)($s1)
+        # The title is about to leave with the box open: close it now, while the box is still alive. Otherwise
+        # dlg_state survives into the next title, which then drives a destroyed box (garbage glyphs, hangs).
+        # Six-button soft reset: the main loop resets after this screen when exactly L1+L2+R1+R2+SELECT+START
+        # are held. Idle timeout: the title leaves its waiting state for the attract demo.
+        lhu     $t2, %lo(PAD_PRESSED-2)($t9)    # held (same %hi on every edition)
+        xori    $t2, $t2, 0x090f
+        beqz    $t2, th_close
+        .if TITLE_MODE_WORD
+        lui     $t1, %hi(TITLE_MODE_WORD)       # (delay slot)
+        lw      $t1, %lo(TITLE_MODE_WORD)($t1)
+        xori    $t1, $t1, TITLE_IDLE
+        bnez    $t1, th_close
+        lui     $t1, %hi(TITLE_READY)
+        lw      $t1, %lo(TITLE_READY)($t1)
+        beqz    $t1, th_close
+        .else
+        lhu     $t1, TITLE_SUBSTATE($gp)        # (delay slot)
+        xori    $t1, $t1, TITLE_IDLE
+        bnez    $t1, th_close
+        .endif
+        lw      $t0, %lo(dlg_state)($s1)        # (delay slot)
         addiu   $t1, $zero, 1
         bne     $t0, $t1, th_result
-        nop
+        lui     $a0, %hi(PAD_BUF)               # (delay slot: th_result's pad state)
         jal     panel_input                     # -1: close
         lhu     $a0, 34($sp)
         bltz    $v0, th_close
@@ -373,8 +390,7 @@ th_result:
         nop
 1:
         .endif
-        lui     $a0, %hi(PAD_BUF)
-        jal     MB_INPUT                        # result line: any answer closes
+        jal     MB_INPUT                        # result line: any answer closes (a0 = %hi from the delay slot)
         addiu   $a0, $a0, %lo(PAD_BUF)          # pad state
         beqz    $v0, th_draw
         nop

@@ -169,6 +169,12 @@ after_underlying:
         li $a0,PAD_BUF
         jal MB_INPUT
         nop
+        # Six-button soft reset (see menu_input_kept): close the box now, like
+        # cross, or the open flag outlives the reset and the next eligible screen
+        # drives a destroyed box.
+        lhu $t1,PAD_PRESSED-2
+        li $t2,0x90f
+        beq $t1,$t2,close
         lhu $t0,32($sp)
         andi $t1,$t0,0x40
         bnez $t1,close
