@@ -17,15 +17,17 @@ lang_imports: .word LANG_ID, LANG_SET, LANG_RESTORE
 .endif
 .endm
 .equ SELECT_PENDING, 19              # unused byte before the saved message pointer
-# Every frame, before the screen, the main loop counts a solitary held SELECT in
-# HELP_COUNT and opens the native help on the tenth frame. On the map a tap opens
-# the cheat menu instead: the count is held at idle for MAP_TAP frames, then set
-# one frame short so the native help opens on the next tick.
-.equ MAP_TAP, 20
-.equ HELP_HOLD, 10
+# The menu opens on a double tap of SELECT. Every frame, before the screen, the
+# main loop counts a solitary held SELECT in HELP_COUNT and opens the native help
+# on the tenth frame; a tap shorter than that leaves it alone, so the gesture
+# needs no change to the native count.
+# SELECT_PENDING: 0 idle, 1..TAP_MAX frames of the first tap held,
+# GAP.. frames since its release.
+.equ TAP_MAX, 9
+.equ GAP, 0x40
+.equ GAP_MAX, 30
 .globl cheat_home
 cheat_home:
-        li $t8,0                         # stock SELECT does nothing here; no hold limit
         li $t9,HOME_DRAW
         lw $t0,HOME_STATE
         bnez $t0,pass_screen
@@ -50,7 +52,6 @@ cheat_home:
         nop
 .globl cheat_map
 cheat_map:
-        li $t8,MAP_TAP
         li $t9,MAP_DRAW
         lbu $t0,MAP_MODE
         li $t1,1
@@ -86,46 +87,43 @@ screen:
         lbu $t1,17($s1)
         bnez $t1,active
         nop
-        # Arm on a fresh, solitary SELECT edge. Another held key cancels the
-        # gesture until the next press, including shoulders held before SELECT.
-        # $t8 = tap window in frames (0: no native help to share SELECT with).
+        # Two solitary SELECT taps: the first shorter than the native help
+        # hold, the second pressed within GAP_MAX frames of its release. Any
+        # other held key cancels, including shoulders held before SELECT.
         lhu $t2,PAD_PRESSED-2           # held buttons
         li $t3,0x100
         beqz $t2,select_up
-        nop
+        lbu $t1,SELECT_PENDING($s1)
         bne $t2,$t3,select_cancel
         nop
         bne $t0,$t3,select_held
+        sltiu $t4,$t1,GAP
+        beqz $t4,select_open            # second press inside the window
         li $t1,1
-        b select_wait
+select_store:
+        b draw_screen
         sb $t1,SELECT_PENDING($s1)
 select_held:
-        lbu $t1,SELECT_PENDING($s1)
         beqz $t1,draw_screen
-        nop
-        beqz $t8,draw_screen
+        sltiu $t4,$t1,TAP_MAX
+        bnez $t4,select_store
         addiu $t1,$t1,1
-        sltu $t4,$t1,$t8
-        bnez $t4,select_wait
-        sb $t1,SELECT_PENDING($s1)
-        # Held past the window: it is a request for the native help.
-        sb $zero,SELECT_PENDING($s1)
-        li $t4,HELP_HOLD-1
-        lui $t5,%hi(HELP_COUNT)
-        b draw_screen
-        sw $t4,%lo(HELP_COUNT)($t5)
-select_wait:
-        beqz $t8,draw_screen
-        li $t4,-1
-        lui $t5,%hi(HELP_COUNT)
-        b draw_screen
-        sw $t4,%lo(HELP_COUNT)($t5)
 select_cancel:
         b draw_screen
         sb $zero,SELECT_PENDING($s1)
 select_up:
-        lbu $t1,SELECT_PENDING($s1)
         beqz $t1,draw_screen
+        sltiu $t4,$t1,GAP
+        bnez $t4,select_store           # first tap released: start the window
+        li $t1,GAP
+        lbu $t1,SELECT_PENDING($s1)
+        addiu $t1,$t1,1
+        sltiu $t4,$t1,GAP+GAP_MAX
+        bnez $t4,select_store
+        nop
+        b select_cancel
+        nop
+select_open:
         sb $zero,SELECT_PENDING($s1)
         ld $t0,0($s1)
         sd $t0,8($s1)
