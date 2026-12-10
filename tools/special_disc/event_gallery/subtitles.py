@@ -7,7 +7,7 @@ from srwz.tim2 import parse_tim2
 from srwz.parallel import map_processes
 from srwz.tim2_writeback import swizzle_psmt8, unswizzle_psmt8, _csm1_palette_offset
 from srwz.psmt4 import swizzle_psmt4, unswizzle_psmt4
-from srwz.imagemagick import render_grayscale_text_mask,write_rgba8_png
+from srwz.imagemagick import render_grayscale_text_mask,require_imagemagick,write_rgba8_png
 from srwz.codec import encode,decode_production
 
 def records(data):
@@ -82,7 +82,7 @@ def _native_text_mask(text, font, point_size=None, scale=None):
         raise ValueError(f'caption scale {(sx, sy)} needs integer filter factors')
     point_size = FONT_POINT_SIZE if point_size is None else point_size
     full_w, full_h = CAPTION_DISPLAY_WIDTH * scale, 40 * scale
-    full = render_grayscale_text_mask('/opt/homebrew/bin/magick', font, text,
+    full = render_grayscale_text_mask(require_imagemagick(), font, text,
         width=full_w, height=full_h, point_size=point_size * scale,
         stroke_gray='black', stroke_width=0, fill_stroke_width=.35 * scale,
         supersample_factor=4)
@@ -248,7 +248,7 @@ def _caption_texture(rec, quads, captions, font, outdir, scale=None, vram_limit=
     for index in atlas:
         r, g, b, a = palette[index]
         preview += bytes((r, g, b, min(255, a * 2)))
-    write_rgba8_png('/opt/homebrew/bin/magick', bytes(preview), outdir / 'subtitle-atlas-preview.png', width=width, height=height)
+    write_rgba8_png(require_imagemagick(), bytes(preview), outdir / 'subtitle-atlas-preview.png', width=width, height=height)
     # SLPS_259.20 1a9d50/1a99d0/1a9840 allocate these groups consecutively.
     native_vram_end = 0x2fc0
     for record_index in (2, 3):

@@ -29,6 +29,7 @@ from typing import Mapping
 
 from .font import GLYPH_HEIGHT, GLYPH_SIZE, GLYPH_WIDTH, encode_glyph, standard_glyph_index
 from .font_rasterizer import _rasterizer_environment, quantize_gray_4bpp, rasterize_characters
+from .imagemagick import box_downsample_grayscale
 import subprocess
 
 CONFIG = "config/fonts/zh-latin-bank.json"
@@ -129,16 +130,17 @@ def _digit_gray(character: str, font: Path, rasterizer: Mapping, placement: Mapp
         "-font", str(font), "-pointsize", str(rasterizer["point_size"] * sample * placement["scale_1000"] / 1000),
         "-define", "type:hinting=false", "-antialias", "-gravity", rasterizer["gravity"],
         "-annotate", f"+0{placement['y_offset_supersampled'] + shift_rows * sample:+d}", character,
-        "-colorspace", "Gray", "-filter", "Box", "-resize", f"{GLYPH_WIDTH}x{GLYPH_HEIGHT}!", "-depth", "8", "gray:-",
+        "-colorspace", "Gray", "-depth", "8", "gray:-",
     ]
     try:
-        gray = subprocess.run(command, check=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, env=_rasterizer_environment()).stdout
+        oversampled = subprocess.run(command, check=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, env=_rasterizer_environment()).stdout
     except (OSError, subprocess.CalledProcessError) as error:
         raise LatinBankError(f"digit rasterizer failed for {character!r}") from error
-    if len(gray) != GLYPH_WIDTH * GLYPH_HEIGHT:
-        raise LatinBankError(f"digit rasterizer returned {len(gray)} bytes for {character!r}")
-    return gray
+    expected = GLYPH_WIDTH * sample * GLYPH_HEIGHT * sample
+    if len(oversampled) != expected:
+        raise LatinBankError(f"digit rasterizer returned {len(oversampled)} bytes for {character!r}")
+    return box_downsample_grayscale(oversampled, width=GLYPH_WIDTH, height=GLYPH_HEIGHT, factor=sample)
 
 
 def rasters(root: Path, rasterizer: Mapping, config: Mapping | None = None) -> dict[int, tuple[str, bytes, bytes]]:
@@ -155,8 +157,9 @@ def rasters(root: Path, rasterizer: Mapping, config: Mapping | None = None) -> d
     # Preserve the established Latin bank raster while CJK disables hinting.
     # The former -define type:hinting=false left FreeType hinting enabled.
     lifted = {**rasterizer, "cjk_fixed_canvas": canvas, "hinting": True}
+    bank_executable = "/usr/bin/magick" if Path("/usr/bin/magick").is_file() else rasterizer["executable"]
     rendered = rasterize_characters(
-        rasterizer["executable"],
+        bank_executable,
         lambda character: letters,
         [character for character in characters.values() if not character.isdigit()],
         lifted,
