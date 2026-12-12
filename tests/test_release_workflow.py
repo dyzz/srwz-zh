@@ -749,7 +749,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_formation_inventory_covers_all_owned_slots(self) -> None:
         corpus = _load("corpus/zh/menu/stage-default-formations.json")
         terms = corpus["translations_by_source_text"]
-        self.assertEqual(len(terms), 328)
+        self.assertEqual(len(terms), 330)
         self.assertEqual(terms["エゥーゴ１"], "奥古1")
         self.assertEqual(terms["アイアン・ギアー組"], "钢铁齿轮组")
         self.assertEqual(terms["アーサー親衛隊"], "阿瑟亲卫队")
@@ -764,13 +764,13 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertEqual(
             inventory["expected"],
             {
-                "entry_count": 11583,
-                "group_count": 855,
+                "entry_count": 11599,
+                "group_count": 858,
                 "inventory_sha256": (
-                    "0817786634f3985ec716cc514cc0e572723dd21b8f86e8f6ad39f78e0ebda96c"
+                    "2a41413642c0eac9214d423794a1dab75cdc0718814775fc8c4c84a056019ae8"
                 ),
                 "stage_count": 179,
-                "unique_source_count": 328,
+                "unique_source_count": 330,
             },
         )
 
@@ -781,6 +781,22 @@ class ReleaseWorkflowTest(unittest.TestCase):
             for offset, source_index in group["cells"]
         }
         expected = {
+            (33, 0x29B9): ("ガリア部隊", "formation18+33+1"),
+            (33, 0x29ED): ("ガリア部隊", "formation18+33+1"),
+            (33, 0x2A21): ("ガリア部隊", "formation18+33+1"),
+            (33, 0x2A55): ("ガリア部隊", "formation18+33+1"),
+            (33, 0x2A89): ("ガリア部隊", "formation18+33+1"),
+            (33, 0x2ABD): ("ガリア部隊", "formation18+33+1"),
+            (74, 0x1B5D): ("レオパルド隊", "formation18+33+1"),
+            (76, 0x801D): ("レオパルド隊", "formation18+33+1"),
+            (16, 0x7641): ("炎のＭＳ乗り", "formation18+33+1"),
+            (17, 0x3E61): ("炎のＭＳ乗り", "formation18+33+1"),
+            (18, 0x8C1): ("炎のＭＳ乗り", "formation18+33+1"),
+            (19, 0x4681): ("炎のＭＳ乗り", "formation18+33+1"),
+            (19, 0x4811): ("炎のＭＳ乗り", "formation18+33+1"),
+            (20, 0x84C1): ("炎のＭＳ乗り", "formation18+33+1"),
+            (20, 0x8651): ("炎のＭＳ乗り", "formation18+33+1"),
+            (21, 0x7411): ("炎のＭＳ乗り", "formation18+33+1"),
             (9, 0xCF78): ("エゥーゴ２", "packed8-16"),
             (9, 0xCFA0): ("エゥーゴ１", "packed8-16"),
             (10, 0x15AA8): ("エゥーゴ１", "packed8-16"),
