@@ -371,10 +371,10 @@ def _scan_structural_formation_groups(
     *,
     stage_index: int,
 ) -> tuple[FormationGroup, ...]:
-    """Return the actual 52-byte default-formation table records.
+    """Legacy alignment heuristic for potential 52-byte formation records.
 
-    Each record owns six big-endian member IDs (12 bytes), six bytes of
-    metadata, a 33-byte zero-padded display name and one trailing identifier.
+    The preceding bytes can belong to a previous row. Use squad_table_offsets
+    for original-disc lists with owners.
     Requiring at least two adjacent records plus valid member IDs prevents
     ordinary dialogue strings at the same byte alignment from being claimed.
     """
@@ -507,17 +507,10 @@ def _scan_known_formation_slots(
     stage_index: int,
     source_texts: set[str] | frozenset[str],
 ) -> FormationGroup | None:
-    """Find every independently owned known 18+33+1 formation record.
+    """Legacy search using known names and historical 18+33+1 guard ranges.
 
-    Repeated adjacent records remain the authority for open-ended structural
-    discovery.  Once the Japanese source-name set has been reviewed, however,
-    a single record has sufficient ownership evidence: the full 18-byte owner
-    prefix, a zero-padded 33-byte name from that reviewed source set, and its
-    trailing identifier.  Some runtime auto-formation records use sentinel or
-    packed values in the first 12 bytes instead of six ordinary bounded member
-    IDs.  Those values are opaque owner metadata and are preserved byte-exact;
-    rejecting them left valid auto-generated squad names outside the locked
-    inventory.
+    The prefix can include the previous squad's members. It is not proof of
+    ownership. The original-disc refreeze follows squad_table_offsets instead.
     """
 
     candidates_by_offset: dict[int, FormationCell] = {}
@@ -746,6 +739,56 @@ def discover_structural_stage_default_formations(
     return tuple(groups)
 
 
+def squad_table_offsets(data: bytes, *, base: int = STAGE_BASE_ADDRESS) -> tuple[int, ...]:
+    """Follow original-disc STAGE pointer triples independently of the corpus.
+
+    SLPS_258.87 0x1c8588 selects one of two lists, then loads the shared
+    third list. 0x1c8b30 walks 0x34-byte records until signed byte +4
+    is negative. The name starts at +5. The six halfwords at +0x26..+0x30
+    belong to this record and must not filter the next one.
+    """
+    roots = set()
+    for site in range(0, len(data) - 11, 4):
+        first = struct.unpack_from("<I", data, site)[0] - base
+        if first % 16 or not 0 <= first < site:
+            continue
+        triple = struct.unpack_from("<III", data, site)
+        starts = [address - base for address in triple]
+        # All stock list heads are aligned and start with an unconditional row.
+        if all(0 <= start < site and start % 16 == 0
+               and data[start:start + 4] == b"\xff" * 4 for start in starts):
+            roots.update(starts)
+    offsets = set()
+    for start in sorted(roots):
+        row = start
+        while row + 5 <= len(data) and data[row + 4] < 0x80:
+            if row + 52 > len(data) or data[row + 4] >= 30:
+                raise ValueError(f"invalid squad record at {row:#x}")
+            if data[row + 5]:
+                offsets.add(row + 5)
+            row += 52
+        if row + 5 > len(data):
+            raise ValueError(f"unterminated squad list at {start:#x}")
+    return tuple(sorted(offsets))
+
+
+def _owned_squad_group(
+    data: bytes, table: TextTable, stage_index: int,
+) -> FormationGroup | None:
+    cells = []
+    for offset in squad_table_offsets(data):
+        cell = _cell_at(data, offset, 33, table)
+        if cell is None or offset < 18:
+            raise ValueError(f"invalid squad name in STAGE {stage_index} at {offset:#x}")
+        # Keep the existing inventory's guard bytes, not a record boundary.
+        cells.append(FormationCell(offset, cell.source_text, cell.source_consumed,
+                                   data[offset + 33:offset + 34].hex(),
+                                   data[offset - 18:offset].hex()))
+    if cells:
+        return FormationGroup(stage_index, "formation18+33+1", 33, 52, tuple(cells))
+    return None
+
+
 def discover_owned_stage_formation_names(
     stage: bytes,
     hb: bytes,
@@ -753,7 +796,7 @@ def discover_owned_stage_formation_names(
     *,
     owner_stage: bytes | None = None,
 ) -> tuple[FormationGroup, ...]:
-    """Return packed formation names rooted by their runtime owner records.
+    """Return squad lists and packed formation names rooted by their runtime owner records.
 
     This scan intentionally does not accept a source-text inventory.  It is the
     independent discovery side of an explicit refreeze: owner records prove the
@@ -779,6 +822,9 @@ def discover_owned_stage_formation_names(
             raise ValueError(
                 f"owner STAGE {stage_index} decode or padding drift"
             )
+        squad_group = _owned_squad_group(decoded.output, table, stage_index)
+        if squad_group:
+            groups.append(squad_group)
         groups.extend(
             _scan_packed8_groups(
                 decoded.output,

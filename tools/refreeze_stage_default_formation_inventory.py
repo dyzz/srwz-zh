@@ -184,6 +184,22 @@ def refreeze(
             )
         )
     groups = tuple(merged)
+    # The game follows these lists even when the dictionary has no translation.
+    # Never silently drop a new row during the preimage/translation filters.
+    def squad_positions(items):
+        return {
+            (group.stage_index, cell.offset, cell.source_text)
+            for group in items if group.layout == "formation18+33+1"
+            for cell in group.cells
+        }
+
+    discovered = squad_positions(original_owned)
+    selected = squad_positions(groups)
+    if discovered != selected:
+        raise ValueError(
+            f"squad table coverage drift: missing={sorted(discovered - selected)!r} "
+            f"unowned={sorted(selected - discovered)!r}"
+        )
     locked_sources = {
         cell.source_text for group in groups for cell in group.cells
     }
