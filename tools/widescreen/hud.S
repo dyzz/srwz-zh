@@ -262,6 +262,86 @@ hud_mask_clear:
         b       hud_tag
         addiu   $a1,$a1,480
 hud_test_scene:
+        # Impulse launch (273) parks the portrait outside the native viewport.
+        # Its black destination-alpha mask uses a 38x40 tile. Clip the mask
+        # before centering so the artwork behind it cannot leak into the gutter.
+        dli     $t5,0x431431431431
+        bne     $t1,$t5,hud_scene_geometry
+        addiu   $t5,$a1,192
+        sltu    $t5,$a0,$t5
+        bnez    $t5,hud_scene_geometry
+        li      $t5,1
+        bne     $a2,$t5,hud_scene_geometry
+        dsrl    $t5,$t0,46
+        li      $t6,0x302b9             # packed PRE triangle strip, 12 registers
+        bne     $t5,$t6,hud_scene_geometry
+        # The event renderer also uses 640/672/704-wide screen-cover tiles
+        # for the alpha stencil and flashes. Keep these centered rectangles
+        # full-width, but never widen a translated cut-in or rotated artwork.
+        lhu     $t5,32($a1)
+        addiu   $t6,$t5,-0x6a00
+        sltiu   $t7,$t6,513
+        beqz    $t7,hud_portrait
+        andi    $t7,$t6,255
+        bnez    $t7,hud_portrait
+        lhu     $t6,36($a1)
+        addiu   $t7,$t6,-0x77c0
+        sltiu   $t7,$t7,193
+        beqz    $t7,hud_portrait
+        ld      $t7,32($a1)
+        ld      $t8,176($a1)
+        daddu   $t7,$t7,$t8
+        dli     $t8,0x1000000010000
+        bne     $t7,$t8,hud_portrait
+        lhu     $t7,128($a1)
+        bne     $t5,$t7,hud_portrait
+        lhu     $t7,84($a1)
+        bne     $t6,$t7,hud_portrait
+        nop
+        lw      $t7,map_drawn
+        bnezl   $t7,hud_tag
+        addiu   $a1,$a1,192
+hud_portrait:
+        # Baldios uses rotated side mattes. Extend only their outer edge,
+        # leaving the inner frame and the scene behind it at native scale.
+        lhu     $t5,32($a1)
+        lhu     $t6,80($a1)
+        subu    $t7,$t6,$t5
+        addiu   $t7,$t7,-16
+        bnez    $t7,hud_impulse
+        lhu     $t6,16($a1)
+        addiu   $t6,$t6,-640
+        bnez    $t6,hud_scene_geometry
+        addiu   $t5,$t5,-0x8000
+        li      $t7,0x1410
+        beq     $t5,$t7,hud_extend_edge
+        ori     $t6,$zero,0x9ac0
+        li      $t7,-0x1430
+        bne     $t5,$t7,hud_scene_geometry
+        li      $t6,0x6540
+hud_extend_edge:
+        sh      $t6,32($a1)
+        b       hud_scene_geometry
+        sh      $t6,80($a1)
+hud_impulse:
+        addiu   $t7,$t7,-3632          # 228 pixels in GS subpixels, less 16
+        bnez    $t7,hud_scene_geometry
+        ld      $t7,0($a1)
+        bnez    $t7,hud_scene_geometry
+        ld      $t7,160($a1)
+        dli     $t8,0x28000000260
+        bne     $t7,$t8,hud_scene_geometry
+        lhu     $t6,80($a1)
+        ori     $t8,$zero,0x9400
+        sltu    $t7,$t8,$t6
+        beqz    $t7,hud_scene_geometry
+        sltu    $t7,$t8,$t5
+        sh      $t8,80($a1)
+        beqz    $t7,hud_scene_geometry
+        sh      $t8,176($a1)
+        sh      $t8,32($a1)
+        sh      $t8,128($a1)
+hud_scene_geometry:
         # UV/ST geometry makes this a visible field. A native black matte
         # submitted BEFORE later scene sprites is a backdrop, not a fade.
         sltiu   $t5,$a3,3
