@@ -62,7 +62,8 @@ caption_edges:
 hud_field:
         # First finalize the last REF. Uploads can split a single menu into
         # several REF chunks well before the world has drawn for this field.
-        addiu   $sp,$sp,-32
+        addiu   $sp,$sp,-48
+        sw      $zero,32($sp)           # DX split portrait active
         sw      $zero,28($sp)             # quick battle: 1 = backdrop, 2 = weapon bar
         sw      $zero,16($sp)           # textured scene geometry seen
         li      $t0,128
@@ -275,6 +276,57 @@ hud_test_scene:
         dsrl    $t5,$t0,46
         li      $t6,0x302b9             # packed PRE triangle strip, 12 registers
         bne     $t5,$t6,hud_scene_geometry
+        lhu     $t5,36($a1)
+        lhu     $t6,180($a1)
+        subu    $t6,$t6,$t5
+        # SEED / OVER SKILL line and glint. In field coordinates the
+        # two eight-pixel strips start at y=43 and y=83 respectively.
+        li      $t7,128
+        bne     $t6,$t7,hud_dx_bands
+        addiu   $t7,$t5,-0x8000
+        addiu   $t7,$t7,-688
+        beqz    $t7,hud_gold
+        addiu   $t7,$t7,-640
+        bnez    $t7,hud_scene_cover
+        nop
+hud_gold:
+        lhu     $t7,20($a1)
+        addiu   $t7,$t7,-512
+        sltiu   $t7,$t7,161
+        bnez    $t7,hud_field_tile
+        nop
+        b       hud_scene_cover
+        nop
+hud_dx_bands:
+        # Twin Satellite Cannon. Match only the background tiles, not
+        # the independently animated portrait or the 672x104 eye art.
+        li      $t7,1152               # 72px high, y=-101 or +29
+        bne     $t6,$t7,hud_dx_middle
+        addiu   $t7,$t5,-0x79b0
+        beqz    $t7,hud_dx_outer
+        addiu   $t7,$t7,-2080
+        bnez    $t7,hud_scene_cover
+        nop
+hud_dx_outer:
+        ld      $t7,16($a1)
+        dli     $t8,0xa8000000200
+        beql    $t7,$t8,hud_field_tile
+        sw      $a2,32($sp)
+        b       hud_scene_cover
+        nop
+hud_dx_middle:
+        addiu   $t7,$t5,-0x7cb0       # 106px high, centered
+        bnez    $t7,hud_scene_cover
+        addiu   $t7,$t6,-1696
+        bnez    $t7,hud_scene_cover
+        ld      $t7,16($a1)
+        dli     $t8,0xa8000000230
+        beq     $t7,$t8,hud_field_tile
+        nop
+        dli     $t8,0xc8000001900      # fading matte after the eye flash
+        beq     $t7,$t8,hud_field_tile
+        nop
+hud_scene_cover:
         # The event renderer also uses 640/672/704-wide screen-cover tiles
         # for the alpha stencil and flashes. Keep these centered rectangles
         # full-width, but never widen a translated cut-in or rotated artwork.
@@ -298,6 +350,7 @@ hud_test_scene:
         lhu     $t7,84($a1)
         bne     $t6,$t7,hud_portrait
         nop
+hud_field_tile:
         lw      $t7,map_drawn
         bnezl   $t7,hud_tag
         addiu   $a1,$a1,192
@@ -654,8 +707,40 @@ hud_finish:
         ld      $a0,8($sp)
         lui     $t3,%hi(bezel_age)
         sw      $zero,%lo(bezel_age)($t3)
+        lw      $t0,32($sp)
+        beqz    $t0,hud_done
+        nop
+        # Leave the eye texture untouched. Close the gaps on both sides
+        # with two untextured sprites only while the split cut-in is up.
+        li      $t0,HUD_ARENA+0x30080000-64
+        sltu    $t0,$a0,$t0
+        beqz    $t0,hud_done
+        nop
+        la      $t0,dx_matte
+.ifdef HD_TEXTURE
+        # The HD patch has a 4 KiB code slot. Reuse its packet copier.
+        bal     texture_loop
+        addiu   $t1,$t0,64
+.else
+        addiu   $t1,$a0,64
+hud_dx_copy:
+        ld      $t2,0($t0)
+        addiu   $t0,$t0,8
+        sd      $t2,0($a0)
+        addiu   $a0,$a0,8
+        bne     $a0,$t1,hud_dx_copy
+        nop
+.endif
+        jal     HUD_SUBMIT
+        nop
         b       hud_done
         nop
+        .align 3
+dx_matte:
+        .dword  0x6400000000008001,0x555510
+        .dword  6,0x80000000
+        .dword  0x0fffffff7e306c00,0x0fffffff81d07040
+        .dword  0x0fffffff7e308fc0,0x0fffffff81d09400
 hud_fixed:
 .ifdef BITMAP_BEZEL
         li      $t0,HUD_ARENA+0x30080000-BITMAP_PACKET-16
@@ -699,7 +784,7 @@ hud_done:
         ld      $ra,0($sp)
         ld      $a0,8($sp)
         jr      $ra
-        addiu   $sp,$sp,32
+        addiu   $sp,$sp,48
 
 .align 2
 quick_label_offset: .word 0
