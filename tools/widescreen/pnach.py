@@ -36,9 +36,21 @@ def generate(edition, iso, output, *, bitmap=False, hd=False):
     base, writes = reserve(elf, edition, HD_RESERVATION if hd else 40960 if bitmap else 4096)
     defs, hooks, expected = graphics_layout(edition)
     defs.update(caption_layout(elf, edition))
-    display = defs["DISPLAY_RETURN"] - 8
     if any(elf.word(addr) != word for addr, word in expected.items()):
         raise ValueError("source does not match the original graphics hooks")
+    lines, _, sy = compile_program(edition, base, defs, hooks, writes, bitmap=bitmap, hd=hd)
+    output.mkdir(parents=True, exist_ok=True)
+    path = output / f"{SERIAL[edition]}_{crc:08X}.pnach"
+    path.write_text("\n".join(lines) + "\n")
+    print(path)
+    if bitmap:
+        return sy["bitmap_pixels"]
+
+
+def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
+    """Compile against a verified layout, retaining its heap reservation writes."""
+    writes = dict(writes)
+    display = defs["DISPLAY_RETURN"] - 8
     src = Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -136,12 +148,7 @@ def generate(edition, iso, output, *, bitmap=False, hd=False):
     lines.append("// Heap reservation and graphics hook sites.")
     for addr, word in sorted(writes.items()):
         write(addr, word)
-    output.mkdir(parents=True, exist_ok=True)
-    path = output / f"{SERIAL[edition]}_{crc:08X}.pnach"
-    path.write_text("\n".join(lines) + "\n")
-    print(path)
-    if bitmap:
-        return sy["bitmap_pixels"]
+    return lines, payload, sy
 
 
 if __name__ == "__main__":
