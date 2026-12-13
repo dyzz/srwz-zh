@@ -61,5 +61,5 @@ bitmap_cell:
 .ifdef BUILTIN_BITMAP
 .equ bitmap_pixels,BUILTIN_BITMAP
 .else
-.equ bitmap_pixels,map_projection+4096
+.equ bitmap_pixels,map_projection+PNACH_CODE_BYTES
 .endif

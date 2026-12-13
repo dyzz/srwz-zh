@@ -10,6 +10,9 @@ from pathlib import Path
 
 from build import EDITIONS, branch, caption_layout, dual, graphics_layout, reserve, symbols
 
+# The small bitmap uses 35 KiB of its existing 40 KiB reservation.
+# HD templates have their own fixed 4 KiB code prefix and shared copy loop.
+CODE_BYTES = 5 * 1024
 HD_TEXTURE_BYTES = 2 * 236800
 HD_RESERVATION = (4096 + HD_TEXTURE_BYTES + 4095) & ~4095
 
@@ -33,7 +36,7 @@ def generate(edition, iso, output, *, bitmap=False, hd=False):
         raise ValueError(f"unsupported {edition} ELF CRC {crc:08X}")
     elf = dual.Elf(data)
     bitmap = bitmap or hd
-    base, writes = reserve(elf, edition, HD_RESERVATION if hd else 40960 if bitmap else 4096)
+    base, writes = reserve(elf, edition, HD_RESERVATION if hd else 40960 if bitmap else CODE_BYTES)
     defs, hooks, expected = graphics_layout(edition)
     defs.update(caption_layout(elf, edition))
     if any(elf.word(addr) != word for addr, word in expected.items()):
@@ -49,6 +52,8 @@ def generate(edition, iso, output, *, bitmap=False, hd=False):
 
 def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
     """Compile against a verified layout, retaining its heap reservation writes."""
+    budget = 4096 if hd else CODE_BYTES
+    defs = dict(defs, PNACH_CODE_BYTES=budget)
     writes = dict(writes)
     display = defs["DISPLAY_RETURN"] - 8
     src = Path(__file__).resolve().parent
@@ -92,9 +97,9 @@ def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
         run("objcopy", "-O", "binary", "-j", ".text", "wide.elf", "wide.bin")
         payload = (work / "wide.bin").read_bytes()
         sy = symbols(run("nm", "wide.elf").decode())
-    if bitmap and sy["bitmap_pixels"] != base + 4096:
+    if bitmap and sy["bitmap_pixels"] != base + budget:
         raise ValueError("unexpected bitmap start")
-    if len(payload) > 4096:
+    if len(payload) > budget:
         raise ValueError("widescreen payload exceeds the heap reservation")
     lines = [
         f"gametitle=Super Robot Taisen Z ({edition})",
