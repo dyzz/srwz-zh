@@ -482,7 +482,10 @@ class FidelityTimelineTests(unittest.TestCase):
         self.assertEqual(set(bases), {f"{PAYLOAD_BASE + PAYLOAD_SIZE:x}"})
         regions = source.split("gallery_state_regions:")[1].split(".word 0,0")[0]
         size = sum(int(v, 0) for v in re.findall(r"\.word 0x[0-9a-f]+,(0x[0-9a-f]+|\d+)", regions))
-        self.assertLessEqual(PAYLOAD_BASE + PAYLOAD_SIZE + 0x76940 + 0x100 + size, PRIVATE_END)
+        from event_subtitles.sp_story import BASE, LIMIT
+        self.assertLessEqual(PAYLOAD_BASE + PAYLOAD_SIZE + 0x76940 + 0x100 + size, BASE)
+        self.assertLess(BASE, LIMIT)
+        self.assertLess(LIMIT, PRIVATE_END)
 
 
 if __name__ == "__main__":

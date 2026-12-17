@@ -1,5 +1,15 @@
-# Queue the regional gallery subtitle before the font atlas upload.
+# Queue one native subtitle before the font atlas upload. The regional donor
+# carries the gallery lines. SP's two BSW effects use a separate tri-language
+# table at the following call site. Neither path keeps state across frames.
+.ifdef LANG_IMPORT
+ .equ ORIGINAL,0x1bb330
+ .equ POOL,0x629bb0
+ .equ STYLE,0x4ed5b0
+ .equ PRINT,0x13d050
+ .equ STRIDE,32
+.else
  .equ STRIDE,12
+.endif
 .set noreorder
 .set noat
 .text
@@ -22,10 +32,18 @@ slot:
  lw $12,0($10)
  beqz $12,next
  lhu $12,0x2c($10)
+.ifdef LANG_IMPORT
+ li $13,260
+ beq $12,$13,match
+ li $13,302
+ bne $12,$13,next
+ nop
+.else
  addiu $13,$12,-255
  sltiu $13,$13,28
  beqz $13,next
  nop
+.endif
 match:
  lhu $13,0x32($10)
  la $14,cues
@@ -51,8 +69,20 @@ next:
  b done
  nop
 render:
+.ifdef LANG_IMPORT
+ li $12,LANG_IMPORT
+ lw $12,0($12)
+ lw $13,0($12)
+ sltiu $12,$13,3
+ beqz $12,done
+ sll $13,$13,3
+ addu $14,$14,$13
+ lw $a0,8($14)
+ lw $a1,12($14)
+.else
  lw $a0,8($14)
  lh $a1,6($14)
+.endif
  # Save the native text style, but retain the queued glyphs.
  li $12,STYLE
  ld $13,16($12)

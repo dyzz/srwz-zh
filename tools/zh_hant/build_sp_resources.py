@@ -346,6 +346,10 @@ def main():
                      for region, view in zip(REGIONS, (sc, tw, hk))}
         menu_sources = [ROOT / "tools/build_builtin_cheats.py", *sorted((ROOT / "tools/builtin_cheats").glob("*"))]
         inputs = {"menu": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in menu_sources if p.is_file()}, "resources": resources, "binutils": binutils_identity()}
+        from event_subtitles.sp_story import INPUTS
+        inputs["story_subtitles"] = {
+            str(p.relative_to(ROOT)): sha256_file(p) for p in (*INPUTS, Path(assemble_dual.__file__))
+        }
         destination = args.out.relative_to(ROOT / "build/iso/test")
         cache = ROOT / "work/cache/editions/sp-layout" / destination.with_suffix(".json")
         published_receipt = args.out.with_suffix(".receipt.json")

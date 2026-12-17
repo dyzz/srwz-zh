@@ -131,12 +131,28 @@ def freeze(root, version, directory, xdelta, *, check_only=False):
     return config_path
 
 
-def verify_wide(target, edition, wide, menu=None):
+def verify_sp_story(elf, subtitles):
+    from event_subtitles.sp_story import BASE, LIMIT, SITE
+    edits = subtitles['edits']
+    require(set(edits) == {hex(BASE), hex(SITE)}
+            and 0 < edits[hex(BASE)]['size'] <= LIMIT - BASE
+            and edits[hex(SITE)]['size'] == 4,
+            'incorrect SP story subtitle contract')
+    for address, record in edits.items():
+        data = elf.get(int(address, 16), record['size'])
+        require(hashlib.sha256(data).hexdigest() == record['sha256'],
+                f'SP story subtitle readback differs at {address}')
+
+
+def verify_wide(target, edition, wide, menu=None, *, sp_story=None):
     from zh_hant.assemble_dual import Disc, Elf
     from zh_hant.editions import EDITIONS as profiles
     disc = Disc(target)
     profile = profiles[edition]
     elf = Elf(disc.read(profile.exe))
+    if sp_story is not None:
+        require(edition == 'sp', 'unexpected SP story subtitles on another edition')
+        verify_sp_story(elf, sp_story)
     if menu is not None:
         from build_builtin_cheats import MENU_BASE, menu_sites
         BASE, SITES = MENU_BASE[edition], menu_sites(edition)
@@ -211,7 +227,8 @@ def verify(root, config, validation, *, staged_images=None, staged_proofs=None):
                 and wide['output'] == identity(item['target_iso']), 'release disc chain mismatch')
         if tag == 'v0.5.2':
             require(assembly.get('builtin_cheats'), f'v0.5.2 {edition} lacks the built-in cheat menu')
-        verify_wide(target, edition, wide, assembly.get('builtin_cheats'))
+        verify_wide(target, edition, wide, assembly.get('builtin_cheats'),
+                    sp_story=assembly.get('sp_story_subtitles'))
         require(checked(entry['skip'], f'{edition}-skip.json') == verify_regional_skip(target, root, edition, assembly),
                 'regional skip readback differs from frozen disc')
         for region, lang in REGIONS.items():

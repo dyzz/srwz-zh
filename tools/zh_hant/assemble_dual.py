@@ -564,6 +564,12 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
     if getattr(a, 'builtin_cheats', False):
         from build_builtin_cheats import MENU_BASE, menu_sites, compile_menu, install_menu
         menu, menu_symbols = compile_menu(a.work / 'builtin-cheats', syms, ED)
+    subtitles = {}
+    if ED.key == 'sp' and a.hk and menu is not None:
+        from event_subtitles import sp_story
+        if MENU_BASE['sp'] != sp_story.LIMIT or struct.unpack_from('<I', menu)[0] != syms['lang']:
+            raise SystemExit('unexpected SP language import for story subtitles')
+        subtitles = sp_story.patches()
     for V in VS:
         SC, TC, recs2, pf2 = build_patch(code, syms, V)
         if recs2 != V['recs'] or pf2 != V['pf']: raise SystemExit(f"{V['tag']}: patch depends on the hook bytes")
@@ -571,6 +577,11 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
             install_menu(SC, menu, menu_symbols, ED.key)
             install_menu(TC, menu, menu_symbols, ED.key)
             SC, TC = Elf(SC.b), Elf(TC.b)
+        for va, (before, after) in subtitles.items():
+            for exe in (SC, TC):
+                if exe.get(va, len(before)) != before:
+                    raise SystemExit(f'{ED.key} subtitle preimage mismatch at {va:#x}')
+                exe.put(va, after)
         replay = Elf(bytes(SC.b)); pf = V['pf']; body = pf[32:]; nv, nr = struct.unpack_from('<2I', pf, 8); q = nv * 12
         for _ in range(nr):
             va, n = struct.unpack_from('<2I', body, q); q += 8; replay.put(va, body[q:q + n]); q += n + (-n % 4)
@@ -681,6 +692,12 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
                'patch': patch_report(tw), 'sc_exe_sha256': sha(staged_exe), 'tc_exe_sha256': sha(tw['exe_out'].b), 'edition': ED.key,
                'executable_relocation': relocation and {k: relocation[k] for k in ('changes', 'old_size', 'new_size')},
                **tw['report']}
+    if subtitles:
+        receipt['sp_story_subtitles'] = {
+            'lang': syms['lang'],
+            'edits': {hex(va): {'size': len(data), 'sha256': sha(data)}
+                      for va, (_, data) in subtitles.items()},
+        }
     if menu is not None:
         receipt['builtin_cheats'] = {'address': MENU_BASE[ED.key], 'size': len(menu), 'sha256': sha(menu),
                                    'hooks': {hex(site): SC.get(site, 4 * (len(spec) - 1)).hex()
