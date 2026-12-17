@@ -97,12 +97,57 @@ class CaptionSamplingTests(unittest.TestCase):
         self.assertEqual(mask[11 * 1016 + 200], 128)
         self.assertEqual(sum(mask), 256)
 
-    def test_runtime_filters_bilinearly_with_one_field_offset(self):
-        for path in ('tools/special_disc/event_gallery/runtime.S', 'tools/event_subtitles/runtime.S'):
-            source = (ROOT / path).read_text()
-            self.assertIn('ori     $t1,$t1,0x60    /* MMAG = MMIN = LINEAR */', source, path)
-            self.assertIn('ori     $t1,$zero,0x7900', source, path)
-            self.assertNotIn('0x7904', source, path)
+
+class NativeCaptionTests(unittest.TestCase):
+    def test_existing_effects_use_the_native_queue_without_a_texture_pass(self):
+        from event_subtitles import native
+        from special_disc.event_gallery.apply import HOOKS
+        site, original, replacement = native.hook("sp")
+        self.assertIn((site, (original,), (replacement,)), HOOKS)
+        for pc, before, after in native.hooks("sp"):
+            self.assertIn((pc, (before,), (after,)), HOOKS)
+        # The late hooks preserve the background for 257, never draw subtitle quads.
+        self.assertNotIn("DRAW_QUAD", native.FEEDBACK.read_text())
+        self.assertIn("caption_backup:", native.FEEDBACK.read_text())
+        self.assertNotIn("gallery_draw_caption", (ROOT / "tools/special_disc/event_gallery/runtime.S").read_text())
+
+    def test_all_three_executables_link_their_own_native_text_and_preserve_the_timeline(self):
+        import shutil
+        from event_subtitles import apply, native
+        if not shutil.which("mipsel-linux-gnu-as"):
+            self.skipTest("requires PS2 binutils")
+        for edition, (site, original, pool, style, draw, page) in native.PROFILES.items():
+            with self.subTest(edition=edition):
+                lines = apply.load_captions()
+                if edition == "sp":
+                    lines = [c for c in lines if not c.get("edition_extra")]
+                self.assertEqual(len(lines), 37 if edition == "sp" else 38)
+                self.assertEqual(len({c["effect"] for c in lines}), 12)
+                payload = bytearray(0x6800)
+                proof = native.install(payload, ROOT, edition, lines)
+                native.verify(payload, 0, proof)
+                start = page & 0xffff
+                self.assertEqual(start, 0x5800 if edition == "sp" else 0)
+                code = payload[start:start + 4096]
+                for callee in (original, draw):
+                    self.assertIn(struct.pack("<I", 0x0c000000 | callee >> 2), code)
+                offset = code.index(struct.pack("<3H", 255, 270, 503))
+                for cue in sorted(lines, key=lambda c: (c["effect"], c["start_frame"])):
+                    effect, start, end, x, address = struct.unpack_from("<3HhI", code, offset)
+                    self.assertEqual((effect, start, end), (cue["effect"], cue["start_frame"], cue["end_frame"]))
+                    text = cue["chinese_draft"]
+                    self.assertEqual(x, -10 * len(text))
+                    pos = address - page
+                    self.assertEqual(code[pos:pos + 6], bytes([50, 20, 51, 11, 52, 20]))
+                    glyphs = code[pos + 6:pos + 6 + 2 * len(text)]
+                    self.assertEqual(code[pos + 6 + len(glyphs):pos + 8 + len(glyphs)], bytes(2))
+                    if effect in (267, 269) and "On!" in text:
+                        self.assertTrue(glyphs.endswith("　Ｏｎ！".encode("cp932")))
+                    offset += 12
+                self.assertEqual(code[offset:offset + 4], bytes(4))
+                payload[proof["offset"]] ^= 1
+                with self.assertRaisesRegex(AssertionError, "readback drift"):
+                    native.verify(payload, 0, proof)
 
 
 if __name__ == '__main__':

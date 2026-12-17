@@ -1,5 +1,7 @@
 # 本篇 Original / Best 原生事件字幕（2026-10-13）
 
+> 2026-12-17 更新。当前构建已改用[原生文字事件字幕](NATIVE_MAP_SUBTITLES_20261217.md)。下文保留旧贴图实现的历史记录。
+
 > 2026-10-14 更新：用户确认字幕稿可接受后，本功能已并入 Original 与 Best 的统一构建（`build_editions.apply_main_event_subtitles`），当前镜像直接包含字幕；并入方式与结果见[构建整合记录](SP_EVENT_GALLERY_BUILD_INTEGRATION_20261014.md)。原关卡自然触发时的字幕显示仍待用户手打验收，本页其余内容保留为当时的记录。
 
 ## 范围和当前状态

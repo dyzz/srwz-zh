@@ -378,9 +378,8 @@ def assemble():
     patches[chart_member], chart_clarity_report = apply_chart(
         patches.get(chart_member, read_member(BASE, members, chart_member)), patches[EXE], ROOT)
     # The Special Theater event gallery is the last executable stage: it hooks
-    # the fully text-patched executable, grows AID block 2 and the subtitled
-    # effect chunks. Those three members outgrow their native allocation and
-    # are relocated after the baseline image instead of written in place.
+    # the text-patched executable and grows AID block 2. The relocated
+    # group keeps the original VEFF archive byte for byte.
     AID,VEFF=GALLERY_MEMBERS[1],GALLERY_MEMBERS[2]
     require(AID not in patches and VEFF not in patches,'gallery members must still be native before the gallery stage')
     gallery=timed('event-gallery',apply_event_gallery,patches[EXE],read_member(BASE,members,AID),read_member(BASE,members,VEFF),

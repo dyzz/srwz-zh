@@ -40,7 +40,6 @@ from srwz.gunleon_sprite import build_fixed_iso
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = "config/release/dual-current.json"
 LEGACY_CONFIG = "config/iso/zh-release-current-build.json"
-CAPTION_FONT = "work/font-source/harmonyos-sans-sc-1.0/HarmonyOS_Sans_SC_Regular.ttf"
 
 
 def base_output(result: dict) -> dict:
@@ -52,11 +51,11 @@ def file_lock(root: Path, path: Path) -> dict:
     return {"path": path.relative_to(root).as_posix(), "size": path.stat().st_size, "sha256": sha256_file(path)}
 
 
-def apply_main_event_subtitles(context: BuildContext, base_iso: Path, font: Path) -> tuple[Path, dict]:
+def apply_main_event_subtitles(context: BuildContext, base_iso: Path) -> tuple[Path, dict]:
     """Final Original/Best stage: native map-effect captions on the verified image.
 
-    The semantic readback stays bound to ``base_iso``. The executable and
-    effect archive grow, so they are appended after the base image and every
+    The semantic readback stays bound to ``base_iso``. The executable grows.
+    Keep the paired relocation with the unmodified effect archive so every
     other base byte is proven unchanged; the receipt binds base and final.
     """
     from event_subtitles.apply import ARCHIVE, apply_event_subtitles, load_profile, verify_subtitle_members
@@ -71,7 +70,7 @@ def apply_main_event_subtitles(context: BuildContext, base_iso: Path, font: Path
             inputs[name] = stream.read(before[name].size)
     workdir = context.run_root / "event-subtitles"
     result = apply_event_subtitles(edition, inputs[profile["elf_member"]], inputs[ARCHIVE],
-                                   workdir=workdir, font=font, root=root, profile=profile)
+                                   workdir=workdir, root=root, profile=profile)
     final = base_iso.with_name(base_iso.stem + "-captioned.iso")
     final.unlink(missing_ok=True)
     copy_file(base_iso, final)
@@ -318,7 +317,7 @@ def build_original(context: BuildContext, snapshot, *, legacy_equivalence: bool,
     with caption_pool as pool:
         if publish:
             caption_started = time.perf_counter()
-            captions = pool.submit(apply_main_event_subtitles, context, output, root / CAPTION_FONT)
+            captions = pool.submit(apply_main_event_subtitles, context, output)
         # This report belongs to this private workspace. A -> B -> A can
         # revisit it, and refreshing the manifest always performs full readback.
         run_phase(context, "readback", ["tools/verify_full_story_iso_content.py", "--refresh-manifest", "--force",
@@ -406,11 +405,9 @@ def build_best(context: BuildContext, snapshot, common: BuildContext, common_res
     if output.stat().st_size != proof["iso"]["size"] or sha256_file(output) != proof["iso"]["sha256"]:
         raise EditionError("BEST final ISO identity mismatch")
     verify_files(snapshot.project_root, list(snapshot.files))
-    # The caption font is a seeded cache of the shared frontend workspace.
-    copy_file(common.project_root / CAPTION_FONT, root / CAPTION_FONT)
     record_phase(context, "proof-binding", stage_started)
     run_phase_started = time.perf_counter()
-    final, subtitles = apply_main_event_subtitles(context, output, root / CAPTION_FONT)
+    final, subtitles = apply_main_event_subtitles(context, output)
     record_phase(context, "event-subtitles", run_phase_started)
     stage_started = time.perf_counter()
     final, typography = apply_typography(context, final)

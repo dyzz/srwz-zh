@@ -1,36 +1,22 @@
-"""Add captions to the native Original/Best map effects as a pure member transform.
-
-Inputs are the edition's fully assembled executable and effect archive; outputs
-are the subtitled members plus a receipt binding every input hash. No ISO is
-touched here: the caller relocates the two grown members (``special_disc.iso_relocation``).
-No gallery, stage script, map or audio member changes.
-"""
+"""Install native map subtitles without changing any effect resources."""
 from __future__ import annotations
 
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import struct
-import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from srwz.codec import decode_production
 from srwz.iso9660 import member_map, scan_iso9660
-from special_disc.event_gallery.apply import caption_quad
-from special_disc.event_gallery.subtitles import build_many as build_caption_many, records, vram_limit_for
+from event_subtitles import native
+from special_disc.event_gallery.subtitles import records
 
 ARCHIVE = "EFF/VEFF2DX.BIN"
-FONT_REL = "work/font-source/harmonyos-sans-sc-1.0/HarmonyOS_Sans_SC_Regular.ttf"
 SP_CAPTIONS = "config/products/special-disc/event-subtitles.json"
 MAIN_CAPTIONS = "config/event-subtitles/main-only-captions.json"
-PROFILE_NAMES = {
-    "SCREEN_EFFECT_ENABLED": "screen_effect_enabled", "EFFECT_POOL": "effect_pool", "DRAW_QUAD": "draw_quad",
-    "NATIVE_POLL": "poll", "FRAME_INFO": "frame_info", "FRAME_PARITY": "frame_parity", "WAIT_GIF": "wait_gif",
-    "FLUSH_CACHE": "flush_cache", "PAYLOAD_BASE": "payload_base",
-}
 
 
 def sha(data: bytes) -> str:
@@ -58,26 +44,6 @@ def patch(elf: bytearray, address: int, expected: bytes, replacement: bytes, bas
     elf[offset:offset + len(expected)] = replacement
 
 
-def assemble_runtime(profile: dict, out: Path) -> bytes:
-    inc = [f".equ {name}, {profile[key]:#x}" for name, key in PROFILE_NAMES.items()]
-    inc.append(f".equ PACKET_BASE, {profile['payload_base'] + 0x8000:#x}")
-    (out / "profile.inc").write_text("\n".join(inc) + "\n")
-    source = Path(__file__).with_name("runtime.S")
-    steps = [("as", ["-EL", "-mips3", "-I", str(out), "-o", str(out / "runtime.o"), str(source)]),
-             ("ld", ["-EL", f"-Ttext={profile['payload_base']:#x}", "-e", "caption_final_draw",
-                     "-o", str(out / "runtime.elf"), str(out / "runtime.o")]),
-             ("objcopy", ["-O", "binary", "-j", ".text", str(out / "runtime.elf"), str(out / "runtime.bin")])]
-    for tool, arguments in steps:
-        binary = shutil.which("mipsel-linux-gnu-" + tool)
-        if not binary:
-            raise ValueError("MIPS binutils unavailable")
-        subprocess.run([binary, *arguments], check=True)
-    code = (out / "runtime.bin").read_bytes()
-    if len(code) >= 0x1C00:
-        raise ValueError("caption runtime overlaps its animation header")
-    return code
-
-
 def _heap_words(profile: dict) -> dict[str, tuple[bytes, bytes]]:
     """Executable words that move the native allocator start past the payload."""
     end = profile["payload_base"] + profile["payload_size"]
@@ -92,20 +58,22 @@ def _heap_words(profile: dict) -> dict[str, tuple[bytes, bytes]]:
     return words
 
 
-def _hook_words(profile: dict) -> dict[str, tuple[bytes, bytes]]:
+def _legacy_hook_words(profile: dict) -> dict[str, tuple[bytes, bytes]]:
     jal = lambda target: struct.pack("<I", 0x0C000000 | (target >> 2))
     return {"final_draw_hook": (jal(profile["poll"]), jal(profile["payload_base"] + 0xA00)),
             "feedback_hook": (jal(profile["frame_info"]), jal(profile["payload_base"] + 0xE00))}
 
 
-def apply_event_subtitles(edition: str, elf: bytes, veff: bytes, *, workdir: Path, font: Path | None = None,
+def _hook_words(profile):
+    return {site: (struct.pack("<I", original), struct.pack("<I", replacement))
+            for site, original, replacement in native.hooks(profile["edition"])}
+
+
+def apply_event_subtitles(edition: str, elf: bytes, veff: bytes, *, workdir: Path,
                           root: Path = ROOT, profile: dict | None = None) -> dict:
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
     profile = load_profile(edition, root) if profile is None else profile
-    font = root / FONT_REL if font is None else Path(font)
-    if not font.is_file():
-        raise ValueError(f"caption font missing: {font}")
     base = profile["elf_file_base"]
     out = bytearray(elf)
     original_elf = bytes(elf)
@@ -114,7 +82,7 @@ def apply_event_subtitles(edition: str, elf: bytes, veff: bytes, *, workdir: Pat
     if offsets[0] != 0 or offsets[-1] != len(veff) or not all(a < b for a, b in zip(offsets, offsets[1:])):
         raise ValueError("effect archive offset table does not describe the input archive")
     captions = load_captions(root)
-    replacements, receipts, jobs = {}, [], []
+    receipts = []
     for effect in sorted({c["effect"] for c in captions}):
         chunk = effect + 1
         start, end = offsets[chunk:chunk + 2]
@@ -122,58 +90,14 @@ def apply_event_subtitles(edition: str, elf: bytes, veff: bytes, *, workdir: Pat
         raw = decoded.output
         if struct.unpack_from("<I", out, profile["size_table"] + chunk * 4)[0] != len(raw):
             raise ValueError(f"effect decoded-size table drift for chunk {chunk}")
-        compression = {"flags": decoded.flags, "header_unknown_1": decoded.metadata.get("header_unknown_1", 0)}
-        if "header_unknown_0" in decoded.metadata:
-            compression["header_unknown_0"] = decoded.metadata["header_unknown_0"]
-        lines = [c for c in captions if c["effect"] == effect]
-        jobs.append((effect, chunk, raw, lines, compression))
-    built = build_caption_many((raw, lines, font, workdir / f"effect-{effect}", compression, vram_limit_for(effect))
-                               for effect, chunk, raw, lines, compression in jobs)
-    for (effect, chunk, raw, lines, compression), (new, packed, receipt) in zip(jobs, built):
-        if effect == 257 and receipt["texture"]["native_vram_end_block"] > 0x3D00:
-            raise ValueError("feedback backup overlaps scene textures")
-        replacements[chunk] = (new, packed)
-        receipt.update(effect=effect, chunk=chunk, decoded_sha256=sha(new), packed_sha256=sha(packed),
-                       source_voice_table_sha256=sha(records(raw)[-1]))
-        receipts.append(receipt)
-        struct.pack_into("<I", out, profile["size_table"] + chunk * 4, len(new))
-    updated, new_offsets = bytearray(), [0]
-    for index, (a, b) in enumerate(zip(offsets, offsets[1:])):
-        if index in replacements:
-            data = replacements[index][1]
-            updated += data + bytes((-len(data)) % 16)
-        else:
-            updated += veff[a:b]
-        new_offsets.append(len(updated))
-    struct.pack_into(f"<{count}I", out, profile["offset_table"], *new_offsets)
-
+        if effect == 257:
+            native.check_feedback_space(records(raw))
+        receipts.append({"effect": effect, "chunk": chunk, "decoded_sha256": sha(raw)})
     payload = bytearray(profile["payload_size"])
-    code = assemble_runtime(profile, workdir)
-    payload[:len(code)] = code
-    payload[0x1C00:0x1C10] = bytes((3,)) + bytes(15)
-    animation = caption_quad()
-    payload[0x1C10:0x1C10 + len(animation)] = animation
-    table, extra_table = bytearray(), bytearray()
-    for receipt in receipts:
-        draw = receipt["runtime_draw"]
-        tail = draw["palette_byte"] | ((draw["picture"] << 2 | draw["group"]) << 8)
-        for index, caption in enumerate(c for c in captions if c["effect"] == receipt["effect"]):
-            row = struct.pack("<5I", receipt["effect"], caption["start_frame"], caption["end_frame"],
-                              index * draw["row_height"] | draw["width"] << 16, tail)
-            if caption.get("edition_extra"):
-                extra_table += row
-            else:
-                table += row
-    table += extra_table + struct.pack("<5I", 0xFFFFFFFF, 0, 0, 0, 0)
-    if len(table) >= 0x1000:
-        raise ValueError("caption table exceeds its reserved block")
-    payload[0x5800:0x5800 + len(table)] = table
-    # runtime.S builds its GIF packets at PACKET_BASE (payload + 0x8000) every frame.
-    if any(payload[0x8000:0x9000]):
-        raise ValueError("caption payload overlaps the per-frame GIF packet buffer")
+    proof = native.install(payload, root, edition, captions)
 
     for key, (expected, replacement) in {**_hook_words(profile), **_heap_words(profile)}.items():
-        patch(out, profile[key], expected, replacement, base)
+        patch(out, profile[key] if isinstance(key, str) else key, expected, replacement, base)
     ph = struct.unpack_from("<I", out, 28)[0]
     phsize, num = struct.unpack_from("<HH", out, 42)
     if phsize != 32 or num != 209 or ph + (num + 1) * 32 > 0x1A80 or any(out[ph + num * 32:ph + (num + 1) * 32]):
@@ -188,36 +112,37 @@ def apply_event_subtitles(edition: str, elf: bytes, veff: bytes, *, workdir: Pat
                      len(payload), len(payload), 7, 16)
     struct.pack_into("<H", out, 44, num + 1)
     out += payload
-    elf_out, veff_out = bytes(out), bytes(updated)
+    elf_out, veff_out = bytes(out), veff
     profile_path = root / f"config/event-subtitles/{edition}.json"
     receipt = {
         "edition": edition,
         "profile": {"path": f"config/event-subtitles/{edition}.json", "sha256": sha(profile_path.read_bytes())},
         "caption_sources": {SP_CAPTIONS: sha((root / SP_CAPTIONS).read_bytes()),
                             MAIN_CAPTIONS: sha((root / MAIN_CAPTIONS).read_bytes())},
-        "font": {"path": FONT_REL, "sha256": sha(font.read_bytes())},
+        "native_text": proof,
         "source_files": {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in
-                         (Path(__file__), Path(__file__).with_name("runtime.S"))},
+                         (Path(__file__), Path(native.__file__), native.SOURCE, native.FEEDBACK)},
         "input_elf_sha256": sha(original_elf), "elf_sha256": sha(elf_out),
         "input_veff_sha256": sha(veff), "veff_sha256": sha(veff_out),
         "caption_count": len(captions), "effects": sorted({c["effect"] for c in captions}),
         "payload": {"address": hex(profile["payload_base"]), "offset": position, "size": len(payload)},
-        "veff": {"source_bytes": len(veff), "bytes": len(veff_out), "offsets": new_offsets,
-                 "edited_chunks": sorted(replacements), "unmodified_effect_chunks_preserved": True},
+        "veff": {"source_bytes": len(veff), "bytes": len(veff_out), "offsets": list(offsets),
+                 "edited_chunks": [], "unmodified_effect_chunks_preserved": True},
         "subtitles": receipts,
         "all_stage_scripts_maps_and_audio_members_unchanged": True,
         "gallery_menu_or_scene_driver_added": False,
     }
     (workdir / "subtitles-receipt.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n")
-    return {"members": {profile["elf_member"]: elf_out, ARCHIVE: veff_out}, "replacements": replacements,
-            "offsets": new_offsets, "receipt": receipt, "profile": profile}
+    return {"members": {profile["elf_member"]: elf_out, ARCHIVE: veff_out}, "replacements": {},
+            "offsets": list(offsets), "receipt": receipt, "profile": profile}
 
 
 def verify_subtitle_members(elf: bytes, veff: bytes, profile: dict, receipt: dict) -> dict:
     """Independent readback of hooks, allocator words, payload segment and subtitled chunks."""
     base = profile["elf_file_base"]
-    for key, (_, replacement) in {**_hook_words(profile), **_heap_words(profile)}.items():
-        offset = profile[key] - base
+    hooks = _hook_words(profile) if "native_text" in receipt else _legacy_hook_words(profile)
+    for key, (_, replacement) in {**hooks, **_heap_words(profile)}.items():
+        offset = (profile[key] if isinstance(key, str) else key) - base
         if elf[offset:offset + len(replacement)] != replacement:
             raise AssertionError(f"caption executable word missing: {key}")
     ph = struct.unpack_from("<I", elf, 28)[0]
@@ -231,6 +156,10 @@ def verify_subtitle_members(elf: bytes, veff: bytes, profile: dict, receipt: dic
     if (list(struct.unpack_from(f"<{len(offsets)}I", elf, profile["offset_table"])) != offsets
             or offsets[-1] != len(veff)):
         raise AssertionError("effect offset table does not describe the subtitled archive")
+    if "native_text" in receipt:
+        native.verify(elf, payload["offset"], receipt["native_text"])
+        if sha(veff) != receipt["input_veff_sha256"]:
+            raise AssertionError("native captions modified the effect archive")
     checked = 0
     for sub in receipt["subtitles"]:
         chunk = sub["chunk"]
@@ -241,7 +170,7 @@ def verify_subtitle_members(elf: bytes, veff: bytes, profile: dict, receipt: dic
         if sha(decoded) != sub["decoded_sha256"]:
             raise AssertionError(f"subtitled effect {sub['effect']} readback drift")
         checked += 1
-    return {"executable_words": 7, "subtitled_chunks": checked, "payload_offset": payload["offset"]}
+    return {"executable_words": len(hooks) + 5, "subtitled_chunks": checked, "payload_offset": payload["offset"]}
 
 
 def verify_subtitled_iso(iso: Path, receipt: dict, root: Path) -> dict:

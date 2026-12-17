@@ -64,6 +64,9 @@ def caption_layout(elf, edition):
     geometry = struct.pack("<I8h", 0x8019, -254, 82, 254, 82, 254, 102, -254, 102)
     if any(va <= address and address + len(geometry) <= va + size
            for _, _, va, _, size, *_ in elf.loads):
+        from event_subtitles.native import MARKER
+        if elf.get(address, len(MARKER)) == MARKER:
+            return {}  # Native glyphs follow the regular HUD transform.
         if elf.get(address, len(geometry)) != geometry:
             raise ValueError("unexpected event caption geometry")
         return {"CAPTION_QUAD": address}
