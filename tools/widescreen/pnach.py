@@ -111,12 +111,13 @@ def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
     def write(addr, value):
         lines.append(f"patch=0,EE,{addr:08X},word,{value:08X}")
 
-    shapes = sy["bezel_shapes"]
-    shape_count = (sy["bezel_shapes_end"] - shapes) // 7
-    shapes_end = shapes + 7 * shape_count
+    shapes = shapes_end = 0
+    if not bitmap:
+        shapes = sy["bezel_shapes"]
+        shapes_end = sy["bezel_shapes_end"]
     for i, (word,) in enumerate(struct.iter_unpack("<I", payload)):
         addr = base + 4 * i
-        if addr == sy["bezel_palette"]:
+        if not bitmap and addr == sy["bezel_palette"]:
             lines.extend(
                 [
                     "",

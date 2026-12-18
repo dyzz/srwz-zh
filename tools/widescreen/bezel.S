@@ -3,7 +3,7 @@
 .align 2
 bezel_age: .word 0
 
-.ifndef BUILTIN_BITMAP             # built-in bitmap discs never read the shape tables
+.ifndef BITMAP_BEZEL              # bitmap renderers never read the shape tables
 # GS colours are packed as 0xBBGGRR, without lighting or texture sampling.
 bezel_palette: .word 0x211912,0x352d24,0x463b31,0x211b16,0x524538,0x17110c,0x5b5146,0x3f352c,0x302820,0x211b15,0x231b13
 bezel_shapes:
@@ -52,24 +52,6 @@ bezel_shapes_end:
 .equ NATIVE_Y,0x7900
 # Append one GIFtag per trapezoid. REGLIST: PRIM, RGBAQ, XYZ2 x4.
 bezel_append:
-.ifdef HD_TEXTURE
-        # The prebuilt texture packet places its vertices at origin zero.
-        dli     $t0,0x1000000000008004
-        sd      $t0,0($a0)
-        li      $t0,14
-        sd      $t0,8($a0)
-        sd      $zero,16($a0)
-        li      $t0,0x18                # XYOFFSET_1
-        sd      $t0,24($a0)
-        dli     $t0,0x01bf0000027f0000
-        sd      $t0,32($a0)
-        li      $t0,0x40                # SCISSOR_1
-        sd      $t0,40($a0)
-        sd      $zero,48($a0)
-        li      $t0,0x47                # TEST_1
-        sd      $t0,56($a0)
-        addiu   $a0,$a0,64
-.else
         # Keep the field's XYOFFSET_1. Its OFY alternates by half a line with
         # the draw buffer, and the SELECT help pass draws after this packet
         # without setting it again. Vertices carry the native origin instead.
@@ -93,6 +75,9 @@ bezel_append:
         sd      $zero,32($a0)
         li      $t0,0x47                # TEST_1
         sd      $t0,40($a0)
+.ifdef HD_TEXTURE
+        addiu   $a0,$a0,64             # includes RGBAQ in texture.S
+.else
         addiu   $a0,$a0,48
 .endif
 .ifdef BITMAP_BEZEL
