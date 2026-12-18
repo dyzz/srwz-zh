@@ -311,3 +311,44 @@ class PacketTests(unittest.TestCase):
                           0x790000006C00, z, 0x870000009400, z)
                 self.assertEqual(self.run_packet(p), p)
                 self.assertEqual(struct.unpack_from("<H", self.run_packet(p, False), 32)[0], 0x7100)
+
+    def test_battle_shutter_gradient_and_portrait_dim(self):
+        # Best stage 3. The shutter and its gradient share Z, but not NREG.
+        # A normal actor quad at a different depth must still be centered.
+        for ed in self.programs:
+            for edge, middle in ((0x6200, 0x7600), (0x9E00, 0x8A00)):
+                for z in (0x81FF0, 0x81E00, 0x819A0, 0x81EC0):
+                    strip = words(0x50A2400000008001, 0x44441, 0, 128 << 32,
+                                  0x790000000000 | edge, z, 0x790000000000 | middle, z,
+                                  0x870000000000 | edge, z, 0x870000000000 | middle, z)
+                    out = self.run_packet(strip, 4, ed)
+                    self.assertEqual(out == strip, z != 0x81EC0)
+                    self.assertNotEqual(self.run_packet(strip, 0, ed), strip)
+                end = middle + (2560 if edge < middle else -2560)
+                gradient = words(0x60A6400000008001, 0x441441, 0, 128 << 32,
+                                 0x790000000000 | middle, 0x1000081FF0,
+                                 0x870000000000 | middle, 0x1000081FF0,
+                                 0, 0, 0x790000000000 | end, 0x1000081FF0,
+                                 0x870000000000 | end, 0x1000081FF0)
+                self.assertEqual(self.run_packet(gradient, 4, ed), gradient)
+                self.assertNotEqual(self.run_packet(gradient, 1, ed), gradient)
+
+    def test_battle_row_period_and_exit(self):
+        from unicorn.mips_const import UC_MIPS_REG_A3
+        for ed, (code, sy) in self.programs.items():
+            vm = Uc(UC_ARCH_MIPS, UC_MODE_MIPS64 | UC_MODE_LITTLE_ENDIAN)
+            vm.mem_map(0, 0x900000)
+            vm.mem_write(BASE, code)
+            vm.reg_write(UC_MIPS_REG_SP, DATA)
+            vm.mem_write(DATA + 22, b"\xa0")
+            for period in (960, 1024, 1440):
+                vm.reg_write(UC_MIPS_REG_A0, period)
+                vm.reg_write(UC_MIPS_REG_A3, DATA)
+                vm.mem_write(DATA + 272, struct.pack("<I", period - 480))
+                end = sy["BATTLE_CULL"] - 0x110
+                vm.emu_start(sy["battle_row"], end, count=24)
+                self.assertEqual(vm.reg_read(UC_MIPS_REG_PC), end)
+                self.assertEqual(vm.reg_read(UC_MIPS_REG_A3), 160)
+                self.assertEqual(vm.reg_read(UC_MIPS_REG_A0), 1120 if period == 960 else period)
+                self.assertEqual(struct.unpack("<I", vm.mem_read(DATA + 272, 4))[0],
+                                 544 if period == 960 else period - 480)
