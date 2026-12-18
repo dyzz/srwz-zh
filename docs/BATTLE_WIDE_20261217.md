@@ -1,5 +1,7 @@
 # 普通战斗 16:9 无边框 · 2026-12-17
 
+[引擎结构、修复沿革和暂缓发布范围](BATTLE_WIDE_ENGINE.md)
+
 ## 三版共用范围
 
 以下是三版原盘 EE 虚拟地址。对照脚本及输出在本地 work/analysis/battle-wide-20261217/compare.py 和 compare.log。
