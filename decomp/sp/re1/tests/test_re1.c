@@ -36,6 +36,33 @@ static float opaque(u32 node) {
   assert(node == Battle + 14656);
   return 1.f;
 }
+static void test_rewind(EE *e) {
+  const u32 cursor = 0x100, group = 0x200;
+  wr32(e, cursor + 16, group);
+  B(group) = 5;
+  B(group + 4) = 7;
+
+  B(group + 1) = 1;
+  wr16(e, cursor + 12, 7);
+  assert(rewind_sequence(e, cursor) == 1 && H(cursor + 12) == 6);
+  wr16(e, cursor + 12, 0);
+  assert(rewind_sequence(e, cursor) == 1 && H(cursor + 12) == 0xffff);
+
+  B(group + 1) = 2;
+  assert(rewind_sequence(e, cursor) == 2 && H(cursor + 12) == 0);
+  B(group + 4) = 6;
+  wr16(e, cursor + 12, 7);
+  assert(rewind_sequence(e, cursor) == 0 && H(cursor + 12) == 0);
+
+  for (int mode = 0; mode <= 255; mode++) {
+    if (mode == 1 || mode == 2)
+      continue;
+    B(group + 1) = mode;
+    wr16(e, cursor + 12, 7);
+    assert(rewind_sequence(e, cursor) == 0 && H(cursor + 12) == 0);
+  }
+}
+
 int main(void) {
   EE *e = &ctx;
   ctx = (EE){memory, invoke, opaque};
@@ -67,6 +94,7 @@ int main(void) {
   assert(W(Scene) == 54);
   assert(gallery_scene(e) && W(Scene) == 55);
   assert(gallery_scene(e) && W(Scene) == 73 && W(ReturnScene) == 0);
+  test_rewind(e);
   u8 cursor[28] = {0};
   cursor[26] = 2;
   assert(advance(cursor, 1, 1, 1, 0, 2) == 0 && cursor[26] == 1);

@@ -56,8 +56,10 @@ void reset_sequence(EE *e, u32 c) {
 int rewind_sequence(EE *e, u32 c) {
   u32 a = W(c + 16);
   if (B(a + 1) == 1) {
+    // 002f3d74 sets v0 to 1 for the comparison. The taken branch
+    // at 002f3d78 preserves it all the way to the return.
     wr16(e, c + 12, H(c + 12) - 1);
-    return 2;
+    return 1;
   }
   wr16(e, c + 12, 0);
   return B(a + 1) == 2 && B(a + 4) - B(a) != 1 ? 2 : 0;
