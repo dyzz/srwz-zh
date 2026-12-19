@@ -2,15 +2,11 @@
 
 /* 002F3C90 */
 int sequence_advance(Cursor *c, u8 dt) {
-  int count;
   c->time += dt;
   if (c->time < c->seq->duration)
     return 0;
-  if (c->items->repeat)
-    count = c->items->repeat;
-  else
-    count = 1;
-  if (!count) {
+  /* The first item supplies this check, even when item != 0. */
+  if (!repeat_count(c->items)) {
     c->time = 0;
     return 0;
   }

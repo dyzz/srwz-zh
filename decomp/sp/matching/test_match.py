@@ -1,6 +1,6 @@
 import unittest
 
-from match import checked, compare
+from match import checked, compare, spans
 
 
 class MatchingTests(unittest.TestCase):
@@ -24,3 +24,12 @@ class MatchingTests(unittest.TestCase):
     def test_wrong_revision(self):
         with self.assertRaises(ValueError):
             checked(b"wrong", "0" * 64, "test")
+
+    def test_only_bridge_natural_alignment(self):
+        rows = [
+            {"address": "0x1000", "size": "12"},
+            {"address": "0x1010", "size": "16"},
+            {"address": "0x1020", "size": "8"},
+            {"address": "0x1040", "size": "8"},
+        ]
+        self.assertEqual(spans(rows), [rows[:3], rows[3:]])

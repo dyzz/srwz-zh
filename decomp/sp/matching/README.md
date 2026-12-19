@@ -1,45 +1,76 @@
-# SP 战斗与鉴赏的 matching decomp
+# RE1-A · SP 战斗与鉴赏的 matching decomp
 
-以日版 SP 原盘 `SLPS_259.20` 为目标。用 PS2 编译器从 C 生成目标文件，链接到原虚拟地址，再直接比较机器码。只有函数入口、长度和每个字节都相同才计为 MATCH。C 文件中没有内联汇编或原指令数组，构建后不改写机器码。
+日版 SP 原盘 `SLPS_259.20` 的[首批 30 个函数](layout.tsv)均已从 C 编译、链接到原地址并逐字节匹配。[逐函数结果](baseline.tsv)共 2,176 字节，包含分支、地址立即数、调用目标和延迟槽。和 `3b9bb249` 相比，函数地址、长度和原版哈希均未改变。源码没有内联汇编或原指令数组，构建后不修补机器码。
 
-[首批逐函数结果](baseline.tsv) 中 23 / 30 个函数完全一致，共 1276 / 2176 字节。分母只包含 [layout.tsv](layout.tsv) 选定的函数。一个函数只要差一个字节，整段都不计入通过字节数。
+| 核验范围 | 结果 |
+| --- | --- |
+| 逐函数 | 30 / 30，2,176 / 2,176 字节 |
+| 联合链接 | 18 个目标文件组成 11 个连续区间，含 84 字节对齐填充，共 2,260 / 2,260 字节 |
+| 另加独立的循环样本 | `0x2F3EB0` 另 120 字节完全匹配，用于检查优化参数，不计入首批分母 |
+| [ARMSX2 回卷差分](../../../docs/battle-wide-re1/README.md#re1-a-回卷复核) | SP v4 普通鉴赏 8 次回放，24,481 次回卷调用与 C 主机模型一致 |
 
-- 战斗驱动 `0x2E9EE0`、序列绑定与重置、图像和精灵初始化、鉴赏队员与武器槽读取、菜单重置和请求标志等已匹配。
-- 序列推进、回卷、资源移除、图层计时、鉴赏确认、背景显示判定和武器表查找仍有差异。报告的 first_difference 为首个不同字节的 EE 地址和原值、生成值。长度不同且公共前缀完全一致时记录前缀终点。
-- 战斗帧分派 `0x30E7B0`、鉴赏菜单帧 `0x431C80` 和合法性检查 `0x410260` 未纳入。另见 [RE1 主机语义模型与回放证据](../../../docs/battle-wide-re1/README.md)。符号名、字段意义、原始编译器版本和源文件划分仍属推断。
+本轮覆盖包括战斗外层驱动、序列计时和回卷、资源索引、图层推进、鉴赏确认和武器查表。战斗帧分派 `0x30E7B0`、菜单帧 `0x431C80` 和合法性检查 `0x410260` 仍见 [RE1 主机模型](../re1/)。没有验证整个 ELF 的重建、原始源文件划分或结构字段命名。
+
+## 编译器判断
+
+固定使用 **Metrowerks CodeWarrior PS2 3.0 build 22，2002-09-26，`-nostdinc -sdatathreshold 0 -O3,p -c`**。所有文件共用同一组参数，无需手写调度或尾调用 pragma。编译器的 `-opt display` 对 `-O3` 报告按体积优化，对 `-O3,p` 报告按速度优化。
+
+[14 个构建、34 组参数的实测](toolchains.tsv)使用同一份最终源码，按文件编译和链接。每个构建至少测试 `-O3,p`，重点候选另测四组。8 组全部通过联合链接。
+
+| 构建 | 目标文件 .comment 版本 | -O2,p | -O3 | -O3,s | -O3,p | -O4,p |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 3.0.3 020716 | 2.4.1.01 | 0 | 22 | 22 | 22 | 22 |
+| 3.0 b22 020926 | 2.4.1.01 | 0 | 23 | 23 | 30 | 30 |
+| 3.0 b38、b50、b52 | 3.0.0 | 0 | 23 | 23 | 30 | 30 |
+
+- 原盘 `.comment` 在文件偏移 `0x3CB72D` 可读出 `MW MIPS C Compiler (2.4.1.01)`。在测试集合中，只有 b22 的代码和版本标记两项都吻合。[版本列表](https://daniel-mccarthy.github.io/MW/)可交叉核对 b22 的 CRC32 `D226B25D`。[Decompedia 的 MWCC 说明](https://decomp.wiki/en/compilers/MWCC)指出该标记可能来自链接器，多个版本会复用。b22 是首选候选，无法据此排除不同版本的编译器和链接器混用。
+- b22、b38、b50、b52 的 `-O3,p` 与 `-O4,p` 都生成完全一致的目标函数。独立验证用的[资源目录初始化](controls/catalog.c)有双层循环。两档都把内层展开为四次字节写入，匹配原版 120 字节。b22 的 `-O3` 生成 136 字节。现有样本支持速度优化，无法唯一判断等级。
+- 本次另对 7 个引用外部符号的编译单元测试小数据阈值。b22 的 `0`、`1`、`2`、`3` 得到相同目标文件。阈值 `4` 和 `8` 会改变 battle、confirm、menu、viewer，战斗驱动从 84 字节缩至 64，出现 5 个 `R_MIPS_GPREL16`。该结论依赖现有全局变量的声明方式，不能外推到原厂整个项目。
+
+## 七个差异的来源
+
+旧基线用 3.0.3 和 `-O3` 得到 23 个匹配。单独换成 b22 和 `-O3,p` 后，3 个函数直接匹配，4 个仍有差异，另有一个已经匹配的绑定函数退化。下表长度单位为字节。
+
+| EE 地址及函数 | 旧基线 | 仅换工具链和参数 | 最终与原版 | 判定依据 |
+| --- | ---: | ---: | ---: | --- |
+| [2F3C90 序列推进](advance.c) | 192 | 208 | 208 | 参数修正分支布局后，`2F3CD4` 仍多一次 `andi`。重复数按 u8 取值，零按 1 处理，延迟槽恢复为 nop。此处读取组中第一项。 |
+| [2F3D60 回卷](rewind.c) | 128 | 144 | 144 | 原逻辑在模式 1 返回 1。比较指令沿用 v0，命中后仅将时钟减一，直至返回都没有重写 v0。旧模型误写为返回 2，连带改变寄存器复用和分支调度。 |
+| [2F40E0 资源移除](release.c) | 84 | 80 | 80 | 剩余两条 addu 的源寄存器次序相反。先取索引表的行指针，再按 bank 和 slot 寻址。查询函数也统一使用 Catalog。 |
+| [2FFC20 图层推进](layer.c) | 112 | 100 | 116 | `+4357` 为无符号字节。末帧且为所属层时要检查等待条件，原版在 `2FFC70` 和 `2FFC80` 分别调用推进函数。合并为单一调用点会改变控制流。 |
+| [42F990 鉴赏确认](confirm.c) | 156 | 160 | 160 | C 无改动。恢复失败提示音参数所在的分支延迟槽和成功分支入口 `42F9F0`。 |
+| [431600 背景判定](visibility.c) | 48 | 56 | 56 | C 无改动。两个 case 共同跳到 `431620`，返回路径和填充恢复。 |
+| [4326F0 武器查表](weapon.c) | 124 | 136 | 136 | C 无改动。恢复有符号参数扩展时的寄存器选择、索引计算顺序及分支目标。 |
+
+[2F3DF0 序列绑定](sequence.c)从原先匹配的 100 字节变成 104 字节。与推进函数共享 [repeat_count](sp.h) 后恢复为 100 字节。绑定读取当前项，推进读取第一项。这个内联函数是可复现的 C 表达方式，原始源码是否如此组织未知。
 
 ## 复现
 
-在实验工作树根目录运行。需要 Python 3、Docker 和 PATH 上的 GNU Binutils 交叉工具 `mipsel-linux-gnu-{ld,nm,objcopy,objdump}`，本机为 2.46.1。容器只需 sh 和 qemu-i386，本机使用已有的 sdg-mwcc-qemu 和 QEMU 7.2.22，可用 --image 指定安装了 qemu-user 的 Linux 镜像。编译容器断网，只挂载工具和临时构建目录。
+在实验工作树根目录运行。需要 Python 3、Docker 和 PATH 上的 GNU Binutils 交叉工具 `mipsel-linux-gnu-{ld,nm,objcopy,objdump}`，本机版本为 2.46.1。容器需要 sh 和 qemu-i386，本机使用已有的 sdg-mwcc-qemu 与 QEMU 7.2.22，可用 `--image` 指定安装了 qemu-user 的 Linux 镜像。编译容器断网，只挂载工具和临时构建目录。
 
-工具目录默认为 work/re1/match，可用 --tools 更改。需自行准备以下文件，工具、原盘和目标文件均不进仓库。
+工具目录默认为 `work/re1/match`，可用 `--tools` 更改。需自行准备以下文件。b22 在 [decomp.me 的 ps2_compilers.tar.xz 合集](https://github.com/decompme/compilers/releases/download/compilers/ps2_compilers.tar.xz)中，选择日期为 020926 的子目录。工具、游戏数据和二进制产物均不入库。
 
 | 文件 | SHA-256 |
-|---|---|
-| mwcps2-3.0.3-020716/mwccps2.exe | c894c769efbce7938f7c334ee408e6e3c1fae2da033e02cbdecfe9f88210f236 |
-| mwcps2-3.0.3-020716/LMGR326B.dll | cf78f32244ad6b5a716589403663030de9cb604f4027d0a3da92de2a91506d83 |
-| wibo-i686（1.2.0，需执行权限） | 2575d3b0a2f408b2c2b0850db56f1af5d005a138394a6774eba77b6708ecc304 |
+| --- | --- |
+| mwcps2-3.0b22-020926/mwccps2.exe | 21aa5998116e1491665b9ad09b562081e20a1d92f719c2dd87b99967fb691397 |
+| mwcps2-3.0b22-020926/LMGR326B.dll | cf78f32244ad6b5a716589403663030de9cb604f4027d0a3da92de2a91506d83 |
+| [wibo-i686](https://github.com/decompals/wibo/releases/tag/1.2.0)（需执行权限） | 2575d3b0a2f408b2c2b0850db56f1af5d005a138394a6774eba77b6708ecc304 |
 | 原盘内 SLPS_259.20 | 9c345c4a19e7abd791b00af707fe1f44086da6b1b21b8a4344a5872b307c5101 |
 
 ```sh
 M=decomp/sp/matching
 python3 -m unittest discover -s "$M"
-python3 "$M/match.py" --iso "../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
-# 若已提取原盘 ELF，可改用以下命令。严格模式在首批基线上应返回 1。
-python3 "$M/match.py" --elf work/re1/sp.elf --strict
+python3 "$M/match.py" --strict --iso "../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
+# 已有原盘 ELF 时，可以单独复核，也可以加入清单外的循环样本。
+python3 "$M/match.py" --strict --elf work/re1/sp.elf --out work/re1/re1a-elf
+python3 "$M/match.py" --strict --elf work/re1/sp.elf --with-catalog --out work/re1/re1a-catalog
+# 对照组，预期 23 / 30 且退出码为 1。
+python3 "$M/match.py" --strict --elf work/re1/sp.elf --compiler mwcps2-3.0b22-020926 --opt 3 --out work/re1/re1a-size
 ```
 
-每次从空目录编译。默认模式检查已登记范围及原始哈希，并在原有 MATCH 退化时失败。--strict 还要求所有函数通过。输出在 work/re1/matching-result，可用 --out 更改。审阅 report.tsv 后再手动更新 baseline.tsv。
+按 toolchains.tsv 的 build 和 opt 列更换编译器与参数，`--opt` 只填去掉 `-O` 的部分。每次从空目录编译，默认检查已登记地址、长度、原始哈希和原有 MATCH。输出在 `work/re1/matching-result`，可用 `--out` 指定不同目录。report.tsv 的 first_difference 记录首个差异的 EE 地址和原值、生成值。保留每个编译单元的 ELF 供反汇编。
 
-## 比对细节
+## 验收边界
 
-- 原 ELF 已去符号。文件哈希通过后取第 4 节，文件偏移 0x980，EE 起点 0x100000，长 0x3CAD80。根据反汇编和调用关系手工划界，计入返回或尾跳的延迟槽，排除函数间对齐。新增函数需复核边界。
-- Metrowerks CodeWarrior PS2 3.0.3 020716 使用 `-nostdinc -sdatathreshold 0 -O3 -c`，调度和尾调用设置见 [sp.h](sp.h)。每个编译单元独立链接，第一函数按表定位，其余函数由链接器布局。跨单元引用使用原地址，其他外部引用见 [symbols.ld](symbols.ld)。这样可隔离超长候选。匹配调用者只证明其调用指令正确，被调函数单独验收。
-- 用链接后符号大小截取生成代码。跳转、分支、全局地址和延迟槽全部参与比较。当前只验证选定函数的代码，不覆盖节间填充、数据、完整链接布局或整盘重建。
+原盘 ELF 已去符号。脚本核对 ELF 哈希，取第 4 节，文件偏移 `0x980`，EE 起点 `0x100000`，长 `0x3CAD80`。函数范围根据反汇编和调用关系手工划界。先单独链接各编译单元，跨文件引用使用原地址，外部引用见 [symbols.ld](symbols.ld)。生成代码按链接后的符号地址和大小截取，差一个字节即整函数不计入。
 
-以序列推进为例，可并排检查原盘和候选反汇编。
-
-```sh
-mipsel-linux-gnu-objdump -d -m mips:5900 --start-address=0x2f3c90 --stop-address=0x2f3d60 work/re1/sp.elf
-mipsel-linux-gnu-objdump -d -m mips:5900 work/re1/matching-result/advance.elf
-```
+`--strict` 要求全部函数通过，并生成 joined.elf。每个连续区间只指定首地址，区间内由链接器按目标文件自然对齐，跨文件调用直接解析到重编函数。检查所有符号的地址、长度，再逐段比较。区间之间尚未还原的代码不纳入统计。原盘 ISO 和单独 ELF 的干净构建生成了相同的 report.tsv 和 joined.elf。以临时内存副本翻转 `2FFC70` 的调用目标、`2FFC74` 的延迟槽、`2F3C8C` 的对齐填充和 `2F3D74` 的常量时，四项均在准确地址被检出。

@@ -2,7 +2,8 @@
 
 /* 002F40E0 */
 s8 remove_resource(Catalog *t, u8 bank, u8 slot) {
-  s8 *p = &t->indices[bank][slot];
+  s8(*indices)[4] = t->indices;
+  s8 *p = &indices[bank][slot];
   s8 x = *p;
   if (x < 0)
     return -1;

@@ -8,7 +8,7 @@ int rewind_seq(Cursor *c) {
     return 0;
   case 1:
     c->time--;
-    return 2;
+    return 1;
   case 2:
     c->time = 0;
     if (c->group[1].offset - c->group[0].offset == 1)

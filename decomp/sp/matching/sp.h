@@ -1,7 +1,5 @@
 #ifndef SRWZ_SP_H
 #define SRWZ_SP_H
-#pragma schedule on
-#pragma tailcall on
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -32,13 +30,21 @@ typedef struct {
   Item *items;
   u8 groupId, item, left, seqId;
 } Cursor;
+static inline u8 repeat_count(const Item *item) {
+  u8 count;
+  if (item->repeat)
+    count = item->repeat;
+  else
+    count = 1;
+  return count;
+}
+
 void cursor_attach(Cursor *c, Resource *r, u8 id);
 int sequence_advance(Cursor *c, u8 dt);
 int rewind_seq(Cursor *c);
 void bind_seq(Cursor *c);
 void reset_seq(Cursor *c);
 void cursor_detach(Cursor *c);
-Resource *resource_lookup(Resource *table, u8 bank, u8 slot);
 extern signed char viewer_state[400];
 int exit_requested(void);
 int start_requested(void);
@@ -51,6 +57,7 @@ typedef struct {
   Resource resources[32];
   s8 indices[12][4];
 } Catalog;
+Resource *resource_lookup(Catalog *t, u8 bank, u8 slot);
 typedef struct {
   int pad;
   int unk;
@@ -67,7 +74,7 @@ typedef struct {
   u8 delta;
 } Pass;
 void pass_init(Pass *x, Cursor *c, int *layer, void *entry);
-int tick_layer(Pass *p, char *layer, char *owner);
+int tick_layer(Pass *p, u8 *layer, u8 *owner);
 extern void *config, *audio;
 extern int validate(void *, int);
 extern void sync_config(void *), sound(int), error_msg(void), pop(void),

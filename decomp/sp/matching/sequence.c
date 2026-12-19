@@ -3,10 +3,7 @@
 /* 002F3DF0 */
 void bind_seq(Cursor *c) {
   Item *item = &c->items[c->item];
-  if (item->repeat)
-    c->left = item->repeat;
-  else
-    c->left = 1;
+  c->left = repeat_count(item);
   c->seqId = item->id;
   c->time = 0;
   c->seq = (Seq *)(c->res->base + c->res->offsets[c->seqId]);

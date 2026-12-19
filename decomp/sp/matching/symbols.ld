@@ -16,3 +16,4 @@ weapons = 0x79aa00;
 snapshot = 0x413050;
 apply_config = 0x412f20;
 member = 0x40f100;
+resource_at = 0x2f3f30;
