@@ -9,9 +9,11 @@ int advance(u8 *cursor, u8 dt, u16 duration, u8 first_repeat, u8 lo, u8 hi) {
   memcpy(cursor + 12, &t, 2);
   if (t < duration)
     return 0;
-  if (first_repeat && cursor[26])
+  // 002f3cd8 defaults a zero repeat to one before the zero check.
+  (void)first_repeat;
+  if (cursor[26])
     cursor[26]--;
-  if (!first_repeat || cursor[26]) {
+  if (cursor[26]) {
     cursor[12] = cursor[13] = 0;
     return 0;
   }

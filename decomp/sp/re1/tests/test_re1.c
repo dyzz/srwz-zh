@@ -73,7 +73,7 @@ int main(void) {
   assert(advance(cursor, 1, 1, 1, 0, 2) == 1 && cursor[25] == 1);
   assert(advance(cursor, 1, 1, 1, 0, 2) == 2);
   cursor[26] = 1;
-  assert(advance(cursor, 1, 1, 0, 0, 2) == 0 && cursor[26] == 1);
+  assert(advance(cursor, 1, 1, 0, 0, 2) == 2 && cursor[26] == 0);
   assert(opcode_target(4) == 0 && opcode_label(51) == 0x30ebd0);
   s16 slots[] = {5, 8};
   s8 reasons[] = {0, 5};
