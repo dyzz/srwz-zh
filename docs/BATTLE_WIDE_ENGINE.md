@@ -6,7 +6,7 @@
 
 ## RE1 · SP 鉴赏和战斗主循环
 
-[SP 原盘逐字节重编与验收](../decomp/sp/matching/README.md) 独立记录机器码匹配进度。下文的主机模型用于验证行为。
+[RE1-A 原盘重编](../decomp/sp/matching/README.md) 的首批 30 个函数已全部匹配，共 2,176 字节。联合链接另核对了 84 字节对齐填充。采用 CodeWarrior PS2 3.0 build 22 和 `-O3,p`，详见[编译器对照](../decomp/sp/matching/toolchains.tsv)。战斗帧分派和鉴赏菜单主循环暂未进入这批匹配清单。
 
 [可编译的 C 还原、自动选择和 7 项完整回放](battle-wide-re1/README.md) · [源码](../decomp/sp/re1/) · [候选槽表](battle-wide-re1/selection.csv)
 

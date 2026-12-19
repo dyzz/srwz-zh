@@ -181,27 +181,31 @@ def verify(lib, folder):
     ]
 
 
+def build_model(tmp):
+    so = Path(tmp) / "re1.so"
+    subprocess.run(
+        [
+            "cc",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-fPIC",
+            "-shared",
+            *(ROOT / "decomp/sp/re1").glob("*.c"),
+            "-o",
+            so,
+        ],
+        check=True,
+    )
+    return ct.CDLL(str(so))
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("checks require assertions")
     with tempfile.TemporaryDirectory() as tmp:
-        so = Path(tmp) / "re1.so"
-        subprocess.run(
-            [
-                "cc",
-                "-std=c11",
-                "-Wall",
-                "-Wextra",
-                "-Werror",
-                "-fPIC",
-                "-shared",
-                *(ROOT / "decomp/sp/re1").glob("*.c"),
-                "-o",
-                so,
-            ],
-            check=True,
-        )
-        lib = ct.CDLL(str(so))
+        lib = build_model(tmp)
         if len(sys.argv) < 2:
             raise SystemExit("pass one or more run directories")
         rows = [verify(lib, Path(x)) for x in sys.argv[1:]]
