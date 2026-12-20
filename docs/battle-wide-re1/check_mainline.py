@@ -552,9 +552,9 @@ def replay(root, seed_root, args):
 def check(args):
     results = replay(args.root, args.seed or args.root, args)
     if args.repeat:
-        for r, other in zip(
-            results, replay(args.repeat, args.repeat, args), strict=True
-        ):
+        repeated = replay(args.repeat, args.repeat, args)
+        eq(len(repeated), len(results), "number of independent replays")
+        for r, other in zip(results, repeated):
             for k in ("seed", "trace"):
                 r["repeat_" + k] = other.pop(k)
             if any(r[k] != v for k, v in other.items()):
