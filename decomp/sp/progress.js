@@ -307,6 +307,27 @@
   $("scope").onchange=()=>{ $("scene-scope").value=$("scope").value;renderStages();renderScene(); };
   $("scene-scope").onchange=()=>{ $("scope").value=$("scene-scope").value;renderStages();renderScene(); };
   renderScene();
+  const layouts=["单层","单层 · 行动类型 1","双层 · 上","双层 · 下","表内第 5 行"];
+  for(const v of SP_PROGRESS.views){
+    const r=el("tr"), name=el("th",v.index+"　"+layouts[v.index]);
+    name.scope="row";
+    r.append(name);
+    const values=[v.top+" – "+v.bottom,v.shift,Math.round(v.scale*100)+"%",v.x0+" – "+v.x1,v.y0+" – "+v.y1];
+    values.forEach((value,i)=>{
+      const cell=el("td",value);
+      cell.dataset.caption=$("views").querySelectorAll("thead th")[i+1].textContent;
+      if(i===0){
+        const slice=el("span",undefined,"slice"), band=el("i");
+        slice.setAttribute("aria-hidden","true");
+        band.style.top=v.top/224*100+"%";
+        band.style.height=(v.bottom+1-v.top)/224*100+"%";
+        slice.append(band);
+        cell.prepend(slice);
+      }
+      r.append(cell);
+    });
+    $("view-rows").append(r);
+  }
   const stateNotes=[
     ["空闲","这一分支直接返回。需要装入机体时，由世界脚本把状态改为 2。"],
     ["等待请求","与状态 4 共用处理函数。世界脚本可以在状态 0 或 1 下发起装入。"],
@@ -467,6 +488,16 @@
   const pairCount=sum([...outgoing.values()].map(m=>m.size));
   $("call-note").append("在战斗代码内识别到 "+fmt(siteCount)+" 处直接调用或尾跳转，合计 "+fmt(pairCount)+" 对函数。间接调用与区间外代码单独处理。",link("查看指令位置 ↗","matching/battle/calls.tsv"));
   const description={
+    "0x2f23b0":"按布局选择四角坐标，逐点乘以摄像机矩阵，求出最小和最大 X、Y。结果截断到 16 位并存入场景对象 +2140 至 +2146。",
+    "0x2f26e0":"先应用布局的 Y 偏移，再分别生成视图和机体姿态。场景缩放只用于机体姿态。按行动侧调整朝向，另为特写生成深度副本。",
+    "0x2f2bc0":"按时间接收并推进镜头关键帧，计算变换的逆缩放和逆朝向，再与机体姿态合成。",
+    "0x2f3030":"按掩码读取缩放、角度、颜色、位置、纹理范围及材质标志。每个被读取的字段组占 4 字节，位 5 不消耗参数。",
+    "0x2f4810":"把图元 XYZ 转为浮点平移，缩放除以 4096。角度非零时，将一圈 1,474,560 个单位换算为弧度。",
+    "0x2f5360":"使纹理与调色板缓存失效。按资源头逐项绑定图像数据，首张图片按 256 色一组记录调色板地址。",
+    "0x2f5500":"合成 Z 加 512 后转为无符号。按标志加图元自身的深度偏移。超出 1,024 个桶的范围时，统一选最后一个桶。",
+    "0x2f5630":"按图元自身深度加 512 直接选桶，随后写入变换和图元指针。场景开启与关闭分别使用 −500 和 400。",
+    "0x2fd040":"顺序遍历 1,024 个深度桶，跳过带隐藏标志的图元。按图元 +24 的编号分派到四个绘制函数。",
+    "0x2fd160":"将左右上下四个边界写入 GS 裁剪寄存器。原盘场景横向范围固定为 0 至 639，纵向按布局选择。",
     "0x303130":"世界主循环对每侧四个槽逐个分派。状态 1 与 4 共用入口。状态 5 的实际移动计算在场景侧的 render_actor。",
     "0x302b70":stateNotes[3][1],
     "0x302f70":stateNotes[7][1],
@@ -554,6 +585,7 @@
     if(location.hash==="#routes-box")$("routes-box").open=true;
     if(location.hash==="#objects")$("objects").open=true;
     if(location.hash==="#hud")$("hud").open=true;
+    if(location.hash==="#views")$("views").open=true;
   }
   window.addEventListener("hashchange",jump);
   jump();

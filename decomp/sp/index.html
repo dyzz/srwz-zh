@@ -76,6 +76,15 @@
       <aside id="command-detail" aria-live="polite" aria-label="选中场景命令"></aside>
     </div>
     <p class="links"><a href="matching/battle/scene_tick.c">场景主循环 ↗</a><a href="#cutins">特写实测记录 ↗</a><a href="../../docs/battle-wide-re1/scene-commands.csv">各命令命中 ↗</a></p>
+    <details id="views">
+      <summary>镜头范围与分屏裁剪<span>原盘布局表 · 0x487830</span></summary>
+      <p><a href="#fn-309ed0">世界阶段 9</a> 选择布局 0 至 3。五行的横向裁剪都是 0 至 639，纵向上下限都包含在内。下表将<a href="#fn-2fd160">裁剪行</a>、<a href="#fn-2f26e0">机体变换</a>和<a href="#fn-2f23b0">四角测量</a>分开列出。</p>
+      <table aria-label="原盘镜头布局">
+        <thead><tr><th>布局</th><th>裁剪行</th><th>Y 偏移</th><th>机体缩放</th><th>测量 X</th><th>测量 Y</th></tr></thead>
+        <tbody id="view-rows"></tbody>
+      </table>
+      <p>测量列是变换前的局部坐标。引擎先变换四角，再将最小和最大坐标写回场景对象。布局 4 与 0 共用一组参数值，测量时却进入默认分支，使用与 2、3 相同的四角。布局 4 的实际触发条件尚待确认。<a href="matching/battle/view-layouts.tsv">原盘读数 ↗</a></p>
+    </details>
   </section>
   <section id="actor" class="box">
     <div class="row section-title">

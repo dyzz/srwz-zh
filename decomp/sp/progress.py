@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
 import match  # noqa: E402
-from core_graph import CORE  # noqa: E402
+from core_graph import CORE, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
 from record import B, M, checked_rows, source_hash  # noqa: E402
 
 DOC = match.ROOT / "docs/battle-wide-re1"
@@ -132,6 +132,28 @@ def actor_dispatch(inventory, info):
     for r in states:
         require(calls.get(r["label"]) == r["entry"], "actor state call")
     return states
+
+
+def view_layouts(info):
+    path = B / "view-layouts.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["view_sha256"],
+        "stale view table",
+    )
+    views = match.rows(path)
+    require(len(views) == 5, "view table size")
+    for i, view in enumerate(views):
+        require(
+            int(view["index"]) == i
+            and int(view["row"], 0) == VIEW_ROWS + i * 32
+            and int(view["corners"], 0) == VIEW_CORNERS + min(i, 2) * 64,
+            "view row mismatch",
+        )
+        for key in ("index", "left", "right", "top", "bottom", "anchor"):
+            view[key] = int(view[key])
+        for key in ("shift", "scale", "depth", "x0", "x1", "y0", "y1"):
+            view[key] = float(view[key])
+    return views
 
 
 def add_calls(entries, inventory, calls):
@@ -430,6 +452,7 @@ def report():
         stages=stages,
         inventory=inventory_rows,
         actors=actor_dispatch(inventory_rows, info),
+        views=view_layouts(info),
         commands=commands,
         cutins=cutins,
         groups=[dict(start=lo, title=name) for lo, name in GROUPS.items()],

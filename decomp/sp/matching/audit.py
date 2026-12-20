@@ -79,6 +79,17 @@ def negative_tests(elf, text, layout, tables):
                 0x4B416F: "final byte of actor switch",
             }
         )
+    if any(r["symbol"] == "compose_scene" for r in layout):
+        mutations.update(
+            {
+                0x2F251C: "projected minimum X",
+                0x2F2844: "actor scene scale",
+                0x2F305C: "key frame scale",
+                0x2F55D4: "depth bin limit",
+                0x2FD0CC: "sprite dispatch",
+                0x2FD1D4: "scene scissor packet",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

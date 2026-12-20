@@ -110,7 +110,25 @@ code,.mono{font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
 #actor-detail h3{color:var(--ink);margin:0 0 7px}
 #actor-detail .row{margin-top:13px;flex-wrap:wrap;gap:4px 12px}
 #actor-detail .mono{overflow-wrap:anywhere}
-#hud{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+#hud,#views{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+#views p{line-height:1.75}
+#views table{margin-top:14px}
+#views tbody th{color:var(--ink);font-weight:600}
+#views .slice{position:relative;display:inline-block;vertical-align:middle;margin-right:12px;width:38px;height:21px;overflow:hidden;background:#e3ebe7;border-radius:3px}
+#views .slice i{position:absolute;left:0;width:100%;background:var(--hit)}
+@media(max-width:860px){
+ #views :is(th,td){font-size:12px;padding:9px 6px}
+ #views .slice{display:none}
+}
+@media(max-width:560px){
+ #views thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ #views tr{display:grid;grid-template-columns:1fr 1fr}
+ #views tbody th{grid-column:1/-1;border:0;padding:8px 10px}
+ #views td{display:flex;justify-content:space-between;gap:2px;flex-wrap:wrap;padding:4px 8px;border:0}
+ #views td:before{content:attr(data-caption);color:var(--sub)}
+ #views td:nth-child(2){grid-column:1/-1}
+ #views td:last-child{padding-bottom:10px}
+}
 @media(max-width:640px){
  #actor-states{grid-template-columns:repeat(2,minmax(0,1fr))}
  #actor-states button{padding:10px;font-size:13px}

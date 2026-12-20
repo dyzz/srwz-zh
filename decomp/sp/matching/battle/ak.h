@@ -5,19 +5,28 @@
 /* Partial EE types. Unknown ranges retain the offsets used by the original.
  * MWCC's 128-bit type gives the transform the required 16-byte alignment. */
 typedef __int128 Quad;
+typedef unsigned long long u64;
 typedef struct {
   Quad col[4];
 } Matrix;
 typedef union {
   Quad q;
   float v[4];
+  u64 half[2];
+  int i[4];
 } Vector;
 typedef struct {
   Matrix m;
   Vector scale, translation;
 } Pose;
+/* +96 holds a composed matrix, then the multiplicative color and flags. */
 typedef struct {
-  Pose local, world;
+  Matrix m;
+  Vector rgba, flags;
+} Composite;
+typedef struct {
+  Pose local;
+  Composite world;
 } Transform;
 typedef struct {
   u16 code, pad;
@@ -28,12 +37,44 @@ typedef struct {
   u8 arena[320];
   u8 count, used, current, pad;
 } Program;
+typedef union {
+  Sprite image;
+  Image effect;
+  Quad q[5];
+} Frame;
 typedef struct {
-  u8 pad[16], view[192], pose[192], other[848];
-  u8 transform[192];
-  u8 gap2[708];
+  u16 time;
+  u8 commands, pad;
+} Key;
+typedef struct {
+  u16 pad, count;
+} KeyHeader;
+typedef struct {
+  Frame current, next, output;
+  KeyHeader *header;
+  Key *base, *cursor;
+  u16 index, from, to;
+  s8 commands;
+} Keys;
+/* The HUD view (+16) and actor pose (+208) share translation but
+ * only the latter uses scene_scale. At +400 is the camera key track.
+ * +672/+864 are inverse transforms, +1056/+1248 side-specific copies.
+ * At +2140 there are four bounds measured after transforming the corners.
+ * The clip rectangle, in GS coordinates, comes from scene_windows. */
+typedef struct {
+  u8 pad[16];
+  Transform view[1], pose[1];
+  Keys keys;
+  Transform inverse_scale, inverse_view, oriented, transform[1];
+  Frame open, close;
+  u8 storage[516];
+  int speed;
+  float facing, reverse;
+  int index, mode, tick;
+  s16 left, right, top, bottom;
   int active;
-  u8 gap[8], reset;
+  float xscale, yscale;
+  u8 reset, side;
 } LayerInfo;
 typedef struct {
   u8 flags, a, b, c;
@@ -439,8 +480,8 @@ static inline void copy_transform(Transform *dst, const Transform *src) {
   dst->local.scale = src->local.scale;
   dst->local.translation = src->local.translation;
   dst->world.m = src->world.m;
-  dst->world.scale = src->world.scale;
-  dst->world.translation = src->world.translation;
+  dst->world.rgba = src->world.rgba;
+  dst->world.flags = src->world.flags;
 }
 
 /* Keep the byte displacement on the left. In these loops changing to an
@@ -475,10 +516,52 @@ typedef struct {
 /* AK_btlinfo: the renderer base is also used for resources, turn order
  * and the nine shadow nodes. Some callers address fields directly.
  * The turns and turn_index externs alias timeline.turns and timeline.index. */
+/* 32 image pages and 32 palette pages. Renderer +516 holds 19 banks
+ * of two texture headers, followed by the catalog at +4316.
+ * +5132 is the current write pointer to the GS register packet. */
 typedef struct {
-  u8 data[0x10dc];
+  u16 address;
+  u8 bank, extra[3], valid, pad;
+} VramPage;
+typedef struct {
+  VramPage slot[32];
+  u8 current, next;
+} PageTable;
+typedef struct {
+  u8 pad[6];
+  u16 count;
+} TextureHeader;
+typedef struct {
+  u8 pad[14];
+  u16 colors;
+  u8 gap[3], format;
+  u16 width, height;
+} Picture;
+typedef struct {
+  Picture *info;
+  void *pixels;
+} TextureEntry;
+typedef struct {
+  TextureEntry pictures[8];
+  u8 *palettes[8];
+  TextureHeader *header;
+} Texture;
+typedef struct {
+  Texture slot[2];
+} TextureBank;
+typedef struct {
+  Transform *t;
+  Sprite *p;
+} DrawPacket;
+typedef struct {
+  u64 value, reg;
+} GsPair;
+typedef struct {
+  PageTable images, palettes;
+  TextureBank textures[19];
   Catalog catalog;
-  u8 gap[5328 - 0x10dc - sizeof(Catalog)];
+  GsPair *output;
+  u8 gap[5328 - 5136];
   Bin bins[1024];
   u8 rest[0xcc490 - 5328 - 1024 * sizeof(Bin)];
   Shadow shadows[9];
@@ -674,7 +757,7 @@ extern void start_portraits(Portraits *, int);
 extern u8 add_portrait(Portraits *, u16, u8, void *);
 extern int portraits_busy(Portraits *);
 extern Actors *turn_side(Battle *, int);
-extern void release_bank(Renderer *, int);
+extern void release_bank(Renderer *, u8);
 extern void init_scene(SceneLayer *, void *, int);
 extern u8 scene_a[], scene_b[];
 
@@ -1091,5 +1174,134 @@ typedef struct {
 } SpriteAttr;
 
 extern const s16 actor_uv[][2], screen_uv[][2], details_uv[][2];
+
+typedef struct {
+  Vector zero, one;
+  Matrix identity;
+} Basis;
+extern const Basis basis;
+extern void init_notice_base(Icon *, int, int),
+    init_notice_center(Icon *, int, int), init_notice_end(Icon *, int, int);
+extern void reset_transform(Transform *), apply_color(Transform *, Sprite *);
+extern void facing_transform(Transform *, Sprite *, float),
+    inverse_scale_transform(Transform *, Sprite *, float),
+    inverse_view_transform(Transform *, Sprite *, float);
+extern void unit_matrix(Matrix *), matrix_product(Matrix *, Matrix *, Matrix *);
+extern void vector_product(Vector *, Vector *, Vector *),
+    vector_add(Vector *, Vector *, Vector *),
+    vector_translate(Matrix *, Matrix *, Vector *);
+extern void sincos_xy(float, float *, float *);
+extern Vector *volatile lhs_vector, *volatile rhs_vector,
+                                        *volatile offset_vector;
+extern Matrix *volatile rotation_matrix;
+extern volatile float scratch_angle, scratch_period, scratch_turns;
+extern volatile int scratch_count;
+extern void clear_transform(Transform *), half_transform(Transform *, float),
+    screen_transform(Transform *);
+extern void multiply_vector(Vector *, Vector *), add_vector(Vector *, Vector *),
+    rotate_xy(Matrix *, float), translate_basis(Matrix *, Vector *),
+    scale_basis(Matrix *, Vector *), prepend_matrix(Matrix *, Matrix *);
+extern void append_transform(Transform *, Transform *),
+    transform_point(Matrix *, Vector *);
+extern Tag *reserve_tags(Bin *, u16);
+extern void init_bin(Bin *, Bin *),
+    materialize_pool(Bin *, void *, int, int, void *);
+extern int init_pages(PageTable *, int, int);
+extern void clear_catalog(Catalog *), reset_texture_state(Renderer *);
+extern void draw_at_depth(Renderer *, Transform *, void *);
+extern void emit_sprite(Renderer *, Sprite *, Transform *),
+    emit_mesh(Renderer *, Sprite *, Transform *),
+    emit_window(Renderer *, Sprite *, Transform *),
+    emit_region(Renderer *, Sprite *, Transform *);
+extern Picture *texture_picture(TextureHeader *, int);
+extern void *texture_address(Picture *, int);
+extern u8 *texture_palette(Picture *);
+extern GsPair *upload_block(GsPair *, int, int, int, void *, int, int, int, int,
+                            int);
+
+static inline void forget_pages(Renderer *r, int bank) {
+  int i;
+  VramPage *p;
+  u32 id;
+  VramPage *q;
+  u32 off;
+  id = (u8)bank;
+  for (i = 0; i < 32; i++) {
+    off = sizeof(VramPage) * i;
+    p = (VramPage *)((u8 *)r + off);
+    if (p->bank == id)
+      p->valid = 0;
+    q = (VramPage *)(off + (u8 *)&r->palettes);
+    if (q->bank == id)
+      q->valid = 0;
+  }
+}
+/* MWCC folds both loops to a single store each. The original clears
+ * +96, +68, +96 in that order, not all eight palette entries. The
+ * trip count cannot be identified from the optimized output. */
+static inline void forget_textures(Renderer *r, int i) {
+  int j;
+  for (j = 0; j < 2; j++) {
+    int k;
+    r->textures[i].slot[j].header = 0;
+    for (k = 0; k < 8; k++) {
+      r->textures[i].slot[j].palettes[1] = 0;
+    }
+    for (k = 0; k < 8; k++) {
+      r->textures[i].slot[j].header = 0;
+    }
+  }
+}
+
+typedef struct {
+  u8 data[16];
+} PilotIndex;
+typedef struct {
+  u8 data[12];
+} RobotIndex;
+typedef struct {
+  u8 data[8];
+} WeaponIndex;
+typedef struct {
+  u8 data[8];
+} BackgroundIndex;
+typedef struct {
+  PilotIndex *pilots;
+  RobotIndex *robots;
+  WeaponIndex *weapons;
+  BackgroundIndex *backgrounds;
+} AssetIndex;
+extern char pilots_file[], robots_file[], weapons_file[], backgrounds_file[];
+extern void *load_index(char *, int);
+extern PilotIndex *pilot_index(AssetIndex *, s16);
+extern RobotIndex *robot_index(AssetIndex *, s16);
+extern WeaponIndex *weapon_index(AssetIndex *, s16, s8);
+extern BackgroundIndex *background_index(AssetIndex *, u16);
+extern void load_indices(AssetIndex *), release_indices(AssetIndex *);
+typedef struct {
+  u8 code, words;
+  u16 value;
+} KeyCommand;
+extern KeyCommand *skip_keys(Keys *);
+extern void bind_keys(Keys *, KeyHeader *), start_keys(Keys *),
+    advance_key(Keys *), blend_key(Keys *, u16, Frame *);
+extern int accept_key(Keys *, u16);
+extern void init_view(LayerInfo *, int, u8),
+    measure_view(LayerInfo *, float, float, float),
+    update_view(LayerInfo *, u16, int), bind_view_keys(LayerInfo *, u8 *);
+extern float scene_shift(LayerInfo *), scene_scale(LayerInfo *),
+    scene_depth(LayerInfo *);
+extern void project_vector(Vector *, Matrix *, Vector *);
+extern const Vector single_corners[], paired_corners[], split_corners[];
+extern u8 view_enabled[];
+
+typedef union {
+  Quad q[4];
+  Sprite image;
+} SpriteBlock;
+typedef struct {
+  SpriteBlock from, to;
+  float fraction;
+} KeyScratch;
 
 #endif

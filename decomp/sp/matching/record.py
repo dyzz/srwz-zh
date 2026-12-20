@@ -138,6 +138,7 @@ def record(args):
         dict(state=k, label=hex(label), entry=hex(pc))
         for k, (label, pc) in core_graph.actors(text).items()
     ]
+    verified["view-layouts.tsv"] = list(core_graph.view_layouts(text))
     for table, hist in [
         ("baseline.tsv", "milestones.tsv"),
         ("data-baseline.tsv", "table-history.tsv"),
@@ -164,6 +165,7 @@ def record(args):
     info["core_sha256"] = digest((B / "core.tsv").read_bytes())
     info["calls_sha256"] = digest((B / "calls.tsv").read_bytes())
     info["actor_sha256"] = digest((B / "actor-states.tsv").read_bytes())
+    info["view_sha256"] = digest((B / "view-layouts.tsv").read_bytes())
     (B / "build.json").write_text(json.dumps(info, indent=2) + "\n")
     print(
         args.step,

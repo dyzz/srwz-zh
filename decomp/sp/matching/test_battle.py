@@ -8,11 +8,14 @@ from core_graph import (
     ACTOR_TABLE,
     CORE,
     SCENE_TABLE,
+    VIEW_CORNERS,
+    VIEW_ROWS,
     actors,
     direct_calls,
     extents,
     local_switch,
     scenes,
+    view_layouts,
 )
 from record import checked_rows
 from world_graph import ASSERTION, BASE, COMMIT, FIRST, WORLD_TABLE, stages
@@ -158,6 +161,19 @@ class BattleTests(unittest.TestCase):
         self.assertEqual((len(points), sum(p["size"] for p in points)), (496, 153776))
         self.assertEqual(sum(bool(p["scene"]) for p in points), 32)
         self.assertEqual(sum(len(p["scene"]) for p in points), 34)
+        views = data["views"]
+        self.assertEqual(
+            [(v["top"], v["bottom"]) for v in views],
+            [(0, 223), (0, 223), (0, 111), (112, 223), (0, 223)],
+        )
+        self.assertTrue(all((v["left"], v["right"]) == (0, 639) for v in views))
+        self.assertEqual([v["shift"] for v in views], [0, 8, -48, 64, 0])
+        self.assertEqual([round(v["scale"], 3) for v in views], [1, 0.8, 0.8, 0.8, 1])
+        self.assertEqual(
+            [(v["x0"], v["x1"], v["y0"], v["y1"]) for v in views],
+            [(-160, 160, -112, 112), (-200, 200, -100, 80)]
+            + [(-200, 200, -85, 65)] * 3,
+        )
         self.assertEqual(CORE[1] - CORE[0] - sum(p["size"] for p in points), 3040)
         self.assertEqual(
             {
@@ -233,6 +249,7 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-G"], (424, 76500, 42004))
         self.assertEqual(history["RE1-H"], (466, 86900, 52404))
         self.assertEqual(history["RE1-I"], (509, 96740, 62244))
+        self.assertEqual(history["RE1-J"], (564, 106548, 72052))
         for low, high, totals in (
             (0x301E10, 0x303240, (21, 5028)),
             (0x306C60, 0x307D10, (19, 4124)),
@@ -274,6 +291,47 @@ class BattleTests(unittest.TestCase):
         self.assertTrue(
             all((match.HERE.parent / r["src"]).is_file() for r in data["functions"])
         )
+
+    def test_view_layout_parser_rejects_invalid_geometry(self):
+        data = bytearray(VIEW_CORNERS + 192 - BASE)
+        for i in range(5):
+            struct.pack_into(
+                "<ff4iH2xf",
+                data,
+                VIEW_ROWS - BASE + i * 32,
+                0,
+                1,
+                0,
+                639,
+                0,
+                223,
+                184,
+                490,
+            )
+        for i in range(3):
+            for corner in range(4):
+                struct.pack_into(
+                    "<4f",
+                    data,
+                    VIEW_CORNERS - BASE + i * 64 + corner * 16,
+                    (corner & 1) + i,
+                    corner >> 1,
+                    0,
+                    1,
+                )
+        self.assertEqual([v["x0"] for v in view_layouts(data)], [0, 1, 2, 2, 2])
+        for addr, value in (
+            (VIEW_ROWS + 4, float("nan")),
+            (VIEW_ROWS + 8, 1),
+            (VIEW_CORNERS + 16, 7),
+            (VIEW_CORNERS + 12, 0),
+        ):
+            bad = data.copy()
+            struct.pack_into("<f", bad, addr - BASE, value)
+            with self.assertRaises(ValueError):
+                list(view_layouts(bad))
+        with self.assertRaises(ValueError):
+            list(view_layouts(data[:-1]))
 
     def test_menu_imports_resolve_to_ee_objects(self):
         base, full = match.linker_symbols(), match.linker_symbols(True)

@@ -2,6 +2,7 @@
 
 from collections import Counter
 from hashlib import sha256
+from math import isfinite
 from struct import iter_unpack, unpack_from
 
 from world_graph import BASE, stages
@@ -10,6 +11,8 @@ CORE = (0x2E8CF0, 0x30F180)
 MAIN_END = 0x44FD30
 SCENE_TABLE = 0x4B4260
 ACTOR_TABLE = 0x4B4150
+VIEW_ROWS = 0x487830
+VIEW_CORNERS = 0x4878D0
 PHASE = 0x685840
 
 
@@ -32,6 +35,53 @@ def local_switch(text, addr, length, body, size):
 
 def word(text, pc):
     return unpack_from("<I", text, pc - BASE)[0]
+
+
+def view_layouts(text):
+    """Read the layout parameters and the pre-transform corner sets separately.
+
+    measure_view selects the first two sets explicitly, then a common default.
+    The extra static row does not imply a fifth path in configure_scenes.
+    """
+    if len(text) < VIEW_CORNERS + 3 * 64 - BASE:
+        raise ValueError("short view table")
+    for index in range(5):
+        row = VIEW_ROWS + index * 32
+        shift, scale, left, right, top, bottom, anchor, depth = unpack_from(
+            "<ff4iH2xf", text, row - BASE
+        )
+        if not (
+            0 <= left <= right < 2048
+            and 0 <= top <= bottom < 2048
+            and all(map(isfinite, (shift, scale, depth)))
+            and scale > 0
+        ):
+            raise ValueError(f"invalid scene window {index}")
+        addr = VIEW_CORNERS + min(index, 2) * 64
+        points = [unpack_from("<4f", text, addr - BASE + i * 16) for i in range(4)]
+        x0, y0 = points[0][:2]
+        x1, y1 = points[3][:2]
+        if not (
+            x0 < x1 and y0 < y1 and all(map(isfinite, (x0, y0, x1, y1)))
+        ) or points != [(x, y, 0, 1) for y in (y0, y1) for x in (x0, x1)]:
+            raise ValueError(f"invalid view corners {index}")
+        yield dict(
+            index=index,
+            row=hex(row),
+            left=left,
+            right=right,
+            top=top,
+            bottom=bottom,
+            shift=shift,
+            scale=scale,
+            anchor=anchor,
+            depth=depth,
+            corners=hex(addr),
+            x0=x0,
+            x1=x1,
+            y0=y0,
+            y1=y1,
+        )
 
 
 def signed(w):

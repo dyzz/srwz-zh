@@ -38,3 +38,9 @@ address	role	result	diagnostic
 0x30716c	HUD strip width	detected	joined .text.306230 DIFF 0x30716c 80->81
 0x307a80	lower HUD visibility	detected	joined .text.306230 DIFF 0x307a80 60->61
 0x4b416f	final byte of actor switch	detected	joined .rodata.actor_state DIFF 0x4b416f 00->01
+0x2f251c	projected minimum X	detected	joined .text.2ef760 DIFF 0x2f251c 5c->5d
+0x2f2844	actor scene scale	detected	joined .text.2ef760 DIFF 0x2f2844 dc->dd
+0x2f305c	key frame scale	detected	joined .text.2ef760 DIFF 0x2f305c 00->01
+0x2f55d4	depth bin limit	detected	joined .text.2f4f10 DIFF 0x2f55d4 00->01
+0x2fd0cc	sprite dispatch	detected	joined .text.2fd040 DIFF 0x2fd0cc 04->05
+0x2fd1d4	scene scissor packet	detected	joined .text.2fd040 DIFF 0x2fd1d4 00->01
