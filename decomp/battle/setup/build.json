@@ -1,0 +1,260 @@
+{
+  "step": "RE1-V",
+  "compilers": [
+    "mwcps2-3.0b50-030527",
+    "mwcps2-3.0b52-030722"
+  ],
+  "editions": {
+    "original": {
+      "reference_sha256": "6c4c81c4e5aa3db1f52d70b8183ce11c01fc6b265ae4d53fa4d6a657c5019b50",
+      "source_sha256": "e80097caa53a9204e5152d24057915d24ef855988491d393a600569b53d12ced",
+      "objects": 216,
+      "window": {
+        "start": "0x2e2dc0",
+        "end": "0x30ab80",
+        "size": 163264,
+        "functions": 499,
+        "body": 160252,
+        "padding": 3012,
+        "gaps": 369,
+        "sha256": "64652013c87f2ce7c1273cc8e1222261af7214eddfd3c24185952fc504176b10",
+        "setup": {
+          "start": "0x308cf0",
+          "end": "0x30ab80",
+          "size": 7824,
+          "body": 7708,
+          "padding": 116,
+          "functions": 18,
+          "calls": 64,
+          "internal": 36,
+          "map_sites": [
+            "0x2589ec",
+            "0x2589f4"
+          ],
+          "sha256": "ebba77f487c602309023634f43f887c3441c17fb010bde979bb46ca53cdfae33"
+        }
+      },
+      "mw": {
+        "functions": 504,
+        "regions": 28,
+        "checked_bytes": 167628,
+        "r32": 145,
+        "r26": 1581,
+        "hi16": 1080,
+        "lo16": 1080,
+        "gprel16": 7,
+        "internal_r26": 1344,
+        "menu_sites": 0,
+        "gp": "0x4537f0",
+        "same_comment": true,
+        "result": "MATCH"
+      },
+      "calls_sha256": "434a08a455c4fc7430056eb934aa51341818f2f9fa93976dbcfba51517f70223",
+      "imports_sha256": "115c6ec81e21d55a7a2c5775746be974ad37dd16440f72d429441515f5e66669",
+      "edition": "original",
+      "mutations": {
+        "code": 504,
+        "padding": 369,
+        "data": 23
+      },
+      "products": {
+        "mwcps2-3.0b50-030527": {
+          "objects": "e198b839812f414b891c91dad618e80e912eaefe636a3489b4da6df32ad7a873",
+          "gnu": "d750a74d05456e0f3879c2266aa367e941d9cbbdb4bf124b5d4c304181aaf2a3",
+          "mw": "e1aeff519a021e312adac9ef070092578b55f0b9c488be8ea9070da6a74aefe2"
+        },
+        "mwcps2-3.0b52-030722": {
+          "objects": "6c94bc42f93b525007d7daedc1c37e2b5f327485490dc8e8e3be9299ee7fccd3",
+          "gnu": "ca7b2fa4ef2fb98d4819856e388784246b1dc1f17dde6831c98252d0b7009021",
+          "mw": "a417c7c0da7e933efd1edb13cf61f6428c5d7433bc51190d31b1f7a74fbca257"
+        }
+      },
+      "parent_calls": "0b4b6ee703121e075d2d7e45517fc8557640ead65694543070fce01e4693d765",
+      "setup_calls": "990cc833755ed8ff663318527d7abed6668932caf26fba531ad0fa997cad0701",
+      "external": 81
+    },
+    "best": {
+      "reference_sha256": "3a3dcd48565d826de04718b227b59184db28f0cd969f594c77dfd2f12492f5bb",
+      "source_sha256": "e80097caa53a9204e5152d24057915d24ef855988491d393a600569b53d12ced",
+      "objects": 216,
+      "window": {
+        "start": "0x2e3190",
+        "end": "0x30af50",
+        "size": 163264,
+        "functions": 499,
+        "body": 160252,
+        "padding": 3012,
+        "gaps": 369,
+        "sha256": "e03e246f7b74027c98e554279c09da657561ef8a02831f2b85b57d4d7a5ecbe7",
+        "setup": {
+          "start": "0x3090c0",
+          "end": "0x30af50",
+          "size": 7824,
+          "body": 7708,
+          "padding": 116,
+          "functions": 18,
+          "calls": 64,
+          "internal": 36,
+          "map_sites": [
+            "0x258dac",
+            "0x258db4"
+          ],
+          "sha256": "950c811ff2e3550e217560f35c813e2dd01dcb9ccc1668e36bf1849306ae1404"
+        }
+      },
+      "mw": {
+        "functions": 504,
+        "regions": 28,
+        "checked_bytes": 167628,
+        "r32": 145,
+        "r26": 1581,
+        "hi16": 1080,
+        "lo16": 1080,
+        "gprel16": 7,
+        "internal_r26": 1344,
+        "menu_sites": 0,
+        "gp": "0x453ff0",
+        "same_comment": true,
+        "result": "MATCH"
+      },
+      "calls_sha256": "95a5f64328f374a842d7bc14ab71fc200791a5f3c5f4503c4c04d6609232cd42",
+      "imports_sha256": "ab7114b4beffc310339d959d57a659417189aa6db3ac840b2b915a983c6d6fa4",
+      "edition": "best",
+      "mutations": {
+        "code": 504,
+        "padding": 369,
+        "data": 23
+      },
+      "products": {
+        "mwcps2-3.0b50-030527": {
+          "objects": "e198b839812f414b891c91dad618e80e912eaefe636a3489b4da6df32ad7a873",
+          "gnu": "a451333f27e0d143b62fb33481963a9c6a4a183b69765e5966069d2536671de7",
+          "mw": "98e31475b226a1ac53e837f1f7aa5575b327a326bbd566276fa81a62e5a61194"
+        },
+        "mwcps2-3.0b52-030722": {
+          "objects": "6c94bc42f93b525007d7daedc1c37e2b5f327485490dc8e8e3be9299ee7fccd3",
+          "gnu": "8db68d86c0c94f7dba7bb27f39bafbf693846b0ff03248ae645949b18f7ab418",
+          "mw": "f3a389c19729047d45651df92a7f57900791439f52297943971e8a9e73e74082"
+        }
+      },
+      "parent_calls": "7be71e19ec65007dbd644d56636453478d229440dc0a38cb352eca5bff084e15",
+      "setup_calls": "51a608161320a6769a5211dc646630207aa01fd183c4d33451894010bb63237c",
+      "external": 81
+    },
+    "sp": {
+      "reference_sha256": "9c345c4a19e7abd791b00af707fe1f44086da6b1b21b8a4344a5872b307c5101",
+      "source_sha256": "88d1589f1d69a5aeb961964005f8b070172ad59853a227d77c0de4d7b76c6af0",
+      "objects": 222,
+      "window": {
+        "start": "0x2e89c0",
+        "end": "0x3110d0",
+        "size": 165648,
+        "functions": 517,
+        "body": 162484,
+        "padding": 3164,
+        "gaps": 382,
+        "sha256": "53bf89e2ae510bedf4a2e576584f2860f2c05f98bdcf2fa0c50d7ebef54c03f8",
+        "setup": {
+          "start": "0x30f1f0",
+          "end": "0x3110d0",
+          "size": 7904,
+          "body": 7788,
+          "padding": 116,
+          "functions": 18,
+          "calls": 64,
+          "internal": 36,
+          "map_sites": [
+            "0x25ebfc",
+            "0x25ec04"
+          ],
+          "sha256": "d50f0e977ba7b945fc1db72a8982836c6c66043373456f20d65e11708e9e8733"
+        }
+      },
+      "mw": {
+        "functions": 522,
+        "regions": 28,
+        "checked_bytes": 169972,
+        "r32": 138,
+        "r26": 1608,
+        "hi16": 1112,
+        "lo16": 1112,
+        "gprel16": 18,
+        "internal_r26": 1376,
+        "menu_sites": 0,
+        "gp": "0x4d2870",
+        "same_comment": true,
+        "result": "MATCH"
+      },
+      "calls_sha256": "8f7f2ba75d63a3538b73b5c030de1280efba9498ac88b1658ecda5117c4e6009",
+      "imports_sha256": "785c6281ebf3feb3f82d7564a38704d5b760fe3a48cc7a19ccd4f7d08eaea980",
+      "edition": "sp",
+      "mutations": {
+        "code": 522,
+        "padding": 382,
+        "data": 23
+      },
+      "products": {
+        "mwcps2-3.0b50-030527": {
+          "objects": "06b97f7df86ca604b3f21460654a14cd449d0c232525f1ce907aa03ac82b5fec",
+          "gnu": "f2796dc1d20aed482cca43296714c00d113e7fa9eef8588bc21638a73d2ea8cd",
+          "mw": "c1c6b13e1bb9b918eee062048ea9fc8ad8e2d9b8d23bddbd6881541441cc6968"
+        },
+        "mwcps2-3.0b52-030722": {
+          "objects": "06b97f7df86ca604b3f21460654a14cd449d0c232525f1ce907aa03ac82b5fec",
+          "gnu": "f2796dc1d20aed482cca43296714c00d113e7fa9eef8588bc21638a73d2ea8cd",
+          "mw": "c1c6b13e1bb9b918eee062048ea9fc8ad8e2d9b8d23bddbd6881541441cc6968"
+        }
+      },
+      "parent_calls": "cc4e25c426b7854073b3a88d7c8c24a169ea081265b762e1f07866a8e56ad2db",
+      "setup_calls": "e763c825d9cc3e04b0f80e3eeffed2a3db8dcf0180de89b1a119343d3240b55e",
+      "external": 82
+    }
+  },
+  "crew": {
+    "rows": 94,
+    "nominal": 162,
+    "changed": 73,
+    "full": {
+      "original": [
+        {
+          "lead": 556,
+          "count": 6,
+          "scan": 17
+        },
+        {
+          "lead": 557,
+          "count": 6,
+          "scan": 9
+        }
+      ],
+      "best": [
+        {
+          "lead": 556,
+          "count": 6,
+          "scan": 17
+        },
+        {
+          "lead": 557,
+          "count": 6,
+          "scan": 9
+        }
+      ],
+      "sp": [
+        {
+          "lead": 576,
+          "count": 6,
+          "scan": 6
+        },
+        {
+          "lead": 577,
+          "count": 6,
+          "scan": 6
+        }
+      ]
+    }
+  },
+  "ledgers": {
+    "baseline.tsv": "64ff2cd4cbf175dfe68cbda9635f286b75da49969a1a0e9bcaaa0a31658ff9a9",
+    "calls.tsv": "5b1cd97ffa014f83e143991185b4a47d4399a285fa59e7be3dec9d38f6fc99ef"
+  }
+}

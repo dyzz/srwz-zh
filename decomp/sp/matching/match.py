@@ -322,15 +322,17 @@ def spans(layout):
 
 
 def span_bounds(group):
-    """Include final alignment only when a span covers the whole battle core.
+    """Include final alignment for the historic core or a declared aligned end.
 
     Earlier partial receipts end at their final return delay slot. A fully
-    reconstructed section must also reproduce the last eight alignment bytes.
+    reconstructed section must also reproduce its trailing alignment bytes.
     """
     start = int(group[0]["address"], 0)
     end = int(group[-1]["address"], 0) + int(group[-1]["size"])
-    if start == CORE[0] and ((end + 15) & ~15) == CORE[1]:
-        end = CORE[1]
+    if (start == CORE[0] and ((end + 15) & ~15) == CORE[1]) or group[-1].get(
+        "align_end"
+    ) == "16":
+        end = (end + 15) & ~15
     return start, end
 
 
@@ -402,7 +404,7 @@ def verify_joined(stage, layout, text, tables, *, battle=False, imports=None):
         for unit in dict.fromkeys(r["unit"] for r in group):
             objects.append(unit + ".o")
             script.append(f"  {unit}.o(.text)")
-        if (start, end) == CORE:
+        if end > int(group[-1]["address"], 0) + int(group[-1]["size"]):
             script.append("  . = ALIGN(16);")
         script.append("}")
     script.extend(data_sections(tables))
