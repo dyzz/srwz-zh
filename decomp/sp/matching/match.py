@@ -173,7 +173,17 @@ def specs(battle=False):
 def linker_symbols(battle=False):
     symbols = (HERE / "symbols.ld").read_text()
     if battle:
-        symbols += (BATTLE / "symbols.ld").read_text()
+        # A callee imported by the frozen menu build can now have a real
+        # definition. Do not let an absolute assignment mask that definition.
+        emitted = {r["symbol"]: r["address"] for r in rows(BATTLE / "layout.tsv")}
+        kept = []
+        for line in symbols.splitlines(keepends=True):
+            name, _, value = line.partition(" = ")
+            if name not in emitted:
+                kept.append(line)
+            elif value.strip() != emitted[name] + ";":
+                raise ValueError("address changed for " + name)
+        symbols = "".join(kept) + (BATTLE / "symbols.ld").read_text()
     return symbols
 
 

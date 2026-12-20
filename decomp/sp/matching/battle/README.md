@@ -4,6 +4,17 @@
 
 本目录是 [RE1-B 的 183 个函数](../README.md) 之上的增量。保留 RE1-B 的输入和默认命令，传入 `--battle` 才合并战斗代码。每个新增函数从 C 或 C++ 编译，对照日版 SP `SLPS_259.20` 的地址、长度、完整机器码和 SHA-256。编译单元间依赖由实际目标文件解析，尚未还原的函数和全局变量放在 `symbols.ld`。所有输出只用于核验。不能把它们当作完整游戏启动。
 
+## RE1-D
+
+新增 52 个函数、7,408 字节，累计 278 个函数、50,324 字节。137 个目标文件链接成 68 段代码。另核对 1,336 字节对齐和 629 字节表，共 52,289 字节。ISO 直接读取与独立 ELF 两次构建产生相同的联合 ELF。两个版本的 MWCC 分别经 GNU ld 和 MWLDPS2 验证，后者还核对 873 条跳转重定位，其中 526 条指向已编译函数。菜单基线中的 `finish` 和 `resource_at` 在联合链接时改由源码定义。
+
+- **世界分派**已还原 36 / 50 个处理函数。新增 0–3、5–7、15、18–22、28、32–34、36–38、45、47、49。按 RE1-C 的 11 条追踪计，66,667 / 72,616 次分派进入已匹配函数。统计只说明样本经过的地址，不能折算为工作进度。
+- **机体与影子**由 [阵营初始化](setup_actors.c)、[入场变换](face_actor.c)、[姿态写入](pose_actors.c) 和 [栈副本](copy_actors.c) 区分。每边 4 个对象，每个 1,296 字节。+672、+864、+1056 是三份 192 字节变换。+228 是动画指针，+232 是影子指针。阶段 36 改对象本体，37 调用相同的设置函数但只改副本。[影子池](direction.c) 按 304 字节步长找空槽，上限 9。该上限与原盘 `AK_btlinfo.cpp` 的错误信息吻合。[影子初始化](scene_tail.c) 保存父节点和变换指针、复制八字节标签并指定图元资源。
+- **战斗上下文**以 `0x68B5C0` 为基址。资源目录在 +0x10DC，影子池在 +0xCC490，场景文件信息在 +0xCF3C4，行动表在 +0xD2640。阶段 13 重新计算方向，阶段 49 把翻转标志设为 1，再[编排下一段指令](queue_followup.c)。两个方向函数都将翻转位与行动方异或。
+- **头像缓存**由 [15、19、20](load_world.c) 与 [0x2FE690 起的六个函数](portraits.c) 共同确定。最多缓存 12 项，按 ID 和种类去重。上传时四槽轮换，每项传输一块 16×16 调色板和一块 64×64 图像。不能用这段逻辑解释全屏特写。
+- **输入**见 [0x2FD710–0x2FD8E0](playback.c)。普通路径按下 × 在未锁定时请求退出，按住 ○ 设置跳过位并解除半速计时。特殊路径按配置选择 Start 或 ×，返回值为 2。是否进入特殊路径需要逐次核验。
+- **编译器**沿用 `-O4,p`、`-sdatathreshold 2`。以真实上下文成员表达资源和行动表地址能还原基址复用。阶段 15 单独关闭传播优化，保留两次取地址运算。该选项仅是重现实验的配方。b50 和 b52 仍不能区分。
+
 ## RE1-C
 
 第一批新增 43 个函数、7,120 字节，累计 226 个函数、42,916 字节。119 个目标文件合成 60 段连续代码，另有 1,056 字节对齐和 629 字节表，共核对 44,601 字节。GNU ld 和 MWLDPS2 均通过。CodeWarrior PS2 3.0 b50 和 b52 的默认源码配置均通过，仍无法区分这两个构建。RE1-B 的编译器对照矩阵只适用于当时的 183 个函数。
@@ -30,11 +41,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1c-check
+R=work/re1/re1d-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-C --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-D --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

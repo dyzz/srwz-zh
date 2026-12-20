@@ -68,12 +68,29 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-A"], (30, 2176, 1300))
         self.assertEqual(history["RE1-B"], (183, 35796, 1300))
         self.assertEqual(history["RE1-C"], (226, 42916, 8420))
+        self.assertEqual(history["RE1-D"], (278, 50324, 15828))
+        first = {f["name"]: f["step"] for f in data["functions"]}
+        at_d = [
+            s for s in data["stages"] if s["symbol"] and first[s["symbol"]] <= "RE1-D"
+        ]
+        self.assertEqual(len(at_d), 36)
+        self.assertEqual(sum(sum(s["hits"]) for s in at_d), 66667)
         sizes = {int(r["pc"], 0): r["size"] for r in data["functions"]}
         self.assertEqual(
             [sizes[x] for x in (0x30E7B0, 0x30B8B0, 0x30C140)], [2108, 240, 784]
         )
         self.assertTrue(
             all((match.HERE.parent / r["src"]).is_file() for r in data["functions"])
+        )
+
+    def test_menu_imports_resolve_to_ee_objects(self):
+        base, full = match.linker_symbols(), match.linker_symbols(True)
+        defs = {r["symbol"]: r["address"] for r in match.specs(True)[0]}
+        for name, addr in (("finish", "0x2fd8b0"), ("resource_at", "0x2f3f30")):
+            self.assertIn(f"{name} = {addr};", base.splitlines())
+            self.assertEqual(defs[name], addr)
+        self.assertFalse(
+            {line.partition(" = ")[0] for line in full.splitlines()} & defs.keys()
         )
 
     def test_runtime_receipts(self):

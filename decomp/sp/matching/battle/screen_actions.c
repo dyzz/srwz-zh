@@ -38,7 +38,7 @@ void fade_command(Battle *b) {
   tween_opacity(&b->fade, (float)(u32)p[0] / 128.0f, (float)(u32)p[1] / 128.0f,
                 p[2]);
   if (p[3])
-    playback.b = 1;
+    playback.noExit = 1;
   b->script.current++;
 }
 

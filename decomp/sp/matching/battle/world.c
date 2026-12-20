@@ -17,19 +17,19 @@ u16 battle_tick(Battle *b) {
    * Slot 4 shares the out-of-range assertion. */
   switch (b->script.op[b->script.current].code) {
   case 0:
-    stage_00(b);
+    orient_actors(b);
     break;
   case 1:
-    stage_01(b);
+    start_actors(b);
     break;
   case 2:
-    stage_02(b);
+    release_guests(b);
     break;
   case 3:
-    stage_03(b);
+    await_actor(b);
     break;
   case 7:
-    stage_07(b);
+    reset_scenes(b);
     break;
   case 8:
     stage_08(b);
@@ -41,13 +41,13 @@ u16 battle_tick(Battle *b) {
     stage_10(b);
     break;
   case 5:
-    stage_05(b);
+    request_world(b);
     break;
   case 6:
-    stage_06(b);
+    load_world(b);
     break;
   case 34:
-    stage_34(b);
+    silence_actors(b);
     break;
   case 12:
     stage_12(b);
@@ -62,7 +62,7 @@ u16 battle_tick(Battle *b) {
     finish_overlay(b);
     break;
   case 15:
-    stage_15(b);
+    queue_portrait(b);
     break;
   case 16:
     start_layers(b);
@@ -71,19 +71,19 @@ u16 battle_tick(Battle *b) {
     wait_layers(b);
     break;
   case 18:
-    stage_18(b);
+    await_cues(b);
     break;
   case 19:
-    stage_19(b);
+    cache_portraits(b);
     break;
   case 20:
-    stage_20(b);
+    await_portraits(b);
     break;
   case 21:
-    stage_21(b);
+    show_actor_info(b);
     break;
   case 22:
-    stage_22(b);
+    await_info(b);
     break;
   case 23:
     setup_screen(b);
@@ -113,22 +113,22 @@ u16 battle_tick(Battle *b) {
     stage_31(b);
     break;
   case 32:
-    stage_32(b);
+    retire_actors(b);
     break;
   case 33:
-    stage_33(b);
+    retire_side(b);
     break;
   case 36:
-    stage_36(b);
+    pose_actors(b);
     break;
   case 37:
-    stage_37(b);
+    copy_actors(b);
     break;
   case 28:
-    stage_28(b);
+    setup_layers(b);
     break;
   case 38:
-    stage_38(b);
+    await_target(b);
     break;
   case 39:
     wait_actors(b);
@@ -149,13 +149,13 @@ u16 battle_tick(Battle *b) {
     stage_44(b);
     break;
   case 45:
-    stage_45(b);
+    exchange_layers(b);
     break;
   case 46:
     relay_layer(b);
     break;
   case 47:
-    stage_47(b);
+    drop_layers(b);
     break;
   case 48:
     terminate_battle(b);
@@ -164,7 +164,7 @@ u16 battle_tick(Battle *b) {
     hold_stage(b);
     break;
   case 49:
-    stage_49(b);
+    queue_followup(b);
     break;
   default:
     script_error(world_error, world_source, 3955);
