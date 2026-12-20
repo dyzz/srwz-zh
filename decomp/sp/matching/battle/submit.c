@@ -14,7 +14,7 @@ void submit_bins(Renderer *r) {
           emit_sprite(r, p, q->t);
           break;
         case 1:
-          emit_mesh(r, p, q->t);
+          emit_mesh(r, (MapSprite *)p, q->t);
           break;
         case 2:
           emit_tile(r, p, q->t);

@@ -10,6 +10,13 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-Q
+
+新增 [背景分块绘制](emit_mesh.c) 5,268 字节和 112 字节 [绘制指令模板](submit.c)。累计 492 / 496 个战斗函数、124,172 / 153,776 字节，按字节为 80.75%。纯 C/C++ 为 488 个、120,956 字节。303 个目标文件联合核对 658 个函数和 30 组数据，含对齐共 164,217 字节。126 个单字节反例全部检出。b50 和 b52 结果相同，均已核对 1,731 对 HI16 / LO16。
+
+- [按背景查看](../../index.html#tiles-38) 原盘 155 个区段，其中 152 个有地图。对比整图、原宽、加宽、旋转滚动四组合成输入，主机 C 与独立复算共核对 183,610 个图块。水平边界放宽时有 41 个背景多提交了图块。
+- [RE1-Q 原盘与 ARMSX2 记录](../../../../docs/battle-wide-re1/RE1-Q.md) 包括背景 37、38 的跨表读取、338 个图块的 75,712 字节绘制指令，以及 1,044 次图像与调色板选页。选页函数在本批只有行为证据，未计入匹配数。
+
 ## RE1-P
 
 新增 34 个战斗函数、12,348 字节，累计 491 / 496 个、118,904 / 153,776 字节，按字节为 77.32%。其中纯 C/C++ 为 487 个、115,688 字节。另有 10 组参数表及 8 项局部跳转表，共 380 字节。302 个目标文件联合链接后核对 657 个函数、29 组数据和相邻填充，覆盖 158,817 字节。112 个单字节反例全部检出。b50 与 b52 的 MW 输出相同，1,730 对 HI16 / LO16 分别回溯到输入对象。单文件验证时从表清单导入外部变量，联合链接时要求独立定义，核对每个已命名战斗数据对象的地址和大小。
@@ -159,11 +166,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1p-check
+R=work/re1/re1q-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-P --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-Q --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

@@ -328,6 +328,12 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-N"], (608, 135460, 100964))
         self.assertEqual(history["RE1-O"], (623, 141052, 106556))
         self.assertEqual(history["RE1-P"], (657, 153400, 118904))
+        self.assertEqual(history["RE1-Q"], (658, 158668, 124172))
+        self.assertEqual(
+            [r["slot"] for r in data["tiles"]["maps"] if r["overlap"]], [37, 38]
+        )
+        self.assertEqual(sum(r["whole"] for r in data["tiles"]["maps"]), 98183)
+        self.assertEqual(sum(r["hit"] for r in data["tiles"]["live"]), 1021)
         self.assertEqual(sum(data["meters"]["ticks"]), 120)
         self.assertEqual([r[6] for r in data["meters"]["styles"]], [104, 56])
         demos = data["demos"]

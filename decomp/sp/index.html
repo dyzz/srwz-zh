@@ -31,7 +31,7 @@
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
-  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a></p>
+  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a></p>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
       <div class="source">按函数数与字节数统计，点击查看对应清单</div>
@@ -121,6 +121,34 @@
       <aside id="command-detail" aria-live="polite" aria-label="选中场景命令"></aside>
     </div>
     <p class="links"><a href="matching/battle/scene_tick.c">场景主循环 ↗</a><a href="#cutins">特写实测记录 ↗</a><a href="../../docs/battle-wide-re1/scene-commands.csv">各命令命中 ↗</a></p>
+    <details id="tiles">
+      <summary>背景从地图索引到绘制指令<span>155 个区段 · 4,343 层</span></summary>
+      <p><a href="#fn-2ff920">装入背景</a>后，<a href="#fn-2fe570">地图解析</a>为每一层建立图块表和索引网格。<a href="#fn-2fbba0">绘制循环</a>按掩码选层，滚动偏移按本层宽高取模。仅剔除完全位于镜头外的块，接触边界时仍提交。滚动改变取样起点，整层范围保持不变。</p>
+      <div class="map-choose">
+        <select id="map-filter" aria-label="筛选背景">
+          <option value="all">全部区段</option><option value="more">放宽边界后增加图块</option>
+          <option value="same">放宽后图块数相同</option><option value="alias">越过图块表</option><option value="empty">无地图</option>
+        </select>
+        <div><button id="map-prev" aria-label="上一个背景">←</button><select id="map-picker" aria-label="背景编号"></select><button id="map-next" aria-label="下一个背景">→</button></div>
+        <span id="map-total"></span>
+      </div>
+      <div class="tile-compare">
+        <div>
+          <div class="kicker">原盘数据　/　离线复算</div>
+          <h3 id="map-title"></h3>
+          <div id="map-checks"></div>
+          <p id="map-widths"></p>
+        </div>
+        <div aria-live="polite">
+          <div class="kicker">ARMSX2　/　原盘指令</div>
+          <h3 id="map-live-heading"></h3>
+          <div id="map-live"></div>
+        </div>
+      </div>
+      <p>离线取景固定 Y 为 ±112。X 从 ±160 增至 ±214 后，41 个背景合计多提交 480 块。旋转组另用 90°、平移取样 (−17, 33) 和独立边界。四组共对照 183,610 个图块，计数只表示提交量，无法判断最终可见像素。</p>
+      <p>原盘<a href="#tiles-37">背景 37</a>、<a href="#tiles-38">背景 38</a> 的首层各有 8 格引用了编号 3。图块表只有 0 至 2 三项。实测中每次有 4 格进入镜头，原版把网格前 8 个零字节当作第四项，实际提交了第 0 张图的左上角。这发生在原版 4∶3，不能直接归因于宽屏。</p>
+      <p class="links"><a href="#views">镜头边界</a><a href="#fn-2fe1a0">显存页选择</a><a href="#tiles-39">新增 46 块的样本</a><a href="#tiles-88">空区段</a><a href="../../docs/battle-wide-re1/RE1-Q.md">核验方法 ↗</a><a href="../../docs/battle-wide-re1/backgrounds.csv">区段数据 ↗</a><a href="../../docs/battle-wide-re1/tile-routes.csv">原盘实测 ↗</a></p>
+    </details>
     <details id="views">
       <summary>镜头范围与分屏裁剪<span>原盘布局表 · 0x487830</span></summary>
       <p><a href="#fn-309ed0">世界阶段 9</a> 选择布局 0 至 3。五行的横向裁剪都是 0 至 639，纵向上下限都包含在内。下表将<a href="#fn-2fd160">裁剪行</a>、<a href="#fn-2f26e0">机体变换</a>和<a href="#fn-2f23b0">四角测量</a>分开列出。</p>

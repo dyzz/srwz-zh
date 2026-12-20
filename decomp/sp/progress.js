@@ -603,6 +603,49 @@
     $("phase-exit").textContent=list?"主循环返回 1 时判断下一段。逐段前进或后退越界时返回 2，大步跳转停在首尾。":
       "配置开关决定哪些路径可以执行。各图层另有独立的显示条件。";
   }
+  const tileMaps=SP_PROGRESS.tiles.maps, mapPicker=$("map-picker"), mapFilter=$("map-filter");
+  const mapId=i=>"TBG "+String(i).padStart(3,"0");
+  const selectedMaps=()=>tileMaps.filter(m=>({
+    all:true,more:m.wide>m.normal,same:m.layers && m.wide===m.normal,alias:m.overlap,empty:!m.layers
+  })[mapFilter.value]);
+  function showMap(id){
+    const m=tileMaps[id] || tileMaps[38];
+    let choices=selectedMaps();
+    if(!choices.includes(m)){mapFilter.value="all";choices=tileMaps;}
+    mapPicker.replaceChildren(...choices.map(x=>new Option(mapId(x.slot),x.slot)));
+    mapPicker.value=m.slot;
+    $("map-prev").disabled=mapPicker.selectedIndex===0;
+    $("map-next").disabled=mapPicker.selectedIndex===choices.length-1;
+    $("map-total").textContent=choices.length+" 个区段";
+    $("map-title").textContent=mapId(m.slot)+(m.layers?"　"+m.layers+" 层 · "+fmt(m.whole)+" 格":"　无地图");
+    const checks=$("map-checks");
+    const views=[["整张地图",m.whole],["水平 ±160",m.normal],["水平 ±214",m.wide],["旋转与滚动",m.turned]];
+    checks.replaceChildren();
+    if(m.layers){
+      for(const [label,n] of views){
+        checks.append(row(el("span",label),track(n,Math.max(m.whole,m.turned),label),el("b",fmt(n))));
+      }
+      $("map-widths").textContent="水平放宽后增加 "+(m.wide-m.normal)+" 块。各层宽度分布为 "+
+        m.widths.map(([w,n])=>w+" × "+n+" 层").join("、")+"。";
+    }else $("map-widths").textContent=m.slot===88?"偏移表中地图首尾指针相同，无数据可读。":"地图区仅有 16 个零字节，图层数为 0。";
+    const events=SP_PROGRESS.tiles.live.filter(r=>r.background===m.slot);
+    $("map-live-heading").textContent=events.length?fmt(sum(events.map(t=>t.packet)))+" 字节绘制指令一致":"未采集该背景的绘制指令";
+    const live=$("map-live");
+    live.replaceChildren(...events.map(t=>el("p","战斗精选 "+(t.slot-20)+" · 第 "+(t.record+1)+" 段 · 第 "+fmt(t.frame)+" 帧。X 范围 "+
+      t.left+" 至 "+t.right+"，前后两次分别提交 "+t.opening+" 和 "+t.closing+" 块，包含 "+t.overlap+" 个跨表图块。")));
+    if(!events.length)live.append(el("p","目前实测了背景 37 和 38。其余区段只有离线记录。"));
+    else live.append(el("p","以上记录中，背景和精灵共查询显存页 "+fmt(sum(events.map(t=>t.hit+t.miss)))+" 次，其中 "+
+      sum(events.map(t=>t.miss))+" 次需要上传。页表行为和函数重编进度分开统计。"));
+  }
+  function pickMap(id){
+    if(location.hash==="#tiles-"+id)showMap(id);
+    else location.hash="tiles-"+id;
+  }
+  mapPicker.onchange=()=>pickMap(Number(mapPicker.value));
+  mapFilter.onchange=()=>pickMap(selectedMaps()[0].slot);
+  $("map-prev").onclick=()=>pickMap(selectedMaps()[mapPicker.selectedIndex-1].slot);
+  $("map-next").onclick=()=>pickMap(selectedMaps()[mapPicker.selectedIndex+1].slot);
+  showMap(38);
   const meterData=SP_PROGRESS.meters;
   const meterLabels=["底板转入","停留","数值条展开","标记淡出","数值变化","保持结果","底板转出"];
   const meterRange=$("meter-step"), meterNames=["HP","EN"];
@@ -799,6 +842,8 @@
     "0x2f5360":"使纹理与调色板缓存失效。按资源头逐项绑定图像数据，首张图片按 256 色一组记录调色板地址。",
     "0x2f5500":"合成 Z 加 512 后转为无符号。按标志加图元自身的深度偏移。超出 1,024 个桶的范围时，统一选最后一个桶。",
     "0x2f5630":"按图元自身深度加 512 直接选桶，随后写入变换和图元指针。场景开启与关闭分别使用 −500 和 400。",
+    "0x2fbba0":"读取背景地图。掩码 7 与 8 分两次筛选图层，按滚动偏移取样并裁掉越界整块。局部矩阵的非对角元素决定使用两个或四个顶点。",
+    "0x2fe1a0":"在 32 个显存页中按步长环绕查找。未命中时按当前占用宽度与需求宽度中的较大值对齐，首槽置 0，其余占用槽置 2。",
     "0x2fd040":"顺序遍历 1,024 个深度桶，跳过带隐藏标志的图元。按图元 +24 的编号分派到四个绘制函数。",
     "0x2fd160":"将左右上下四个边界写入 GS 裁剪寄存器。原盘场景横向范围固定为 0 至 639，纵向按布局选择。",
     "0x303130":"世界主循环对每侧四个槽逐个分派。状态 1 与 4 共用入口。状态 5 的实际移动计算在场景侧的 render_actor。",
@@ -932,6 +977,12 @@
       $("meters").scrollIntoView({block:"start"});
     }
     if(location.hash==="#views")$("views").open=true;
+    const tileRoute=location.hash.match(/^#tiles(?:-(\d{1,3}))?$/);
+    if(tileRoute){
+      $("tiles").open=true;
+      if(tileRoute[1])showMap(Number(tileRoute[1]));
+      $("tiles").scrollIntoView({block:"start"});
+    }
     if(location.hash==="#nodes")$("nodes").open=true;
   }
   window.addEventListener("hashchange",jump);

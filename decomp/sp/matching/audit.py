@@ -187,6 +187,25 @@ def negative_tests(elf, text, layout, tables):
                 0x4B3D47: "last icon width",
             }
         )
+    if any(r["symbol"] == "emit_mesh" for r in layout):
+        mutations.update(
+            {
+                0x2FBC84: "map layer mask",
+                0x2FBF74: "wrap vertical displacement",
+                0x2FC1A4: "read horizontal scroll",
+                0x2FC1DC: "wrap horizontal displacement",
+                0x2FC388: "read left view bound",
+                0x2FC3F8: "read tile index",
+                0x2FC400: "map descriptor pointer",
+                0x2FC4AC: "image page lookup",
+                0x2FC504: "palette page lookup",
+                0x2FC7A0: "strip or rectangle packet",
+                0x2FCF10: "background parallax",
+                0x2FCFFC: "advance scroll clock",
+                0x487A50: "texture flush",
+                0x487A70: "map AD register count",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

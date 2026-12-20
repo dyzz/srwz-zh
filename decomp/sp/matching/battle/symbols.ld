@@ -54,7 +54,6 @@ find_string = 0x1a5800;
 asset_chunk = 0x1ca650;
 materialize_pool = 0x2e89c0;
 emit_sprite = 0x2f5810;
-emit_mesh = 0x2fbba0;
 select_page = 0x2fe1a0;
 build_children = 0x2feea0;
 queue_standard_cues = 0x3057b0;

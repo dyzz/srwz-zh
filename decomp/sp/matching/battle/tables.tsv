@@ -2,6 +2,7 @@ unit	symbol	address	size	section
 decode_demo	demo_modes	0x487610	112	data
 demo_target	demo_hits	0x487680	112	data
 notice_draw	notice_offsets	0x487990	32	data
+emit_mesh	packet_templates	0x487a10	112	data
 draw_notice_effects	number_shift	0x4b39e0	4	rodata
 init_meter	meter_styles	0x4b39f0	40	rodata
 notices	notice_poses	0x4b3a20	72	rodata

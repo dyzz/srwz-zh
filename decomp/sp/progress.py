@@ -411,6 +411,71 @@ def turn_runs(cases, plans):
     return out
 
 
+def tile_data(maps, traces):
+    """A static packet count measures work, never pixel coverage."""
+    rows = []
+    for i, src in enumerate(maps):
+        row = {
+            k: int(src[k])
+            for k in (
+                "slot",
+                "layers",
+                "entries",
+                "overlap",
+                "whole",
+                "normal",
+                "wide",
+                "turned",
+            )
+        }
+        widths = [list(map(int, pair.split("x"))) for pair in src["widths"].split()]
+        require(
+            row["slot"] == i
+            and (row["layers"] == 0) == (i in (88, 117, 139))
+            and row["layers"] == sum(n for _, n in widths)
+            and all(0 < w <= 8192 and 0 < n <= 64 for w, n in widths)
+            and 0 <= row["normal"] <= row["wide"] <= row["whole"]
+            and row["overlap"] == (8 if i in (37, 38) else 0)
+            and len(bytes.fromhex(src["replay"])) == 32,
+            f"invalid TBG record {i}",
+        )
+        rows.append(dict(widths=widths, **row))
+    require(
+        len(rows) == 155
+        and [
+            sum(b[k] for b in rows)
+            for k in ("layers", "entries", "whole", "normal", "wide", "turned")
+        ]
+        == [4343, 109353, 98183, 19036, 19516, 46875]
+        and sum(r["wide"] > r["normal"] for r in rows) == 41,
+        "incomplete TBG replay",
+    )
+    live = []
+    for t in traces:
+        run = {k: int(v) for k, v in t.items() if k not in ("snapshot", "joined")}
+        cells = run["opening"] + run["closing"]
+        require(
+            run["tile_pages"] == 2 * cells
+            and run["overlap"] == 4
+            and run["packet"] == cells * 224
+            and run["hit"] + run["miss"] == run["sprite_pages"] + run["tile_pages"]
+            and run["checked"] == 164909
+            and t["joined"]
+            == "7444bdb4f520f7e38b6e2cee2f1e0f3f48d1c213a51fe740b0b4a28560315f32"
+            and len(bytes.fromhex(t["snapshot"])) == 32,
+            "invalid texture trace",
+        )
+        live.append(run)
+    require(
+        [(t["slot"], t["record"], t["background"]) for t in live]
+        == [(24, 21, 38), (24, 21, 37), (25, 7, 38)]
+        and sum(t["packet"] for t in live) == 75712
+        and sum(t["hit"] + t["miss"] for t in live) == 1044,
+        "incomplete tile traces",
+    )
+    return dict(maps=rows, live=live)
+
+
 def meter_data(tables):
     """Recover field values from initializers and verify their LE byte layout."""
 
@@ -808,6 +873,7 @@ def report():
         routes=routes,
         turnPlans=turn_runs(runs, csvrows("turns.csv")),
         meters=meter_data(data),
+        tiles=tile_data(csvrows("backgrounds.csv"), csvrows("tile-routes.csv")),
         demos=demo_data(data, csvrows("demo-lists.csv"), csvrows("phase-routes.csv")),
         nodes=node_runs(runs, csvrows("nodes.csv")),
     )

@@ -6,8 +6,9 @@
  * MWCC's 128-bit type gives the transform the required 16-byte alignment. */
 typedef __int128 Quad;
 typedef unsigned long long u64;
-typedef struct {
+typedef union {
   Quad col[4];
+  float f[4][4];
 } Matrix;
 typedef union {
   Quad q;

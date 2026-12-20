@@ -582,6 +582,7 @@ typedef struct {
   u16 colors;
   u8 gap[3], format;
   u16 width, height;
+  u64 tex0;
 } Picture;
 typedef struct {
   Picture *info;
@@ -838,12 +839,16 @@ extern void assign_slot(Catalog *, u8, u8, int);
 extern void parse_resource(Resource *), read_resource(Resource *, void *);
 extern Resource *resource_at(Catalog *, u8);
 typedef struct {
-  u8 pad[20];
+  s16 x, y;
+  float rate, pad, dx, dy;
   u16 count;
-  u8 pad2[2];
-  u8 w, h;
-  u8 pad3[10];
+  u8 width, height, w, h, alpha, flags;
+  u8 color[4], tail[4];
 } TileData;
+typedef struct {
+  u16 u, v;
+  u8 group, picture, palette, offset;
+} MapTile;
 typedef struct {
   TileData *tiles;
   u8 *entries, *map;
@@ -1249,8 +1254,9 @@ extern void init_bin(Bin *, Bin *),
 extern int init_pages(PageTable *, int, int);
 extern void clear_catalog(Catalog *), reset_texture_state(Renderer *);
 extern void draw_at_depth(Renderer *, Transform *, void *);
+typedef struct MapSprite MapSprite;
 extern void emit_sprite(Renderer *, Sprite *, Transform *),
-    emit_mesh(Renderer *, Sprite *, Transform *),
+    emit_mesh(Renderer *, MapSprite *, Transform *),
     emit_tile(Renderer *, Sprite *, Transform *),
     emit_portrait(Renderer *, Sprite *, Transform *);
 extern Picture *texture_picture(TextureHeader *, int);
@@ -1786,5 +1792,72 @@ extern void init_pilot_info(Pilot *, int), init_member_info(ActorInfo *),
     init_attack_info(AttackInfo *), init_hit_info(HitInfo *);
 
 extern const u32 secondary_shift;
+
+typedef struct {
+  float x, y;
+} MapShift;
+/* The open and close layer sprites share one block starting at LayerInfo +1600.
+ */
+typedef struct {
+  MapShift shift[64];
+  u32 elapsed, speed;
+  float facing, reverse;
+  Maps *maps;
+  int bank;
+  u32 tick;
+  s16 left, right, top, bottom;
+  int active;
+  float xscale, yscale;
+} MapState;
+struct MapSprite {
+  s16 x, y, z, w;
+  float sx, sy, rot;
+  u8 color[4];
+  u32 mode, b;
+  MapState *state;
+  u32 mask;
+};
+extern void upload_pixels(Renderer *, VramPage *, TextureEntry *),
+    upload_colors(Renderer *, VramPage *, u8 **);
+typedef union {
+  GsPair data;
+  Quad q;
+} PacketTemplate;
+extern PacketTemplate packet_templates[7];
+
+#define SEND_PAIR(r, lo, hi)                                                   \
+  do {                                                                         \
+    (r)->output->value = (lo);                                                 \
+    (r)->output->reg = (hi);                                                   \
+    (r)->output++;                                                             \
+  } while (0)
+#define SEND_PIXEL(r, v, z)                                                    \
+  do {                                                                         \
+    ((u32 *)(r)->output)[0] = 16.0f * (v)[0];                                  \
+    ((u32 *)(r)->output)[1] = 16.0f * (v)[1];                                  \
+    ((u32 *)(r)->output)[2] = (u32)(z) << 4;                                   \
+    ((u32 *)(r)->output)[3] = 0;                                               \
+    (r)->output++;                                                             \
+  } while (0)
+#define SEND_UV(r, u, v) SEND_PAIR(r, ((u64)(u) << 4) | ((u64)(v) << 36), 0)
+#define SEND_TINT(r, a, b, c, d)                                               \
+  SEND_PAIR(r, (u64)(a) | ((u64)(b) << 32), (u64)(c) | ((u64)(d) << 32))
+#define SEND_TEX_BASE(r, p, img, pal)                                          \
+  SEND_PAIR(r,                                                                 \
+            (u64)(img)->address | ((p)->tex0 & 0x00f80003fc0fc000ULL) |        \
+                0x401300000ULL | ((u64)(pal)->address << 37) |                 \
+                0x2000000000000000ULL,                                         \
+            6)
+#define SEND_TEX_OFFSET(r, info, pal, offset)                                  \
+  do {                                                                         \
+    u64 word =                                                                 \
+        ((u64)(pal)->address << 37) | ((info)->tex0 & 0x00f8001fffffffffULL);  \
+    SEND_PAIR(r, word | ((u64)(offset) << 56), 22);                            \
+  } while (0)
+#define SEND_CLAMP(r, u0, u1, v0, v1)                                          \
+  SEND_PAIR(r,                                                                 \
+            10ULL | ((u64)(u0) << 4) | ((u64)((u1) - 1) << 14) |               \
+                ((u64)(v0) << 24) | ((u64)((v1) - 1) << 34),                   \
+            8)
 
 #endif
