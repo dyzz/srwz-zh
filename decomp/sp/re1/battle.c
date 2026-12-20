@@ -35,6 +35,15 @@ static void update(EE *e, u32 node, u32 pc) {
   if (W(node + 4))
     CALL(pc, node, 0, 0);
 }
+// 301760. The two endpoints travel in f12/f13, outside the integer CALL
+// interface. Mirror the stores in matching/battle/fade.c directly.
+static void fade_to_black(EE *e, u32 mask) {
+  const float values[5] = {0, 0, 0, 0, 1};
+  B(mask + 16) = 1;
+  memcpy(e->ram + mask + 288, values, sizeof(values));
+  wr16(e, mask + 308, 15);
+  wr16(e, mask + 310, 0);
+}
 // 30e7b0. The v4 test image redirects the first layer submit to 8c8c10.
 u32 battle_tick(EE *e, u32 self) {
   matrix(e, self, 0x69bf50, 0);
@@ -71,7 +80,7 @@ u32 battle_tick(EE *e, u32 self) {
     if (!B(Input + 5)) {
       B(Input + 5) = 1;
       if (e->opacity(self + 14656) < 1.0f)
-        CALL(0x301760, self + 14656, 15, 0); // f12=0
+        fade_to_black(e, self + 14656);
     } else if (!B(Input + 2)) {
       CALL(0x2f2210, 0, 0, 0);
       result = B(Input + 4);

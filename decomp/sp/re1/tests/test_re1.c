@@ -2,6 +2,7 @@
 #include <stdio.h>
 static u8 memory[1 << 25];
 static int error, draws, clears;
+static float alpha = 1.0f;
 static EE ctx;
 static u32 invoke(u32 pc, u32 a, u32 b, u32 c, u32 d, u32 t0, u32 t1) {
   (void)b;
@@ -34,7 +35,28 @@ static u32 invoke(u32 pc, u32 a, u32 b, u32 c, u32 d, u32 t0, u32 t1) {
 }
 static float opaque(u32 node) {
   assert(node == Battle + 14656);
-  return 1.f;
+  return alpha;
+}
+static void test_exit_fade(EE *e) {
+  const u32 mask = Battle + 14656;
+  memset(memory, 0, sizeof(memory));
+  B(Input + 4) = 1;
+  B(Input + 2) = 1;
+  memset(&B(mask + 288), 0xee, 24);
+  alpha = 0.5f;
+  assert(battle_tick(e, Battle) == 0);
+  assert(B(Input + 5) == 1 && B(mask + 16) == 1);
+  assert(W(mask + 288) == 0 && W(mask + 292) == 0 && W(mask + 296) == 0);
+  assert(W(mask + 300) == 0 && W(mask + 304) == 0x3f800000u);
+  assert(H(mask + 308) == 15 && H(mask + 310) == 0);
+  // A second pending tick must not restart the fade.
+  wr16(e, mask + 310, 3);
+  assert(battle_tick(e, Battle) == 0 && H(mask + 310) == 3);
+  B(Input + 2) = 0;
+  assert(battle_tick(e, Battle) == 1);
+  B(Input + 5) = 0;
+  alpha = 1.0f;
+  assert(battle_tick(e, Battle) == 0 && H(mask + 310) == 3);
 }
 static void test_rewind(EE *e) {
   const u32 cursor = 0x100, group = 0x200;
@@ -94,6 +116,7 @@ int main(void) {
   assert(W(Scene) == 54);
   assert(gallery_scene(e) && W(Scene) == 55);
   assert(gallery_scene(e) && W(Scene) == 73 && W(ReturnScene) == 0);
+  test_exit_fade(e);
   test_rewind(e);
   u8 cursor[28] = {0};
   cursor[26] = 2;
