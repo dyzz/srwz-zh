@@ -265,9 +265,9 @@ def direct_target(w):
     return (w & 0x3FFFFFF) << 2
 
 
-def window_proof(text, entries, layout, ranges):
+def window_proof(text, entries, layout, ranges, *, bounds=CORE):
     """Require one continuous allocated section and a real symbol for each body."""
-    lo, hi = CORE
+    lo, hi = bounds
     block = ranges.get(lo, b"")
     if len(block) != hi - lo or block != text[lo - BASE : hi - BASE]:
         raise ValueError("incomplete or different battle window")

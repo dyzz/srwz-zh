@@ -40,7 +40,6 @@ WORLD_MUTATIONS = {
 def negative_tests(elf, text, layout, tables):
     """Change private bytearrays only. The original and rebuilt files are read-only."""
     match.joined_ranges(elf, text, layout, tables)
-    sections = list(match.elf_sections(elf))
     mutations = MUTATIONS.copy()
     if any(r["symbol"] == "battle_tick" for r in layout):
         mutations.update(WORLD_MUTATIONS)
@@ -259,6 +258,11 @@ def negative_tests(elf, text, layout, tables):
                     mutations[start] = "entry " + r["symbol"]
                 if end < aligned:
                     mutations.setdefault(aligned - 1, "alignment after " + r["symbol"])
+    yield from check_mutations(elf, text, layout, tables, mutations)
+
+
+def check_mutations(elf, text, layout, tables, mutations):
+    sections = list(match.elf_sections(elf))
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

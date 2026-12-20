@@ -88,13 +88,20 @@ def container_prefix(args, stage):
     ]
 
 
-def compile_sources(args, stage, *, survey=False):
-    roots = [HERE, BATTLE] if getattr(args, "battle", False) else [HERE]
+def sources(roots, units=None):
     for root in roots:
         for src in [*root.glob("*.c"), *root.glob("*.cpp"), *root.glob("*.h")]:
-            if (stage / src.name).exists():
-                raise ValueError(f"duplicate source: {src.name}")
-            shutil.copyfile(src, stage / src.name)
+            if units is None or src.suffix == ".h" or src.stem in units:
+                yield src
+
+
+def compile_sources(args, stage, *, survey=False, roots=None, units=None):
+    if roots is None:
+        roots = [HERE, BATTLE] if getattr(args, "battle", False) else [HERE]
+    for src in sources(roots, units):
+        if (stage / src.name).exists():
+            raise ValueError(f"duplicate source: {src.name}")
+        shutil.copyfile(src, stage / src.name)
     if getattr(args, "zero_based", False):
         # A source-only control for separating switch lowering from toolchain identity.
         subprocess.run(
@@ -120,6 +127,7 @@ def compile_sources(args, stage, *, survey=False):
             """
             opt="$1" size="$2" depth="$3" exceptions="$4" mode="$5" survey="$6" intrinsics="$7"
             for f in *.c *.cpp; do
+              [ -f "$f" ] || continue
               set -- -nostdinc -sdatathreshold "$size" "$opt"
               case "$intrinsics" in
                 on) set -- "$@" -opt intrinsics ;;
@@ -238,23 +246,25 @@ def table_bytes(stage, elf, tables):
         )
 
 
-def link(stage, unit, layout, tables, *, survey=False, battle=False):
+def link(stage, unit, layout, tables, *, survey=False, battle=False, imports=None):
     group = [r for r in layout if r["unit"] == unit]
     data = [r for r in tables if r["unit"] == unit]
     base = int(group[0]["address"], 0) if group else 0
     # Link each translation unit independently so oversized candidates cannot
     # overwrite neighbouring code. Cross-unit calls use the original addresses.
-    script = linker_symbols(battle)
+    script = linker_symbols(battle) if imports is None else imports
     for r in layout:
         if r["unit"] != unit:
             script += f"{r['symbol']} = {r['address']};\n"
     if battle:
         # Only the isolated comparison needs addresses for other units' data.
         # Both joint builds must resolve these objects from their definitions.
-        for r in battle_objects(tables):
+        for r in battle_objects(tables) if imports is None else tables:
+            if r["symbol"].endswith("_cases"):
+                continue
             if r["unit"] != unit:
                 script += f"PROVIDE({r['symbol']} = {r['address']});\n"
-    if unit != "dispatch":
+    if imports is None and unit != "dispatch":
         script += "menu_handlers = 0x4a0970;\nviewer_input = 0x4a09b0;\n"
     script += f"SECTIONS {{ .text {base:#x} : {{ *(.text) }}\n"
     script += "\n".join(data_sections(data)) + "\n}\n"
@@ -375,9 +385,9 @@ def joined_ranges(image, text, layout, tables):
     return result
 
 
-def verify_joined(stage, layout, text, tables, *, battle=False):
+def verify_joined(stage, layout, text, tables, *, battle=False, imports=None):
     """Resolve calls between units from real definitions and check padding too."""
-    script = [linker_symbols(battle), "SECTIONS {"]
+    script = [linker_symbols(battle) if imports is None else imports, "SECTIONS {"]
     ranges = []
     objects = []
     for group in spans(layout):

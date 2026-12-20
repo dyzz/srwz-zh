@@ -27,9 +27,9 @@ B52 = "mwcps2-3.0b52-030722"
 PAIRS = [(B50, B50), (B52, B52), (B50, B38), (B38, B38), (B22, B38)]
 
 
-def script(layout, tables, *, battle=False):
+def script(layout, tables, *, battle=False, imports=None):
     # Assign only span starts, leaving function alignment to the linker.
-    symbols = match.linker_symbols(battle)
+    symbols = match.linker_symbols(battle) if imports is None else imports
     symbols = re.sub(r"PROVIDE\((.*)\);", r"\1;", symbols)
     lines = [
         "MEMORY {",
@@ -165,7 +165,7 @@ def relocated(kind, raw, target, gp, low=0):
     raise ValueError(f"unsupported relocation {kind} to {target:#x}")
 
 
-def audit(blob, objects, layout, ranges, original):
+def audit(blob, objects, layout, ranges, original, *, animation_tables=None):
     """Compare MW output against GNU output that already matched SLPS_259.20."""
     ((start, data),) = (
         (addr, blob[pos : pos + size])
@@ -177,7 +177,12 @@ def audit(blob, objects, layout, ranges, original):
     if tags.comment(blob) != tags.comment(original):
         raise ValueError("linker comment differs from SP")
     gp = struct.unpack_from("<I", section(original, ".reginfo"), 20)[0]
-    tables = match.specs(any(r["symbol"] == "battle_tick" for r in layout))[1]
+    animation = animation_tables is not None
+    tables = (
+        animation_tables
+        if animation
+        else match.specs(any(r["symbol"] == "battle_tick" for r in layout))[1]
+    )
     syms = list(symbols(blob, tables=tables))
     final = {n: a for n, a, *_ in syms}
     funcs = {n: (a, s) for n, a, s, kind, _ in syms if kind == 2}
@@ -185,7 +190,9 @@ def audit(blob, objects, layout, ranges, original):
         raise ValueError("MW function addresses or sizes differ")
     if "battle_tick" in funcs:
         definitions = {n: (a, s) for n, a, s, kind, idx in syms if kind == 1 and idx}
-        for row in match.battle_objects(tables):
+        for row in tables if animation else match.battle_objects(tables):
+            if row["symbol"].endswith("_cases"):
+                continue
             expected = int(row["address"], 0), int(row["size"])
             if definitions.get(row["symbol"]) != expected:
                 raise ValueError("MW data address or size differs for " + row["symbol"])
@@ -216,7 +223,7 @@ def audit(blob, objects, layout, ranges, original):
         if site in out:
             raise ValueError(f"duplicate MW relocation at {site:#x}")
         out[site] = (info & 255, syms[info >> 8][0])
-    handlers, edges = inspect_menu(data, layout)
+    handlers, edges = ([], []) if animation else inspect_menu(data, layout)
     for edge in edges:
         pc = int(edge["site"], 0)
         if out.get(pc) != (4, edge["callee"]):
@@ -225,8 +232,10 @@ def audit(blob, objects, layout, ranges, original):
     for i, dest in enumerate(handlers):
         if out.get(TABLE + i * 4) != (2, names[dest]):
             raise ValueError(f"handler relocation {i}")
-    if out.get(TABLE + 64) != (2, "view_frame"):
+    if not animation and out.get(TABLE + 64) != (2, "view_frame"):
         raise ValueError("input frame relocation")
+    if animation and ("viewer_tick" in final or "battle_drive" not in funcs):
+        raise ValueError("unexpected animation entry")
     if "battle_tick" in funcs:
         graph = stages(data)
         for op in range(51):
@@ -254,7 +263,7 @@ def audit(blob, objects, layout, ranges, original):
     # Local case labels have an R_MIPS_32 addend relative to the containing
     # function. Require every word, even when two cases share a destination.
     if "battle_tick" in funcs:
-        for table in match.rows(match.BATTLE / "tables.tsv"):
+        for table in tables if animation else match.rows(match.BATTLE / "tables.tsv"):
             if not table["symbol"].endswith("_cases"):
                 continue
             addr = int(table["address"], 0)
@@ -304,6 +313,28 @@ def audit(blob, objects, layout, ranges, original):
     )
 
 
+def link_native(options, stage, objects, name, *, entry="viewer_tick"):
+    match.checked(
+        (options.tools / options.compiler / "mwldps2.exe").read_bytes(),
+        tags.LINKERS[options.compiler],
+        "mwldps2",
+    )
+    subprocess.run(
+        [
+            *match.container_prefix(options, stage),
+            'entry="$1"; shift; '
+            "qemu-i386 /wibo /cc/mwldps2.exe -nodead -nostdlib -sdatathreshold 2 "
+            '-main "$entry" -map -o "$@"',
+            "link",
+            entry,
+            name,
+            "joined.lcf",
+            *(p.name for p in objects),
+        ],
+        check=True,
+    )
+
+
 def run(args, original, compiler, linkers):
     layout, tables = match.specs(args.battle)
     text = original[0x980 : 0x980 + 0x3CAD80]
@@ -327,24 +358,8 @@ def run(args, original, compiler, linkers):
         (stage / "joined.lcf").write_text(script(layout, tables, battle=args.battle))
         for linker in linkers:
             options.compiler = linker
-            match.checked(
-                (args.tools / linker / "mwldps2.exe").read_bytes(),
-                tags.LINKERS[linker],
-                "mwldps2",
-            )
             name = compiler[-6:] + "-" + linker[-6:] + ".elf"
-            subprocess.run(
-                [
-                    *match.container_prefix(options, stage),
-                    "qemu-i386 /wibo /cc/mwldps2.exe -nodead -nostdlib -sdatathreshold 2 "
-                    '-main viewer_tick -map -o "$@"',
-                    "link",
-                    name,
-                    "joined.lcf",
-                    *(p.name for p in objects),
-                ],
-                check=True,
-            )
+            link_native(options, stage, objects, name)
             report = audit(
                 (stage / name).read_bytes(), objects, layout, ranges, original
             )
