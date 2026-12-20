@@ -60,7 +60,7 @@ PROBES = {
 }
 
 
-def capture(out, joined, case, seed):
+def capture(out, joined, case, seed, *, extra=None):
     disc = "jp" if case.startswith("jp") else "v4"
     iso = DISCS[disc][0]
     jp = image("jp")
@@ -79,7 +79,9 @@ def capture(out, joined, case, seed):
             eq(diffs, [], "original disc vs joint build")
         points = {pc: "" for label, pc in table.values()}
         points.update(PROBES)
-        if case.startswith("jp-"):
+        if extra:
+            points.update(extra)
+        if case.startswith("jp-") or extra:
             points[0x2FD840] = "@75a900:10 @62514c:4"
             points[0x2FD878] = "@75a900:10"
         for pc, captures in points.items():
@@ -89,7 +91,9 @@ def capture(out, joined, case, seed):
         finished = False
         with gzip.open(out / "trace.jsonl.gz", "wt", compresslevel=2) as log:
             for tick in range(240, 16801, 240):
-                if tick == 1920 and case.startswith("jp-"):
+                if tick == 1920 and case == "jp-circle":
+                    vm.press("circle", 180)
+                elif tick == 1920 and case.startswith("jp-"):
                     vm.press(case.split("-", 1)[1])
                 vm.run(start + tick - vm.frame)
                 for row in read_trace(vm, out / "part"):

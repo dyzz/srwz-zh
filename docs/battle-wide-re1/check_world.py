@@ -29,6 +29,7 @@ from capture_world import (
 )
 from check_setup import mem
 from entry_control import write
+from match import BATTLE, rows as ledger
 
 MIST_CLOCK = f"@{MIST + 360:x}:6"
 MIST_STATE = f"@{MIST + 16:x}:1"
@@ -214,8 +215,13 @@ def check_rows(rows, meta, table, scale, height):
             p = bytearray(mem(pad, "@75a900:10"))
             held, down = struct.unpack("<HH", mem(pad, "@62514c:4"))
             if down:
-                eq(down, 0x40 if case == "jp-cross" else 0x800, "requested button")
+                buttons = {"jp-cross": 0x40, "jp-circle": 0x20, "jp-start": 0x800}
+                eq(down, buttons.get(case, 0), "requested button")
+                eq(key_frame, -1, "single pressed edge")
                 key_frame = frame
+            if case == "jp-circle":
+                eq(held, 0x20 if 1681 <= frame <= 1860 else 0, "circle interval")
+                counts["heldCircle"] += bool(held)
             p[6] = (p[6] + 1) & 255
             p[7] = p[6] & 1
             p[3] = 0
@@ -271,6 +277,8 @@ def check_rows(rows, meta, table, scale, height):
     )
     if case.startswith("jp-"):
         eq(key_frame, 1681, "key timing")
+    if case == "jp-circle":
+        eq(counts["heldCircle"], 180, "circle held")
     if case == "jp-cross":
         eq((first_exit, counts["exitFades"]), (key_frame, 1), "requested fade")
     else:
@@ -295,11 +303,28 @@ def records(path):
         yield from map(json.loads, f)
 
 
-def check(root, joined, out, cases):
+def specs_at(step=None):
+    """An older trace binds exactly the ranges of its original joint link."""
+    groups = specs(True)
+    if not step:
+        return groups
+    history = [
+        {r["symbol"]: r["first"] for r in ledger(BATTLE / name)}
+        for name in ("milestones.tsv", "table-history.tsv")
+    ]
+    if step not in history[0].values():
+        raise ValueError("unknown battle milestone: " + step)
+    return tuple(
+        [r for r in group if dates.get(r["symbol"], "RE1-B") <= step]
+        for group, dates in zip(groups, history)
+    )
+
+
+def check(root, joined, out, cases, through=None):
     disc = {d: image(d) for d in ("jp", "v4")}
     table = stages(disc["jp"])
     blob = joined.read_bytes()
-    ranges = joined_ranges(blob, disc["jp"], *specs(True))
+    ranges = joined_ranges(blob, disc["jp"], *specs_at(through))
     metric = []
     totals = {}
     for case in cases:
@@ -358,10 +383,12 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("joined", type=Path)
     p.add_argument("--only", nargs="+")
+    p.add_argument("--through", help="check an older joint ELF, e.g. RE1-C")
     args = p.parse_args()
     check(
         args.root,
         args.joined,
         None if args.only else args.root,
         args.only or ["jp", "jp-cross", "jp-start", *map(str, V4_STATES)],
+        args.through,
     )

@@ -254,6 +254,18 @@
     [titleOf(r),r.stages,fmt(r.ticks),"+"+r.end,"+"+r.returned].forEach(x=>tr.append(el("td",x)));
     $("route-list").append(tr);
   }
+  const nodes=SP_PROGRESS.nodes;
+  const totals=key=>sum(nodes.map(r=>r[key]));
+  $("node-count").textContent=nodes.length+" 条路径 · "+fmt(totals("input"))+" 次输入检查";
+  for(const r of nodes){
+    const tr=el("tr");
+    const caption={"jp":"完整播放","jp-circle":"按住 ○ "+r.circle+" 帧","jp-cross":"按 ×","jp-start":"按 Start"};
+    [caption[r.case],fmt(r.input),fmt(r.locked),fmt(r.upload),"+"+r.returned].forEach(x=>tr.append(el("td",x)));
+    $("node-list").append(tr);
+  }
+  $("node-note").textContent="按住 ○ 后提前 "+(nodes[0].returned-nodes[1].returned)+" 帧返回。"+
+    "共核对 "+totals("staged")+" 次入场变换和 "+totals("ready")+" 次直接就绪。"+
+    "影子初始化中，"+totals("actorShadows")+" 次挂在机体上，"+totals("otherShadows")+" 次挂在其他对象上。";
   for(const [k,name] of [["main","主程序"],["core","战斗核心"]]){
     const [l,h]=windows[k];
     $("method").append(el("p",name+"取 "+hex(l)+" 至 "+hex(h)+"，右端不含，共 "+fmt(h-l)+" 字节。"));
@@ -262,6 +274,7 @@
   function jump(){
     if(location.hash==="#range")$("range").open=true;
     if(location.hash==="#routes-box")$("routes-box").open=true;
+    if(location.hash==="#objects")$("objects").open=true;
   }
   window.addEventListener("hashchange",jump);
   jump();

@@ -85,6 +85,44 @@ def runtime(cases, stages):
     ]
 
 
+def node_runs(cases, objects):
+    # Keep these controls separate. Three cases repeat the RE1-C playback,
+    # and must not be counted as additional dispatch coverage.
+    jp = {r["case"]: r for r in cases if r["disc"] == "jp"}
+    require(
+        [r["case"] for r in objects] == ["jp", "jp-circle", "jp-cross", "jp-start"],
+        "node routes",
+    )
+    require(
+        {r["joined"] for r in objects}
+        == {"4360cc4f2eb4fb540e360b27f492dd7cc027995e12d571e85cfd43d63fcb6895"}
+        and {r["seed"] for r in objects} == {jp["jp"]["seed"]}
+        and {r["checked"] for r in objects} == {"52289"},
+        "RE1-D readback",
+    )
+    result = []
+    for r in objects:
+        key = r["case"]
+        values = {
+            k: int(v) for k, v in r.items() if k not in ("case", "joined", "seed")
+        }
+        require(min(values.values()) >= 0 and values["slots"] == 4, "node totals")
+        require(
+            values["circle"] == (180 if key == "jp-circle" else 0), "button control"
+        )
+        require(
+            values["input"] == 2 * values["locked"] + values["circle"], "input clock"
+        )
+        if key in jp:
+            require(
+                values["returned"] == int(jp[key]["returned"])
+                and values["input"] == int(jp[key]["ticks"]),
+                "repeated route",
+            )
+        result.append(dict(case=key, **values))
+    return result
+
+
 def report():
     info = json.loads((B / "build.json").read_text())
     require(
@@ -210,6 +248,7 @@ def report():
         functions=functions,
         history=history,
         routes=routes,
+        nodes=node_runs(runs, csvrows("nodes.csv")),
     )
 
 

@@ -32,4 +32,6 @@ python3 "$D/check_world.py" "$R" "$J"
 python3 "$D/test_world_traces.py" "$R"
 ~~~
 
+复核历史 RE1-C 原始记录时，给 `check_world.py` 增加 `--through RE1-C`，指定对应的旧联合 ELF。新采集则采用当前联合构建。
+
 原盘设置页可以用 `--jp 路径/pre.p2s` 指定，v4 用 `--v4 目录` 指定包含 run201 等目录的根目录。采集和复核均支持 `--only jp jp-cross jp-start 201` 等子集，子集不会写全量汇总。每次取追踪都要求零丢弃。[反例测试](test_world_traces.py) 在离线副本中分别改变分派、调用者、世界指针、游标、遮罩、雾层、姿态、返回值和输入等 12 处，均在预期检查点检出。

@@ -82,6 +82,12 @@
       <table class="routes"><thead><tr><th>路径</th><th>阶段</th><th>分派次数</th><th>结束帧</th><th>返回帧</th></tr></thead><tbody id="route-list"></tbody></table>
       <p class="links"><a href="../../docs/battle-wide-re1/world-routes.csv">路径记录 ↗</a><a href="../../docs/battle-wide-re1/world-stages.csv">每阶段命中 ↗</a><a href="../../docs/battle-wide-re1/world-variant.csv">版本差异 ↗</a></p>
     </details>
+    <details class="box" id="objects"><summary>RE1-D · 按键、机体与影子 <span id="node-count"></span></summary>
+      <p class="note">日版原盘同一即时档。追踪普通鉴赏按键和对象内存，三条对照路径与上表重复，单独统计。返回时间以按下启动键为第 0 帧。</p>
+      <table class="routes"><thead><tr><th>按键</th><th>输入检查</th><th>计时锁定</th><th>头像上传</th><th>返回帧</th></tr></thead><tbody id="node-list"></tbody></table>
+      <p id="node-note"></p>
+      <p class="links"><a href="../../docs/battle-wide-re1/RE1-D.md">核对方法 ↗</a><a href="../../docs/battle-wide-re1/nodes.csv">对象记录 ↗</a><a href="matching/battle/playback.c">按键源码 ↗</a><a href="matching/battle/scene_tail.c">影子初始化 ↗</a></p>
+    </details>
     <details class="box" id="range"><summary>统计范围与复现方法</summary>
       <div id="method"></div>
       <p>分派器使用 51 项跳转表。编号 4 与越界输入共用断言分支，处理函数按 50 个计算。命中次数受等待时长影响，不能衡量工作量或分支覆盖率。</p>

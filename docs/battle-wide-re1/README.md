@@ -2,6 +2,8 @@
 
 [引擎总览](../BATTLE_WIDE_ENGINE.md) · [C 源码](../../decomp/sp/re1/) · [普通模式结果](results.csv) · [边界复播](boundaries.csv) · [菜单对照](controls.csv) · [全部映射](selection.csv)
 
+[逐字节重编进度](../../decomp/sp/index.html) · [RE1-C 世界分派](RE1-C.md) · [RE1-D 输入与对象](RE1-D.md)
+
 **[RE1-B 普通鉴赏回归](RE1-B.md)** 已扩展到原盘和 v4 的 85 条路径。菜单主函数、16 个处理函数、完整校验及位置清除已纳入 [183 个函数的逐字节重编](../../decomp/sp/matching/README.md)。下文保留早期 RE1 行为模型及 RE1-A 回卷记录。
 
 RE1 使用 SP v4 宽屏测试镜像和 headless ARMSX2 软件渲染，保留普通鉴赏默认队员、敌方及反击设置。仅在确认前修改菜单配置并按 Start。没有强行放行检查、替换 TWP 或注入 v21。普通模式 7 项全部核对了完整 TWP、目标序列执行、战斗退出和鉴赏菜单恢复。这里不评价宽屏画质。
