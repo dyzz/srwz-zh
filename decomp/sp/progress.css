@@ -103,6 +103,39 @@ code,.mono{font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
 #functions,#evidence{margin-top:32px}
 #count{color:var(--sub);font:15px var(--mono);margin-left:5px}
 .filters{gap:8px}
+.call-intro,#call-meta{display:flex;gap:6px 17px;align-items:center;flex-wrap:wrap;color:var(--sub);font-size:13px}
+.call-intro{margin:-4px 0 13px}
+#call-view{padding:0;border:none;border-radius:17px;background:var(--panel);color:var(--ink);width:min(900px,94vw);max-height:89vh;max-height:89dvh;box-shadow:0 20px 90px #082c2129;overscroll-behavior:contain}
+#call-view::backdrop{background:#0e292c87}
+body:has(#call-view[open]){overflow:hidden}
+.call-head,.call-foot{padding:19px 24px;background:var(--ground)}
+.call-head{border-bottom:1px solid var(--line)}
+.call-head .row{flex-wrap:wrap;gap:8px}
+#call-address{margin:0}
+#close-calls{font-size:13px;padding:5px 10px;border-radius:7px;background:white;border:1px solid var(--line)}
+#call-name{margin:8px 0;overflow-wrap:anywhere;font-size:22px;font-weight:600}
+#call-desc{font-size:14px;margin-top:10px}
+#call-desc:empty{display:none}
+.call-body{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:22px 24px}
+.call-block{min-width:0}
+.call-block h3{font-size:15px;margin-bottom:12px}
+.call-block .entry{border-top:1px solid var(--line);padding:9px 0}
+.call-block .entry>a{display:block;overflow-wrap:anywhere;line-height:1.45;font-size:14px}
+.call-block .entry.unmatched>a{color:var(--hot)}
+.call-block .site-meta{display:flex;flex-wrap:wrap;font-size:12px;gap:5px 10px;color:var(--sub);align-items:baseline}
+.call-block details{min-width:0;margin-top:2px}
+.call-block summary{font-weight:450;font-size:12px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#a4b7b4}
+#call-meta .badge{color:var(--green);font-weight:600}
+#call-meta .pending{color:var(--hot)}
+.call-block .locations{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px 12px;font:12px/1.6 var(--mono)}
+.call-foot{font-size:13px;color:var(--sub);border-top:1px solid var(--line)}
+@media(max-width:660px){
+ .call-body{grid-template-columns:1fr;padding:16px;gap:16px}
+ .call-head,.call-foot{padding:14px 16px}
+ #call-name{font-size:18px}
+ .call-intro span{flex-basis:100%}
+ #call-view{max-width:95vw}
+}
 .registry{padding:0;overflow:hidden}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;border-bottom:1px solid var(--line);padding:11px 19px}

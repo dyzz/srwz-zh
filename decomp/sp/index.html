@@ -86,6 +86,11 @@
         <select id="release" aria-label="筛选状态或批次"><option value="all">全部状态</option><option value="matched" selected>已匹配</option><option value="pending">待还原</option></select>
       </div>
     </div>
+    <div class="call-intro">
+      <span>点击地址查看调用关系</span>
+      <a href="#fn-30e7b0">战斗主循环</a><a href="#fn-306650">场景主循环</a>
+      <a href="#fn-303810">机体槽位</a><a href="#fn-2f1bf0">台词入队</a><a href="#fn-2f20b0">对话绘制</a>
+    </div>
     <div class="box registry">
       <table><thead><tr>
         <th><button data-sort="pc">EE 地址</button></th><th><button data-sort="name">函数名</button></th>
@@ -120,6 +125,7 @@
     </details>
     <details class="box" id="range"><summary>统计范围与复现方法</summary>
       <div id="method"></div>
+      <p id="call-note"></p>
       <p>分派器使用 51 项跳转表。编号 4 与越界输入共用断言分支，处理函数按 50 个计算。命中次数受等待时长影响，不能衡量工作量或分支覆盖率。</p>
       <p>世界脚本调用场景层分派器。场景层的 34 个命令中，15、30、31 共用同一函数，按 32 个入口计数。两组分派均包含在战斗引擎内。</p>
       <p>日版 SP 没有可用的原始函数符号表。函数名和模块划分根据行为推断。区间外的共享函数、武器脚本、图像资源和画面验收均不计入进度。</p>
@@ -127,6 +133,19 @@
     </details>
   </section>
 </main>
+<dialog id="call-view" aria-labelledby="call-name">
+  <div class="call-head">
+    <div class="row"><div class="kicker" id="call-address"></div><button id="close-calls" aria-label="关闭调用关系" autofocus>关闭 ×</button></div>
+    <h2 class="mono" id="call-name"></h2>
+    <div id="call-meta"></div>
+    <p id="call-desc"></p>
+  </div>
+  <div class="call-body">
+    <div class="call-block"><h3 id="from-title"></h3><div id="calls-from"></div></div>
+    <div class="call-block"><h3 id="to-title"></h3><div id="calls-to"></div></div>
+  </div>
+  <p class="call-foot">仅列战斗区间内的直接调用和尾跳转。点函数继续追踪，展开位置可查看指令地址。位置数与运行次数分开统计。</p>
+</dialog>
 <footer class="wrap row"><span>SUPER ROBOT WARS Z　 /　 SPECIAL DISC</span><a href="#top">回到顶部 ↑</a></footer>
 </body>
 </html>

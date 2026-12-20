@@ -18,6 +18,13 @@
   const hex = a => "0x"+Number(a).toString(16).toUpperCase().padStart(6,"0");
   const pct = (n, d) => (100*n/d).toFixed(2)+"%";
   const zn = n => String(n).padStart(2, "0");
+  const bodyLink = pc => "#fn-"+Number(pc).toString(16);
+  const addressLink = pc => {
+    const a=link(hex(pc),bodyLink(pc));
+    a.className="mono";
+    a.title="查看 "+hex(pc)+" 的调用关系";
+    return a;
+  };
   function row(...nodes) {
     const r = el("div", undefined, "row");
     r.append(...nodes);
@@ -61,10 +68,10 @@
     2:["释放临时机体","只处理带临时标志的机体。清除关联数据，释放对象，再按阵营和槽号移除。"],
     3:["等待指定机体","从参数取阵营和槽号。状态 0 或 1 会转为 2 并等待，状态 4 解除等待并前进。"],
     5:["请求场景资源","从上下文取偏移表，发起资源请求并置等待标志。"],
-    6:["装入资源与相机","等待读取完成，解析四个偏移，分配资源和纹理，再初始化相机并解除等待。"],
+    6:["装入资源与信息框","等待读取完成，解析四个偏移，分配资源和纹理，再初始化战斗信息框并解除等待。"],
     7:["重置两个场景层","初始化两个场景，第一层可见，第二层隐藏。同时重设两处视图标志。"],
     8:["恢复上一回合队形","重新初始化两层，读取上一回合的进攻方与每组首个成员，按队伍位置表和阵营写入当前姿态。"],
-    9:["选择场景布局","双层时分别选布局 2 和 3，单层时根据行动类型选 1 或 0。随后设置双方机体、相机和信息框。"],
+    9:["选择场景布局","双层时分别选布局 2 和 3，单层时根据行动类型选 1 或 0。随后设置双方机体、信息框配色和提示。"],
     11:["标准人物特写","取当前行动成员 +12 的有符号编号。编号非负且图层允许时，排入场景命令 7、8。命令到 15 时退出。"],
     12:["分屏人物特写","取本次攻击首名成员 +18 的编号。非负时排入场景命令 18、19，再按目标属性追加命令。"],
     13:["启动演出层","将翻转标志与当前行动方异或得到方向，切换演出层状态并设置等待标志。"],
@@ -171,7 +178,7 @@
     const top=row(el("b","OP "+zn(op),"mono"),el("span",status,"badge"+(!f?" pending":"")));
     const bottom=el("div",undefined,"stats");
     const source=f?link(f.src.split("/").pop()+" ↗",f.src):el("span","尚无源码");
-    bottom.append(row(el("span",stage?"函数入口":"断言地址"),el("code",hex(stage?stage.entry:0x30ebd0))));
+    bottom.append(row(el("span",stage?"函数入口":"断言地址"),stage?addressLink(stage.entry):el("code",hex(0x30ebd0))));
     if(stage) {
       bottom.append(row(el("span","跳转位置"),el("code",hex(stage.label))));
       bottom.append(row(el("span","所选追踪命中"),el("b",fmt(hits(stage))+" 次")));
@@ -265,7 +272,7 @@
     const cmd=commands[op], f=rows.find(r=>r.pc===cmd.entry);
     const top=row(el("b","CMD "+zn(op),"mono"),el("span",f.step?"已匹配 · "+f.step:"待还原","badge"+(f.step?"":" pending")));
     const stats=el("div",undefined,"stats");
-    stats.append(row(el("span","函数入口"),el("code",hex(cmd.entry))));
+    stats.append(row(el("span","函数入口"),addressLink(cmd.entry)));
     stats.append(row(el("span","所选追踪命中"),el("b",fmt(sum(cmd.hits.filter((_,i)=>inScope(i))))+" 次")));
     stats.append(row(f.src?link(f.src.split("/").pop()+" ↗",f.src):el("span","待还原"),el("code",fmt(f.size)+" B")));
     const desc=sceneText[op]||"由场景主循环根据当前指令编号调用。命中次数包含等待中的重复进入。";
@@ -346,7 +353,8 @@
     $("rows").replaceChildren();
     for(const f of filtered.slice(start,end)){
       const tr=el("tr");
-      const id=el("td",hex(f.pc),"mono");
+      const id=el("td");
+      id.append(addressLink(f.pc));
       const title=el("td"), file=el("td",undefined,"unit");
       if(f.src){
         const a=link(f.name,f.src);
@@ -415,7 +423,95 @@
     "影子初始化中，"+totals("actorShadows")+" 次挂在机体上，"+totals("otherShadows")+" 次挂在其他对象上。";
   $("method").append(el("p","战斗引擎按 "+hex(lo)+" 至 "+hex(hi)+" 统计，右端不含。剔除 "+fmt(hi-lo-totalBytes)+" 字节填充后得到 "+fmt(totalBytes)+" 字节。以返回指令或尾调用及其延迟槽划定函数末尾，逐一核对直接跳转或回调入口。"));
   $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
+  const byPc=new Map(rows.map(f=>[f.pc,f]));
+  const incoming=new Map(rows.map(f=>[f.pc,new Map()]));
+  const outgoing=new Map(rows.map(f=>[f.pc,new Map()]));
+  function addSite(map,pc,site){
+    if(!map.has(pc))map.set(pc,[]);
+    map.get(pc).push(site);
+  }
+  for(const f of rows){
+    for(const [target,offset,op] of f.calls){
+      const site=hex(Number(f.pc)+offset)+" "+op.toUpperCase();
+      addSite(incoming.get(target),f.pc,site);
+      addSite(outgoing.get(f.pc),target,site);
+    }
+  }
+  const siteCount=sum(rows.map(f=>f.calls.length));
+  const pairCount=sum([...outgoing.values()].map(m=>m.size));
+  $("call-note").append("在战斗代码内识别到 "+fmt(siteCount)+" 处直接调用或尾跳转，合计 "+fmt(pairCount)+" 对函数。间接调用与区间外代码单独处理。",link("查看指令位置 ↗","matching/battle/calls.tsv"));
+  const description={
+    "0x30e7b0":"执行世界程序的当前阶段，再更新场景、机体、信息框和屏幕节点。编号 4 走断言。",
+    "0x306650":"分派 34 种场景命令，按层号绘制机体，并更新场景部件、提示和对话。",
+    "0x303810":"两侧共八个机体槽位，共用六个标记。没有空闲标记时先尝试借用对侧闲置标记，再尝试本方复用。",
+    "0x2f1bf0":"按角色选资源，筛选台词并从候选池按权重选择。成功后写入台词轨道并登记头像。",
+    "0x2f1350":"分别处理指定条件和通用规则，通过筛选的条目写入候选池并累加权重。",
+    "0x2f0470":"14 个分支检查驾驶员、机体、小队及命中状态。分支 5 复用默认处理。",
+    "0x2f1f40":"按图层同步两个语音通道的状态，最后根据全局开关和图层隐藏标记决定是否绘制对话。",
+    "0x2f20b0":"头像编号非负时更新头像，先提交姓名，再换行提交正文。",
+    "0x2fd9a0":"按行列和字格尺寸计算文字位置。提交前横坐标减 320，纵坐标减 112。"
+  };
+  function functionTitle(f){
+    if(f.name!=="待还原")return f.name;
+    return f.area.title+" · "+hex(f.pc);
+  }
+  function connections(direction,groups){
+    const target=$("calls-"+direction);
+    target.replaceChildren();
+    const count=[...groups.keys()].filter(pc=>registry.has(pc)).length;
+    const title=direction==="from"?"调用它的函数":"它调用的函数";
+    $(direction+"-title").textContent=title+"　"+(groups.size?count+" / "+groups.size+" 已匹配":"0");
+    if(!groups.size)target.append(el("p","区间内无直接记录。","note"));
+    for(const [pc,sites] of groups){
+      const f=byPc.get(pc);
+      const block=el("div",undefined,"entry"+(f.step?"":" unmatched"));
+      const next=link(functionTitle(f),bodyLink(pc));
+      next.className="mono";
+      const details=el("details"), positions=el("div",undefined,"locations");
+      for(const site of sites)positions.append(el("span",site));
+      details.append(el("summary",sites.length+" 处指令"),positions);
+      const meta=el("div",undefined,"site-meta");
+      if(f.name!=="待还原")meta.append(el("code",hex(pc)));
+      meta.append(el("span",fmt(f.size)+" B"),el("span",f.step||"待还原"));
+      block.append(next,meta,details);
+      target.append(block);
+    }
+  }
+  const modal=$("call-view");
+  let previousSection="";
+  function openFunction(f){
+    $("call-address").textContent=hex(f.pc)+"　/　"+f.area.title;
+    $("call-name").textContent=functionTitle(f);
+    const meta=$("call-meta");
+    meta.replaceChildren(el("strong",fmt(f.size)+" B"),el("span",f.step?"已匹配 · "+f.step:"待还原","badge"+(f.step?"":" pending")));
+    if(f.src)meta.append(link(f.src.split("/").pop()+" ↗",f.src));
+    if(f.phase)meta.append(el("span","启动阶段的间接回调"));
+    if(f.outside)meta.append(el("span","另有 "+f.outside+" 处区间外引用"));
+    const stage=names[opIndex.get(f.pc)];
+    $("call-desc").textContent=description[f.pc]||stage?.[1]||sceneText[f.scene[0]]||"";
+    connections("from",incoming.get(f.pc));
+    connections("to",outgoing.get(f.pc));
+    if(!modal.open)modal.showModal();
+    modal.scrollTop=0;
+    $("close-calls").focus({preventScroll:true});
+  }
+  function closeFunction(){
+    modal.close();
+    window.history.replaceState(null,"",location.pathname+location.search+previousSection);
+  }
+  $("close-calls").onclick=closeFunction;
+  modal.addEventListener("cancel",e=>{e.preventDefault();closeFunction();});
+  modal.addEventListener("click",e=>{
+    if(e.target!==modal)return;
+    const box=modal.getBoundingClientRect();
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)closeFunction();
+  });
   function jump(){
+    const key=location.hash.match(/^#fn-([\da-f]{6})$/i);
+    const f=key&&byPc.get("0x"+key[1].toLowerCase());
+    if(f){openFunction(f);return;}
+    if(modal.open)modal.close();
+    previousSection=location.hash;
     if(location.hash==="#cutins")$("cutins").open=true;
     if(location.hash==="#range")$("range").open=true;
     if(location.hash==="#routes-box")$("routes-box").open=true;
