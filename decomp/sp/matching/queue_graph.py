@@ -1,4 +1,4 @@
-"""Recover the script queue and both constant arguments at every SP enqueue.
+"""Recover the script queue and both constant arguments at every battle enqueue.
 
 This is a small data-flow analysis for the callers of queue_op, not a general
 EE decoder. Locations in the result are instruction addresses, never a guess
@@ -7,6 +7,7 @@ at runtime order. A register fact survives a join only if all paths agree.
 
 from collections import deque
 from math import isfinite
+import re
 from struct import unpack_from
 
 from core_graph import BASE, signed, word
@@ -74,7 +75,7 @@ def transfer(regs, w, pc):
     return regs
 
 
-def arguments(text, start, size, sites):
+def arguments(text, start, size, sites, *, target=QUEUE):
     """Propagate to a fixed point, including loop backedges and delay slots."""
     if (
         start < BASE
@@ -119,7 +120,7 @@ def arguments(text, start, size, sites):
                 if w >> 16 == 0x1000:  # b
                     continue
             else:
-                if w == (3 << 26) | (QUEUE >> 2):
+                if w == (3 << 26) | (target >> 2):
                     results[pc] = regs[4:7]
                 # Only s0..s7, gp, sp and fp survive an arbitrary callee.
                 regs = [
@@ -160,15 +161,49 @@ def arguments(text, start, size, sites):
         )
 
 
-def enqueues(text, entries, calls):
+def enqueues(text, entries, calls, *, target=QUEUE):
     sizes = {int(row["address"], 0): int(row["size"]) for row in entries}
     callers = {}
     for row in calls:
-        if int(row["target"], 0) == QUEUE:
+        if int(row["target"], 0) == target:
             if row["op"] != "jal":
                 raise ValueError("unexpected queue tail call")
             callers.setdefault(int(row["owner"], 0), []).append(int(row["site"], 0))
     if not callers:
         raise ValueError("empty queue call graph")
     for start, sites in sorted(callers.items()):
-        yield from arguments(text, start, sizes[start], sites)
+        yield from arguments(text, start, sizes[start], sites, target=target)
+
+
+def source_requests(src, marker, *, mainline=False):
+    """Count the literal queue calls in one edition of a shared source body."""
+    if src.count(marker) != 1:
+        raise ValueError("missing queue source " + marker)
+    body = re.split(r"/\* [0-9A-F]{8} \*/", src.split(marker)[1], maxsplit=1)[0]
+    body = re.sub(r"/\*.*?\*/|//[^\n]*", "", body, flags=re.S)
+    # These bodies only use #ifdef/#ifndef SRWZ_MAINLINE. Fail closed on
+    # other conditions rather than counting both sides of a future branch.
+    active = [True]
+    selected = []
+    for line in body.splitlines():
+        directive = line.strip()
+        if directive in ("#ifdef SRWZ_MAINLINE", "#ifndef SRWZ_MAINLINE"):
+            active.append(mainline == directive.startswith("#ifdef"))
+        elif directive == "#else" and len(active) > 1:
+            active[-1] = not active[-1]
+        elif directive == "#endif" and len(active) > 1:
+            active.pop()
+        elif directive.startswith("#"):
+            raise ValueError("unknown queue directive " + directive)
+        elif all(active):
+            selected.append(line)
+    if len(active) != 1:
+        raise ValueError("unterminated queue guard")
+    body = "\n".join(selected)
+    world = set(re.findall(r"(\w+)\s*=\s*&b->script\s*;", body))
+    calls = re.findall(r"queue_op\(\s*([^,]+?)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", body)
+    if len(calls) != body.count("queue_op("):
+        raise ValueError("nonliteral enqueue in " + marker)
+    for arg, code, size in calls:
+        kind = "world" if arg in world or arg == "&b->script" else "scene"
+        yield kind, int(code), int(size)

@@ -16,7 +16,7 @@ import animation_record  # noqa: E402
 import match  # noqa: E402
 import track_report  # noqa: E402
 from core_graph import CORE, CORE_SHA256, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
-from queue_graph import QUEUE, SCRIPTS, POSITION_BASE  # noqa: E402
+from queue_graph import QUEUE, SCRIPTS, POSITION_BASE, source_requests  # noqa: E402
 from record import B, M, checked_rows, source_hash  # noqa: E402
 
 DOC = match.ROOT / "docs/battle-wide-re1"
@@ -375,15 +375,8 @@ def queue_data(info, functions, inventory):
     for pc in sorted({r["owner"] for r in records}):
         src = (ROOT / callers[pc]["src"]).read_text()
         marker = f"/* {int(pc, 0):08X} */"
-        require(src.count(marker) == 1, "missing queue source " + pc)
-        body = re.split(r"/\* [0-9A-F]{8} \*/", src.split(marker)[1], maxsplit=1)[0]
-        body = re.sub(r"/\*.*?\*/|//[^\n]*", "", body, flags=re.S)
-        world = set(re.findall(r"(\w+)\s*=\s*&b->script\s*;", body))
-        calls = re.findall(r"queue_op\(\s*([^,]+?)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", body)
-        require(len(calls) == body.count("queue_op("), "nonliteral enqueue " + pc)
-        for arg, code, size in calls:
-            kind = "world" if arg in world or arg == "&b->script" else "scene"
-            source_counts[pc, kind, int(code), int(size)] += 1
+        for kind, code, size in source_requests(src, marker):
+            source_counts[pc, kind, code, size] += 1
     require(counts == source_counts, "C and EE queues differ")
     return records
 

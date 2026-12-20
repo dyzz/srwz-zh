@@ -59,7 +59,7 @@ def checked_rows(specs, result, previous):
             raise ValueError("modified historical range: " + r["symbol"])
 
 
-def check_native(ref, mw, report, ranges):
+def check_native(ref, mw, report, ranges, *, animation=None):
     data = mw.read_bytes()
     if (
         report["result"] != "MATCH"
@@ -69,17 +69,27 @@ def check_native(ref, mw, report, ranges):
     ):
         raise ValueError("MWLDPS2 report mismatch")
     main = mwlink.section(data, "MAIN")
-    if stages(main) != stages(ref):
+    addresses = None
+    child = {}
+    if animation is not None:
+        layout, tables = animation
+        addresses = {r["symbol"]: int(r["address"], 0) for r in layout + tables}
+        start = addresses["tick_child"]
+        size = next(int(r["size"]) for r in layout if r["symbol"] == "tick_child")
+        child = dict(start=start, end=start + size, matrix=addresses["combine_matrix"])
+    if stages(main, addresses) != stages(ref, addresses):
         raise ValueError("different world dispatch")
-    if core_graph.SCENE_TABLE in ranges and core_graph.scenes(
-        main
-    ) != core_graph.scenes(ref):
+    if (addresses or core_graph.SCENE_TABLE in ranges) and core_graph.scenes(
+        main, addresses
+    ) != core_graph.scenes(ref, addresses):
         raise ValueError("different scene dispatch")
-    if core_graph.ACTOR_TABLE in ranges and core_graph.actors(
-        main
-    ) != core_graph.actors(ref):
+    if (addresses or core_graph.ACTOR_TABLE in ranges) and core_graph.actors(
+        main, addresses
+    ) != core_graph.actors(ref, addresses):
         raise ValueError("different actor dispatch")
-    if list(core_graph.child_routes(main)) != list(core_graph.child_routes(ref)):
+    if list(core_graph.child_routes(main, **child)) != list(
+        core_graph.child_routes(ref, **child)
+    ):
         raise ValueError("different child dispatch")
     # The MW ELF has a sparse, zero-padded MAIN. Only count the GNU ranges.
     end = 0

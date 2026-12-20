@@ -30,18 +30,18 @@ def checked(data, digest, name):
     return data
 
 
-def original_elf(args):
+def original_elf(args, *, member_name="SLPS_259.20", expected=ELF_SHA):
     if args.iso:
         sys.path.insert(0, str(ROOT / "tools"))
         from srwz.iso9660 import member_map, scan_iso9660
 
-        member = member_map(scan_iso9660(args.iso))["SLPS_259.20"]
+        member = member_map(scan_iso9660(args.iso))[member_name]
         with args.iso.open("rb") as f:
             f.seek(member.extent_lba * 2048)
             data = f.read(member.size)
     else:
         data = args.elf.read_bytes()
-    return checked(data, ELF_SHA, "SLPS_259.20")
+    return checked(data, expected, member_name)
 
 
 def reference(args):
@@ -95,7 +95,9 @@ def sources(roots, units=None):
                 yield src
 
 
-def compile_sources(args, stage, *, survey=False, roots=None, units=None):
+def compile_sources(
+    args, stage, *, survey=False, roots=None, units=None, mainline=False
+):
     if roots is None:
         roots = [HERE, BATTLE] if getattr(args, "battle", False) else [HERE]
     for src in sources(roots, units):
@@ -126,9 +128,11 @@ def compile_sources(args, stage, *, survey=False, roots=None, units=None):
             *container_prefix(args, stage),
             """
             opt="$1" size="$2" depth="$3" exceptions="$4" mode="$5" survey="$6" intrinsics="$7"
+            edition="$8"
             for f in *.c *.cpp; do
               [ -f "$f" ] || continue
               set -- -nostdinc -sdatathreshold "$size" "$opt"
+              if [ "$edition" = mainline ]; then set -- "$@" -DSRWZ_MAINLINE=1; fi
               case "$intrinsics" in
                 on) set -- "$@" -opt intrinsics ;;
                 off) set -- "$@" -opt nointrinsics ;;
@@ -155,6 +159,7 @@ def compile_sources(args, stage, *, survey=False, roots=None, units=None):
             args.propagation,
             "yes" if survey else "no",
             args.intrinsics,
+            "mainline" if mainline else "sp",
         ],
         check=True,
     )
@@ -417,7 +422,8 @@ def verify_joined(stage, layout, text, tables, *, battle=False, imports=None):
         raise ValueError("joined function addresses or sizes differ")
     joined_ranges((stage / "joined.elf").read_bytes(), text, layout, tables)
     if battle:
-        graph = stages(text)
+        addresses = {r["symbol"]: int(r["address"], 0) for r in layout + tables}
+        graph = stages(text, addresses if imports is not None else None)
         names = {int(r["address"], 0): r["symbol"] for r in layout}
         write_report(
             stage / "world.tsv",

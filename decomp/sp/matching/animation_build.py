@@ -202,9 +202,31 @@ def build(args, original, layout, tables, stage):
     if sorted(stage.glob("*.o")) != objects:
         raise ValueError("unexpected animation objects")
     imports = dependencies(objects, layout, tables)
+    summary = link_objects(
+        stage,
+        options,
+        original,
+        text,
+        layout,
+        tables,
+        objects,
+        imports,
+        source,
+        verify_bounds,
+    )
+    if source != source_digest(*specs()):
+        raise ValueError("animation sources changed during build")
+    print(json.dumps(summary, indent=2))
+    (stage / "receipt.json").write_text(json.dumps(summary, indent=2) + "\n")
+
+
+def link_objects(
+    stage, options, original, text, layout, tables, objects, imports, source, bounds
+):
+    """Verify isolated objects, then independently link and audit one edition."""
     (stage / "imports.ld").write_text(imports)
     isolated = {}
-    for unit in units:
+    for unit in (obj.stem for obj in objects):
         isolated.update(
             match.link(stage, unit, layout, tables, battle=True, imports=imports)
         )
@@ -221,19 +243,19 @@ def build(args, original, layout, tables, stage):
     match.verify_joined(stage, layout, text, tables, battle=True, imports=imports)
     gnu = (stage / "joined.elf").read_bytes()
     ranges = match.joined_ranges(gnu, text, layout, tables)
-    window = verify_bounds(text, layout, ranges)
+    window = bounds(text, layout, ranges)
     (stage / "joined.lcf").write_text(mwlink.script(layout, tables, imports=imports))
     mwlink.link_native(options, stage, objects, "native.elf", entry="battle_drive")
     native = (stage / "native.elf").read_bytes()
     result = mwlink.audit(
         native, objects, layout, ranges, original, animation_tables=tables
     )
-    record.check_native(text, stage / "native.elf", result, ranges)
+    record.check_native(
+        text, stage / "native.elf", result, ranges, animation=(layout, tables)
+    )
     edges = verify_calls(native, text, layout, tables, imports)
     match.write_report(stage / "calls.tsv", edges)
-    if source != source_digest(*specs()):
-        raise ValueError("animation sources changed during build")
-    summary = dict(
+    return dict(
         compiler=options.compiler,
         reference_sha256=record.digest(original),
         source_sha256=source,
@@ -244,8 +266,6 @@ def build(args, original, layout, tables, stage):
         calls_sha256=record.digest((stage / "calls.tsv").read_bytes()),
         imports_sha256=record.digest(imports.encode()),
     )
-    print(json.dumps(summary, indent=2))
-    (stage / "receipt.json").write_text(json.dumps(summary, indent=2) + "\n")
 
 
 def main():

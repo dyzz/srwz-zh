@@ -166,7 +166,7 @@ def relocated(kind, raw, target, gp, low=0):
 
 
 def audit(blob, objects, layout, ranges, original, *, animation_tables=None):
-    """Compare MW output against GNU output that already matched SLPS_259.20."""
+    """Compare MW output against GNU output verified against the selected ELF."""
     ((start, data),) = (
         (addr, blob[pos : pos + size])
         for name, kind, flags, addr, pos, size in match.elf_sections(blob)
@@ -175,7 +175,7 @@ def audit(blob, objects, layout, ranges, original, *, animation_tables=None):
     if start != BASE or blob[36:40] != original[36:40]:
         raise ValueError("unexpected MW image base or MIPS flags")
     if tags.comment(blob) != tags.comment(original):
-        raise ValueError("linker comment differs from SP")
+        raise ValueError("linker comment differs from reference")
     gp = struct.unpack_from("<I", section(original, ".reginfo"), 20)[0]
     animation = animation_tables is not None
     tables = (
@@ -236,10 +236,14 @@ def audit(blob, objects, layout, ranges, original, *, animation_tables=None):
         raise ValueError("input frame relocation")
     if animation and ("viewer_tick" in final or "battle_drive" not in funcs):
         raise ValueError("unexpected animation entry")
+    addresses = None
+    if animation:
+        addresses = {r["symbol"]: int(r["address"], 0) for r in layout + tables}
     if "battle_tick" in funcs:
-        graph = stages(data)
+        graph = stages(data, addresses)
+        table = addresses["world_cases"] if animation else WORLD_TABLE
         for op in range(51):
-            if out.get(WORLD_TABLE + op * 4) != (2, "battle_tick"):
+            if out.get(table + op * 4) != (2, "battle_tick"):
                 raise ValueError(f"world switch relocation {op}")
         for op, (label, target) in graph.items():
             kind, symbol = out.get(label, (0, ""))
@@ -250,8 +254,9 @@ def audit(blob, objects, layout, ranges, original, *, animation_tables=None):
             ):
                 raise ValueError(f"world JAL relocation {op}")
     if "tick_scene" in funcs:
-        for op, (label, target) in scenes(data).items():
-            if out.get(SCENE_TABLE + op * 4) != (2, "tick_scene"):
+        table = addresses["scene_cases"] if animation else SCENE_TABLE
+        for op, (label, target) in scenes(data, addresses).items():
+            if out.get(table + op * 4) != (2, "tick_scene"):
                 raise ValueError(f"scene switch relocation {op}")
             kind, symbol = out.get(label, (0, ""))
             if (

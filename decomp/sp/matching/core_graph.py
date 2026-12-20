@@ -41,19 +41,19 @@ def word(text, pc):
     return unpack_from("<I", text, pc - BASE)[0]
 
 
-def child_routes(text):
+def child_routes(text, *, start=CHILD, end=CHILD_END, matrix=0x2F4C20):
     """Decode the sparse key-header type switch and the two matrix inputs.
 
     The fall-through path executes each branch delay slot. Several slots
-    prepare the next comparison. This is a local pattern in the SP build.
+    prepare the next comparison. The body length differs between Z and SP.
     """
-    if len(text) < CHILD_END - BASE:
+    if not BASE <= start < end <= BASE + len(text):
         raise ValueError("short child dispatch")
-    if (word(text, CHILD + 40), word(text, CHILD + 44)) != (0x8C8301E0, 0x90630001):
+    if (word(text, start + 40), word(text, start + 44)) != (0x8C8301E0, 0x90630001):
         raise ValueError("child type is not header[1]")
     targets = {}
     active = None
-    for pc in (CHILD + 4, *range(CHILD + 48, CHILD + 120, 4)):
+    for pc in (start + 4, *range(start + 48, start + 120, 4)):
         ins = word(text, pc)
         if ins >> 16 == 0x2402:  # li v0, type
             active = ins & 65535
@@ -64,7 +64,7 @@ def child_routes(text):
                 kind is None
                 or kind in targets
                 or target & 7
-                or not CHILD + 128 <= target < CHILD_END
+                or not start + 128 <= target < end
             ):
                 raise ValueError(f"child type branch at {pc:#x}")
             targets[kind] = target
@@ -80,12 +80,12 @@ def child_routes(text):
         raise ValueError("child aliases")
     # In each spatial path, byte +430 (= output +30) is shifted left
     # by 57 and right by 63 to test bit 6. The delay slot passes a1.
-    combine = (3 << 26) | (0x2F4C20 >> 2)
+    combine = (3 << 26) | (matrix >> 2)
     labels = sorted(set(targets.values()))
-    for start, stop in zip(labels, [*labels[1:], CHILD_END]):
-        hits = [pc for pc in range(start, stop, 4) if word(text, pc) == combine]
-        if len(hits) != (0 if start == targets[133] else 2):
-            raise ValueError(f"child matrix call count at {start:#x}")
+    for label, stop in zip(labels, [*labels[1:], end]):
+        hits = [pc for pc in range(label, stop, 4) if word(text, pc) == combine]
+        if len(hits) != (0 if label == targets[133] else 2):
+            raise ValueError(f"child matrix call count at {label:#x}")
         if hits:
             scene, parent = hits
             branch = word(text, scene - 16)
@@ -103,10 +103,10 @@ def child_routes(text):
             ):
                 raise ValueError(f"child matrix selection at {scene:#x}")
         yield dict(
-            types=",".join(sorted(str(k) for k, v in targets.items() if v == start)),
+            types=",".join(sorted(str(k) for k, v in targets.items() if v == label)),
             scene=hex(hits[0]) if hits else "",
             parent=hex(hits[1]) if hits else "",
-            entry=hex(start),
+            entry=hex(label),
         )
 
 
@@ -431,20 +431,28 @@ def call_switch(text, table, count, labels, end, targets):
     return result
 
 
-def actors(text):
+def actors(text, addresses=None):
     """Actor states 1 and 4 both dispatch to the idle hold routine."""
+    table, tick, idle = ACTOR_TABLE, 0x303130, 0x302A70
+    if addresses is not None:
+        table = addresses["actor_cases"]
+        tick, idle = addresses["tick_actor"], addresses["idle_actor"]
     result = call_switch(
-        text, ACTOR_TABLE, 8, (0x303160, 0x3031D0), 0x3031E8, (0x302A70, 0x303130)
+        text, table, 8, (tick + 0x30, tick + 0xA0), tick + 0xB8, (idle, tick)
     )
     if len({v[1] for v in result.values()}) != 7 or result[1] != result[4]:
         raise ValueError("actor aliases")
     return result
 
 
-def scenes(text):
+def scenes(text, addresses=None):
     """34 scene commands, three of which share a single handler."""
+    table, tick, count = SCENE_TABLE, 0x306650, 0x303240
+    if addresses is not None:
+        table = addresses["scene_cases"]
+        tick, count = addresses["tick_scene"], addresses["count_scene"]
     result = call_switch(
-        text, SCENE_TABLE, 34, (0x3066B0, 0x3068B0), 0x3068C8, (0x303240, 0x306650)
+        text, table, 34, (tick + 0x60, tick + 0x260), tick + 0x278, (count, tick)
     )
     if (
         len(set(v[1] for v in result.values())) != 32
