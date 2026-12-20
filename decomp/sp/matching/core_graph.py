@@ -102,9 +102,9 @@ def child_routes(text):
                 raise ValueError(f"child matrix selection at {scene:#x}")
         yield dict(
             types=",".join(sorted(str(k) for k, v in targets.items() if v == start)),
-            entry=hex(start),
             scene=hex(hits[0]) if hits else "",
             parent=hex(hits[1]) if hits else "",
+            entry=hex(start),
         )
 
 
