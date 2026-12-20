@@ -46,11 +46,21 @@ void restore_target(Battle *b) {
     u32 i;
     if (layer_busy(l))
       return;
+#ifdef SRWZ_MAINLINE
+    if (cues_busy()) {
+      if (playback.skip) {
+        release_cues();
+        end_cue();
+      } else
+        return;
+    }
+#else
     if (playback.skip)
       release_cues();
     else if (cues_busy())
       return;
     end_cue();
+#endif
     targets = SIDE(b, (u8)(t->side ^ 1));
     i = 0;
     if (i < shot_hits(t, (u8)index)->count) {

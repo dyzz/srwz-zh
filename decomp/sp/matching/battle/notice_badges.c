@@ -34,7 +34,14 @@ void add_target_notice(Notice *n, int row) {
   n->count++;
 }
 
+#ifdef SRWZ_MAINLINE
+/* 0043FCC0 */
+const NoticeBadge notice_badges[6] = {{56, 144, 9, 0},  {56, 176, 10, 0},
+                                      {56, 208, 11, 0}, {88, 144, 12, 0},
+                                      {88, 176, 13, 0}, {88, 208, 14, 0}};
+#else
 /* 004B3A70 */
 const NoticeBadge notice_badges[6] = {{64, 64, 9, 0},   {64, 96, 10, 0},
                                       {64, 128, 11, 0}, {64, 160, 12, 0},
                                       {64, 192, 13, 0}, {64, 224, 14, 0}};
+#endif

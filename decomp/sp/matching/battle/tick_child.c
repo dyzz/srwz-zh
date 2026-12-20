@@ -1,5 +1,13 @@
 #include "ak.h"
 
+static inline void child_sound(int pan, int bank, int slot) {
+#ifdef SRWZ_MAINLINE
+  send_channel(pan, bank, slot, 1);
+#else
+  play_channel(pan, bank, slot);
+#endif
+}
+
 /* 00300800 */
 int tick_child(AnimNode *n, Pass *pass) {
   /* Snapshot the commands before advancing to the next key. Preserve
@@ -55,7 +63,7 @@ int tick_child(AnimNode *n, Pass *pass) {
             if (!actor->ramp)
               actor->ramp = 14;
             actor->frame = actor->frames;
-            play_channel(-8, 2, 0);
+            child_sound(-8, 2, 0);
           }
           break;
         }
@@ -104,7 +112,7 @@ int tick_child(AnimNode *n, Pass *pass) {
           break;
         case 12:
           if (!n->tags[6])
-            play_channel(channel_pan[q->member], q->bank, 0);
+            child_sound(channel_pan[q->member], q->bank, 0);
           break;
         case 13:
           if (!n->tags[6]) {
@@ -112,11 +120,11 @@ int tick_child(AnimNode *n, Pass *pass) {
             u8 *v = (u8 *)q;
             Turn *t = pass->entry;
             if (t->kind == 1)
-              play_channel(v[2], 0, map_bank(1, n->tags[2]));
+              child_sound(v[2], 0, map_bank(1, n->tags[2]));
             else if (t->action->triple)
-              play_channel(v[2], 0, map_bank(2, n->tags[1]));
+              child_sound(v[2], 0, map_bank(2, n->tags[1]));
             else
-              play_channel(v[2], 0, map_bank(0, 0));
+              child_sound(v[2], 0, map_bank(0, 0));
           }
           break;
         default:
@@ -140,6 +148,10 @@ int tick_child(AnimNode *n, Pass *pass) {
         ChildCommand *q = (ChildCommand *)commands[i];
         switch (q->code) {
         case 9:
+#ifdef SRWZ_MAINLINE
+          if (!context->show_portrait)
+            break;
+#endif
           switch (q->bank & 127) {
           case 0:
             prepare_layer_data(&((SceneLayer *)pass->layer)->data, 1,
@@ -150,7 +162,7 @@ int tick_child(AnimNode *n, Pass *pass) {
                                n->tags[2]);
             break;
           default:
-            script_error(invalid_layer_command, layer_source, 894);
+            script_error(invalid_layer_command, layer_source, AK_VERSION(1044, 894));
           }
           if ((u8) !!(q->bank & 128))
             n->wait = 1;
@@ -250,7 +262,7 @@ int tick_child(AnimNode *n, Pass *pass) {
         break;
       }
     } else
-      script_error(inactive_view, layer_source, 1107);
+      script_error(inactive_view, layer_source, AK_VERSION(1274, 1107));
     break;
   }
   default: {

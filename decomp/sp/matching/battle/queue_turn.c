@@ -36,10 +36,15 @@ void queue_turn(Battle *b) {
   p->current = 0;
   /* Direction changes load a fresh overlay before actor setup. */
   if ((u8)(previous_side ^ front_side)) {
+#ifdef SRWZ_MAINLINE
+    queue_op(p, 15, 0);
+    queue_op(p, 20, 0);
+#else
     if (context->show_portrait) {
       queue_op(p, 15, 0);
       queue_op(p, 20, 0);
     }
+#endif
     queue_op(p, 13, 0);
     queue_op(p, 14, 0);
     if (b->layers[0].info->reset)

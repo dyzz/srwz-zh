@@ -4,7 +4,11 @@
 void init_animation(Renderer *r) {
   int i;
   r->force_end = 0;
+#ifdef SRWZ_MAINLINE
+  reset_playback(&r->input, r->context->alternate);
+#else
   reset_playback(&r->input, r->context->alternate, r->context->show_alt);
+#endif
   screen_transform(&r->world);
   half_transform(&r->hud, 479.0f);
   half_transform(&r->panel, panel_depth);

@@ -109,7 +109,7 @@ u16 tick_scene(SceneLayer *s) {
     break;
 
   default:
-    script_error(bad_scene_command, scene_source, 2924);
+    script_error(bad_scene_command, scene_source, AK_VERSION(3249, 2924));
     break;
   }
   win = &scene_windows[s->info->reset];
@@ -154,11 +154,17 @@ u16 tick_scene(SceneLayer *s) {
       }
     }
     close_view(s->info);
+#ifdef SRWZ_MAINLINE
+    if (context->show_targets) {
+      draw_secondary(&s->second, s->info->view, s->info->reset);
+      draw_gate(&s->gate, s->info->view, s->info->reset);
+#else
     if (context->show_gate) {
       draw_secondary(&s->second, s->info->view, s->info->reset);
       draw_gate(&s->gate, s->info->view, s->info->reset);
     }
     if (context->show_targets) {
+#endif
       draw_target_a(&s->targets, s->info->view, s->info->reset);
       draw_target_b(&s->targets, s->info->view, s->info->reset);
       draw_target_c(&s->targets, s->info->view, s->info->reset);
@@ -175,7 +181,11 @@ u16 tick_scene(SceneLayer *s) {
     step_widget(&s->gate.widget);
     step_panel(&s->panel);
   }
+#ifdef SRWZ_MAINLINE
+  if (context->show_portrait) {
+#else
   {
+#endif
     const volatile SceneLayer *layer = s;
     u8 slot = layer->tags[2];
     u8 hidden = layer->hidden;

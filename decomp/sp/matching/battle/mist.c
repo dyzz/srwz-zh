@@ -74,7 +74,7 @@ int tick_overlay(Mist *m) {
     step_mist(m);
     break;
   default:
-    script_error(mist_error, mist_source, 183);
+    script_error(mist_error, mist_source, AK_VERSION(187, 183));
     break;
   }
   return 0;

@@ -21,11 +21,21 @@ void restore_group(Battle *b) {
       return;
     if (layer_busy(l))
       return;
+#ifdef SRWZ_MAINLINE
+    if (cues_busy()) {
+      if (playback.skip) {
+        release_cues();
+        end_cue();
+      } else
+        return;
+    }
+#else
     if (playback.skip)
       release_cues();
     else if (cues_busy())
       return;
     end_cue();
+#endif
   }
   targets = SIDE(b, (u8)(t->side ^ 1));
   j = 0;

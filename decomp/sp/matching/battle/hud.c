@@ -20,6 +20,7 @@ void setup_hud(Hud *h, int mode) {
   init_alt_info(&h->extra, context->extra);
 }
 
+#ifndef SRWZ_MAINLINE
 /* 00307990 */
 void set_hud_color(Hud *h, int color) {
   color_band(&h->lower, color);
@@ -30,6 +31,7 @@ void set_hud_color(Hud *h, int color) {
     h->nameplate.image.m[2] = hi + lo * 8;
   }
 }
+#endif
 
 /* 00307A00 */
 Hud *init_hud(Hud *h, Battle *b, Transform *t, int mode) {
@@ -55,14 +57,18 @@ int tick_hud(Hud *h) {
     if (context->show_bands) {
       if (!h->upper.hidden) {
         draw_node(&renderer, &h->transform, &h->upper.bg);
+#ifndef SRWZ_MAINLINE
         draw_node(&renderer, &h->transform, &h->upper.pattern);
+#endif
         draw_node(&renderer, &h->transform, &h->upper.shade);
         draw_node(&renderer, &h->transform, &h->upper.edge);
         draw_node(&renderer, &h->transform, &h->upper.strip);
         draw_node(&renderer, &h->transform, &h->upper.trim);
       }
       draw_node(&renderer, &h->transform, &h->lower.bg);
+#ifndef SRWZ_MAINLINE
       draw_node(&renderer, &h->transform, &h->lower.pattern);
+#endif
       draw_node(&renderer, &h->transform, &h->lower.shade);
       draw_node(&renderer, &h->transform, &h->lower.edge);
       draw_node(&renderer, &h->transform, &h->lower.trim);
@@ -90,13 +96,21 @@ int tick_hud(Hud *h) {
     step_widget(&h->second.widget);
     step_widget(&h->details.widget);
   }
+#ifdef SRWZ_MAINLINE
+  if (context->show_targets) {
+#else
   if (context->alternate) {
     if (context->show_alt)
       draw_alt_info(&h->extra, &h->transform);
   } else {
+#endif
     draw_actor_info(&h->info, &h->transform);
     draw_screen_info(&h->second, &h->transform);
     draw_details(&h->details, &h->transform);
   }
+#ifdef SRWZ_MAINLINE
+  if (context->alternate)
+    draw_alt_info(&h->extra, &h->transform);
+#endif
   return 0;
 }

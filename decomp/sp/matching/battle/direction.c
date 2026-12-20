@@ -19,6 +19,6 @@ Shadow *free_shadow(Renderer *r) {
     if (!s->live)
       return s;
   }
-  script_error(full_shadows, 9, battle_source, 257);
+  script_error(full_shadows, 9, battle_source, AK_VERSION(293, 257));
   return 0;
 }

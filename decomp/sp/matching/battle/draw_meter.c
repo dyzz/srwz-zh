@@ -24,6 +24,7 @@ void draw_meter(Meter *m, Transform *t) {
   draw_node(&renderer, t, &m->filled);
 }
 
+#ifndef SRWZ_MAINLINE
 /* 002EAE80 */
 void tick_meter(Meter *m, float fraction) {
   float ratio;
@@ -48,3 +49,4 @@ void tick_meter(Meter *m, float fraction) {
 /* 004B3AB0 */
 const MeterColor meter_colors[3] = {
     {{128, 128, 128, 128}}, {{128, 128, 0, 128}}, {{128, 0, 0, 128}}};
+#endif

@@ -3,16 +3,18 @@
 /* 002F5500 */
 void draw_node(Renderer *r, Transform *t, void *node) {
   Sprite *p = (Sprite *)node;
-  u32 index;
+  NodeDepth index;
   DrawPacket *q;
   if (((IconBits *)&p->b)[3].bit5)
-    index = (u32)(512.0f + ((Vector *)&t->world.m)[3].v[2]) + p->z;
+    index = (NodeDepth)(512.0f + ((Vector *)&t->world.m)[3].v[2]) + p->z;
   else
-    index = (u32)(512.0f + ((Vector *)&t->world.m)[3].v[2]);
+    index = (NodeDepth)(512.0f + ((Vector *)&t->world.m)[3].v[2]);
+#ifndef SRWZ_MAINLINE
   /* The EE converts the composed depth to unsigned before adding the
    * optional sprite bias. An underflow also selects the final bin. */
   if (index >= 1024)
     index = 1023;
+#endif
   q = (DrawPacket *)reserve_tags(&r->bins[index], 1)->packet;
   q->t = t;
   q->p = p;

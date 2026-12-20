@@ -52,6 +52,18 @@ u8 previous_pilot_id(CueSide *s, CueRule *r) {
 }
 
 /* 002F00D0 */
+#ifdef SRWZ_MAINLINE
+u8 main_pilot_id(CueSide *s, CueRule *r, int i) {
+  ActorInfo *a = s->main;
+  Pilot *p;
+  if (!a)
+    return 1;
+  p = &a->profile.pilots[i];
+  if (p->face < 0)
+    return 1;
+  return different_pilot(p, r);
+}
+#else
 u8 main_pilot_id(CueSide *s, CueRule *r) {
   ActorInfo *a = s->main;
   Pilot *p;
@@ -77,6 +89,7 @@ u8 other_pilot_id(CueSide *s, CueRule *r) {
   }
   return 1;
 }
+#endif
 
 /* 002F01F0 */
 u8 member_unit_mask(CueSide *s, CueRule *r, int i) {
@@ -130,6 +143,18 @@ u8 previous_pilot_mask(CueSide *s, CueRule *r) {
 }
 
 /* 002F0340 */
+#ifdef SRWZ_MAINLINE
+u8 main_pilot_mask(CueSide *s, CueRule *r, int i) {
+  ActorInfo *a = s->main;
+  Pilot *p;
+  if (!a)
+    return 1;
+  p = &a->profile.pilots[i];
+  if (p->face < 0)
+    return 1;
+  return exclude_pilot(p, r);
+}
+#else
 u8 main_pilot_mask(CueSide *s, CueRule *r) {
   ActorInfo *a = s->main;
   Pilot *p;
@@ -165,6 +190,7 @@ u8 other_pilot_mask(CueSide *s, CueRule *r) {
   }
   return 1;
 }
+#endif
 
 /* 002F0440 */
 u8 team_mask(CueSide *s, CueRule *r) {

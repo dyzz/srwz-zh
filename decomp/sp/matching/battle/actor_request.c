@@ -19,7 +19,7 @@ void request_actor(Actor *a) {
   s16 id;
   int *row;
   if (!a->member) {
-    script_error(missing_actor, robot_header, 147);
+    script_error(missing_actor, robot_header, AK_VERSION(152, 147));
     id = -1;
   } else
     id = a->member->asset;

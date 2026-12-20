@@ -34,10 +34,12 @@ void setup_hit(SceneLayer *s, Turn *t) {
   n = &renderer.notices[s->tags[2]];
   s->targets.items[0] = n;
   place_notice(n, 0);
+#ifndef SRWZ_MAINLINE
   if (info->kind)
     n->face.flag = 1;
   else
     n->face.flag = 0;
+#endif
   if (info->extra)
     set_extra_icon(&s->second, extra_icon(info));
   if (((u8 *)&info->id)[0])
@@ -69,10 +71,12 @@ void setup_hit_member(SceneLayer *s, Turn *t, int i) {
   Notice *n = &renderer.notices[i];
   s->targets.items[i] = n;
   place_notice(n, i);
+#ifndef SRWZ_MAINLINE
   if (info->kind)
     n->face.flag = 1;
   else
     n->face.flag = 0;
+#endif
   if (info->extra)
     add_target_notice(n, 2);
   else if (info->special)

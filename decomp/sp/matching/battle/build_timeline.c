@@ -24,8 +24,10 @@ void build_timeline(Battle *b) {
       team->team = &context->teams[i];
       for (j = 0; j < 3; j++)
         init_data(team->resources[j]);
+#ifndef SRWZ_MAINLINE
       if (context->force_color)
         team->team->color = 16;
+#endif
       values = &stats[i];
       for (j = 0; j < 8; j++) {
         ActorInfo *m = &team->team->members[j];
@@ -196,6 +198,8 @@ void build_timeline(Battle *b) {
   b->overlay.live = 0;
   for (i = 0; i < 2; i++)
     init_scene_data(LAYER(b, i));
+#ifndef SRWZ_MAINLINE
   cue_params(context->cue_a != 0, context->cue_b, context->extra,
              context->cue_d);
+#endif
 }

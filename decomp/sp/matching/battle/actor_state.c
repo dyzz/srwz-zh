@@ -5,7 +5,7 @@ void bind_actor(Actor *a) {
   Part *p;
   Shadow *sh;
   if (a->anim)
-    script_error(occupied_actor, robot_source, 703);
+    script_error(occupied_actor, robot_source, AK_VERSION(750, 703));
   a->anim = free_part(&renderer);
   p = a->anim;
   {
@@ -91,7 +91,7 @@ int tick_actor(Actor *a) {
     bind_actor(a);
     break;
   default:
-    script_error(bad_actor_state, robot_source, 835);
+    script_error(bad_actor_state, robot_source, AK_VERSION(886, 835));
   }
   return 0;
 }

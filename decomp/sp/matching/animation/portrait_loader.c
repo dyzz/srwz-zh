@@ -28,9 +28,22 @@ void begin_portraits(Portrait *pool, int *ids, int *kinds, int count) {
 /* 00182060. Reads overlap decoding. Select the buffer to release by
  * parity and reuse the output stride of one 0x4200-byte portrait. */
 int portrait_status(void) {
+#ifdef SRWZ_MAINLINE
+  /* begin_portraits and this loop use phases 0 and 1. In phase 0,
+   * Z forwards the nonzero loading() result in v0. */
+  int pending;
+#endif
   switch (portrait_phase) {
+#if defined(SRWZ_MAINLINE) && !defined(__MWERKS__)
+  default:
+    return 1;
+#endif
   case 0:
+#ifdef SRWZ_MAINLINE
+    if ((pending = loading()))
+#else
     if (loading())
+#endif
       break;
     decode_src = portrait_input[1];
     decode_dst = portrait_output;
@@ -82,5 +95,9 @@ int portrait_status(void) {
     }
     return 1;
   }
+#ifdef SRWZ_MAINLINE
+  return pending;
+#else
   return 1;
+#endif
 }

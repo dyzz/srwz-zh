@@ -11,9 +11,18 @@ void wait_layers(Battle *b) {
     if (layer_busy(l))
       return;
   }
+#ifdef SRWZ_MAINLINE
+  if (cues_busy()) {
+    if (playback.skip)
+      release_cues();
+    else
+      return;
+  }
+#else
   if (playback.skip)
     release_cues();
   else if (cues_busy())
     return;
+#endif
   b->script.current++;
 }

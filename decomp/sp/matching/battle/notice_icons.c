@@ -33,8 +33,13 @@ void init_notice_center(Icon *ic, int width, int height) {
   p->cx = 68;
   p->u = width;
   p->v = height;
+#ifdef SRWZ_MAINLINE
+  p->du = 88;
+  p->dv = 112;
+#else
   p->du = 64;
   p->dv = 32;
+#endif
   p->m[0] = 68;
   p->m[1] = 0;
   p->m[2] = 64;

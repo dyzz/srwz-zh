@@ -111,7 +111,7 @@ int tick_background(Background *n) {
     background_idle(n);
     break;
   default:
-    script_error(invalid_background, background_source, 246);
+    script_error(invalid_background, background_source, AK_VERSION(325, 246));
   }
   return 0;
 }

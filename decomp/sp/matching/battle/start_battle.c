@@ -95,8 +95,12 @@ Battle *start_battle(Battle *b, void *parent, Transform *owner, int mode) {
     v[1] = i;
     side->actors[i].link_now = 1;
   }
+#ifdef SRWZ_MAINLINE
+  queue_op(p, 34, 0);
+#else
   if (!context->alternate)
     queue_op(p, 34, 0);
+#endif
   queue_op(p, 35, 0);
   queue_op(p, 39, 0);
   queue_op(p, 13, 0);

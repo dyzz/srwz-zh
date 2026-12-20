@@ -18,5 +18,10 @@ void reset_cue_data(SceneData *d) {
 void init_cue_data(SceneData *d, Portraits *faces, CueWindow *window) {
   fill_bytes(d->header, 0, 24);
   fill_bytes(d->body, 0, 96);
+#ifdef SRWZ_MAINLINE
+  d->selection.enabled = context->cue_a;
+  d->selection.id = context->cue_b;
+  d->selection.index = context->extra;
+#endif
   d->window = window;
 }

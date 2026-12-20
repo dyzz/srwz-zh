@@ -25,7 +25,7 @@ int render_cues(SceneData *d, int render, int hidden, int layer) {
           advance_line(d, i);
         break;
       default:
-        script_error(bad_channel, service_source, 2301);
+        script_error(bad_channel, service_source, AK_VERSION(1938, 2301));
         break;
       }
     }

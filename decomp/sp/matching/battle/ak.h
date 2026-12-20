@@ -1,6 +1,19 @@
 #ifndef SRWZ_AK_H
 #define SRWZ_AK_H
 #include "frame_types.h"
+
+/* Shared battle engine. The two Japanese base releases use the first
+ * value, Special Disc uses the second. Source address comments in shared
+ * units refer to SP. Both base addresses are in z/matching/layout.tsv. */
+#ifdef SRWZ_MAINLINE
+#define AK_VERSION(z, sp) z
+typedef int BinCursor;
+typedef s16 NodeDepth;
+#else
+#define AK_VERSION(z, sp) sp
+typedef u32 BinCursor;
+typedef u32 NodeDepth;
+#endif
 typedef struct {
   u16 code, pad;
   u8 *args;
@@ -52,8 +65,12 @@ typedef struct {
   u16 value;
 } CueRule;
 typedef struct {
+#ifdef SRWZ_MAINLINE
+  u16 id, index;
+#else
   u16 id;
   u8 flag, index;
+#endif
 } CueFilter;
 typedef struct {
   BundleData *header;
@@ -70,7 +87,11 @@ typedef struct {
   Bundle bundles[3];
   ActorInfo *main, *previous, *members[3];
   TeamInfo *team;
+#ifdef SRWZ_MAINLINE
+  u8 mode, reserved[3];
+#else
   int pad;
+#endif
 } CueSide;
 typedef struct {
   u8 column, row;
@@ -85,14 +106,30 @@ typedef struct {
   } meta;
   u32 text;
 } Dialogue;
-/* SceneData +240 contains four 108-byte tracks. Roles 0 and 1
- * use the action side, roles 2 and 3 use the opposing side. */
+/* Four 108-byte tracks at SceneData +0 in Z or +240 in SP.
+ * Roles 0 and 1 use the action side, 2 and 3 the opposing side. */
 typedef struct {
   Dialogue *entries[16];
   s8 faces[16];
   int count, current;
   u8 active, sources[16], pad[3];
 } CueTrack;
+#ifdef SRWZ_MAINLINE
+typedef struct {
+  u8 enabled, id, index;
+} CueSelection;
+typedef struct {
+  CueTrack tracks[4];
+  char header[24], body[96];
+  int resource;
+  u8 pad[4];
+  CueSide sides[2];
+  CueSelection selection;
+  u8 rest[13];
+  CueWindow *window;
+  u8 reserved[12];
+} SceneData;
+#else
 typedef struct {
   CueSide sides[2];
   u8 gap[16];
@@ -101,6 +138,7 @@ typedef struct {
   int resource;
   CueWindow *window;
 } SceneData;
+#endif
 typedef struct Part Part;
 /* Sprite and ancillary fields together occupy 64 bytes. In a queued
  * type-0 draw, +60 selects the texture bank. Widgets
@@ -138,8 +176,10 @@ typedef struct {
   int type, pad;
   int unit_id;
   u8 reserved[12];
+#ifndef SRWZ_MAINLINE
   u8 ready, flag;
   u8 more[14];
+#endif
 } NoticeFace;
 typedef struct {
   Transform transforms[4];
@@ -183,8 +223,9 @@ typedef struct {
   u32 index;
   u8 tail[12];
 } Gate;
-/* Scene object (4432 bytes). +1874 gates standard cut-in loading even
- * when the world queued commands 7 and 8. +1875 offsets its file ID. */
+/* SceneLayer is 4448 bytes in Z, 4432 in SP. The cut-in permission
+ * at +1890 (Z) or +1874 (SP) gates commands 7 and 8. The next byte
+ * offsets the cut-in file ID. */
 typedef struct {
   Transform *owner;
   void *live;
@@ -258,7 +299,7 @@ typedef struct {
   u32 count;
   Hits hits;
 } Shot;
-/* Context +3344, 304-byte stride. The split sources at +160 and
+/* Context +3328 in Z, +3344 in SP, 304-byte stride. The split sources at +160 and
  * their hits at +192 are separate from the regular group. */
 typedef struct {
   AttackInfo sources[4];
@@ -421,7 +462,11 @@ typedef struct {
   u8 row, pad[15];
 } AltInfo;
 typedef struct {
+#ifdef SRWZ_MAINLINE
+  Icon bg, shade, edge, strip, trim, reserved;
+#else
   Icon bg, pattern, shade, edge, strip, trim;
+#endif
   u8 hidden, pad[15];
 } HudBand;
 typedef struct {
@@ -469,8 +514,12 @@ typedef struct {
   int sequence, sequence_mode;
 } Battle;
 typedef struct {
+#ifdef SRWZ_MAINLINE
+  u8 noExit, waiting, skip, exit, ending, clock, lock, special;
+#else
   s8 delta;
   u8 noExit, waiting, skip, exit, ending, clock, lock, special, startKey;
+#endif
 } Playback;
 extern Playback playback;
 /* Index and size are signed. The two queue builders look ahead one
@@ -714,12 +763,16 @@ typedef struct {
   u8 state, track, id;
 } Cue;
 extern Cue cues[2];
+#ifndef SRWZ_MAINLINE
 extern u8 cue_a, cue_b, cue_c, cue_d;
+#endif
 extern void stop_cues(void);
 extern int channel_pending(int);
+#ifndef SRWZ_MAINLINE
 extern void set_cue(Cue *, u8);
 extern u8 any_cue(Cue *);
 extern u8 matching_cue(Cue *, u8);
+#endif
 extern int prime_scene(SceneLayer *, Turn *, int);
 extern void refresh_direction(Renderer *);
 extern char bad_tag[], tag_source[], no_tags[];
@@ -770,14 +823,23 @@ struct Context {
   struct FileIndex units, assets[2], cutins[2];
   int *offsets;
   int id;
+#ifdef SRWZ_MAINLINE
+  struct FileIndex backgrounds, bundles;
+#else
   struct FileIndex backgrounds, demos[2], bundles;
+#endif
   TeamInfo teams[2];
   u8 more[8];
   ActionInfo actions[3];
   u32 action_count;
+#ifdef SRWZ_MAINLINE
+  u8 side, sequence_mode, show_portrait, show_bands, alternate, show_targets,
+      show_panel, cue_a, cue_b, extra;
+#else
   u8 side, gap[11], recompute, show_targets, show_gate, show_panel, show_bands,
       pad1, show_portrait, pad2, enabled, cue_d, force_color, rest[5],
       sequence_mode, alternate, show_alt, cue_a, cue_b, extra;
+#endif
 };
 extern Context *context;
 /* Twelve source portraits feed four slots. Each upload below transfers
@@ -963,6 +1025,21 @@ static inline Store *get_store(void) {
 
 extern void count_scene(SceneLayer *), set_scene_actors(SceneLayer *);
 extern u8 cue_by_id(int);
+#ifdef SRWZ_MAINLINE
+/* The scene wait command inlines the same two-channel search. */
+static inline u8 channel_for_layer(u8 id) {
+  u8 result = 0;
+  int i;
+  Cue *p;
+  for (i = 0, p = cues; i < 2; i++, p++) {
+    if (id == p->id && p->state > 0) {
+      result = 1;
+      break;
+    }
+  }
+  return result;
+}
+#endif
 extern void start_gate(Gate *, int);
 extern char part_busy[], scene_source[];
 extern void start_part(SceneLayer *, u8);
@@ -977,7 +1054,7 @@ static inline u8 *scene_args(SceneLayer *s) {
   return s->script.op[s->script.current].args;
 }
 
-/* Five 32-byte rows at 0x487830. Rows 2 and 3 use Y ranges
+/* Five 32-byte rows (SP 0x487830). Rows 2 and 3 use Y ranges
  * 0..111 and 112..223, both with X range 0..639. */
 typedef struct {
   float shift, scale;
@@ -1134,7 +1211,12 @@ extern void cue_text(CueWindow *, const char *, s8, s8, int),
 extern u8 exclude_speaker(SceneData *, CueArgs *, CueRule *),
     exclude_context(SceneData *, CueArgs *, CueRule *),
     exclude_situation(SceneData *, CueArgs *, CueRule *);
+#ifdef SRWZ_MAINLINE
+extern u8 consider_cue(SceneData *, CueArgs *, CuePool *, CueEntry *,
+                       const CueSelection *);
+#else
 extern u8 consider_cue(SceneData *, CueArgs *, CuePool *, CueEntry *);
+#endif
 extern u8 register_face(SceneData *, Dialogue *, int),
     register_member_face(SceneData *, Dialogue *, int, int);
 
@@ -1152,9 +1234,17 @@ extern u8 member_pilot_id(CueSide *s, CueRule *r, int i);
 
 extern u8 previous_pilot_id(CueSide *s, CueRule *r);
 
+#ifdef SRWZ_MAINLINE
+extern u8 main_pilot_id(CueSide *s, CueRule *r, int i);
+static inline u8 first_pilot_id(CueSide *s, CueRule *r) {
+  return main_pilot_id(s, r, 0);
+}
+#else
 extern u8 main_pilot_id(CueSide *s, CueRule *r);
 
 extern u8 other_pilot_id(CueSide *s, CueRule *r);
+#define first_pilot_id main_pilot_id
+#endif
 
 extern u8 member_unit_mask(CueSide *s, CueRule *r, int i);
 
@@ -1166,9 +1256,17 @@ extern u8 member_pilot_mask(CueSide *s, CueRule *r, int i);
 
 extern u8 previous_pilot_mask(CueSide *s, CueRule *r);
 
+#ifdef SRWZ_MAINLINE
+extern u8 main_pilot_mask(CueSide *s, CueRule *r, int i);
+static inline u8 first_pilot_mask(CueSide *s, CueRule *r) {
+  return main_pilot_mask(s, r, 0);
+}
+#else
 extern u8 main_pilot_mask(CueSide *s, CueRule *r);
 
 extern u8 other_pilot_mask(CueSide *s, CueRule *r);
+#define first_pilot_mask main_pilot_mask
+#endif
 
 extern u8 team_mask(CueSide *s, CueRule *r);
 
@@ -1577,7 +1675,10 @@ extern u8 build_split(Turn *, Values *, int, int *);
 extern void build_targets(Turn *, Values *, int *),
     build_target(Turn *, Values *, int, int, int *);
 extern void setup_hud(Hud *, int), reset_sequence_state(void),
-    init_scene_data(SceneLayer *), cue_params(u8, u8, u8, u8);
+    init_scene_data(SceneLayer *);
+#ifndef SRWZ_MAINLINE
+extern void cue_params(u8, u8, u8, u8);
+#endif
 extern void build_timeline(Battle *);
 
 static inline void set_source_group(Shot *q, u32 count, int selected) {
@@ -1595,20 +1696,24 @@ static inline void set_target_group(Shot *q, u32 count, int selected) {
   q->hits.targets[1].index = -1;
   q->hits.targets[2].index = -1;
 }
-/* The extra cost belongs to at most one hit across both parts of
- * an action. The optional reaction code is supplied by the caller. */
+/* At most one hit pays the extra cost across both parts of an
+ * action. SP also accepts a reaction supplied by the caller. */
 static inline void resolve_hit(Turn *t, Target *p, HitInfo *info, Actors *other,
                                Values *data, int *charged) {
+#ifndef SRWZ_MAINLINE
   int supplied;
+#endif
   if (*charged > -1 && *charged == p->member) {
     target_cost(p, &data[(u8)!t->side], t->action->charge);
     *charged = -1;
   } else
     target_cost(p, &data[(u8)!t->side], 0);
+#ifndef SRWZ_MAINLINE
   supplied = !context->recompute;
   if (supplied)
     p->flag = info->reaction;
   else
+#endif
     target_reaction(p, other->members[p->member], t->side ^ 1);
 }
 
@@ -1636,8 +1741,8 @@ static inline Turn *new_turn(Timeline *line, u8 kind) {
 #define AK_OFFSET(type, member) __builtin_offsetof(type, member)
 #endif
 
-/* Alternate playback uses a header in Files.data. Files.offsets
- * contains the texture offset at +4 and the record offsets at +8. */
+/* Alternate playback stores the texture offset at +4 and record
+ * offsets at +8. Z loads separate index and payload files. */
 typedef struct {
   int count;
 } DemoTable;
@@ -1645,7 +1750,7 @@ typedef struct {
   u8 side, extra, actions, sound, pad[12];
 } Demo;
 typedef struct {
-  u16 count, background, key, pad, flags, rest[3];
+  u16 count, background, key, color, flags, rest[3];
 } DemoTeam;
 typedef struct {
   int unit_id;
@@ -1660,7 +1765,11 @@ typedef struct {
 typedef struct {
   u8 flags, mode, selected, weapon;
   u16 damage;
+#ifdef SRWZ_MAINLINE
+  u8 targets, state, bank, mark, reactions[3], types[3];
+#else
   u8 sources, state, bank, mark, reactions[3], types[3];
+#endif
 } DemoAction;
 typedef struct {
   u8 side, mode, pad[14];
@@ -1670,8 +1779,21 @@ typedef struct {
 } DemoHit;
 extern DemoMode demo_modes[];
 extern DemoHit demo_hits[];
+#ifdef SRWZ_MAINLINE
+extern int playback_phase;
+extern u32 demo_cursor;
+typedef struct {
+  u8 gap[16];
+  u32 *offsets;
+  u8 *data;
+  int first;
+} DemoFiles;
+extern DemoFiles demo_files;
+extern char op0_seg[], op0_bin[], op1_seg[], op1_bin[], op2_seg[], op2_bin[];
+#else
 extern int last_demo_sound, demo_cursor;
 extern Files demo_files;
+#endif
 extern CueWindow text_window;
 extern AssetIndex asset_db;
 extern void play_demo_sound(int, int, int, int, int, int),
@@ -1682,12 +1804,17 @@ extern void bind_animation(Renderer *, Context *, int),
 extern void read_playback(Playback *);
 extern void destroy_world(Battle *);
 extern u16 battle_tick(Battle *);
+#ifdef SRWZ_MAINLINE
+extern void request_demo(DemoFiles *, char *, char *);
+extern void decode_demo(Demo *, Context *);
+#else
 extern void bind_demo_texture(Files *),
     request_demo(Files *, struct FileIndex *);
 extern void decode_hit(Demo *, ActionInfo *, DemoAction *, int),
     decode_extra_hit(Demo *, ActionInfo *, DemoAction *, int),
     decode_demo(Demo *, Context *);
 extern int phase_wait(void), phase_prepare(void), phase_play(void);
+#endif
 
 extern int animation_file_id(char *);
 
@@ -1712,13 +1839,23 @@ extern char op_seg[], op_bin[];
 extern char st_seg[], st_bin[];
 
 typedef struct {
+#ifdef SRWZ_MAINLINE
+  u8 show_portrait, show_bands, show_targets, show_panel, alternate, pad1, cue_a,
+      reserved[9];
+#else
   u8 recompute, show_targets, show_gate, show_panel, show_bands, pad1,
       show_portrait, pad2, enabled, cue_d, force_color, pad[5];
+#endif
 } AnimationMode;
 extern const AnimationMode animation_modes[];
 
+#ifdef SRWZ_MAINLINE
+extern void init_notice(Notice *), reset_playback(Playback *, u8),
+    init_bins(Renderer *, Bin *, int);
+#else
 extern void init_notice(Notice *), reset_playback(Playback *, u8, u8),
     init_bins(Renderer *, Bin *, int);
+#endif
 extern void init_portraits(Portraits *), release_portraits(Portraits *);
 
 extern float battle_depth;
@@ -1748,7 +1885,7 @@ extern void draw_notice_base(Notice *, Transform *, u8, float),
     draw_notice_meters(Notice *, Transform *, u8, float);
 
 /* Keep the exact field accesses after copy_sprite_base. The secondary
- * number uses the same icon as source and destination at 0x2EE3E8. */
+ * number uses the same icon as source and destination at SP 0x2EE3E8. */
 #define COPY_ICON_FIELDS(dst, src)                                             \
   do {                                                                         \
     volatile Icon *out_ = (dst);                                               \

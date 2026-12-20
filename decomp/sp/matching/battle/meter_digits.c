@@ -23,11 +23,13 @@ void draw_meter_digit(Meter *m, Transform *t, int index, int digit) {
   p->a = 0;
   ic->bank = 16;
   p->b = 0;
+#ifndef SRWZ_MAINLINE
   ((IconBits *)&p->b)[3].bit6 = 1;
   p->color[0] = m->color[0];
   p->color[1] = m->color[1];
   p->color[2] = m->color[2];
   p->color[3] = m->color[3];
+#endif
   draw_node(&renderer, t, ic);
 }
 

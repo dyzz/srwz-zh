@@ -39,7 +39,7 @@ void start_part(SceneLayer *s, u8 delay) {
   Part *p;
   u8 layer, bank;
   if (s->part) {
-    script_error(part_busy, scene_source, 1902);
+    script_error(part_busy, scene_source, AK_VERSION(2032, 1902));
     release_part(s->part);
   }
   s->part = free_part(&renderer);
@@ -81,7 +81,11 @@ void scene_hold(SceneLayer *s) {}
 /* 00305490 */
 void scene_cues(SceneLayer *s) {
   SceneLayer *p = s;
+#ifdef SRWZ_MAINLINE
+  if (context->show_portrait) {
+#else
   {
+#endif
     SceneData *d = &p->data;
     prepare_layer_data(d, 0, -1, p->tags[2]);
   }
@@ -94,7 +98,12 @@ void scene_cues(SceneLayer *s) {
 
 /* 003054D0 */
 void wait_scene_cues(SceneLayer *s) {
+#ifdef SRWZ_MAINLINE
+  if (!context->show_portrait || !channel_for_layer(s->tags[2]) ||
+      playback.skip)
+#else
   if (!cue_by_id(s->tags[2]) || playback.skip)
+#endif
     s->script.current++;
 }
 

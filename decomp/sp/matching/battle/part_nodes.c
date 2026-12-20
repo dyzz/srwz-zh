@@ -16,7 +16,7 @@ void free_children(Part *p) {
         detach_shadow((Shadow *)n->child);
         break;
       default:
-        script_error(invalid_child, obj_source, 258);
+        script_error(invalid_child, obj_source, AK_VERSION(286, 258));
       }
       n->child = 0;
     }

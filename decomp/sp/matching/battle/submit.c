@@ -2,7 +2,7 @@
 
 /* 002FD040 */
 void submit_bins(Renderer *r) {
-  u32 i;
+  BinCursor i;
   for (i = 0; i < 1024; i++) {
     Tag *tag = r->bins[i].head.next;
     while (tag != &r->bins[i].tail) {

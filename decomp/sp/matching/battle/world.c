@@ -1,6 +1,6 @@
 #include "ak.h"
 static inline void clear_bins(void) {
-  u32 i;
+  BinCursor i;
   for (i = 0; i < 1024; i++)
     clear_bin(&renderer.bins[i]);
 }
@@ -167,7 +167,7 @@ u16 battle_tick(Battle *b) {
     queue_followup(b);
     break;
   default:
-    script_error(world_error, world_source, 3955);
+    script_error(world_error, world_source, AK_VERSION(4803, 3955));
     break;
   }
   {
@@ -228,7 +228,7 @@ u16 battle_tick(Battle *b) {
     } else {
       p->ending = 1;
       if (opacity(&b->fade) < 1.0f)
-        tween_opacity(&b->fade, 0.0f, 1.0f, 15);
+        tween_opacity(&b->fade, 0.0f, 1.0f, AK_VERSION(1, 15));
       result = 0;
     }
   }

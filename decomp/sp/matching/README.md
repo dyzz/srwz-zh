@@ -1,6 +1,6 @@
 # RE1-B · SP 普通鉴赏与战斗的 matching decomp
 
-[反编译进度页](../index.html) · [战斗引擎增量与联合链接](battle/README.md)。本页保留 RE1-B 的 183 个函数基线。
+[战斗动画进度](../index.html) · [初版、The Best 和 SP 对照](../../z/matching/README.md) · [SP 动画独立构建](animation/README.md) · [战斗引擎增量与联合链接](battle/README.md)。本页保留 RE1-B 的 183 个函数基线。
 
 日版 SP 原盘 `SLPS_259.20` 的 [183 个函数](layout.tsv)全部从 C/C++ 重编并联合链接到原地址。最后一个差异 [`0x411790 clear_position`](clear_position.c) 已消除。[编译器实验](COMPILER.md) 和 [ARMSX2 普通鉴赏记录](../../../docs/battle-wide-re1/RE1-B.md) 分别说明重编条件和实际运行路径。
 

@@ -40,7 +40,11 @@ void await_bundle(SceneLayer *s) {
     return;
   d->base = (u8 *)d->first;
   parse_bundle(
+#ifdef SRWZ_MAINLINE
+      &s->data.sides[p[0]].bundles[p[2]],
+#else
       AT_INDEX(Bundle, AT_INDEX(CueSide, s->data.sides, p[0])->bundles, p[2]),
+#endif
       (BundleData *)d->base);
   playback.waiting = 0;
   s->script.current++;

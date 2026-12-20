@@ -8,21 +8,29 @@ u8 exclude_context(SceneData *d, CueArgs *a, CueRule *r) {
   case 0:
     switch (r->index) {
     case 0:
-      result = main_pilot_id(&d->sides[a->bank], r);
+      result = first_pilot_id(&d->sides[a->bank], r);
       break;
     case 1:
       if (a->member)
         result = previous_pilot_id(&d->sides[(u8)!a->bank], r);
       else
-        result = main_pilot_id(&d->sides[(u8)!a->bank], r);
+        result = first_pilot_id(&d->sides[(u8)!a->bank], r);
       break;
     case 3:
-      result = main_pilot_id(&d->sides[(u8)!a->bank], r);
+      result = first_pilot_id(&d->sides[(u8)!a->bank], r);
       break;
     case 2:
       switch (a->side) {
       case 0:
+#ifdef SRWZ_MAINLINE
+        for (i = 0; i < 6; i++) {
+          result = main_pilot_id(&d->sides[a->bank], r, i + 1);
+          if (!result)
+            break;
+        }
+#else
         result = other_pilot_id(&d->sides[a->bank], r);
+#endif
         break;
       case 1:
         for (i = 0; i < 3; i++) {
