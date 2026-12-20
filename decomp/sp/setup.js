@@ -1,6 +1,9 @@
 "use strict";
 
 const setupDescriptions={
+  choose_form:["选择分屏武器","按顺序检查 21 个武器槽，遇到优先武器立即返回。若没有，按三类优先级把选中的最后一个候选写入备用槽。"],
+  link_slot:["定位合体攻击成员","按组合编号低 8 位选择一行，查找首个符合有符号机体编号的成员。初版与 The Best 接受 35 组，SP 多一组。"],
+  list_variants:["转交武器变体查询","从小队记录的成员数组取机体指针，再跳入共用的武器查询服务。其余 5 个参数原样转交。"],
   begin_battle_setup:["绑定战斗输入","记录交战双方和结算结果的地址，把动画输出指向固定的上下文，尾调用 init_battle_info。"],
   gather_members:["收集参战成员","先加入发起方，再从每个结果取攻受双方，最后补齐队长、合体攻击和支援成员。"],
   add_member:["登记机体和驾驶员","跳过空指针、HP 为零和重复的机体。每侧可登记八个槽位，每个机体最多记录七名驾驶员。"],
@@ -27,7 +30,8 @@ function initSetup(setup,ui){
   const names={
     original:"初版 · 反击",best:"The Best · 反击",counter:"SP · 战舰反击",split:"三对三",
     evasion:"默认应战",defend:"选择防御",evade:"选择回避",glomar:"五名驾驶员",
-    baldios:"三人机体",rocket:"再度交战",cover:"关闭援护",guard:"开启援护"
+    baldios:"三人机体",rocket:"再度交战",cover:"关闭援护",guard:"开启援护",
+    tri:"TRI 阵形",center:"Center 阵形",wide:"Wide 阵形",triple:"TRI 武器"
   };
   const id=r=>r.edition==="sp"?r.case:r.edition;
   const samples=new Map(setup.runs.map(r=>[id(r),r]));
@@ -52,7 +56,7 @@ function initSetup(setup,ui){
     const side=r.teams[t.side], other=r.teams[1-t.side];
     const read=(sources,hits,method)=>{
       const from=sources.map(([slot,mode,cost,weapon])=>{
-        const s=el("span",unit(side,slot)+" #"+slot);
+        const s=el("span",unit(side,slot)+" #"+slot+(weapon>=0?" · 武器 "+weapon:""));
         s.title="模式 "+mode+" · 消耗 "+cost+" · 武器字段 "+weapon;
         return s;
       });
@@ -86,8 +90,22 @@ function initSetup(setup,ui){
     }
     return strip;
   }
+  const forms=["tri","center","wide","triple"];
+  function formations(key){
+    const strip=el("div",undefined,"ed-formations");
+    for(const k of forms){
+      const r=samples.get(k), a=r.turns[0];
+      const item=link("",anchor(k));
+      const targets=new Set([...a.hits,...a.separate].map(h=>h[0]));
+      item.append(el("b",names[k]),el("span","普通 "+a.sources.length+"　分屏 "+a.split.length),
+        el("span",targets.size+" 个目标　·　"+(a.triple?"三机齐射":"普通武器")));
+      if(k===key)item.setAttribute("aria-current","true");
+      strip.append(item);
+    }
+    return strip;
+  }
   return function render(key){
-    if(!samples.has(key))key="guard";
+    if(!samples.has(key))key="wide";
     const r=samples.get(key);
     choose(tabs,key);
     const stat=Object.keys(r.counts).length;
@@ -102,9 +120,10 @@ function initSetup(setup,ui){
       el("span",fmt(r.context)+" B 上下文一致","ed-tag identical")),timing);
     const variants=compare(key);
     if(variants)panel.append(el("p","同一敌袭，首次普通攻击的伤害与结果标志"),variants);
+    if(forms.includes(key))panel.append(el("p","前三组保持队长和武器不变。最后一组改由机体 14 带队，在 TRI 阵形发动 TRI 武器。以下统计第一次行动。"),formations(key));
     panel.append(table(["行动","组别","出手机体与槽号","目标与结果"],r.turns.flatMap((t,i)=>groups(r,t,i))));
     panel.append(textBlock("div","ed-squads",members(r.teams[r.side],"先手小队"),members(r.teams[1-r.side],"应对小队")));
-    panel.append(small("以确认应战为第 0 帧。准备完成和打开动画时的上下文完全一致。",jump("configure_playback","播放模式 "+r.mode),
+    panel.append(small("以确认战斗为第 0 帧。准备完成和打开动画时的上下文完全一致。",jump("configure_playback","播放模式 "+r.mode),
       "，序列位 "+r.sequence+"，关卡参数 "+r.cue+"。槽号从 0 开始。",r.edition==="sp"?"":link("从首帧查看完整播放与回图","#editions-run-normal-"+r.tick)));
     const chips=el("div",undefined,"ed-counts");
     for(const entry of setup.items){
@@ -117,6 +136,8 @@ function initSetup(setup,ui){
     }
     panel.append(el("h3","这次执行了 "+stat+" / "+setup.items.length+" 个准备函数"),chips,
       small("外部服务调用 "+r.services+" 次。C 复算按顺序校验参数，使用实测返回值。初始化和完成时分别比对整份上下文，另核对 308 字节准备记录。"));
+    if(r.helpers.length)panel.append(small(...r.helpers.map((h,i)=>textBlock("span","",jump(h.name)," #"+(i+1)+"　检查 "+h.examined.length+" 个槽，选中武器 "+h.slot+"。　"))));
+    if(r.case==="triple")panel.append(small("两名僚机分别检查 2、3 个槽位，选中 1 和 2。",link("查看共享的 TRI 选择函数","#editions-service-secondary_form")));
     const details=el("details");
     details.append(el("summary","结果标志和上下文校验值"));
     r.turns.forEach((t,i)=>details.append(small("行动 "+(i+1)+"　",el("code",t.flags.join(" · ")),"　模式 "+t.mode+"　跳过标志 "+t.skip)));

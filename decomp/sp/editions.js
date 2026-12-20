@@ -79,25 +79,18 @@ function initEditions(data,rows,ui){
   const fnLink=(f,title=f.name)=>link(title,f.href);
   const opLink=(op)=>fnLink(bySp.get(stageMap.get(op).entry),op+" · "+names[op][0]);
   const cmdLink=op=>fnLink(bySp.get(commands[op].entry),op+" · "+sceneNames[op]);
-  const renderSetup=initSetup(setup,{...ui,labels,choose,textBlock,small,p,fnLink,byName,table,tr,makeLinks});
+  const tools={...ui,labels,choose,textBlock,small,p,fnLink,byName,table,tr,makeLinks};
+  const renderSetup=initSetup(setup,tools);
+  const services=initServices(setup,tools);
+  const showCompletion=initCompletion(data.completion,builds,all,services.items,tools);
 
   $("step").textContent=setup.step;
-  $("added").textContent="战斗准备 · 新增 "+setup.items.length+" 个函数，"+setup.runs.length+" 组实战复算";
+  $("added").textContent="武器选择 · 新增 "+setup.added+" 个函数，"+setup.runs.length+" 组实战复算";
   $("latest").onclick=()=>{
-    const target="#editions-setup-guard";
+    const target="#editions-setup-wide";
     if(location.hash===target)route(target);
     else location.hash=target;
   };
-  for(const key of keys){
-    const b=builds[key], n=b.mw.functions;
-    const unit=el("div");
-    unit.append(textBlock("div","ed-title",el("b",labels[key]),el("span",b.member,"mono")),
-      textBlock("div","ed-number",el("strong",fmt(n)),el("span","个函数已匹配")),
-      textBlock("div","ed-scope",link("准备 "+setup.items.length,"#editions-setup")," · 播放 "+fmt(n-setup.items.length)),
-      textBlock("div","ed-caption",el("span","函数体 "+fmt(b.body)+" B"),
-        link("共核对 "+fmt(b.mw.checked_bytes)+" B","#editions-proof")));
-    $("edition-summary").append(unit);
-  }
 
   const list=$("ed-list"), panel=$("ed-selected"), query=$("ed-query");
   let filter="all", selected=defaultItem, visible=all;
@@ -145,7 +138,8 @@ function initEditions(data,rows,ui){
       (f.state==="changed"?"与 SP 首个额外差异在 +"+f.first+"。":
       f.state==="relocated"?"与 SP 的差别均可由重定位解释。":"初版与 SP 字节相同。");
     panel.append(small(info));
-    const inspect=sp.setup?link("实战调用次数","#editions-setup-guard"):
+    const witness=sp.setup&&setup.runs.find(r=>r.edition==="sp"&&r.counts[f.name]);
+    const inspect=sp.setup?(witness?link("实战调用次数","#editions-setup-"+witness.case):link("离线验证 ↗","../../docs/battle-wide-re1/RE1-W.md")):
       link("SP 调用关系",sp.core?bodyLink(sp.pc):"#animation-"+sp.pc.slice(2));
     const extra=makeLinks(inspect);
     if(platform[sp.pc])extra.append(link(platform[sp.pc]+" 辅助代码 ↗","matching/battle/ee_math.h"));
@@ -163,10 +157,17 @@ function initEditions(data,rows,ui){
         const links=makeLinks(el("span",label));
         for(const n of targets){
           if(byName.has(n))links.append(fnLink(byName.get(n)));
-          else links.append(el("span",n+"（外部）","mono"));
+          else links.append(link(n+"（共享）","#editions-service-"+n));
         }
         panel.append(links);
       }
+    }
+    if(sp.setup){
+      const observed=setup.runs.filter(r=>r.counts[f.name]);
+      panel.append(small(observed.length?"实测 "+observed.length+" 组命中，共调用 "+sum(observed.map(r=>r.counts[f.name]))+" 次。":"已匹配并通过离线测试，当前实战记录未命中。"));
+    }else if(setup.services.some(r=>r.owners.split(" ").includes(f.name))){
+      const deps=new Set(setup.services.filter(r=>r.owners.split(" ").includes(f.name)).map(r=>r.symbol));
+      panel.append(makeLinks(el("span","共享调用"),...Array.from(deps,n=>link(n,"#editions-service-"+n))));
     }
     panel.append(raw);
   }
@@ -188,7 +189,7 @@ function initEditions(data,rows,ui){
       hits.set(f,labels[k]+" "+hex(pcs[k]));
       return true;
     });
-    $("ed-status").textContent="与 SP 对照　"+visible.length+" / "+all.length;
+    $("ed-status").textContent="跨版本差异　"+visible.length+" / "+all.length;
     list.replaceChildren();
     for(const f of visible){
       const a=fnLink(f,"");
@@ -338,25 +339,31 @@ function initEditions(data,rows,ui){
       ["变化的字","changes.tsv"],["直接调用","calls.tsv"],["脚本入队","queues.tsv"],["数据表","tables.tsv"]];
     $("ed-proof").replaceChildren(el("h3","各版独立链接，按原盘地址比较"),ranges,proof,
       small("地址区间不含右端。每个函数、对齐段和数据表均在副本中改动一个字节，核验程序全部定位到预期位置。"),
-      p(note),p("SP 的额外差异也包括结构偏移、诊断行号、寄存器分配和函数拆分。单列函数在正篇可能有内联实现。"),
+      p(note),p("已解析 SP 的间接调用 0x2E9EFC。阶段指针分别指向 ",fnLink(byName.get("phase_wait")),"、",fnLink(byName.get("phase_prepare"))," 和 ",fnLink(byName.get("phase_play")),"。其他系统也会直接调用的目标见",link("共享调用","#editions-service"),"。"),
+      p("SP 的额外差异也包括结构偏移、诊断行号、寄存器分配和函数拆分。单列函数在正篇可能有内联实现。"),
       p("CodeWarrior PS2 b50 与 b52 在 GNU ld、MWLDPS2 下都复现了加载范围。正篇产物仅有一个非加载的局部符号名不同，原盘没有保留该符号，仍无法区分编译器小版本。"),
-      makeLinks(el("b","准备与播放"),...["README.md","build.json","baseline.tsv","calls.tsv"].map((f,i)=>
-        link(["范围","三版链接","新增函数","新增调用"][i]+" ↗","../battle/setup/"+f)),link("编译器 ↗","matching/COMPILER.md")),
+      makeLinks(el("b","三版联合构建"),...["README.md","build.json","baseline.tsv","calls.tsv"].map((f,i)=>
+        link(["范围","核验摘要","武器选择","新增调用"][i]+" ↗","../battle/choices/"+f)),link("准备函数 ↗","../battle/setup/README.md"),link("编译器 ↗","matching/COMPILER.md")),
       makeLinks(el("b","播放部分"),...files.map(([title,path])=>link(title+" ↗",base+path)),link("SP 独立构建","#animation")));
   }
   function tab(id){
-    const tabs={"ed-functions":"ed-compare","ed-inputs":"ed-setup","ed-runtime":"ed-runs","ed-checks":"ed-proof"};
+    const tabs={"ed-functions":"ed-compare","ed-inputs":"ed-setup","ed-runtime":"ed-runs","ed-shared":"ed-services","ed-checks":"ed-proof"};
     activeTab=id;
     choose($("ed-functions").parentNode,id);
     for(const [k,pane] of Object.entries(tabs))$(pane).hidden=k!==id;
   }
   function route(hash){
     const key=hash.toLowerCase();
+    if(key.startsWith("#completion"))return showCompletion(key);
     if(!key.startsWith("#editions"))return;
     const run=key.match(/^#editions-run(?:-([a-z]+)(?:-(\d+))?)?$/);
     const input=key.match(/^#editions-setup(?:-([a-z]+))?$/);
+    const service=key.match(/^#editions-service(?:-([a-z0-9_]+))?$/);
     const wasFunctions=activeTab==="ed-functions";
-    if(input){
+    if(service){
+      tab("ed-shared");
+      services.render(service[1]);
+    }else if(input){
       tab("ed-inputs");
       renderSetup(input[1]);
     }else if(run){
@@ -374,7 +381,7 @@ function initEditions(data,rows,ui){
         selected=target;
         renderList();
       }else showItem(target);
-      $("ed-status").textContent="与 SP 对照　"+visible.length+" / "+all.length;
+      $("ed-status").textContent="跨版本差异　"+visible.length+" / "+all.length;
     }
     const rect=$("editions").getBoundingClientRect();
     if(!wasFunctions || !byHash.has(key) || rect.top<0 || rect.top>window.innerHeight/3)

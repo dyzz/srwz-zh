@@ -1,15 +1,5 @@
-#edition-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:20px 0 }
-#edition-summary + .note a { white-space:nowrap }
-#edition-summary>div { min-width:0; padding:0 25px }
-#edition-summary>div+div { border-left:1px solid var(--line) }
-.ed-title,.ed-caption,.ed-toolbar,.ed-nav,.ed-detail-title,.ed-live-title,.ed-pair-field { display:flex; gap:9px; align-items:center; justify-content:space-between }
-.ed-title b { font-size:17px; letter-spacing:-.015em }
-.ed-title span,.ed-caption,.ed-number span,#ed-status,#ed-shortcuts span,.ed-pair-field>span,.ed-bits span { color:var(--sub); font-size:13px }
-.ed-number { margin:6px 0; display:flex; gap:7px; align-items:baseline }
-.ed-number strong { font-size:36px; color:var(--hit); line-height:1.16; letter-spacing:-.035em }
-.ed-number span { font-size:16px }
-.ed-caption { flex-wrap:wrap; gap:2px 6px }
-.ed-scope { font-size:13px; margin-bottom:4px; color:var(--sub) }
+.ed-toolbar,.ed-nav,.ed-detail-title,.ed-live-title,.ed-pair-field { display:flex; gap:9px; align-items:center; justify-content:space-between }
+#ed-status,#ed-shortcuts span,.ed-pair-field>span,.ed-bits span { color:var(--sub); font-size:13px }
 #editions { font-size:14px; overflow-wrap:anywhere; padding-top:8px }
 #editions p { line-height:1.7; color:var(--sub) }
 #editions .ed-fine { font-size:13px; margin-top:10px }
@@ -103,30 +93,45 @@
 .ed-counts b { margin-left:9px; font-family:var(--mono) }
 .ed-counts .ed-unused { color:var(--sub); background:#f6f7f6 }
 #ed-encounter details { font-size:13px; margin:10px 0; color:var(--sub) }
+.ed-formations { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:8px 0 14px }
+.ed-formations a { background:var(--tint); border:1px solid transparent; display:grid; padding:10px 15px; border-radius:9px; text-decoration:none }
+.ed-formations a[aria-current] { border-color:var(--hit); background:var(--mint) }
+.ed-formations a:hover { border-color:var(--hit) }
+.ed-formations span { font-size:13px; color:var(--sub) }
+#ed-service-filters { display:flex; gap:6px; flex-wrap:wrap; margin:15px 0 }
+#ed-service-filters button { font-size:13px; border-radius:7px; padding:6px 12px; background:var(--tint); color:var(--green) }
+#ed-service-filters span { font:12px var(--mono); margin-left:6px }
+#ed-service-filters button:hover { background:var(--mint) }
+#ed-service-filters button[aria-pressed=true] { color:white; background:var(--green) }
+#ed-service-query { width:100%; margin:0 0 8px }
+#ed-service-list { height:308px; overflow:auto; border:1px solid var(--line); border-radius:9px; scrollbar-width:thin }
+#ed-service-list a { display:flex; gap:9px; justify-content:space-between; align-items:baseline; padding:8px 12px; text-decoration:none; border-left:3px solid transparent }
+#ed-service-list a+a { border-top:1px solid var(--line) }
+#ed-service-list a:hover { background:var(--tint) }
+#ed-service-list a[aria-current] { background:var(--mint); border-left-color:var(--hit) }
+#ed-service-list span { font-size:12px; color:var(--sub); flex-shrink:0 }
+#ed-service-panel table { margin-top:14px }
+#ed-service-panel .links { margin:6px 0 12px }
+#ed-services>.links { border-top:1px solid var(--line); padding-top:12px }
 @media(max-width:1040px){
   .ed-handoff div { flex-wrap:wrap; gap:3px 7px }
   .ed-handoff div+div { padding-left:9px }
-  #edition-summary>div { padding:0 16px }
   .ed-pair { grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr); gap:16px }
   #ed-query { flex:1; min-width:210px }
   #ed-list a { padding:8px; gap:7px }
   #ed-list small { font-size:11px }
 }
 @media(max-width:850px){
-  #edition-summary.box { padding:15px 0 }
   .ed-pair { grid-template-columns:1fr }
   #ed-list { height:178px }
   #ed-query { flex-basis:100% }
-  .ed-title { flex-direction:column; align-items:start; gap:1px }
-  .ed-title span { font-size:11px }
-  .ed-number strong { font-size:30px }
-  .ed-number span { font-size:13px }
-  .ed-caption { display:block }
-  .ed-caption a { display:block }
   .ed-nav { align-items:start; flex-direction:column; gap:0 }
   .ed-nav nav { width:100%; border-bottom:1px solid var(--line); gap:22px }
   #ed-status { margin:8px 0; text-align:left; font-size:12px }
   #ed-state,.ed-domains,.ed-squads { grid-template-columns:1fr }
+  .ed-formations { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #ed-service-list { height:166px }
+  #ed-service-query { font-size:16px }
   .ed-handoff { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .ed-handoff div:nth-child(odd) { padding-left:0; border:none }
   .ed-variants a { flex:1 1 100% }
@@ -136,23 +141,17 @@
 @media(max-width:610px){
   .bar nav { gap:10px; font-size:12px }
   .bar nav a:nth-child(4) { display:none }
-  #edition-summary.box { padding:13px 14px }
-  #edition-summary>div { padding:0 9px; display:flex; flex-direction:column }
-  #edition-summary>div:first-child { padding-left:0 }
-  #edition-summary>div:last-child { padding-right:0 }
-  .ed-title b { font-size:14px }
-  .ed-title span { font-size:10px }
-  .ed-number { display:block; margin:5px 0 }
-  .ed-number strong { font-size:26px }
-  .ed-number span { font-size:10px }
-  .ed-caption { margin-top:auto; font-size:11px }
-  .ed-caption span { display:none }
   #editions.box { padding-top:4px }
   .ed-nav nav { justify-content:space-between; gap:3px }
-  .ed-nav a { font-size:15px }
+  .ed-nav a { font-size:clamp(12px,3.45vw,15px) }
+  .ed-formations a { padding:7px 9px }
+  .ed-formations span { font-size:12px }
+  #ed-service-filters button { padding:6px 8px; font-size:12px }
+  #ed-service-panel table { table-layout:auto }
+  #ed-service-panel code { white-space:nowrap }
+  #ed-service-panel :is(td,th):first-child { max-width:48px }
   #ed-battles a,.ed-counts a { padding:5px 7px; font-size:12px }
   #ed-encounter .ed-detail-title { align-items:flex-start; flex-direction:column; gap:5px }
-  .ed-scope { font-size:11px }
   .ed-handoff { font-size:12px; gap:7px }
   .ed-handoff div { gap:5px }
   .ed-handoff div+div { padding-left:7px }
@@ -179,7 +178,5 @@
   .ed-live { padding:12px }
 }
 @media(max-width:420px){
-  .ed-number span { display:block; font-size:11px }
-  .ed-caption a { font-size:10px }
   #ed-list .mono { font-size:11px }
 }

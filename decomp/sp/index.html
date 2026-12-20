@@ -8,11 +8,14 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="progress.css">
 <link rel="stylesheet" href="editions.css">
+<link rel="stylesheet" href="completion.css">
 <script defer src="progress-data.js"></script>
 <script defer src="meters.js"></script>
 <script defer src="tracks.js"></script>
 <script defer src="animation.js"></script>
 <script defer src="setup.js"></script>
+<script defer src="services.js"></script>
+<script defer src="completion.js"></script>
 <script defer src="editions.js"></script>
 <script defer src="progress.js"></script>
 </head>
@@ -22,7 +25,7 @@
     <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
     <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
   </svg><b>SRW Z</b><span>DECOMP</span></a>
-  <nav><a href="#editions">三版对照</a><a href="#editions-setup">战斗准备</a><a href="#editions-run">返回地图</a><a href="#functions">函数</a><a href="#sp-core">SP 核心</a></nav>
+  <nav><a href="#completion">完成度</a><a href="#editions">三版对照</a><a href="#editions-setup">战斗准备</a><a href="#editions-run">返回地图</a><a href="#sp-core">SP 核心</a></nav>
   <span class="branch">experiment/battle-wide</span>
 </div></header>
 <main class="wrap">
@@ -34,14 +37,52 @@
     <button class="checkpoint" id="latest" title="查看实战输入和 C 复算"><strong id="step"></strong><span id="added"></span></button>
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
-  <section id="edition-summary" class="box" aria-label="三版战斗动画独立构建"></section>
-  <p class="note">只统计战斗动画准备和播放代码，按各版独立链接后与原盘逐字节匹配的函数计。三版共享大量实现，数字不相加。鉴赏菜单、脚本素材和武器实测另计。<a href="#editions-proof">核验范围</a></p>
+  <section id="completion" class="box" aria-labelledby="cp-title">
+    <div class="cp-head">
+      <h2 id="cp-title">反编译完成度</h2>
+      <div id="cp-scope" class="cp-options" role="group" aria-label="统计范围"></div>
+      <div id="cp-unit" class="cp-options" role="group" aria-label="统计单位"></div>
+    </div>
+    <table id="cp-overview" aria-label="三版战斗动画反编译完成度">
+      <thead><tr><th>版本</th><th id="cp-total">函数总数</th><th class="cp-match">字节匹配</th><th class="cp-equivalent">等价</th><th class="cp-pending">未完成</th><th>完成度</th></tr></thead>
+      <tbody id="cp-rows"></tbody>
+    </table>
+    <div class="cp-legend">
+      <span>完成度 =（字节匹配 + 等价）÷ 总数</span>
+      <span>点击数字查看函数明细</span>
+    </div>
+    <p id="cp-context" role="status"></p>
+    <div id="cp-detail" hidden>
+      <div class="cp-tools">
+        <h3 id="cp-selection"></h3>
+        <button id="cp-close">收起明细</button>
+      </div>
+      <div class="cp-tools">
+        <select id="cp-group" aria-label="按模块筛选"></select>
+        <input id="cp-search" type="search" placeholder="搜索函数、地址或用途" aria-label="搜索明细" autocomplete="off">
+        <span id="cp-found" role="status"></span>
+        <a id="cp-export" download>导出清单 ↓</a>
+      </div>
+      <div id="cp-results" tabindex="0" aria-label="函数明细"></div>
+    </div>
+    <details id="cp-rules">
+      <summary>统计口径<span id="cp-note"></span></summary>
+      <ul>
+        <li><b>字节匹配</b>　按本版原盘地址，重编并链接后的整个函数体逐字节一致。使用 EE／VU0 辅助指令并通过核验的函数也计入。</li>
+        <li><b>等价</b>　已有完整实现和独立的行为等价核验记录，机器码尚未匹配。已字节匹配的函数只计入上一栏。</li>
+        <li><b>未完成</b>　尚缺上述证据。仅有调用追踪、局部分支复算或画面抽样的函数仍在此列。</li>
+      </ul>
+      <p>本体覆盖战斗准备、武器选择与动画播放。共享依赖仅计本体直接跳转或调用、在其他系统也有调用者的函数。按版本和入口地址去重。字节数只计函数体，排除对齐填充与数据表。各版独立核算，鉴赏菜单、武器脚本与美术素材不计入。</p>
+      <div class="links"><a href="#editions-proof">本体构建核验</a><a href="#editions-service">共享调用</a><a href="../battle/progress/README.md">统计方法 ↗</a><a href="../battle/progress/shared.tsv">共享函数边界 ↗</a><a href="../battle/progress/equivalent.tsv">等价记录 ↗</a></div>
+    </details>
+  </section>
   <section id="editions" class="box" aria-label="战斗动画版本对照">
     <div class="ed-nav">
       <nav aria-label="选择对照内容">
         <a href="#editions" id="ed-functions">函数对照</a>
         <a href="#editions-setup" id="ed-inputs">战斗准备</a>
         <a href="#editions-run" id="ed-runtime">返回地图</a>
+        <a href="#editions-service" id="ed-shared">共享调用</a>
         <a href="#editions-proof" id="ed-checks">构建核验</a>
       </nav>
       <span id="ed-status"></span>
@@ -61,7 +102,7 @@
       <div id="ed-battles" aria-label="选择实战记录"></div>
       <div id="ed-encounter" aria-live="polite"></div>
       <p class="ed-fine">ARMSX2 原盘实战，每组独立起档两次。用原机输入和外部调用返回值运行恢复的 C，按字节检查初始化、准备完成和打开动画时的数据。只覆盖这些执行路径。</p>
-      <div class="links"><a href="../../docs/battle-wide-re1/RE1-V.md">实测方法 ↗</a><a href="../../docs/battle-wide-re1/map-setup.csv">输入输出摘要 ↗</a><a href="../../docs/battle-wide-re1/check_map_setup.py">复算与检查 ↗</a><a href="../battle/setup/map_setup.h">数据结构 ↗</a></div>
+      <div class="links"><a href="../../docs/battle-wide-re1/RE1-W.md">武器选择与阵形 ↗</a><a href="../../docs/battle-wide-re1/RE1-V.md">准备阶段 ↗</a><a href="../../docs/battle-wide-re1/choices.csv">输入输出摘要 ↗</a><a href="../../docs/battle-wide-re1/check_map_setup.py">复算与检查 ↗</a><a href="../battle/setup/map_setup.h">数据结构 ↗</a></div>
     </div>
     <div id="ed-runs" hidden>
       <div id="ed-cases" aria-label="切换实测路径"></div>
@@ -78,12 +119,24 @@
       <p class="ed-fine">帧号从确认反击起算。遮罩列记录该次更新实际提交的透明度，128 表示全黑。计时在退出判断后读取。同帧可能先绘制再推进计时，外层最终合成画面未在这里检验。</p>
       <div class="links"><a href="../../docs/battle-wide-re1/RE1-U.md">ARMSX2 实测方法 ↗</a><a href="../../docs/battle-wide-re1/mainline.csv">完整时间序列 ↗</a><a href="../../docs/battle-wide-re1/check_mainline.py">C 复算与检查 ↗</a></div>
     </div>
+    <div id="ed-services" hidden>
+      <p>共享依赖在动画本体外也有调用者。下表按主程序的直接 J / JAL 指令位置计数。首页的完成度按函数计数，同一入口只计一次。</p>
+      <div id="ed-service-filters" aria-label="按用途筛选共享函数"></div>
+      <div class="ed-pair">
+        <div>
+          <input type="search" id="ed-service-query" placeholder="搜索函数、调用方或地址" aria-label="搜索共享调用" autocomplete="off">
+          <div id="ed-service-list" aria-label="选择共享函数"></div>
+        </div>
+        <div id="ed-service-panel" aria-live="polite"></div>
+      </div>
+      <div class="links"><a href="../battle/choices/services.tsv">全部调用目标 ↗</a><a href="../battle/choices/README.md">统计边界 ↗</a><a href="matching/choice_build.py">扫描程序 ↗</a></div>
+    </div>
     <div id="ed-proof" hidden></div>
   </section>
   <div id="sp-core">
     <div class="kicker">SLPS_259.20　 /　 SPECIAL DISC</div>
     <h2>SP 战斗动画核心</h2>
-    <p class="note">这里单列 496 个播放核心函数。三版对照中的 SP 还包括 <a href="#animation">8 个关联函数</a> 和 <a href="#editions-setup">18 个准备函数</a>。<a href="#flow">调用路径</a>　<a href="#world">世界阶段</a>　<a href="#scene">场景命令</a></p>
+    <p class="note">这里单列 496 个播放核心函数。三版对照中的 SP 还包括 <a href="#animation">8 个关联函数</a> 和 <a href="#editions-setup">21 个准备函数</a>。<a href="#flow">调用路径</a>　<a href="#world">世界阶段</a>　<a href="#scene">场景命令</a></p>
   </div>
   <section id="metrics" aria-label="SP 核心重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
@@ -92,7 +145,7 @@
     <summary>战斗动画独立构建<span id="animation-total"></span></summary>
     <div id="animation-proof"></div>
     <p id="animation-checks"></p>
-    <p>这里保留播放部分的独立构建。496 个核心函数与 8 个从核心区直接调用的辅助函数共 504 个。上方的三版对照还包括 <a href="#editions-setup">18 个战斗准备函数</a>。</p>
+    <p>这里保留播放部分的独立构建。496 个核心函数与 8 个从核心区直接调用的辅助函数共 504 个。上方的三版对照还包括 <a href="#editions-setup">21 个战斗准备函数</a>。</p>
     <div class="helper-grid">
       <div id="helper-list" aria-label="选择核心区外的函数"></div>
       <div id="helper-panel" aria-live="polite"></div>
