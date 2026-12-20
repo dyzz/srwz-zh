@@ -10,6 +10,16 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-P
+
+新增 34 个战斗函数、12,348 字节，累计 491 / 496 个、118,904 / 153,776 字节，按字节为 77.32%。其中纯 C/C++ 为 487 个、115,688 字节。另有 10 组参数表及 8 项局部跳转表，共 380 字节。302 个目标文件联合链接后核对 657 个函数、29 组数据和相邻填充，覆盖 158,817 字节。112 个单字节反例全部检出。b50 与 b52 的 MW 输出相同，1,730 对 HI16 / LO16 分别回溯到输入对象。单文件验证时从表清单导入外部变量，联合链接时要求独立定义，核对每个已命名战斗数据对象的地址和大小。
+
+- [上下文初始化](init_battle_info.c) 依次处理 2 个队伍、每队 8 个成员、3 条行动。默认行动数为 2。初始 HP 5,000、EN 200，每条行动只清 4 个来源、3 个普通受击槽、2 组分屏来源和目标的成员及费用字段。对应 [RE1-O 的第四目标](../../../../docs/battle-wide-re1/RE1-O.md)。
+- [受击面板时序](../../index.html#meters) 按 [场景主循环](scene_tick.c) 的顺序初始化后连续演算。[底板和头像](draw_target_a.c) 从最后一人向前画，底板绕 X = 164 转动。3 组角度约为 +100°、−90°、−45°，分别来自 +2112。+2116、+2120 控制数值、头像和标记的局部原点。偏移行与伤害数字使用的 Y 分开读取。[附加标记](draw_target_b.c) 从第二人起画，第一人另有 [独立层](draw_secondary.c)。0x2EE3E8 的复制将第二张图标同时用作源与目的，0x2EBE44 的另一路径则复制第一张到第二张。
+- [数值条](draw_target_c.c) 在状态 3 才开始提交。以 0 计步，状态 5 用第 35 至 64 步的 0/30 至 29/30 插值，下一步写入终值。[头像](notice_face.c) 先读标志，数值层随后才写入。连续绘制且受击标志置位时，第 36 至 65 步调用随机数。暂停会阻止计时推进。这里的步数不能直接当视频帧号。
+- [数字计算](draw_meter.c) 截断后再看比例，超过 25% 为白，超过 10% 至 25% 为黄，其余为红。HP、EN 条宽为 104、56，数字超过 99,999、999 时分别用六个、三个溢出符号。伤害数字的两种延迟为 1 和 21 步，随后依次放大、停留和淡出。[绘制顺序](draw_primary.c) 从个位开始，在停留阶段反向提交。
+- [主机测试](../tests/meter_cases.c) 以两档 Clang 覆盖 4 个偏移行各 1 至 3 名目标的完整 120 步、两种伤害数字、十种提示图标、缩放提示及 2,006 组数值输入。[网页模型](../../meters.js) 对三人输入逐步比对状态、抖动、数值、条宽和颜色。用桩函数记录提交顺序与局部参数，未渲染图形或模拟 EE 浮点舍入。本批没有增加运行采样。
+
 ## RE1-O
 
 新增 15 个战斗函数、5,592 字节和三组参数表。累计 457 / 496 个、106,556 / 153,776 字节，按字节为 69.29%。其中纯 C/C++ 453 个、103,340 字节。联合链接涵盖 623 个函数、18 组表，含对齐共 145,805 字节。94 个单字节反例全部检出。
@@ -149,11 +159,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1o-check
+R=work/re1/re1p-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-O --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-P --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

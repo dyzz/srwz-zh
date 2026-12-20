@@ -53,9 +53,15 @@ void place_notice(Notice *n, int id) {
   n->base.image.u = p->width;
   n->base.image.v = p->height;
   n->base.image.cx = p->cx;
+  n->angle = p->angle;
   n->x = p->x;
   n->y = p->y;
-  n->z = p->z;
   n->active = 0;
   n->count = 0;
 }
+
+/* 004B3A20 */
+const NoticePose notice_poses[3] = {
+    {256, 0, 128, 88, -128, 0, 1.74533f, 64, 24},
+    {152, 0, 104, 128, -104, 0, -1.5708f, 84, 48},
+    {288, 88, 96, 168, -96, 0, -0.7854f, 84, 72}};

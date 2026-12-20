@@ -195,6 +195,16 @@ def data_sections(tables):
         yield f".{kind}.{unit} {row['address']} : {{ {unit}.o(.{kind}) }}"
 
 
+def battle_objects(tables):
+    """Named data shared by battle units. Case tables are linker-local."""
+    battle_units = {r["unit"] for r in rows(BATTLE / "tables.tsv")}
+    return [
+        r
+        for r in tables
+        if r["unit"] in battle_units and not r["symbol"].endswith("_cases")
+    ]
+
+
 def section_bytes(stage, elf, section):
     dest = elf + section + ".bin"
     subprocess.run(
@@ -237,6 +247,12 @@ def link(stage, unit, layout, tables, *, survey=False, battle=False):
     for r in layout:
         if r["unit"] != unit:
             script += f"{r['symbol']} = {r['address']};\n"
+    if battle:
+        # Only the isolated comparison needs addresses for other units' data.
+        # Both joint builds must resolve these objects from their definitions.
+        for r in battle_objects(tables):
+            if r["unit"] != unit:
+                script += f"PROVIDE({r['symbol']} = {r['address']});\n"
     if unit != "dispatch":
         script += "menu_handlers = 0x4a0970;\nviewer_input = 0x4a09b0;\n"
     script += f"SECTIONS {{ .text {base:#x} : {{ *(.text) }}\n"

@@ -8,6 +8,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="progress.css">
 <script defer src="progress-data.js"></script>
+<script defer src="meters.js"></script>
 <script defer src="progress.js"></script>
 </head>
 <body>
@@ -30,7 +31,7 @@
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
-  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a></p>
+  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a></p>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
       <div class="source">按函数数与字节数统计，点击查看对应清单</div>
@@ -173,6 +174,37 @@
       </div>
       <p><a href="#fn-302460">屏外换姿态</a>　起步或收尾的 X 超出 ±160 时，换姿态会设置部件 +284。它可覆盖新根节点的标签 6。子节点类型 1 的命令 12、13 检查该标签以跳过声音。部件延迟在 +285，播放次数在 +286。</p>
       <p><a href="#fn-2ffd00">机体子动画</a>　目标组 8 通过检查后，在节点 +226 写 1，向机体 +264 写入 30。<a href="#fn-306d20">影子</a>按这个倒计时计算透明度。<a href="matching/battle/child-routes.tsv">分派与合成地址 ↗</a></p>
+    </details>
+    <details id="meters">
+      <summary>受击面板怎样更新 HP 与 EN<span>离线复算 · 120 步</span></summary>
+      <p><a href="#fn-306650">场景主循环</a>依次提交底板和头像、附加标记、数值条，最后推进计时器。以下从 0 计步，假设目标面板开启、连续绘制、未暂停，且受击标记已置位。数值可改，示例使用主机 C 测试的输入。</p>
+      <div id="meter-phases" aria-label="跳到阶段起点"></div>
+      <div class="meter-slider">
+        <button id="meter-prev" aria-label="上一步">−</button>
+        <input type="range" id="meter-step" aria-label="受击面板步数" min="0" max="119" value="50">
+        <button id="meter-next" aria-label="下一步">＋</button>
+        <output id="meter-at" for="meter-step"></output>
+      </div>
+      <div class="meter-grid">
+        <div>
+          <div class="meter-fields"><b>数值</b><span>上限</span><span>受击前</span><span>受击后</span></div>
+          <div id="meter-inputs"></div>
+          <div id="meter-bars"></div>
+          <button id="meter-reset">还原示例</button>
+        </div>
+        <div>
+          <div class="meter-pose">
+            <label>目标 <select id="meter-slot"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
+            <label>偏移行 <select id="meter-offset"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+          </div>
+          <h3 id="meter-heading"></h3>
+          <p id="meter-transform"></p>
+          <p id="meter-shake"></p>
+          <p id="meter-state"></p>
+        </div>
+      </div>
+      <p>在第 <a href="#meters-35">35 步</a>写入抖动标志，头像从<a href="#meters-36">下一步</a>开始读取。第 <a href="#meters-65">65 步</a>先画头像再清除标志。显示色按截断后的整数判定，恰好 25% 为黄色，10% 为红色。色块表示数字颜色，长度按原版整数条宽折算。</p>
+      <p class="links"><a href="#fn-2ec7a0">底板与头像</a><a href="#fn-2ec2f0">附加标记</a><a href="#fn-2ec500">数值条</a><a href="#fn-2eae80">插值与阈值</a><a href="#fn-2ed830">伤害数字</a><a href="matching/tests/meter_cases.c">主机测试 ↗</a></p>
     </details>
     <details id="hud">
       <summary>信息框、头像和台词各自何时显示<span>绘制条件</span></summary>

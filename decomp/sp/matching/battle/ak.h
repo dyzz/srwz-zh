@@ -108,28 +108,46 @@ typedef struct Part Part;
 typedef struct {
   Sprite image;
   s16 right, bottom;
-  u8 gap[4];
+  float value;
   int depth;
 } Icon;
 typedef struct {
   u8 state, time, ticks[4];
 } Widget;
+/* The target panel holds two 608-byte meters. HP and EN share the
+ * label, six digit slots and a filled strip over an empty strip. */
 typedef struct {
-  u8 pad[768];
-  Icon base;
-  u8 gap[576];
-  int a[3];
-  u8 number_gap[596];
-  int b[3];
-  u8 voice_gap[52];
+  s16 label_u, label_y, right;
+  u16 digits;
+  u32 limit;
+  s16 u;
+  u16 width;
+  s16 x, y;
+} MeterStyle;
+typedef struct {
+  u8 rgba[4];
+} MeterColor;
+typedef struct {
+  Icon empty, filled, label, digits[6];
+  int maximum, from, to, now, kind;
+  u8 color[4], pad[8];
+} Meter;
+typedef struct {
+  u8 gap[24];
+  int type, pad;
   int voice;
-  u8 reserved[13];
-  u8 flag;
+  u8 reserved[12];
+  u8 ready, flag;
   u8 more[14];
-  float x, y, z;
-  int pad1;
-  Icon top[3], middle[3], bottom[3];
-  u8 extra[128], active, count, tail[14];
+} NoticeFace;
+typedef struct {
+  Transform transforms[4];
+  Icon base;
+  Meter hp, en;
+  NoticeFace face;
+  float angle, x, y, pad0;
+  Icon top[3], middle[3], bottom[3], extra[2];
+  u8 active, count, tail[14];
 } Notice;
 typedef struct {
   Notice *items[3];
@@ -138,27 +156,30 @@ typedef struct {
 } TargetPanel;
 typedef struct {
   Widget widget;
-  u8 pad[1162];
+  u8 pad[10];
+  Transform poses[6];
   Icon digits[6];
   u32 amount;
   u8 pad1, count, kind, tail[9];
 } Primary;
 typedef struct {
   Widget widget;
-  u8 pad[202];
+  u8 pad[10];
+  Transform pose;
   Notice *item;
   u8 tail[12];
 } Secondary;
 typedef struct {
-  u8 pad[192];
+  Transform pose;
   Icon icon;
   u8 ticks[7], state, time, tail[39];
 } Panel;
 typedef struct {
   Widget widget;
-  u8 pad[202];
+  u8 pad[10];
+  Transform pose;
   Icon icons[2];
-  int index;
+  u32 index;
   u8 tail[12];
 } Gate;
 /* Scene object (4432 bytes). +1874 gates standard cut-in loading even
@@ -964,10 +985,13 @@ extern void compose_scene(LayerInfo *, Transform *, int);
 extern u16 tick_part(Part *);
 extern void open_view(LayerInfo *), close_view(LayerInfo *),
     render_actor(Actor *);
-extern void draw_secondary(void *, void *, int), draw_gate(void *, void *, int),
-    draw_primary(void *, void *, int), draw_panel(void *, void *, int);
-extern void draw_target_a(void *, void *, int),
-    draw_target_b(void *, void *, int), draw_target_c(void *, void *, int);
+extern void draw_secondary(Secondary *, Transform *, u8),
+    draw_gate(Gate *, Transform *, u8),
+    draw_primary(Primary *, Transform *, u8),
+    draw_panel(Panel *, Transform *, u8);
+extern void draw_target_a(TargetPanel *, Transform *, u8),
+    draw_target_b(TargetPanel *, Transform *, u8),
+    draw_target_c(TargetPanel *, Transform *, u8);
 extern u8 step_widget(Widget *), step_primary(Primary *);
 extern void step_targets(TargetPanel *), step_panel(Panel *);
 extern int render_cues(SceneData *, int, int, int);
@@ -1032,7 +1056,7 @@ extern int scene_mode;
 
 typedef struct {
   s16 u, v, width, height, cx, pad;
-  float x, y, z;
+  float angle, x, y;
 } NoticePose;
 extern const NoticePose notice_poses[];
 typedef struct {
@@ -1692,5 +1716,75 @@ extern void init_portraits(Portraits *), release_portraits(Portraits *);
 
 extern float battle_depth;
 extern const float panel_depth;
+
+typedef struct {
+  float y, damage_y;
+} NoticeOffset;
+extern const MeterStyle meter_styles[];
+extern const MeterColor meter_colors[];
+extern NoticeOffset notice_offsets[];
+extern Transform panel_default;
+extern void init_meter(Meter *, int), tick_meter(Meter *, float),
+    draw_meter(Meter *, Transform *);
+extern Icon *copy_sprite_base(Icon *, Icon *);
+extern void draw_meter_digit(Meter *, Transform *, int, int),
+    draw_meter_overflow(Meter *, Transform *, int);
+extern void init_notice_face(NoticeFace *),
+    draw_notice_face(Notice *, Transform *, u8);
+
+typedef struct {
+  u16 u, v;
+  u8 color, pad;
+} NoticeBadge;
+extern const NoticeBadge notice_badges[];
+extern void draw_notice_base(Notice *, Transform *, u8, float),
+    draw_notice_meters(Notice *, Transform *, u8, float);
+
+/* Keep the exact field accesses after copy_sprite_base. The secondary
+ * number uses the same icon as source and destination at 0x2EE3E8. */
+#define COPY_ICON_FIELDS(dst, src)                                             \
+  do {                                                                         \
+    volatile Icon *out_ = (dst);                                               \
+    const Icon *in_ = (src);                                                   \
+    volatile Sprite *p = &out_->image;                                         \
+    const Sprite *q = &in_->image;                                             \
+    p->u = q->u;                                                               \
+    p->v = q->v;                                                               \
+    p->du = q->du;                                                             \
+    p->dv = q->dv;                                                             \
+    p->cx = q->cx;                                                             \
+    p->cy = q->cy;                                                             \
+    p->m[0] = q->m[0];                                                         \
+    p->m[1] = q->m[1];                                                         \
+    p->m[2] = q->m[2];                                                         \
+    p->m[3] = q->m[3];                                                         \
+    p->m[4] = q->m[4];                                                         \
+    p->m[5] = q->m[5];                                                         \
+    p->m[6] = q->m[6];                                                         \
+    p->m[7] = q->m[7];                                                         \
+    out_->right = in_->right;                                                  \
+    out_->bottom = in_->bottom;                                                \
+    out_->value = in_->value;                                                  \
+    out_->depth = in_->depth;                                                  \
+  } while (0)
+static inline void copy_icon(Icon *dst, Icon *src) {
+  copy_sprite_base(dst, src);
+  COPY_ICON_FIELDS(dst, src);
+}
+static inline void duplicate_number(Notice *n) {
+  Icon *src = &n->extra[0];
+  copy_sprite_base(&n->extra[1], src);
+  COPY_ICON_FIELDS(&n->extra[1], src);
+}
+
+extern const u32 number_shift;
+extern void draw_notice_effects(Notice *, Transform *, u8, float, u8, u8);
+extern void draw_target_marker(TargetPanel *, Transform *, u8, float),
+    update_meters(TargetPanel *, u8, float);
+
+extern void init_pilot_info(Pilot *, int), init_member_info(ActorInfo *),
+    init_attack_info(AttackInfo *), init_hit_info(HitInfo *);
+
+extern const u32 secondary_shift;
 
 #endif

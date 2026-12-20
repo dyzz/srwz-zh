@@ -327,6 +327,9 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-M"], (601, 130844, 96348))
         self.assertEqual(history["RE1-N"], (608, 135460, 100964))
         self.assertEqual(history["RE1-O"], (623, 141052, 106556))
+        self.assertEqual(history["RE1-P"], (657, 153400, 118904))
+        self.assertEqual(sum(data["meters"]["ticks"]), 120)
+        self.assertEqual([r[6] for r in data["meters"]["styles"]], [104, 56])
         demos = data["demos"]
         self.assertEqual(sum(r["native"] for r in demos["lists"].values()), 1050)
         self.assertEqual(demos["lists"]["ST21"]["four"], 1)

@@ -603,6 +603,74 @@
     $("phase-exit").textContent=list?"主循环返回 1 时判断下一段。逐段前进或后退越界时返回 2，大步跳转停在首尾。":
       "配置开关决定哪些路径可以执行。各图层另有独立的显示条件。";
   }
+  const meterData=SP_PROGRESS.meters;
+  const meterLabels=["底板转入","停留","数值条展开","标记淡出","数值变化","保持结果","底板转出"];
+  const meterRange=$("meter-step"), meterNames=["HP","EN"];
+  const phases=meterLabels.map((label,i)=>{
+    const b=el("button",label);
+    b.prepend(el("span",zn(i+1)+" · "+meterData.ticks[i]+" 步"));
+    b.onclick=()=>showMeters(sum(meterData.ticks.slice(0,i)));
+    $("meter-phases").append(b);
+    return b;
+  });
+  const meterFields=[[5000,4800,300],[200,50,20]].map((values,k)=>{
+    const line=el("div",undefined,"meter-fields");
+    line.append(el("b",meterNames[k]));
+    $("meter-inputs").append(line);
+    return values.map((value,i)=>{
+      const input=el("input");
+      input.type="number";
+      input.min=i===0?1:0;
+      input.max=999999;
+      input.defaultValue=value;
+      input.setAttribute("aria-label",meterNames[k]+[" 上限"," 受击前"," 受击后"][i]);
+      input.oninput=()=>showMeters();
+      line.append(input);
+      return input;
+    });
+  });
+  function showMeters(step=Number(meterRange.value)){
+    meterRange.value=step;
+    $("meter-prev").disabled=step<=0;
+    $("meter-next").disabled=step>=Number(meterRange.max);
+    $("meter-at").textContent=step+" / "+meterRange.max;
+    const input=meterFields.map(line=>line.map(e=>e.valueAsNumber));
+    const valid=meterFields.flat().every(e=>e.value!=="" && e.validity.valid) &&
+      input.every(([max,from,to])=>Math.max(from,to)<=max);
+    const r=meterStep(meterData,step,valid?input:[]);
+    const pose=meterData.poses[Number($("meter-slot").value)];
+    const y=meterData.offsets[Number($("meter-offset").value)][0];
+    phases.forEach((b,i)=>b.setAttribute("aria-pressed",String(i+1===r.state)));
+    $("meter-heading").textContent=meterLabels[r.state-1]+" · 阶段内第 "+(r.time+1)+" 步";
+    $("meter-transform").textContent="底板绕 (164, "+y+") 旋转 "+(r.turn*pose[6]*180/Math.PI).toFixed(1)+
+      "°。头像和数值条的局部原点为 ("+pose[7]+", "+(y+pose[8])+")。";
+    $("meter-shake").textContent="头像读取标志 "+Number(r.shake)+(r.shake?"，Y 加上 −7 至 +8 的随机偏移。":"，不附加随机偏移。")+
+      (r.state>=3?"随后数值层写入 "+Number(r.ready)+"。":"本步跳过数值层。");
+    $("meter-state").textContent=r.state<3?"初始化后条宽仍为 104 和 56。当前未提交 HP、EN。":"数值条纵向缩放为基础值的 "+Math.round(r.scale*100)+"%。";
+    const bars=$("meter-bars");
+    if(!valid){bars.replaceChildren(el("p","请填入 0 至 999999 的整数。上限须为正，且不小于前后数值。"));return;}
+    bars.replaceChildren(...r.bars.map((v,k)=>{
+      const style=meterData.styles[k], box=el("div"), title=el("div",undefined,"row");
+      const shade=["红","黄","白"][v.color];
+      title.append(el("b",meterNames[k]+"　"+(r.state<3?"—":fmt(v.value))),
+          el("span",r.state<3?"未提交":v.width+" / "+style[6]+"　"+(v.overflow?style[3]+" 位溢出符号":shade+"色数字")));
+      const line=el("div",undefined,"meter-line"), fill=el("i");
+      fill.className="m-color-"+v.color;
+      fill.style.width=(r.state<3?0:100*v.width/style[6])+"%";
+      line.append(fill);
+      box.append(title,line);
+      return box;
+    }));
+  }
+  meterRange.oninput=$("meter-slot").onchange=$("meter-offset").onchange=()=>showMeters();
+  $("meter-prev").onclick=()=>showMeters(Number(meterRange.value)-1);
+  $("meter-next").onclick=()=>showMeters(Number(meterRange.value)+1);
+  $("meter-reset").onclick=()=>{
+    for(const f of meterFields.flat())f.value=f.defaultValue;
+    $("meter-slot").value=$("meter-offset").value=0;
+    showMeters(50);
+  };
+  showMeters();
   const plans=SP_PROGRESS.turnPlans;
   $("turn-count").textContent="ARMSX2 · "+plans.length+" 份即时档";
   for(const r of plans)$("turn-case").add(new Option(r.case==="jp"?"日版 SP 原盘":titleOf(r),r.case));
@@ -857,6 +925,12 @@
     if(location.hash==="#routes-box")$("routes-box").open=true;
     if(location.hash==="#objects")$("objects").open=true;
     if(location.hash==="#hud")$("hud").open=true;
+    const meterRoute=location.hash.match(/^#meters(?:-(\d{1,3}))?$/);
+    if(meterRoute){
+      $("meters").open=true;
+      if(meterRoute[1])showMeters(Math.min(Number(meterRoute[1]),Number(meterRange.max)));
+      $("meters").scrollIntoView({block:"start"});
+    }
     if(location.hash==="#views")$("views").open=true;
     if(location.hash==="#nodes")$("nodes").open=true;
   }

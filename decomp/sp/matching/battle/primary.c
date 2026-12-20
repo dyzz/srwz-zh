@@ -99,3 +99,6 @@ void start_primary(Primary *p) {
   p->widget.state = 1;
   p->widget.time = 0;
 }
+
+/* 004B3CC0 */
+const u8 primary_ticks[2][6] = {{0, 1, 12, 48, 5, 4}, {0, 21, 12, 48, 5, 5}};

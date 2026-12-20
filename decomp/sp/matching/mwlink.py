@@ -183,6 +183,12 @@ def audit(blob, objects, layout, ranges, original):
     funcs = {n: (a, s) for n, a, s, kind, _ in syms if kind == 2}
     if funcs != {r["symbol"]: (int(r["address"], 0), int(r["size"])) for r in layout}:
         raise ValueError("MW function addresses or sizes differ")
+    if "battle_tick" in funcs:
+        definitions = {n: (a, s) for n, a, s, kind, idx in syms if kind == 1 and idx}
+        for row in match.battle_objects(tables):
+            expected = int(row["address"], 0), int(row["size"])
+            if definitions.get(row["symbol"]) != expected:
+                raise ValueError("MW data address or size differs for " + row["symbol"])
     if len(final) != len(syms):
         names = collections.Counter(s[0] for s in syms)
         raise ValueError(

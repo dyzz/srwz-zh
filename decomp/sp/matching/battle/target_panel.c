@@ -83,3 +83,6 @@ void step_targets(TargetPanel *p) {
     }
   }
 }
+
+/* 004B3AA0 */
+const u16 target_uv[4][2] = {{0, 112}, {0, 64}, {0, 160}, {0, 208}};

@@ -164,6 +164,29 @@ def negative_tests(elf, text, layout, tables):
                 0x4B3C59: "OP cue mode",
             }
         )
+    if any(r["symbol"] == "draw_target_c" for r in layout):
+        mutations.update(
+            {
+                0x2EABB0: "meter digit spacing",
+                0x2EAED8: "quarter meter threshold",
+                0x2EAF00: "tenth meter threshold",
+                0x2EB098: "fourth notice transform",
+                0x2EB9D0: "rotate target plate",
+                0x2EC704: "submit target meters",
+                0x2ECBF0: "three ordinary target slots",
+                0x2EDD64: "damage alpha before matrix composition",
+                0x2EE3E8: "secondary number self-copy",
+                0x2EE848: "second icon threshold",
+                0x2EECD4: "panel final zoom",
+                0x487990: "target offset",
+                0x4B39F8: "HP numeric limit",
+                0x4B3A2C: "first target angle",
+                0x4B3AB8: "critical meter color",
+                0x4B3AD4: "interpolating state destination",
+                0x4B3CC4: "damage fade duration",
+                0x4B3D47: "last icon width",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

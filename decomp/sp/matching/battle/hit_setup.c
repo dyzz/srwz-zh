@@ -35,9 +35,9 @@ void setup_hit(SceneLayer *s, Turn *t) {
   s->targets.items[0] = n;
   place_notice(n, 0);
   if (info->kind)
-    n->flag = 1;
+    n->face.flag = 1;
   else
-    n->flag = 0;
+    n->face.flag = 0;
   if (info->extra)
     set_extra_icon(&s->second, extra_icon(info));
   if (((u8 *)&info->id)[0])
@@ -70,9 +70,9 @@ void setup_hit_member(SceneLayer *s, Turn *t, int i) {
   s->targets.items[i] = n;
   place_notice(n, i);
   if (info->kind)
-    n->flag = 1;
+    n->face.flag = 1;
   else
-    n->flag = 0;
+    n->face.flag = 0;
   if (info->extra)
     add_target_notice(n, 2);
   else if (info->special)

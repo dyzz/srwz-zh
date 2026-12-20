@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import sys
 
 ROOT = Path(__file__).resolve().parent
@@ -410,6 +411,33 @@ def turn_runs(cases, plans):
     return out
 
 
+def meter_data(tables):
+    """Recover field values from initializers and verify their LE byte layout."""
+
+    def read(symbol, form):
+        row = next(t for t in tables if t["symbol"] == symbol)
+        code = (B / (row["unit"] + ".c")).read_text()
+        src = code.split(symbol + "[", 1)[-1]
+        values = re.search(r"\d+\]\s*=\s*(\{[^;]+\});", src)
+        require(values is not None, "missing initializer " + symbol)
+        fields = json.loads(
+            re.sub(r"(?<=\d)f\b", "", values[1]).replace("{", "[").replace("}", "]")
+        )
+        data = b"".join(struct.pack("<" + form, *r) for r in fields)
+        require(hashlib.sha256(data).hexdigest() == row["original_sha256"], symbol)
+        return fields
+
+    limits = (B / "target_panel.c").read_text()
+    ticks = [int(v) for _, v in re.findall(r"p->ticks\[(\d+)\] = (\d+);", limits)]
+    require(ticks == [5, 20, 5, 5, 30, 50, 5], "target panel durations")
+    return dict(
+        ticks=ticks,
+        poses=read("notice_poses", "6h3f"),
+        offsets=read("notice_offsets", "ff"),
+        styles=read("meter_styles", "3hHIhH2h"),
+    )
+
+
 def demo_data(tables, lists, traces):
     """Verify the indexed corpus separately from the smaller set of EE traces."""
     table = next(r for r in tables if r["symbol"] == "animation_modes")
@@ -779,6 +807,7 @@ def report():
         history=history,
         routes=routes,
         turnPlans=turn_runs(runs, csvrows("turns.csv")),
+        meters=meter_data(data),
         demos=demo_data(data, csvrows("demo-lists.csv"), csvrows("phase-routes.csv")),
         nodes=node_runs(runs, csvrows("nodes.csv")),
     )
