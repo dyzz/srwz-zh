@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>战斗动画 · 16:9 离线核对</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<header>
+  <a class="brand" href="#gallery"><b>Z</b>SP <span>战斗动画</span></a>
+  <nav><a href="#gallery">画面对照</a><a href="#match">匹配度</a><a href="#library">全武器清单</a><a href="#method">说明</a></nav>
+  <span class="lab">实验分支　v21</span>
+</header>
+<main>
+  <section id="gallery">
+    <div class="sectionTitle"><div><div class="eyebrow">01　/　SP 鉴赏　·　ARMSX2 软件渲染</div>
+    <h1>宽屏战斗动画的离线还原</h1></div>
+    <div class="jump"><a href="#match">旧样本怎么比</a><a href="#library">哪些武器要复查</a></div></div>
+    <p class="intro">对齐脚本游标后，可以复现许多相同位置的漏边。背景滚动、语音等待和特殊遮挡仍会造成偏差。下方两图分别来自模拟器和反编译代码。</p>
+    <div class="filters">
+      <div id="groups" class="seg"></div>
+      <div class="caseSelect"><button id="backCase" aria-label="上一组">‹</button><select id="cases" aria-label="演出样本"></select><button id="nextCase" aria-label="下一组">›</button></div>
+    </div>
+    <div class="space"><div class="hero"><div class="caseTop"><span id="stamp"></span><span id="verdict"></span></div><h2 id="caseTitle"></h2></div><div class="choose"><div id="versions" class="seg"></div><label class="check"><input type="checkbox" id="bounds">标出原画幅</label><label class="check"><input type="checkbox" id="zoom">放大两侧</label><select aria-label="放大位置" id="zone" hidden><option value="-50">中部</option><option value="0">上部</option><option value="-100">下部</option></select></div></div>
+    <div class="screens" id="stage">
+      <figure><figcaption><span id="realTitle">实测</span><em id="rMeta"></em></figcaption><div id="reality" class="image"></div></figure>
+      <figure><figcaption><span id="simTitle">离线</span><em id="sMeta"></em></figcaption><div id="simulation" class="image"></div></figure>
+    </div>
+    <div id="legend" hidden><span>三通道最大绝对误差</span><i></i>0–2<i></i>3–8<i></i>9–24<i></i>25–64<i></i>65 以上<span>下方暗区不参与上方统计</span></div>
+    <div class="timeline"><div class="seg" id="views"></div><div id="step"><button id="previous" aria-label="上一帧">−1</button><input type="range" id="slider" aria-label="前后帧" min="0" max="14"><button id="next" aria-label="下一帧">+1</button><button id="zero">中心帧</button><span id="counter"></span></div></div>
+    <div class="readout" id="readout"></div>
+    <div class="caseNote"><div><h3 id="caseReason"></h3><p id="comment"></p><p id="flag"></p></div><div><h3>读图提示</h3><p id="hint">下方头像、对白字形和部分数字未参与离线绘制。点击图片可看原始图，左右方向键切帧。</p></div></div>
+    <article id="attribution" class="panel" hidden>
+      <div class="space"><h3>这部分轮廓是不是机体</h3><span id="attrCode" class="mono muted"></span></div>
+      <p id="attrSummary"></p>
+      <div class="aux" id="attrPics"></div>
+      <p>保持脚本、镜头、画幅和奇偶场相同，单独移除指定机体及所属子节点，重新绘制连续四个场。橙色标出前 357 行里最大通道差超过 8 的像素。此处按重建后的完整画面计数，上方批量筛查按单场计数。</p>
+    </article>
+    <details id="extras" open><summary>查看原画幅、其他版本和差值</summary><div class="aux" id="others"></div></details>
+  </section>
+  <section id="match">
+    <div class="eyebrow">02　/　同一套检测规则</div>
+    <h2>实测和离线差多少</h2>
+    <p class="intro">把像素相似度、边线信号和人工判定拆开看。图像里的塔楼也会触发竖线检测，不能把所有信号都算作漏边。</p>
+    <div id="rates" class="rates"></div>
+    <div class="panel">
+      <div class="space"><h3>旧 ARMSX2 截图　·　v21</h3><div class="seg" id="split"></div></div>
+      <div class="scroll"><table><thead><tr><th>起点</th><th>可比帧</th><th>扩展区达标</th><th>两侧平均误差</th><th>信号命中</th><th>漏报</th><th>误报</th><th>信号召回率</th><th>一致率</th></tr></thead><tbody id="pixelRows"></tbody></table></div>
+      <p>即时档续算沿用现场内存。从头模拟只输入开战前的战斗参数，历史画面的帧序号由有序的脚本偏移和时钟匹配。保留集按武器脚本划分，属于旧资料的回顾性检查。</p>
+      <div class="scroll"><table><thead><tr><th>边线类型</th><th>即时档命中</th><th>即时档误报</th><th>从头命中</th><th>从头误报</th><th>从头召回率</th></tr></thead><tbody id="sensors"></tbody></table></div>
+      <p id="alignNote"></p><p id="production"></p>
+    </div>
+    <div class="panel">
+      <h3>过去已经判过的漏边、漏底和提前露出</h3>
+      <div class="scroll"><table><thead><tr><th>对照集</th><th>真阳性</th><th>漏报</th><th>误报</th><th>真阴性</th><th>准确率</th><th>查准率</th><th>召回率</th></tr></thead><tbody id="known"></tbody></table></div>
+      <p>每个已知问题点按改动前和改动后各计一次，另有一处建筑对照。相邻帧、同一武器和两版演出有关联。机体正例很少，且已用于设计检测条件。未对齐点没有作为正确预测。</p>
+    </div>
+    <div class="panel" id="timingPanel" hidden>
+      <h3>允许前后帧一起触发，能补回多少漏报</h3>
+      <div class="scroll"><table><thead><tr><th>批量候选窗口</th><th>命中</th><th>漏报</th><th>多报</th><th>正确排除</th><th>查准率</th><th>召回率</th></tr></thead><tbody id="temporalRows"></tbody></table></div>
+      <p>只在同一脚本段内扩大离线搜索范围，每个实测锚点只算一次。正常点也使用同样窗口。这里衡量的是能否找到旧图上的边线信号。</p>
+    </div>
+    <div class="two">
+      <article class="panel" id="freshStats"></article>
+      <article class="panel" id="poses"></article>
+    </div>
+    <details class="panel"><summary>普通模式的 7 个脚本</summary><div class="scroll"><table><thead><tr><th>脚本</th><th>机体</th><th>首次出现顺序</th><th>实测跨度</th><th>离线跨度</th><th>偏差</th></tr></thead><tbody id="normal"></tbody></table></div><p>以首次和末次目标脚本更新计跨度。TRI 随机段、同步加载与语音等待会改变持续时间，不能直接用绝对帧号对图。</p></details>
+  </section>
+  <section id="library"><div class="eyebrow">03　/　SP　·　全武器范围</div><h2>从脚本查到槽位和可疑帧</h2>
+    <div id="inventory"></div>
+    <div id="libraryUI" hidden>
+      <div class="filters"><input type="search" id="search" placeholder="查机体、TWP 编号或槽位" aria-label="查找武器"><select aria-label="风险筛选" id="risk"></select><select id="mode" aria-label="输入方式"><option value="">所有输入</option><option value="simple">简易鉴赏</option><option value="normal">普通鉴赏</option><option value="synthetic">构造输入</option></select><button id="reset">清除</button></div>
+      <div id="numbers"></div>
+      <div class="scroll"><table class="weapons"><thead id="libraryHead"></thead><tbody id="weapons"></tbody></table></div>
+      <div class="pagination"><button id="pagePrev">上一页</button><span id="pageInfo"></span><button id="pageNext">下一页</button></div>
+      <div class="panel" id="detail"></div>
+    </div>
+  </section>
+  <section id="method">
+    <div class="eyebrow">04　/　判读范围</div><p>逐帧扫描已停止。<a href="../../../docs/battle-wide-re1/RE1-Y.md">查看 16:9 静态分析</a> · <a href="../../../docs/battle-wide-re1/CLAUDE_HANDOFF.md">Claude 交接说明</a></p><h2>这些结果能说明什么</h2>
+    <div class="two">
+      <article><h3>运行的是反编译后的战斗逻辑</h3><p>把已匹配的 SP 战斗 C 源码按 32 位指针编译，接回本地素材、绘制命令和 v21 的变换。离线软件绘制器模拟本次用到的 GS 功能。未打包游戏数据，实验不改变发行镜像。</p></article>
+      <article><h3>画面比例和计分区域</h3><p>两端原始缓冲区都是 640 × 448。网页按 4:3 或 16:9 展示。像素达标指每个像素 RGB 最大通道差不超过 8/255，测量战斗区前 357 行左右各 80 列。下方接缝另算。</p></article>
+      <article><h3>速度线、贴图和斜角</h3><p>保留 v21 的直边 90、窄线 24、斜线 47 三项阈值。另查网格空白、底图和遮挡面的可见边缘。纹理本身、楼体和转场可能触发同一规则，需要结合相邻帧。</p></article>
+      <article><h3>机体坐标和遮挡</h3><p>在同一场中移除机体及子节点后复绘，比较有多少像素真正变化。再看同一时刻 4:3 是否已经可见。边缘逐像素检查，中段密度降低，完全遮挡、很细的部件和特效绑定可能影响判定。</p></article>
+    </div>
+  </section>
+  <footer>SP 实验镜像　·　ARMSX2 软件渲染与离线回放　·　只供本机核对 <a href="#gallery">回到顶部 ↑</a></footer>
+</main>
+<script src="proof.js"></script>
+<script src="actors.js"></script>
+<script src="inventory.js"></script>
+<script src="view.js"></script>
+</html>
