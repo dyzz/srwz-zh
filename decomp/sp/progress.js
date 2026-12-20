@@ -61,7 +61,7 @@
   const totalBytes=sum(rows.map(f=>f.size));
   const sceneRows=rows.filter(r=>r.scene.length);
   const sceneTotal=sceneRows.filter(r=>r.step).length;
-  const current = history[history.length-1], previous = history[history.length-2];
+  const current = history[history.length-1];
   const stageTotal=stages.filter(s=>s.symbol).length;
   const names = {
     0:["按阵营设置朝向","两侧各四个机体。需要入场的对象用距离和阵营符号设置横坐标与水平缩放，其余进入状态 4。"],
@@ -97,7 +97,7 @@
     31:["设置待机位置","对行动方已有槽号、尚未挂接动画的机体，按距离、阵营和统一的高度、深度与缩放设置待机姿态。"],
     32:["分组收回机体","行动方检查负槽号和动画指针，对方只检查动画指针。符合条件的对象进入状态 6。"],
     33:["收回行动方机体","只遍历当前行动方，将已有动画的机体切换到状态 6。"],
-    34:["重置语音通道","遍历两边各八个成员，只对非负通道号调用重置函数。"],
+    34:["预载机体图标","遍历双方各八个成员，跳过负编号。用机体编号查图标映射，在 256 项缓存里找不到时才发起加载。"],
     35:["排列初始队形","按首回合行动方与队伍人数选择位置表。单机时其余三个槽按各自距离放置，另一侧同步切换状态。"],
     36:["更新机体姿态","行动方有动画时读取四个脚本参数，其余机体使用默认值。直接写入机体对象的状态 5。"],
     37:["在副本上设置姿态","每次复制 1,296 字节到栈上，再改副本。这个函数没有把副本写回机体。"],
@@ -120,10 +120,9 @@
     block.append(el("span",label,"label"),el("b",value),extra,el("small",hint));
     $("metrics").append(block);
   }
-  $("step").textContent=build.step;
-  $("added").textContent="本批新增 "+fmt(current.battleCount-previous.battleCount)+" 个战斗函数 · "+fmt(current.core-previous.core)+" 字节";
-  metric("战斗代码 · 按字节",pct(sizes.core,totalBytes),fmt(sizes.core)+" / "+fmt(totalBytes)+" 字节",track(sizes.core,totalBytes,"战斗代码"));
-  metric("已匹配战斗函数",registry.size+" / "+rows.length,"联合链接后整段一致",track(registry.size,rows.length,"已匹配战斗函数"));
+  const animation=initAnimation(SP_PROGRESS.animation,build.window,{$,el,link,fmt,hex,sum,bodyLink});
+  metric("战斗核心 · 按字节",pct(sizes.core,totalBytes),fmt(sizes.core)+" / "+fmt(totalBytes)+" 字节",track(sizes.core,totalBytes,"战斗核心"));
+  metric("已匹配核心函数",registry.size+" / "+rows.length,"联合链接后整段一致",track(registry.size,rows.length,"已匹配核心函数"));
   metric("世界阶段函数",stageTotal+" / "+stages.length,"编号 4 为断言分支",track(stageTotal,stages.length,"已匹配的阶段函数"));
   metric("场景命令函数",sceneTotal+" / "+sceneRows.length,"34 个命令，3 个共用入口",track(sceneTotal,sceneRows.length,"场景命令函数"));
   for(const [key,label,test] of [
@@ -436,7 +435,6 @@
     renderRows();
     location.hash="functions";
   }
-  $("latest").onclick=()=>inspectStep(current.step);
   for (const item of history){
     const added=rows.filter(f=>f.step===item.step);
     const r=el(added.length?"button":"div");
@@ -936,7 +934,9 @@
     targetList.append(group);
   }
   for(const area of regions)addChoiceGroup(area.title,rows.filter(f=>f.area===area).map(f=>[f.pc,f.name]));
-  addChoiceGroup("区间外依赖", [...externalByPc].sort(([a],[b])=>Number(a)-Number(b)));
+  const targets=[...externalByPc].sort(([a],[b])=>Number(a)-Number(b));
+  addChoiceGroup("已匹配的区间外函数",targets.filter(([pc])=>animation.has(pc)));
+  addChoiceGroup("其他区间外依赖",targets.filter(([pc])=>!animation.has(pc)));
   // Store one shortest path per target. The three callbacks are the only
   // indirect edges. Do not combine unrelated runs into a dynamic stack.
   const paths=new Map(Object.keys(roots).map(pc=>[pc,[{pc}]]));
@@ -960,8 +960,8 @@
     for(const {pc,at} of path){
       const f=byPc.get(pc),cell=el("div",undefined,"flow-node");
       const call=at||origins.map(i=>hex(i.site)+" "+i.op.toUpperCase()).join(" / ");
-      const desc=f?f.area.title:"区间外依赖";
-      cell.append(el("span",call,"mono"),f?link(f.name,bodyLink(pc)):el("b",externalByPc.get(pc)),
+      const desc=f?f.area.title:animation.has(pc)?"独立构建已匹配":"区间外依赖";
+      cell.append(el("span",call,"mono"),f?link(f.name,bodyLink(pc)):animation.has(pc)?animation.link(pc):el("b",externalByPc.get(pc)),
         el("small",hex(pc)+" · "+desc));
       strip.append(cell);
     }
@@ -1084,6 +1084,9 @@
     meta.replaceChildren(el("strong",fmt(f.size)+" B"),el("span",f.step?"已匹配 · "+f.step:"待还原","badge"+(f.step?"":" pending")));
     if(f.src)meta.append(link(f.src.split("/").pop()+" ↗",f.src));
     meta.append(link("从入口追踪","#flow-"+f.pc.slice(2)));
+    for(const pc of new Set(imports.filter(r=>r.entry===f.pc&&animation.has(r.target)).map(r=>r.target))){
+      meta.append(animation.link(pc));
+    }
     if(platform[f.pc])meta.append(link("平台辅助代码 ↗","matching/battle/ee_math.h"));
     if(build.vu[f.pc])meta.append(el("span","原盘含 "+build.vu[f.pc]+" 条 VU0 指令"));
     if(f.phase)meta.append(el("span","启动阶段的间接回调"));
@@ -1114,6 +1117,7 @@
     if(f){openFunction(f);return;}
     if(modal.open)modal.close();
     previousSection=location.hash;
+    animation.route(location.hash);
     trackRoute(location.hash);
     const flowRoute=location.hash.match(/^#flow(?:-([\da-f]{6}))?$/i);
     if(flowRoute){

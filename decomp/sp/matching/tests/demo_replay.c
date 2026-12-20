@@ -89,7 +89,7 @@ int main(void) {
       store32(a + 184, m->profile.hp);
       memcpy(a + 188, &m->profile.max_en, 2);
       memcpy(a + 190, &m->profile.en, 2);
-      memcpy(a + 192, &m->voice, 2);
+      memcpy(a + 192, &m->unit_id, 2);
       a[194] = m->other;
       a[195] = m->pilot_count;
       memcpy(a + 196, &m->states, 2);

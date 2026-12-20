@@ -1,16 +1,17 @@
 #include "ak.h"
 
-/* 00307F30 */
-void silence_actors(Battle *b) {
+/* 00307F30. ActorInfo +192 indexes both the robot list and the small
+ * unit icon map. Stage 34 preloads icons for both teams. */
+void cache_actor_icons(Battle *b) {
   int i;
   Actors *side;
   for (i = 0; i < 2; i++) {
     int j;
     side = SIDE(b, i);
     for (j = 0; j < 8; j++) {
-      int v = side->members[j]->voice;
-      if (v > -1)
-        reset_voice(v, 0);
+      int id = side->members[j]->unit_id;
+      if (id > -1)
+        cache_unit_icon(id, 0);
     }
   }
   b->script.current++;

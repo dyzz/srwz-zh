@@ -54,7 +54,31 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .box{padding:24px 26px}
 #areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 24px}
 #subsystems{margin-bottom:18px}
-#flow{margin-bottom:16px}
+#flow,#animation{margin-bottom:16px}
+#animation-proof{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:15px}
+#animation-proof div{display:grid;align-content:start;border-radius:9px;padding:11px 14px;background:var(--tint)}
+#animation-proof strong{font-size:19px}
+#animation-proof :is(span,small),.helper-sites{color:var(--sub);font-size:13px}
+.helper-grid{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);align-items:start;gap:18px;margin:18px 0 10px}
+#helper-list{display:grid;gap:5px}
+#helper-list a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:9px 12px;font-size:14px}
+#helper-list a:hover{background:var(--tint)}
+#helper-list [aria-current=true],#helper-list [aria-current=true]:hover{color:white;background:var(--green);border-color:var(--green)}
+#helper-panel{border-radius:10px;background:#f6f8f6;padding:15px 20px;overflow-wrap:anywhere;font-size:14px}
+#helper-panel h4{margin:14px 0 5px}
+#helper-panel .links{margin-top:9px}
+#helper-panel .helper-sites{line-height:1.8}
+#helper-panel summary{color:var(--green);font-size:13px;font-weight:500}
+#helper-runtime{padding:15px 0 0;margin:18px 0 0;border-top:1px solid var(--line)}
+#helper-runtime .q-select span{font-size:13px;color:var(--sub)}
+@media(max-width:720px){
+  #animation-total{display:block;margin:4px 0 0 17px}
+  #helper-list{scroll-margin-top:12px}
+  #animation-proof,#helper-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #animation-proof div,#helper-list a{padding:8px 10px}
+  .helper-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  #helper-panel{padding:13px}
+}
 #flow h3{margin:19px 0 10px}
 #window-hash{margin:12px 0;background:var(--tint);border-radius:7px;color:var(--green);padding:10px 14px;overflow-wrap:anywhere}
 #flow-roots,#flow-path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}

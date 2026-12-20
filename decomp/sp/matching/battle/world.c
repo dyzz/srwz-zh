@@ -47,7 +47,7 @@ u16 battle_tick(Battle *b) {
     load_world(b);
     break;
   case 34:
-    silence_actors(b);
+    cache_actor_icons(b);
     break;
   case 12:
     split_cutin(b);

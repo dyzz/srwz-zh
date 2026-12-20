@@ -24,7 +24,7 @@ void decode_demo(Demo *demo, Context *c) {
       DemoMember *d = (DemoMember *)ptr;
       ActorInfo *m = &t->members[j];
 
-      m->voice = d->voice;
+      m->unit_id = d->unit_id;
       m->pilot_count = d->pilots;
       m->profile.max_hp = m->profile.hp = d->hp;
       m->profile.max_en = m->profile.en = d->en;

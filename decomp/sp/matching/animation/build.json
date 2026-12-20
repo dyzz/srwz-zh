@@ -1,0 +1,46 @@
+{
+  "reference_sha256": "9c345c4a19e7abd791b00af707fe1f44086da6b1b21b8a4344a5872b307c5101",
+  "source_sha256": "d5eaf5138a8c9e3791add872ad1669136f245934bfdf18d4a0e985e0a03ac113",
+  "objects": 221,
+  "gnu_sha256": "a765b6bc0f22ef20ac0bf5bb45c48498b8bfc6068be4cb5d5e3aad22377f4ddf",
+  "window": {
+    "start": "0x2e89c0",
+    "end": "0x30f1f0",
+    "size": 157744,
+    "functions": 499,
+    "body": 154696,
+    "padding": 3048,
+    "gaps": 367,
+    "sha256": "4b3433f81270a882be7b78b713313187b4b9c40efe626866beef362ecf930794"
+  },
+  "mw": {
+    "functions": 504,
+    "regions": 26,
+    "checked_bytes": 160468,
+    "r32": 138,
+    "r26": 1544,
+    "hi16": 1028,
+    "lo16": 1028,
+    "gprel16": 18,
+    "internal_r26": 1337,
+    "menu_sites": 0,
+    "gp": "0x4d2870",
+    "same_comment": true,
+    "result": "MATCH",
+    "elf_sha256": "55320a03bbc1b90079378b3005cb1e12a4e48b55153a85446fcca4919601e253"
+  },
+  "calls_sha256": "cc4e25c426b7854073b3a88d7c8c24a169ea081265b762e1f07866a8e56ad2db",
+  "imports_sha256": "39235313fced42d14cf9de696a9d4a377697a82c3db1a5f2e15308a146efdbad",
+  "step": "RE1-T",
+  "compilers": [
+    "mwcps2-3.0b50-030527",
+    "mwcps2-3.0b52-030722"
+  ],
+  "mutations": {
+    "code": 504,
+    "padding": 367,
+    "data": 21
+  },
+  "extra_calls_sha256": "ddf2f5a16d2a649e63b9afd6caee26a12a1e882c72fc379e4ba43913300957cd",
+  "extra_sha256": "7cb4520172d6d3f7e8a7310c0259c5ab91747a006c40acaf17588896628a1f47"
+}

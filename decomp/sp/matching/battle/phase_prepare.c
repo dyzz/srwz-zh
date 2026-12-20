@@ -44,7 +44,7 @@ int phase_prepare(void) {
       for (j = 0; j < 8; j++) {
         ActorInfo *m = &t->members[j];
         int k;
-        RobotIndex *r = robot_index(db, m->voice);
+        RobotIndex *r = robot_index(db, m->unit_id);
 
         if (!r)
           continue;
@@ -80,7 +80,7 @@ int phase_prepare(void) {
         for (j = 0; j < a->layers; j++) {
           AttackInfo *p = &a->split_sources[j];
           WeaponIndex *w = weapon_index(
-              db, renderer.context->teams[a->side].members[p->member].voice,
+              db, renderer.context->teams[a->side].members[p->member].unit_id,
               p->state);
           p->id = w->id;
           p->bank = w->bank;
@@ -95,7 +95,7 @@ int phase_prepare(void) {
         for (j = 0; j < a->count; j++) {
           AttackInfo *p = &a->sources[j];
           WeaponIndex *w = weapon_index(
-              db, renderer.context->teams[a->side].members[p->member].voice,
+              db, renderer.context->teams[a->side].members[p->member].unit_id,
               p->state);
           if (w) {
             p->id = w->id;
@@ -109,7 +109,7 @@ int phase_prepare(void) {
       } else {
         AttackInfo *p = &a->sources[a->selected];
         WeaponIndex *w = weapon_index(
-            db, renderer.context->teams[a->side].members[p->member].voice,
+            db, renderer.context->teams[a->side].members[p->member].unit_id,
             p->state);
         if (w) {
           p->id = w->id;

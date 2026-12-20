@@ -136,7 +136,7 @@ typedef struct {
 typedef struct {
   u8 gap[24];
   int type, pad;
-  int voice;
+  int unit_id;
   u8 reserved[12];
   u8 ready, flag;
   u8 more[14];
@@ -360,7 +360,7 @@ struct ActorInfo {
   u16 id;
   CueMask traits;
   Profile profile;
-  s16 voice;
+  s16 unit_id;
   u8 other, pilot_count;
   u16 states;
 };
@@ -684,7 +684,7 @@ extern void place_single(Battle *);
 extern void place_idle(Battle *);
 extern void retire_actors(Battle *);
 extern void retire_side(Battle *);
-extern void silence_actors(Battle *);
+extern void cache_actor_icons(Battle *);
 extern void arrange_formation(Battle *);
 extern void pose_actors(Battle *);
 extern void copy_actors(Battle *);
@@ -756,7 +756,7 @@ extern int draw_end(int, int);
 extern void face_actor(Actor *, float);
 extern int layer_ready(SceneLayer *);
 extern void reset_data(void *), release_actor(Actor *),
-    remove_actor(Renderer *, u8, u8), reset_voice(int, int);
+    remove_actor(Renderer *, u8, u8), cache_unit_icon(int, int);
 extern void setup_screen_info(InfoBox *, int), update_info(InfoBox *),
     setup_actor_info(InfoBox *, int);
 extern void prepare_layer_data(SceneData *, u8, s8, int),
@@ -873,7 +873,7 @@ extern void release_part(Part *);
 extern void *allocate_bytes(unsigned);
 extern void free_bytes(void *);
 extern const float portrait_z;
-extern void begin_portraits(Portrait *, int *, int *, u8);
+extern void begin_portraits(Portrait *, int *, int *, int);
 extern int portrait_status(void);
 extern PortraitSlot portrait_slots[4];
 extern void init_upload(Upload *, int, int, int, int, int, int, int);
@@ -1394,7 +1394,7 @@ extern u8 notice_flag_a[], notice_flag_b[], notice_flag_c[], notice_flag_d[];
 extern void notify_hit(int, int, int, int, int, int);
 
 typedef struct {
-  u16 x, pad, y, width, height, extra, base, palette, offset;
+  u16 x, right, y, width, height, extra, base, palette, offset;
   u8 attr, columns, format, tw, th, pad2;
 } Tile;
 extern GsPair *gif_tag(GsPair *, u64, int, int, int, int, int, int);
@@ -1402,7 +1402,7 @@ extern GsPair *gif_ad(GsPair *, u64, u64);
 extern GsPair *gif_rgba(GsPair *, int, int, int, int),
     *gif_xyz(GsPair *, int, int, int, int), *gif_uv(GsPair *, int, int);
 extern int upload_portrait(Portraits *);
-extern void get_tile(int, Tile *);
+extern int get_tile(int, Tile *);
 extern GsPair *draw_portrait(Portraits *, GsPair *, u32, u32, u32),
     *draw_tile(GsPair *, int, u32, u32);
 
@@ -1648,7 +1648,7 @@ typedef struct {
   u16 count, background, key, pad, flags, rest[3];
 } DemoTeam;
 typedef struct {
-  int voice;
+  int unit_id;
   u32 pilots;
   int hp, en;
 } DemoMember;

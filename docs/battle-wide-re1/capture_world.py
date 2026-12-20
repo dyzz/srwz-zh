@@ -60,14 +60,14 @@ PROBES = {
 }
 
 
-def capture(out, joined, case, seed, *, extra=None, world=True):
+def capture(out, joined, case, seed, *, extra=None, world=True, selection=None):
     disc = "jp" if case.startswith("jp") else "v4"
     iso = DISCS[disc][0]
     jp = image("jp")
     target = jp if disc == "jp" else image("v4")
     table = stages(jp)
     eq(stages(target), table, "v4 routing")
-    layout, tables = specs(True)
+    layout, tables = specs(True) if selection is None else selection
     ranges = joined_ranges(joined.read_bytes(), jp, layout, tables)
     out.mkdir(exist_ok=False, parents=True)
     with Armsx2Session(iso, CARD, out, renderer="sw", command_timeout=180) as vm:

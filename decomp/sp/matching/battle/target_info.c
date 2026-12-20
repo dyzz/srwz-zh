@@ -3,7 +3,7 @@
 /* 00307D10 */
 void set_target_info(ActorInfo **src, TargetInfo **slots, Target *h, int i) {
   TargetInfo *dst = slots[i];
-  dst->face.voice = (*src)->voice;
+  dst->face.unit_id = (*src)->unit_id;
   {
     int a, b, c;
     a = (*src)->profile.max_hp;

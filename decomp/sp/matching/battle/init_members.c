@@ -11,7 +11,7 @@ void init_pilot_info(Pilot *p, int face) {
 /* 002ECA70 */
 void init_member_info(ActorInfo *m) {
   int i;
-  m->voice = 0;
+  m->unit_id = 0;
   m->asset = 0;
   m->profile.max_hp = m->profile.hp = 5000;
   m->profile.max_en = m->profile.en = 200;

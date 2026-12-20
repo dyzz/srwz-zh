@@ -10,6 +10,7 @@
 <script defer src="progress-data.js"></script>
 <script defer src="meters.js"></script>
 <script defer src="tracks.js"></script>
+<script defer src="animation.js"></script>
 <script defer src="progress.js"></script>
 </head>
 <body>
@@ -27,12 +28,24 @@
     <div><div class="kicker">PLAYSTATION 2　 /　 SLPS_259.20</div>
       <h1>战斗动画反编译进度</h1>
     </div>
-    <button class="checkpoint" id="latest" title="查看本批新增的战斗函数"><strong id="step"></strong><span id="added"></span></button>
+    <button class="checkpoint" id="latest" title="查看动画独立构建"><strong id="step"></strong><span id="added"></span></button>
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
   <p class="note">日版 SP 战斗动画核心。按原盘函数体计数，鉴赏菜单、脚本和素材另计。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a>　<a href="#sprites">图元绘制</a></p>
+  <details class="box" id="animation">
+    <summary>战斗动画独立构建<span id="animation-total"></span></summary>
+    <div id="animation-proof"></div>
+    <p id="animation-checks"></p>
+    <p>扫描日版 SP 主程序中的直接跳转，找到 8 个仅由核心区直接引用的函数。间接调用可能还有其他来源。这 8 个函数单独列出，保留上方 496 个核心函数的统计范围。</p>
+    <div class="helper-grid">
+      <div id="helper-list" aria-label="选择核心区外的函数"></div>
+      <div id="helper-panel" aria-live="polite"></div>
+    </div>
+    <div id="helper-runtime"></div>
+    <p class="links"><a href="matching/animation/README.md">复现方法 ↗</a><a href="matching/animation/build.json">独立链接摘要 ↗</a><a href="matching/animation/baseline.tsv">新增函数摘要 ↗</a><a href="matching/animation/calls.tsv">新增调用点 ↗</a><a href="#flow">核心调用路径</a></p>
+  </details>
   <details class="box" id="flow">
     <summary>整段字节核验与调用路径<span id="window-summary"></span></summary>
     <p id="window-proof"></p>
@@ -372,7 +385,7 @@
   <section id="evidence">
     <div class="section-title"><div class="kicker">VERIFICATION</div><h2>复核记录</h2></div>
     <div class="columns">
-      <div class="box"><h3>战斗动画逐批累计</h3><p class="source">点击批次查看当时新增的战斗函数。</p><div id="history"></div></div>
+      <div class="box"><h3>战斗核心逐批累计</h3><p class="source">点击批次查看新增的核心函数。<a href="#animation">另看独立构建</a></p><div id="history"></div></div>
       <div class="box"><h3>联合构建核验（含鉴赏入口）</h3><div id="checks"></div>
         <p class="links"><a href="matching/battle/mwlink.tsv">链接记录 ↗</a><a href="matching/battle/negative.tsv">反例检查 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
       </div>

@@ -12,6 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
+import animation_record  # noqa: E402
 import match  # noqa: E402
 import track_report  # noqa: E402
 from core_graph import CORE, CORE_SHA256, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
@@ -856,6 +857,74 @@ def node_runs(cases, objects):
     return result
 
 
+def animation_data():
+    data = animation_record.report()
+    info = data["info"]
+    rows = csvrows("helpers.csv")
+    original = {r["case"]: r for r in csvrows("bindings.csv")}
+    seeds = {r["case"]: r["seed"] for r in csvrows("turns.csv")}
+    require(
+        [r["case"] for r in rows]
+        == [
+            "boot",
+            "jp",
+            "jp_wide",
+            "jp_feedback",
+            *[k for k in original if k != "jp"],
+        ],
+        "helper routes",
+    )
+    live = []
+    for record in rows:
+        key = record["case"]
+        boot = key == "boot"
+        jp = boot or key.startswith("jp")
+        v = {
+            k: int(n)
+            for k, n in record.items()
+            if k not in ("case", "disc", "seed", "sha256", "joined")
+        }
+        require(
+            min(v.values()) >= 0
+            and v["frames"] > 0
+            and v["checked"] == info["mw"]["checked_bytes"]
+            and record["disc"] == ("jp" if jp else "v4")
+            and v["changed"] == (0 if jp else 6)
+            and record["joined"] == info["gnu_sha256"]
+            and len(bytes.fromhex(record["sha256"])) == 32
+            and len(bytes.fromhex(record["seed"])) == (0 if boot else 32),
+            "helper input " + key,
+        )
+        if key in original:
+            require(
+                v["frames"] == int(original[key]["returned"])
+                and record["seed"] == seeds[key],
+                "different normal run " + key,
+            )
+        require(
+            (v["file_ids"], v["indices"], v["pools"], v["stage34"])
+            == ((10, 10, 0, 0) if boot else (0, 4, 3, 1))
+            and v["links"] == 1280 * v["pools"]
+            and v["loads"] + v["cached"] + v["absent"] == 16 * v["stage34"],
+            "pool or member totals " + key,
+        )
+        require(
+            v["batches"] >= v["multi"]
+            and v["batches"] + v["multi"] <= v["portraits"] <= v["polls"]
+            and v["portraits"] <= v["batches"] * 12
+            and bool(v["batches"]) != boot
+            and bool(v["regular"]) != boot
+            and v["wide"] == (240 if key == "jp_wide" else 0)
+            and not v["miss"]
+            and (v["hits"], v["feedback"])
+            == ((1, 2310) if key == "jp_feedback" else (0, 0)),
+            "helper observations " + key,
+        )
+        live.append(dict(case=key, disc=record["disc"], **v))
+    data["live"] = live
+    return data
+
+
 def command_runs(runs, stages, inventory, results, commands):
     keys = [r["case"] for r in runs]
     require([r["case"] for r in results] == keys, "command routes")
@@ -1042,6 +1111,7 @@ def report():
         windows=WINDOWS,
         sizes=sizes,
         build=info,
+        animation=animation_data(),
         boundary=battle_window(inventory_rows, info, spans, mutants),
         tracks=track_report.report(csvrows, inventory_rows),
         load=LOAD_SIZE,
