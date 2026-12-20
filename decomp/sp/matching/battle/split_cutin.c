@@ -55,11 +55,11 @@ void split_cutin(Battle *b) {
       queue_op(p, 25, 0);
     }
     profile = &SIDE(b, t->side)->members[info->member]->profile;
-    if (profile->cutin[3] >= 0) {
+    if (profile->pilots[0].split >= 0) {
       key = queue_op(p, 18, 8);
-      if (profile->cutin[3] < 0)
+      if (profile->pilots[0].split < 0)
         script_error(no_split);
-      key[0] = (u16)profile->cutin[3];
+      key[0] = (u16)profile->pilots[0].split;
       queue_op(p, 19, 0);
       l->missing = 0;
     } else

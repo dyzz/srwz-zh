@@ -26,3 +26,8 @@ address	role	result	diagnostic
 0x3069e0	actor layer comparison	detected	joined .text.306230 DIFF 0x3069e0 3a->3b
 0x4b42d8	shared scene command 30	detected	joined .rodata.scene_tick DIFF 0x4b42d8 20->21
 0x4b42e7	final byte of scene switch	detected	joined .rodata.scene_tick DIFF 0x4b42e7 00->01
+0x2f0498	speaker rule switch bound	detected	joined .text.2ef760 DIFF 0x2f0498 0e->0f
+0x4b3d64	speaker rule 5 default label	detected	joined .rodata.cue_speaker DIFF 0x4b3d64 28->29
+0x4b3d87	last byte of speaker case table	detected	joined .rodata.cue_speaker DIFF 0x4b3d87 00->01
+0x2f1d50	dialogue fallback range	detected	joined .text.2ef760 DIFF 0x2f1d50 08->09
+0x2f20c0	dialogue resource guard	detected	joined .text.2ef760 DIFF 0x2f20c0 1b->1a

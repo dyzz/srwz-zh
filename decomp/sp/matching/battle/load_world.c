@@ -52,7 +52,7 @@ void queue_portrait(Battle *b) {
   i = turn_side(b, 0)->members[0];
   p = &i->profile;
   portraits.count = 0;
-  add_portrait(&portraits, i->profile.face, 0, p->data);
+  add_portrait(&portraits, i->profile.pilots[0].face, 0, &p->pilots[0].data);
   start_portraits(&portraits, 1);
   b->layers[0].data.resource = -1;
   b->layers[1].data.resource = -1;

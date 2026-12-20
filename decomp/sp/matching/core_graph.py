@@ -12,6 +12,23 @@ SCENE_TABLE = 0x4B4260
 PHASE = 0x685840
 
 
+def local_switch(text, addr, length, body, size):
+    """Check a table of word-sized destinations inside one EE function."""
+    if (
+        length <= 0
+        or addr & 3
+        or length & 3
+        or addr < BASE
+        or addr + length > BASE + len(text)
+    ):
+        raise ValueError(f"switch extent at {addr:#x}")
+    labels = unpack_from(f"<{length // 4}I", text, addr - BASE)
+    for i, label in enumerate(labels):
+        if label & 3 or not body <= label < body + size:
+            raise ValueError(f"switch label {i} outside {body:#x}")
+    return labels
+
+
 def word(text, pc):
     return unpack_from("<I", text, pc - BASE)[0]
 
@@ -144,3 +161,29 @@ def inventory(text, layout):
         )
         for pc, (n, kind) in entries.items()
     ]
+
+
+def direct_calls(text, entries):
+    """Preserve individual call sites, including repeated calls and direct tails."""
+    addresses = {int(e["address"], 0) for e in entries}
+    for entry in entries:
+        start = int(entry["address"], 0)
+        end = start + int(entry["size"])
+        for pc in range(start, end, 4):
+            w = word(text, pc)
+            op = w >> 26
+            if op not in (2, 3):
+                continue
+            target = direct_target(w)
+            if not CORE[0] <= target < CORE[1]:
+                continue
+            if target not in addresses:
+                raise ValueError(f"non-entry target from {pc:#x}")
+            if op == 2 and (pc + 8 != end or entry["exit"] != "tail"):
+                raise ValueError(f"non-terminal jump at {pc:#x}")
+            yield dict(
+                owner=hex(start),
+                site=hex(pc),
+                op="j" if op == 2 else "jal",
+                target=hex(target),
+            )

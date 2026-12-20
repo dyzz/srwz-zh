@@ -55,10 +55,10 @@ void read_playback(Playback *p) {
 }
 
 /* 002FD890 */
-void set_draw_offset(int frame, u16 x, u16 y) {
+void set_draw_offset(const char *text, s16 x, s16 y) {
   *draw_x = x;
   *draw_y = y;
-  set_palette(frame, 0, 0x81f5, 0);
+  draw_text_run(text, 0, 0x81f5, 0);
 }
 
 /* 002FD8B0 */

@@ -2,14 +2,14 @@
 
 /* 002F2140 */
 void reset_cue_data(SceneData *d) {
-  d->tracks[0].first = 0;
-  d->tracks[0].last = 0;
-  d->tracks[1].first = 0;
-  d->tracks[1].last = 0;
-  d->tracks[2].first = 0;
-  d->tracks[2].last = 0;
-  d->tracks[3].first = 0;
-  d->tracks[3].last = 0;
+  d->tracks[0].count = 0;
+  d->tracks[0].current = 0;
+  d->tracks[1].count = 0;
+  d->tracks[1].current = 0;
+  d->tracks[2].count = 0;
+  d->tracks[2].current = 0;
+  d->tracks[3].count = 0;
+  d->tracks[3].current = 0;
   reset_cue_side(&d->sides[0]);
   reset_cue_side(&d->sides[1]);
 }

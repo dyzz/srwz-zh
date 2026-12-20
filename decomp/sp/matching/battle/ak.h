@@ -39,10 +39,35 @@ typedef struct {
   u8 flags, a, b, c;
   u16 d, e;
 } BundleData;
+/* The live bundle contains a 4-byte list table, weighted 8-byte
+ * candidates, tests, overrides, dialogue records and a string bank. */
+typedef struct {
+  s16 first;
+  u8 count;
+  u8 fallback : 5, type : 3;
+} CueList;
+typedef struct {
+  u8 first, count, weight, special;
+  u16 start;
+  u8 length, pad;
+} CueEntry;
+typedef struct {
+  u8 type, side, index, code, group, subgroup;
+  u16 value;
+} CueRule;
+typedef struct {
+  u16 id;
+  u8 flag, index;
+} CueFilter;
 typedef struct {
   BundleData *header;
   u8 *a, *b, *c, *d, *e, *f;
 } Bundle;
+typedef struct {
+  CueEntry *entries[120];
+  u16 limits[120], weight;
+  u8 count;
+} CuePool;
 typedef struct ActorInfo ActorInfo;
 typedef struct TeamInfo TeamInfo;
 typedef struct {
@@ -52,19 +77,31 @@ typedef struct {
   int pad;
 } CueSide;
 typedef struct {
-  s16 pad;
-  u16 x, y, columns, width, height;
+  u8 column, row;
+  s16 x, y;
+  u16 columns, width, height;
   u8 active, extra;
 } CueWindow;
 typedef struct {
-  u8 pad[96];
-  void *first, *last;
-  u8 gap[4];
+  u16 sound;
+  struct {
+    u16 speaker : 10, expression : 4, pad : 2;
+  } meta;
+  u32 text;
+} Dialogue;
+/* SceneData +240 contains four 108-byte tracks. Roles 0 and 1
+ * use the action side, roles 2 and 3 use the opposing side. */
+typedef struct {
+  Dialogue *entries[16];
+  s8 faces[16];
+  int count, current;
+  u8 active, sources[16], pad[3];
 } CueTrack;
 typedef struct {
   CueSide sides[2];
+  u8 gap[16];
   CueTrack tracks[4];
-  u8 gap[16], header[24], body[96];
+  char header[24], body[96];
   int resource;
   CueWindow *window;
 } SceneData;
@@ -250,20 +287,37 @@ typedef struct {
 } Actor;
 /* The two cut-in selectors are signed halfwords at ActorInfo +12 and +18. */
 typedef struct {
-  s16 cutin[8];
-  u16 face, pad2;
-  u8 data[148];
+  u8 group, subgroup;
+  u16 masks[3];
+} CueMask;
+/* A profile contains seven 24-byte pilot records. The portrait code
+ * uses +16 for the face and +20 for the name pointer in each. */
+typedef struct {
+  s16 standard, pad;
+  u16 id;
+  s16 split;
+  CueMask traits;
+  s16 face;
+  u8 flag, spare;
+  char *data;
+} Pilot;
+typedef struct {
+  Pilot pilots[7];
   int value;
   u8 gap[4];
   u16 variant, tail;
 } Profile;
 struct ActorInfo {
-  u8 pad[12];
+  u16 pad, id;
+  CueMask traits;
   Profile profile;
   s16 voice;
+  u8 other, pilot_count;
+  u16 states;
 };
 struct TeamInfo {
-  u8 pad[1616];
+  CueMask traits;
+  u8 pad[1608];
   int key;
   u32 count;
   int camera;
@@ -486,7 +540,7 @@ extern void reset_fade(Node *);
 extern void step_fade(Node *);
 extern void fade_idle(Node *);
 typedef struct {
-  u8 state, pad, id;
+  u8 state, track, id;
 } Cue;
 extern Cue cues[2];
 extern u8 cue_a, cue_b, cue_c, cue_d;
@@ -524,7 +578,8 @@ typedef struct {
 extern PadPair battle_keys;
 extern void read_normal_keys(Playback *), read_special_keys(Playback *);
 extern u16 draw_x[], draw_y[];
-extern void set_palette(int, int, int, int);
+extern void draw_text_run(const char *, int, int, int);
+extern void set_draw_offset(const char *, s16, s16);
 extern void mark_text_dirty(void);
 extern int draw_end(int, int);
 extern void face_actor(Actor *, float);
@@ -533,7 +588,7 @@ extern void reset_data(void *), release_actor(Actor *),
     remove_actor(Renderer *, u8, u8), reset_voice(int, int);
 extern void setup_screen_info(InfoBox *, int), update_info(InfoBox *),
     setup_actor_info(InfoBox *, int);
-extern void prepare_layer_data(SceneData *, int, int, int),
+extern void prepare_layer_data(SceneData *, u8, s8, int),
     copy_data(void *, void *, int);
 extern Actors actor_groups[2];
 typedef struct {
@@ -561,7 +616,8 @@ typedef struct {
   u8 current, next;
   s8 index;
   u8 count;
-  int ids[12], kinds[12], params[12];
+  int ids[12], kinds[12];
+  char *params[12];
   u8 dirty, display, gap[6];
   s16 x, y, z;
   u8 pad[18];
@@ -816,7 +872,7 @@ extern void apply_scene_actors(SceneLayer *);
 typedef struct {
   u8 bank, source, side, member, a, b, c, d, e, f, type;
 } CueArgs;
-extern int append_cue(SceneData *, CueArgs *, int, u8, int, int, int);
+extern int append_cue(SceneData *, CueArgs *, u8, u8, s8, u8, s8);
 extern int is_pair(Turn *);
 
 extern char bad_hit_type[];
@@ -842,7 +898,7 @@ extern const NoticePose notice_poses[];
 typedef struct {
   u16 id, icon;
   int uses;
-  u8 pad[8];
+  CueMask traits;
 } ExtraCode;
 extern const ExtraCode extra_codes[];
 extern int extra_icon(HitInfo *);
@@ -881,5 +937,73 @@ extern int front_side;
 typedef struct {
   u8 low : 4, bit4 : 1, bit5 : 1, bit6 : 1, high : 1;
 } IconBits;
+
+extern Dialogue *current_line(CueTrack *);
+extern CueEntry *choose_weighted_line(CuePool *);
+extern u8 cue_unit_differs(ActorInfo *, CueRule *),
+    exclude_unit(ActorInfo *, CueRule *), different_pilot(Pilot *, CueRule *),
+    exclude_pilot(Pilot *, CueRule *), exclude_team(TeamInfo *, CueRule *);
+extern s16 main_face(CueSide *, u16, u16 *, char **),
+    member_face(CueSide *, u16, u16 *, char **, int),
+    resolve_face(CueSide *, u16, u16 *, char **);
+
+typedef struct {
+  u16 pad;
+  CueMask traits;
+  u8 gap[6];
+} TraitBranch;
+
+extern unsigned byte_length(const char *);
+extern char *copy_string(char *, const char *),
+    *copy_n(char *, const char *, unsigned),
+    *find_string(const char *, const char *);
+extern char blank_name[], escape_newline[], unknown_name[], bad_cue_class[],
+    service_source[], bad_channel[];
+extern u8 hide_dialogue[];
+extern void clear_channel(int), start_channel(int, int, int),
+    expand_line(char *, const char *), advance_line(SceneData *, u8),
+    draw_dialogue(SceneData *);
+extern void cue_text(CueWindow *, const char *, s8, s8, int),
+    next_row(CueWindow *);
+extern u8 exclude_speaker(SceneData *, CueArgs *, CueRule *),
+    exclude_context(SceneData *, CueArgs *, CueRule *),
+    exclude_situation(SceneData *, CueArgs *, CueRule *);
+extern u8 consider_cue(SceneData *, CueArgs *, CuePool *, CueEntry *);
+extern u8 register_face(SceneData *, Dialogue *, int),
+    register_member_face(SceneData *, Dialogue *, int, int);
+
+extern const TraitBranch id_codes[], form_codes[];
+extern u8 exclude_group(const ExtraCode *, CueRule *),
+    exclude_branch(const TraitBranch *, CueRule *);
+
+extern u8 member_unit_id(CueSide *s, CueRule *r, int i);
+
+extern u8 previous_unit_id(CueSide *s, CueRule *r);
+
+extern u8 main_unit_id(CueSide *s, CueRule *r);
+
+extern u8 member_pilot_id(CueSide *s, CueRule *r, int i);
+
+extern u8 previous_pilot_id(CueSide *s, CueRule *r);
+
+extern u8 main_pilot_id(CueSide *s, CueRule *r);
+
+extern u8 other_pilot_id(CueSide *s, CueRule *r);
+
+extern u8 member_unit_mask(CueSide *s, CueRule *r, int i);
+
+extern u8 previous_unit_mask(CueSide *s, CueRule *r);
+
+extern u8 main_unit_mask(CueSide *s, CueRule *r);
+
+extern u8 member_pilot_mask(CueSide *s, CueRule *r, int i);
+
+extern u8 previous_pilot_mask(CueSide *s, CueRule *r);
+
+extern u8 main_pilot_mask(CueSide *s, CueRule *r);
+
+extern u8 other_pilot_mask(CueSide *s, CueRule *r);
+
+extern u8 team_mask(CueSide *s, CueRule *r);
 
 #endif

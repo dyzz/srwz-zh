@@ -28,7 +28,7 @@ GROUPS = {
     0x301760: "遮罩与雾层",
     0x301E10: "机体与运动",
     0x303240: "场景与特写",
-    0x306C60: "影子与相机",
+    0x306C60: "影子与战斗信息框",
     0x307D10: "世界脚本与战斗主循环",
 }
 
@@ -98,11 +98,44 @@ def battle_inventory(code, stages, info):
         require(r["world"] == world.pop(pc, ""), "world handler " + pc)
         scene = list(map(int, r["scene"].split(","))) if r["scene"] else []
         scene_ops.extend(scene)
-        inventory.append(dict(pc=pc, size=n, scene=scene))
+        inventory.append(dict(pc=pc, size=n, scene=scene, phase=int(r["phase"])))
         cursor = (cursor + n + 15) & ~15
     require(cursor == CORE[1] and not definitions and not world, "battle coverage")
     require(sorted(scene_ops) == list(range(34)), "scene command coverage")
+    path = B / "calls.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["calls_sha256"],
+        "stale battle calls",
+    )
+    add_calls(entries, inventory, match.rows(path))
     return inventory
+
+
+def add_calls(entries, inventory, calls):
+    by_pc = {row["pc"]: row for row in inventory}
+    tails = {e["address"] for e in entries if e["exit"] == "tail"}
+    for entry in entries:
+        by_pc[entry["address"]].update(calls=[], outside=int(entry["direct"]))
+    last = 0
+    for c in calls:
+        source, target, op = c["owner"], c["target"], c["op"]
+        require(source in by_pc and target in by_pc, "unknown call endpoint")
+        pc, addr = int(c["site"], 0), int(source, 0)
+        offset = pc - addr
+        caller, callee = by_pc[source], by_pc[target]
+        require(
+            0 <= offset <= caller["size"] - 8 and not pc % 4 and pc > last,
+            "misplaced or duplicate call",
+        )
+        require(
+            op == "jal"
+            or (op == "j" and source in tails and offset + 8 == caller["size"]),
+            "bad tail transfer",
+        )
+        last = pc
+        callee["outside"] -= 1
+        require(callee["outside"] >= 0, "bad caller count")
+        caller["calls"].append([target, offset, op])
 
 
 def runtime(cases, stages):

@@ -4,13 +4,14 @@ from pathlib import Path
 import sys
 
 import match
-from core_graph import CORE, SCENE_TABLE, extents, scenes
+from core_graph import CORE, SCENE_TABLE, direct_calls, extents, local_switch, scenes
 from record import checked_rows
 from world_graph import ASSERTION, BASE, COMMIT, FIRST, WORLD_TABLE, stages
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from progress import (
     PAGE_DATA,
+    add_calls,
     command_runs,
     csvrows,
     node_runs,
@@ -21,6 +22,56 @@ from progress import (
 
 
 class BattleTests(unittest.TestCase):
+    def test_call_graph_references(self):
+        points = report()["inventory"]
+        calls = [(r["pc"], *c) for r in points for c in r["calls"]]
+        self.assertEqual(len(calls), 1305)
+        self.assertEqual(sum(c[-1] == "j" for c in calls), 36)
+        self.assertEqual(len({c[:2] for c in calls}), 777)
+        cues = [c for c in calls if c[1] == "0x2f1bf0"]
+        self.assertEqual(len(cues), 39)
+        self.assertEqual(sum(c[0] == "0x3057b0" for c in cues), 34)
+        self.assertEqual(sum(c[0] == "0x306230" for c in cues), 5)
+
+    def test_call_graph_rejects_invalid_addresses(self):
+        owner = CORE[0]
+        data = bytearray(owner + 16 - BASE)
+        entries = [dict(address=hex(owner), size=16, direct=2, exit="tail")]
+        struct.pack_into(
+            "<4I",
+            data,
+            owner - BASE,
+            0x0C000000 | (owner >> 2),
+            0,
+            0x08000000 | (owner >> 2),
+            0,
+        )
+        calls = list(direct_calls(data, entries))
+        self.assertEqual([c["op"] for c in calls], ["jal", "j"])
+        for bad in [
+            calls[::-1],
+            calls * 2,
+            [dict(calls[0], op="j")],
+            [dict(calls[0], target=hex(owner + 4))],
+            [dict(calls[0], site=hex(owner + 12))],
+        ]:
+            with self.assertRaises(ValueError):
+                add_calls(entries, [dict(pc=hex(owner), size=16)], bad)
+        data[owner - BASE] ^= 1
+        with self.assertRaises(ValueError):
+            list(direct_calls(data, entries))
+
+    def test_local_switch_ranges(self):
+        valid = BASE + 4, BASE + 4, BASE + 12
+        data = struct.pack("<3I", *valid)
+        self.assertEqual(local_switch(data, BASE, 12, BASE + 4, 12), valid)
+        for label in (BASE, BASE + 5, BASE + 16):
+            with self.assertRaises(ValueError):
+                local_switch(struct.pack("<I", label), BASE, 4, BASE + 4, 12)
+        for length in (0, 2, 16):
+            with self.assertRaises(ValueError):
+                local_switch(data, BASE, length, BASE + 4, 12)
+
     def test_core_bounds_reject_fallthrough_and_crossing(self):
         # A return with an occupied delay slot and a tail call followed by padding.
         bounds = (BASE, BASE + 32)
@@ -136,6 +187,13 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-E"], (313, 60008, 25512))
         self.assertEqual(history["RE1-F"], (357, 69096, 34600))
         self.assertEqual(history["RE1-G"], (424, 76500, 42004))
+        self.assertEqual(history["RE1-H"], (466, 86900, 52404))
+        lines = [
+            f
+            for f in data["functions"]
+            if f["step"] <= "RE1-H" and 0x2EF760 <= int(f["pc"], 0) < 0x2F22F0
+        ]
+        self.assertEqual((len(lines), sum(f["size"] for f in lines)), (52, 10912))
         at_g = {f["pc"] for f in data["functions"] if f["step"] <= "RE1-G"}
         scenes = {
             r["pc"] for r in data["inventory"] if 0x303240 <= int(r["pc"], 0) < 0x306C60

@@ -10,6 +10,17 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-H
+
+新增 42 个战斗函数、10,400 字节。累计 300 / 496 个、52,404 / 153,776 字节，按字节为 34.08%。从 0x2EF760 到 0x2F22F0（右端不含）的 52 个函数均已匹配，函数体共 10,912 字节。两个编译器版本各自联合核对了 466 个函数和 12 组表，含对齐共 90,121 字节，32 个反例均被检出。仍不能区分 b50 和 b52。
+
+- [台词入队](append_cue.c) 接收标准编排的 34 处调用和分屏编排的 5 处调用。角色 0、1 取行动方，2、3 取对侧。按索引遍历 [候选及过滤条件](cue_conditions.c)，备用编号小于 8 时将表项 30 至 37 的相应候选也加入池中，再按 [累计权重](cue_pool.c) 抽选。特定条件可在抽选前直接选中。角色 1 还会把表头高三位写回参数 +10。
+- [说话人条件](cue_speaker.c) 位于 0x2F0470，函数长 2,540 字节。跳转表 0x4B3D50 共 14 项、56 字节，编号 5 与越界值走默认处理。对照 [机体与驾驶员条件](cue_rules.c)、[身份检查](cue_context.c) 和 [头像解析](resolve_face.c)，每个机体的资料自 +12 起，每名驾驶员占 24 字节。查找头像时先查首名，再查同机剩下六项，部分路径会继续查另外三名队员。0x2F0390 的原盘循环只复查 +195 是否非零，依赖负数头像编号作为终止条件。重编按原分支保留，未擅自补上限。
+- [语音推进](line_advance.c) 选择两个通道之一，先写入姓名，再将文本中的反斜杠 n 展开为换行。场景层的四条轨道位于 SceneData +240，步长 108。姓名和正文分别在 +672、+696，头像索引在 +792，文字窗口指针在 +796。
+- [对话绘制](line_render.c) 在全局 0x688860 和图层 +1879 都为零时执行，头像索引须非负才提交姓名和正文。通道状态同步在这些绘制判断之前。字格定位见 [文字窗口](dialogue_text.c)，两轴分别减去 320、112。底图和头像图元由独立的信息框对象提交。此结论来自静态指令，不能单凭它判断某次实际播放是否缺底图。
+
+[网页调用关系](../../index.html#fn-2f1bf0) 由 [原盘指令位置](calls.tsv) 生成，记录战斗区间内部的 1,269 个 JAL 和 36 个尾跳转，共 777 对函数。同一对函数的不同调用位置分别保留。主程序区间外来引用只列数量，间接回调由入口扫描器另行核对。调用关系不增加匹配数量，也不代表运行频率。
+
 ## RE1-G
 
 新增 67 个战斗函数、7,404 字节。累计 258 / 496 个、42,004 / 153,776 字节。按函数数为 52.02%，按字节为 27.32%。场景与特写区域 54 / 55 个函数已经对齐，包括 31 / 32 个场景处理函数。标准编排 0x3057B0 在本批仍差 5 条指令，整段 2,680 字节未计入。
@@ -73,11 +84,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1g-check
+R=work/re1/re1h-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-G --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-H --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

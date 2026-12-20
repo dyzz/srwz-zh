@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import match
 import tags
 from matrix import Profile
-from core_graph import SCENE_TABLE, scenes
+from core_graph import SCENE_TABLE, local_switch, scenes
 from menu_graph import BASE, TABLE, inspect_menu
 from world_graph import WORLD_TABLE, stages
 
@@ -193,6 +193,26 @@ def audit(blob, objects, layout, ranges, original):
                 or (target in names and symbol != names[target])
             ):
                 raise ValueError(f"scene JAL relocation {op}")
+    # Local case labels have an R_MIPS_32 addend relative to the containing
+    # function. Require every word, even when two cases share a destination.
+    if "battle_tick" in funcs:
+        for table in match.rows(match.BATTLE / "tables.tsv"):
+            if not table["symbol"].endswith("_cases"):
+                continue
+            addr = int(table["address"], 0)
+            size = int(table["size"])
+            edge = out.get(addr)
+            if not edge or edge[0] != 2 or edge[1] not in funcs:
+                raise ValueError(f"missing local switch relocation at {addr:#x}")
+            owner = edge[1]
+            if not any(
+                r["symbol"] == owner and r["unit"] == table["unit"] for r in layout
+            ):
+                raise ValueError(f"wrong switch owner at {addr:#x}")
+            local_switch(data, addr, size, *funcs[owner])
+            for pc in range(addr, addr + size, 4):
+                if out.get(pc) != edge:
+                    raise ValueError(f"wrong switch relocation at {pc:#x}")
     counts = collections.Counter()
     for obj in objects:
         for pc, kind, name, raw in input_relocs(obj.read_bytes(), final):

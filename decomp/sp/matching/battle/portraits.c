@@ -85,7 +85,7 @@ u8 add_portrait(Portraits *p, u16 id, u8 kind, void *data) {
     return 0;
   p->ids[i] = id;
   p->kinds[i] = kind;
-  p->params[i] = *(int *)data;
+  p->params[i] = *(char **)data;
   p->count++;
   return i;
 }

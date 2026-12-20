@@ -129,6 +129,7 @@ def record(args):
             "core.tsv": core_graph.inventory(text, layout),
         }
     )
+    verified["calls.tsv"] = list(core_graph.direct_calls(text, verified["core.tsv"]))
     for table, hist in [
         ("baseline.tsv", "milestones.tsv"),
         ("data-baseline.tsv", "table-history.tsv"),
@@ -153,6 +154,7 @@ def record(args):
     for path, rows in verified.items():
         match.write_report(B / path, rows)
     info["core_sha256"] = digest((B / "core.tsv").read_bytes())
+    info["calls_sha256"] = digest((B / "calls.tsv").read_bytes())
     (B / "build.json").write_text(json.dumps(info, indent=2) + "\n")
     print(
         args.step,

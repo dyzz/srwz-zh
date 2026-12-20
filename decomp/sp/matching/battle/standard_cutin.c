@@ -106,11 +106,11 @@ void standard_cutin(Battle *b) {
       queue_op(p, 24, 0);
 
       profile = &SIDE(b, t->side)->members[info->member]->profile;
-      if (profile->cutin[0] >= 0) {
+      if (profile->pilots[0].standard >= 0) {
         v = queue_op(p, 7, 8);
-        if (profile->cutin[0] < 0)
+        if (profile->pilots[0].standard < 0)
           script_error(no_standard);
-        v[0] = (u16)profile->cutin[0];
+        v[0] = (u16)profile->pilots[0].standard;
         queue_op(p, 8, 0);
         l->missing = 0;
       } else

@@ -20,7 +20,7 @@ void request_bundle(SceneLayer *s) {
   a = &actor_groups[(u8)p[0]];
   d = (DataRef *)a->resources[p[1]];
   f = &context->bundles;
-  idx = side->members[n]->profile.cutin[2];
+  idx = (s16)side->members[n]->profile.pilots[0].id;
   {
     int *row = f->offsets + idx;
     head = row[0];

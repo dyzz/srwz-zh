@@ -55,6 +55,18 @@ def negative_tests(elf, text, layout, tables):
                 0x4B42E7: "final byte of scene switch",
             }
         )
+    if any(r["symbol"] == "exclude_speaker" for r in layout):
+        mutations.update(
+            {
+                0x2F0498: "speaker rule switch bound",
+                0x4B3D64: "speaker rule 5 default label",
+                0x4B3D87: "last byte of speaker case table",
+            }
+        )
+    if any(r["symbol"] == "append_cue" for r in layout):
+        mutations[0x2F1D50] = "dialogue fallback range"
+    if any(r["symbol"] == "draw_dialogue" for r in layout):
+        mutations[0x2F20C0] = "dialogue resource guard"
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va
