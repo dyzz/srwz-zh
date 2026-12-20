@@ -11,8 +11,10 @@ import tempfile
 from pathlib import Path
 
 from menu_graph import inspect_menu
+from world_graph import stages
 
 HERE = Path(__file__).resolve().parent
+BATTLE = HERE / "battle"
 ROOT = HERE.parents[2]
 PREFIX = "mipsel-linux-gnu-"
 ELF_SHA = "9c345c4a19e7abd791b00af707fe1f44086da6b1b21b8a4344a5872b307c5101"
@@ -86,8 +88,12 @@ def container_prefix(args, stage):
 
 
 def compile_sources(args, stage, *, survey=False):
-    for src in [*HERE.glob("*.c"), *HERE.glob("*.cpp"), *HERE.glob("*.h")]:
-        shutil.copyfile(src, stage / src.name)
+    roots = [HERE, BATTLE] if getattr(args, "battle", False) else [HERE]
+    for root in roots:
+        for src in [*root.glob("*.c"), *root.glob("*.cpp"), *root.glob("*.h")]:
+            if (stage / src.name).exists():
+                raise ValueError(f"duplicate source: {src.name}")
+            shutil.copyfile(src, stage / src.name)
     if getattr(args, "zero_based", False):
         # A source-only control for separating switch lowering from toolchain identity.
         subprocess.run(
@@ -150,6 +156,27 @@ def rows(path):
         return list(csv.DictReader(f, delimiter="\t"))
 
 
+def specs(battle=False):
+    """Preserve the frozen RE1-B reproducer while extending the joint build."""
+    layout = rows(HERE / "layout.tsv")
+    tables = rows(HERE / "tables.tsv")
+    if battle:
+        layout += rows(BATTLE / "layout.tsv")
+        tables += rows(BATTLE / "tables.tsv")
+        for group in (layout, tables):
+            group.sort(key=lambda r: int(r["address"], 0))
+        if len({r["symbol"] for r in layout + tables}) != len(layout) + len(tables):
+            raise ValueError("duplicate registered symbol")
+    return layout, tables
+
+
+def linker_symbols(battle=False):
+    symbols = (HERE / "symbols.ld").read_text()
+    if battle:
+        symbols += (BATTLE / "symbols.ld").read_text()
+    return symbols
+
+
 def data_sections(tables):
     """One output section per compilation unit and kind, in object file order."""
     for row in tables:
@@ -190,13 +217,13 @@ def table_bytes(stage, elf, tables):
         )
 
 
-def link(stage, unit, layout, tables, *, survey=False):
+def link(stage, unit, layout, tables, *, survey=False, battle=False):
     group = [r for r in layout if r["unit"] == unit]
     data = [r for r in tables if r["unit"] == unit]
     base = int(group[0]["address"], 0) if group else 0
     # Link each translation unit independently so oversized candidates cannot
     # overwrite neighbouring code. Cross-unit calls use the original addresses.
-    script = (HERE / "symbols.ld").read_text()
+    script = linker_symbols(battle)
     for r in layout:
         if r["unit"] != unit:
             script += f"{r['symbol']} = {r['address']};\n"
@@ -309,9 +336,9 @@ def joined_ranges(image, text, layout, tables):
     return result
 
 
-def verify_joined(stage, layout, text, tables):
+def verify_joined(stage, layout, text, tables, *, battle=False):
     """Resolve calls between units from real definitions and check padding too."""
-    script = [(HERE / "symbols.ld").read_text(), "SECTIONS {"]
+    script = [linker_symbols(battle), "SECTIONS {"]
     ranges = []
     objects = []
     for group in spans(layout):
@@ -339,6 +366,16 @@ def verify_joined(stage, layout, text, tables):
     if text_symbols(stage, "joined.elf") != expected:
         raise ValueError("joined function addresses or sizes differ")
     joined_ranges((stage / "joined.elf").read_bytes(), text, layout, tables)
+    if battle:
+        graph = stages(text)
+        names = {int(r["address"], 0): r["symbol"] for r in layout}
+        write_report(
+            stage / "world.tsv",
+            [
+                dict(op=op, label=hex(label), entry=hex(pc), symbol=names.get(pc, "-"))
+                for op, (label, pc) in graph.items()
+            ],
+        )
     print(
         f"Joined {len(objects)} objects, {len(ranges)} spans,",
         sum(end - start for start, end in ranges),
@@ -408,6 +445,11 @@ def main():
     p.add_argument("--tools", type=Path, default=ROOT / "work/re1/match")
     p.add_argument("--image", default="sdg-mwcc-qemu")
     p.add_argument(
+        "--battle",
+        action="store_true",
+        help="include the battle engine in the RE1-B link",
+    )
+    p.add_argument(
         "--compiler",
         choices=sorted({r["build"] for r in rows(HERE / "toolchains.tsv")}),
         default=DEFAULT_COMPILER,
@@ -453,7 +495,7 @@ def main():
     )
     args = p.parse_args()
     text = reference(args)
-    layout = rows(HERE / "layout.tsv")
+    layout, tables = specs(args.battle)
     _, edges = inspect_menu(text, layout)
     if args.with_catalog:
         layout.extend(rows(HERE / "controls/layout.tsv"))
@@ -462,13 +504,12 @@ def main():
     if args.with_catalog or args.with_focus:
         layout.sort(key=lambda r: int(r["address"], 0))
     args.out.mkdir(parents=True, exist_ok=True)
-    tables = rows(HERE / "tables.tsv")
     with tempfile.TemporaryDirectory(dir=ROOT / "work") as tmp:
         stage = Path(tmp)
         compile_sources(args, stage)
         built = {}
         for unit in sorted({r["unit"] for r in layout + tables}):
-            built.update(link(stage, unit, layout, tables))
+            built.update(link(stage, unit, layout, tables, battle=args.battle))
         result = report(layout, built, text)
         data = report(tables, built, text)
         if built:
@@ -482,7 +523,9 @@ def main():
                 r["first_difference"],
             )
         if args.strict and all(r["status"] == "MATCH" for r in result + data):
-            verify_joined(stage, layout, text, tables)
+            verify_joined(stage, layout, text, tables, battle=args.battle)
+            if args.battle:
+                shutil.copyfile(stage / "world.tsv", args.out / "world.tsv")
         for elf in stage.glob("*.elf"):
             shutil.copyfile(elf, args.out / elf.name)
     write_report(args.out / "menu-calls.tsv", edges)
@@ -499,7 +542,10 @@ def main():
     )
     print("Menu: 16 dispatch entries, 277 direct calls to 110 registered functions")
     current = {r["symbol"]: r for r in result + data}
-    for old in rows(HERE / "baseline.tsv") + rows(HERE / "data-baseline.tsv"):
+    expected = rows(HERE / "baseline.tsv") + rows(HERE / "data-baseline.tsv")
+    if args.battle:
+        expected += rows(BATTLE / "baseline.tsv") + rows(BATTLE / "data-baseline.tsv")
+    for old in expected:
         new = current.get(old["symbol"])
         if not new or any(
             new[k] != old[k] for k in ("address", "size", "original_sha256")

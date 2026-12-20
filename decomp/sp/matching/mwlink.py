@@ -16,6 +16,7 @@ import match
 import tags
 from matrix import Profile
 from menu_graph import BASE, TABLE, inspect_menu
+from world_graph import WORLD_TABLE, stages
 
 # b22 is distributed here without mwldps2. Label that control as a mixed pair.
 B22 = "mwcps2-3.0b22-020926"
@@ -25,9 +26,9 @@ B52 = "mwcps2-3.0b52-030722"
 PAIRS = [(B50, B50), (B52, B52), (B50, B38), (B38, B38), (B22, B38)]
 
 
-def script(layout, tables):
+def script(layout, tables, *, battle=False):
     # Assign only span starts, leaving function alignment to the linker.
-    symbols = (match.HERE / "symbols.ld").read_text()
+    symbols = match.linker_symbols(battle)
     symbols = re.sub(r"PROVIDE\((.*)\);", r"\1;", symbols)
     lines = [
         "MEMORY {",
@@ -167,6 +168,19 @@ def audit(blob, objects, layout, ranges, original):
             raise ValueError(f"handler relocation {i}")
     if out.get(TABLE + 64) != (2, "view_frame"):
         raise ValueError("input frame relocation")
+    if "battle_tick" in funcs:
+        graph = stages(data)
+        for op in range(51):
+            if out.get(WORLD_TABLE + op * 4) != (2, "battle_tick"):
+                raise ValueError(f"world switch relocation {op}")
+        for op, (label, target) in graph.items():
+            kind, symbol = out.get(label, (0, ""))
+            if (
+                kind != 4
+                or final.get(symbol) != target
+                or (target in names and symbol != names[target])
+            ):
+                raise ValueError(f"world JAL relocation {op}")
     counts = collections.Counter()
     for obj in objects:
         for pc, kind, name, raw in input_relocs(obj.read_bytes(), final):
@@ -199,8 +213,7 @@ def audit(blob, objects, layout, ranges, original):
 
 
 def run(args, original, compiler, linkers):
-    layout = match.rows(match.HERE / "layout.tsv")
-    tables = match.rows(match.HERE / "tables.tsv")
+    layout, tables = match.specs(args.battle)
     text = original[0x980 : 0x980 + 0x3CAD80]
     opt = Profile(compiler, zero_based=compiler in (B22, B38))
     options = SimpleNamespace(
@@ -208,17 +221,18 @@ def run(args, original, compiler, linkers):
         tools=args.tools,
         image=args.image,
         with_catalog=False,
+        battle=args.battle,
     )
     units = sorted({r["unit"] for r in layout + tables})
     with tempfile.TemporaryDirectory(dir=match.ROOT / "work") as folder:
         stage = Path(folder)
         objects = [stage / (u + ".o") for u in units]
         match.compile_sources(options, stage)
-        match.verify_joined(stage, layout, text, tables)
+        match.verify_joined(stage, layout, text, tables, battle=args.battle)
         ranges = match.joined_ranges(
             (stage / "joined.elf").read_bytes(), text, layout, tables
         )
-        (stage / "joined.lcf").write_text(script(layout, tables))
+        (stage / "joined.lcf").write_text(script(layout, tables, battle=args.battle))
         for linker in linkers:
             options.compiler = linker
             match.checked(
@@ -261,7 +275,12 @@ def main():
     p.add_argument("--tools", type=Path, default=match.ROOT / "work/re1/match")
     p.add_argument("--out", type=Path, default=match.ROOT / "work/re1/mwlink")
     p.add_argument("--image", default="sdg-mwcc-qemu")
-    p.add_argument(
+    p.add_argument("--battle", action="store_true", help="include the battle engine")
+    variants = p.add_mutually_exclusive_group()
+    variants.add_argument(
+        "--paired", action="store_true", help="build b50 and b52 with their own linkers"
+    )
+    variants.add_argument(
         "--all",
         action="store_true",
         help="also check the alternate compiler/linker pairs",
@@ -269,7 +288,7 @@ def main():
     args = p.parse_args()
     original = match.original_elf(args)
     args.out.mkdir(parents=True, exist_ok=True)
-    pairs = PAIRS if args.all else PAIRS[:1]
+    pairs = PAIRS if args.all else PAIRS[:2] if args.paired else PAIRS[:1]
     results = []
     for compiler in dict.fromkeys(c for c, _ in pairs):
         results.extend(

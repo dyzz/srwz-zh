@@ -23,11 +23,28 @@ MUTATIONS = {
 }
 
 
+WORLD_MUTATIONS = {
+    0x30177C: "fade endpoint from f13",
+    0x301898: "timing flag",
+    0x30B91C: "stage 17 layer gate",
+    0x30C3F8: "stage 46 actor projection",
+    0x30E8A8: "world jump register",
+    0x30EB84: "stage 46 call delay slot",
+    0x30EC30: "unpatched layer submission",
+    0x30EF8C: "world exit opacity",
+    0x4B4340: "assertion slot",
+    0x4B43FB: "final byte of world switch",
+}
+
+
 def negative_tests(elf, text, layout, tables):
     """Change private bytearrays only. The original and rebuilt files are read-only."""
     match.joined_ranges(elf, text, layout, tables)
     sections = list(match.elf_sections(elf))
-    for addr, kind in MUTATIONS.items():
+    mutations = MUTATIONS.copy()
+    if any(r["symbol"] == "battle_tick" for r in layout):
+        mutations.update(WORLD_MUTATIONS)
+    for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va
             for _, ty, flags, va, pos, size in sections
@@ -156,10 +173,10 @@ def main():
     source.add_argument("--iso", type=Path)
     parser.add_argument("joined", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--battle", action="store_true")
     args = parser.parse_args()
     text = match.reference(args)
-    layout = match.rows(match.HERE / "layout.tsv")
-    tables = match.rows(match.HERE / "tables.tsv")
+    layout, tables = match.specs(args.battle)
     _, edges = inspect_menu(text, layout)
     failures = list(negative_tests(args.joined.read_bytes(), text, layout, tables))
     census = list(survey(text))

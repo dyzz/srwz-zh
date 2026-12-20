@@ -1,0 +1,22 @@
+address	role	result	diagnostic
+0x4117f0	branch displacement	detected	joined .text.411790 DIFF 0x4117f0 13->12
+0x411810	zero extension in branch delay slot	detected	joined .text.411790 DIFF 0x411810 ff->fe
+0x411834	default slot call	detected	joined .text.411790 DIFF 0x411834 70->71
+0x411838	call delay slot	detected	joined .text.411790 DIFF 0x411838 2d->2c
+0x41185c	function alignment	detected	joined .text.411790 DIFF 0x41185c 00->01
+0x432048	dispatch jalr	detected	joined .text.42e970 DIFF 0x432048 09->08
+0x49ff16	last byte of mode map	detected	joined .data.shortcuts DIFF 0x49ff16 06->07
+0x4a0970	handler pointer	detected	joined .data.dispatch DIFF 0x4a0970 20->21
+0x4a09b0	input pointer	detected	joined .data.dispatch DIFF 0x4a09b0 70->71
+0x4c363c	alignment between two switch tables	detected	joined .rodata.settings DIFF 0x4c363c 00->01
+0x4cacf9	last byte of small data	detected	joined .sdata.validate DIFF 0x4cacf9 ff->fe
+0x30177c	fade endpoint from f13	detected	joined .text.301760 DIFF 0x30177c 34->35
+0x301898	timing flag	detected	joined .text.301760 DIFF 0x301898 07->06
+0x30b91c	stage 17 layer gate	detected	joined .text.30b800 DIFF 0x30b91c 1a->1b
+0x30c3f8	stage 46 actor projection	detected	joined .text.30c140 DIFF 0x30c3f8 03->02
+0x30e8a8	world jump register	detected	joined .text.30e7b0 DIFF 0x30e8a8 08->09
+0x30eb84	stage 46 call delay slot	detected	joined .text.30e7b0 DIFF 0x30eb84 2d->2c
+0x30ec30	unpatched layer submission	detected	joined .text.30e7b0 DIFF 0x30ec30 10->11
+0x30ef8c	world exit opacity	detected	joined .text.30e7b0 DIFF 0x30ef8c 00->01
+0x4b4340	assertion slot	detected	joined .rodata.world DIFF 0x4b4340 d0->d1
+0x4b43fb	final byte of world switch	detected	joined .rodata.world DIFF 0x4b43fb 00->01
