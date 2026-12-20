@@ -470,6 +470,67 @@ class BattleTests(unittest.TestCase):
             all((match.HERE.parent / r["src"]).is_file() for r in data["functions"])
         )
 
+    def test_script_inventory_and_replay(self):
+        tracks = report()["tracks"]
+        archives = tracks["archives"]
+        rows = [
+            dict(zip(tracks["columns"], v))
+            for group in archives.values()
+            for v in group
+        ]
+        self.assertEqual(len(rows), 2017)
+        self.assertEqual(
+            [
+                sum(r[k] for r in rows)
+                for k in (
+                    "blocks",
+                    "sequences",
+                    "referenced",
+                    "nodes",
+                    "views",
+                    "keys",
+                    "commands",
+                )
+            ],
+            [2704, 24764, 24309, 1400637, 11903, 22113116, 286956],
+        )
+        weapons = rows[:1263]
+        self.assertEqual(sum(bool(r["blocks"]) for r in weapons), 1243)
+        self.assertEqual(sum(bool(r["type129"]) for r in weapons), 35)
+        self.assertEqual(
+            [i for i, r in enumerate(weapons) if r["type131"]],
+            [133, 304, 336, 443, 469, 537, 589, 833, 1256],
+        )
+        self.assertEqual(
+            [(i, r["overEight"]) for i, r in enumerate(rows) if r["overEight"]],
+            [(0, 6)],
+        )
+        self.assertEqual(
+            [
+                sum(r[k] for r in tracks["viewer"])
+                for k in ("parts", "nodes", "commands", "requests")
+            ],
+            [1285, 43348, 21, 118],
+        )
+        self.assertEqual(
+            [
+                sum(r[k] for r in tracks["theatre"])
+                for k in (
+                    "parts",
+                    "nodes",
+                    "commands",
+                    "requests",
+                    "matched",
+                    "verified",
+                )
+            ],
+            [464, 17162, 14, 59, 110, 14],
+        )
+        self.assertEqual(
+            [(a["sourceX"], a["x"]) for a in tracks["theatre"][0]["examples"]],
+            [(-40, 40), (48, -48)],
+        )
+
     def test_child_paths_and_matrix_calls(self):
         paths = report()["childRoutes"]
         self.assertEqual(

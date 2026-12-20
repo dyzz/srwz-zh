@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
 import match  # noqa: E402
+import track_report  # noqa: E402
 from core_graph import CORE, CORE_SHA256, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
 from queue_graph import QUEUE, SCRIPTS, POSITION_BASE  # noqa: E402
 from record import B, M, checked_rows, source_hash  # noqa: E402
@@ -1042,6 +1043,7 @@ def report():
         sizes=sizes,
         build=info,
         boundary=battle_window(inventory_rows, info, spans, mutants),
+        tracks=track_report.report(csvrows, inventory_rows),
         load=LOAD_SIZE,
         aligned=aligned,
         spans=len(spans),

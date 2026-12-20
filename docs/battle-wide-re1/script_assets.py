@@ -1,0 +1,156 @@
+"""Walk SP animation archives via the same tables as asset_chunk and parse_resource."""
+
+from dataclasses import dataclass
+import struct
+
+from capture_menu import JP, member_map, scan_iso9660
+from srwz.codec import decode_production
+
+
+def require(ok, where):
+    if not ok:
+        raise ValueError(where)
+
+
+def words(data, at, n):
+    if at < 0 or at % 4 or at + 4 * n > len(data):
+        raise ValueError("word table extent")
+    return struct.unpack_from(f"<{n}I", data, at)
+
+
+ARCHIVES = {"TWP": 1263, "TRB": 338, "TCI": 171, "TICI": 229, "TBA": 11, "TRICMN": 5}
+
+
+class Archive:
+    def __init__(self, name):
+        self.name = name
+        members = member_map(scan_iso9660(JP))
+        directory = members["BTL/" + name + ".SEG"]
+        blob = members["BTL/" + name + ".BIN"]
+        with JP.open("rb") as fp:
+            fp.seek(directory.extent_lba * 2048)
+            self.offsets = words(fp.read(directory.size), 0, ARCHIVES[name] + 1)
+        require(
+            directory.size == 4 * len(self.offsets)
+            and self.offsets[0] == 0
+            and self.offsets[-1] == blob.size,
+            "archive bounds",
+        )
+        require(
+            all(
+                a < b and not (a | b) % 16
+                for a, b in zip(self.offsets, self.offsets[1:])
+            ),
+            "segment alignment",
+        )
+        self.base = blob.extent_lba * 2048
+
+    def read(self, index):
+        require(0 <= index < len(self.offsets) - 1, "archive index")
+        start, end = self.offsets[index : index + 2]
+        with JP.open("rb") as fp:
+            fp.seek(self.base + start)
+            raw = fp.read(end - start)
+        require(len(raw) == end - start, "short archive read")
+        return raw if self.name == "TRICMN" else decode_production(raw).output
+
+    def resources(self, index, data):
+        if self.name == "TRICMN":
+            # load_world installs two banks from the shared segment. The
+            # three random triple attack segments are plain resources.
+            if index == 1:
+                offsets = words(self.read(0), 0, 5)
+                require(offsets[0] == 0 and offsets[-1] == len(data), "common table")
+                for bank, i in ((11, 0), (9, 1)):
+                    yield bank, offsets[i], offsets[i + 1]
+            elif 2 <= index <= 4:
+                yield 2, 0, len(data)
+            return
+        if len(data) == 64:
+            return
+        # asset_chunk(0x1CA650) uses a count, data origin and 8-byte pairs.
+        count, base, t0, n0, t1, n1, end = words(data, 0, 7)
+        require(
+            count == 2
+            and base == 32
+            and not t0
+            and t1 == n0
+            and t1 + n1 == end
+            and base + end == len(data)
+            and n0 >= 12
+            and n0 % 4 == 0,
+            "asset chunks",
+        )
+        offsets = words(data, base, n0 // 4)
+        origin = base + t1
+        require(offsets[0] == 0 and offsets[1] >= 8, "resource flags")
+        flags = words(data, origin, 1)[0]
+        if self.name == "TWP":
+            banks = [k + 2 for k in range(5) if flags & (1 << k)]
+        else:
+            banks = [{"TRB": 0, "TCI": 7, "TICI": 8, "TBA": 10}[self.name]]
+        require(len(offsets) >= len(banks) + 2, "short asset table")
+        for j, bank in enumerate(banks, 1):
+            a, b = offsets[j : j + 2]
+            require(a < b <= n1 and (a | b) % 16 == 0, "resource boundaries")
+            yield bank, origin + a, origin + b
+
+
+@dataclass(frozen=True)
+class Resource:
+    start: int
+    end: int
+    groups: tuple
+    items: tuple
+    table: tuple
+
+
+def resource(data, start, end):
+    require(0 <= start <= end - 8 and end <= len(data), "resource extent")
+    _, groups, sequences, items = data[start : start + 4]
+    p = start + 4 + 4 * groups
+    require(p + 4 + 2 * items <= end and items % 2 == 0, "item alignment")
+    # The next group's offset terminates the previous group. Equal offsets
+    # describe zero items and must not be treated as one more reference.
+    g = tuple(data[start + 4 : p + 1 : 4])
+    require(
+        len(g) == groups + 1
+        and g[0] == 0
+        and tuple(sorted(g)) == g
+        and 0 <= items - g[-1] <= 1,
+        "group offsets",
+    )
+    pairs = tuple(struct.iter_unpack("<BB", data[p + 4 : p + 4 + 2 * g[-1]]))
+    require(all(k < sequences for k, _ in pairs), "sequence id")
+    p += 4 + items * 2
+    refs = words(data, p, sequences + 1)
+    base = p + 4 * (sequences + 1)
+    table = tuple(base + 4 * offset for offset in refs)
+    require(
+        not refs[0]
+        and 0 <= end - table[-1] < 16
+        and all(a < b for a, b in zip(table, table[1:])),
+        "sequence offsets",
+    )
+    return Resource(start, end, g, pairs, table)
+
+
+def tracks(data, seq, stop):
+    """Return the camera at -1, root at 0, and children in allocation order."""
+    require(seq + 8 <= stop <= len(data), "sequence size")
+    n, camera = data[seq : seq + 2]
+    offsets = words(data, seq + 4, n + 1)
+    base = seq + 8 + 4 * n
+    require(
+        n
+        and camera <= 1
+        and bool(camera) == bool(offsets[0])
+        and base + offsets[-1] * 4 == stop,
+        "track offsets",
+    )
+    if camera:
+        yield -1, base, base + 4 * offsets[0]
+    for j, (a, b) in enumerate(zip(offsets, offsets[1:])):
+        p = base + 4 * a
+        require(a < b and (not j or data[p] < j), "track parent order")
+        yield j, p, base + 4 * b

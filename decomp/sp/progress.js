@@ -1074,6 +1074,7 @@
       target.append(block);
     }
   }
+  const trackRoute=initTracks(SP_PROGRESS.tracks,{$,el,link,row,fmt,hex,sum,titleOf});
   const modal=$("call-view");
   let previousSection="";
   function openFunction(f){
@@ -1113,6 +1114,7 @@
     if(f){openFunction(f);return;}
     if(modal.open)modal.close();
     previousSection=location.hash;
+    trackRoute(location.hash);
     const flowRoute=location.hash.match(/^#flow(?:-([\da-f]{6}))?$/i);
     if(flowRoute){
       $("flow").open=true;

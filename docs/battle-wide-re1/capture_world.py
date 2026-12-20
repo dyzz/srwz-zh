@@ -60,7 +60,7 @@ PROBES = {
 }
 
 
-def capture(out, joined, case, seed, *, extra=None):
+def capture(out, joined, case, seed, *, extra=None, world=True):
     disc = "jp" if case.startswith("jp") else "v4"
     iso = DISCS[disc][0]
     jp = image("jp")
@@ -77,11 +77,13 @@ def capture(out, joined, case, seed, *, extra=None):
         diffs = code_check(vm.read_ram(BASE, len(target)), target, ranges)
         if disc == "jp":
             eq(diffs, [], "original disc vs joint build")
-        points = {pc: "" for label, pc in table.values()}
-        points.update(PROBES)
+        points = {0x440720: "", 0x143BA8: "", 0x432048: ""}
+        if world:
+            points.update({pc: "" for label, pc in table.values()})
+            points.update(PROBES)
         if extra:
             points.update(extra)
-        if case.startswith("jp-") or extra:
+        if world and (case.startswith("jp-") or extra):
             points[0x2FD840] = "@75a900:10 @62514c:4"
             points[0x2FD878] = "@75a900:10"
         for pc, captures in points.items():

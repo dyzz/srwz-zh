@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="progress.css">
 <script defer src="progress-data.js"></script>
 <script defer src="meters.js"></script>
+<script defer src="tracks.js"></script>
 <script defer src="progress.js"></script>
 </head>
 <body>
@@ -47,6 +48,54 @@
     <div class="links" id="flow-links"></div>
     <p>这里显示从入口到目标的一条最短路径，包括尾跳转和已确认的阶段回调。入口之间可以共用函数。各个条件能否在同一场战斗中成立还要看运行记录。</p>
     <p class="links"><a href="#flow-2feea0">子节点创建</a><a href="#flow-3057b0">对白排队</a><a href="#flow-2fe1a0">显存选页</a><a href="matching/battle/boundary.tsv">区间内外的调用位置 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
+  </details>
+  <details class="box" id="scripts">
+    <summary>逐个查看动画脚本<span id="script-total"></span></summary>
+    <p>按引擎的加载顺序解析 6 类资源。每个资源可包含多张序列表，一张表里也可以有多条轨道。下面的关键帧是轨道上的数据记录，与视频帧数分开统计。</p>
+    <div id="archive-tabs" class="archive-tabs" aria-label="资源类型"></div>
+    <div class="script-grid">
+      <div>
+        <h3 id="archive-title"></h3>
+        <div id="archive-metrics"></div>
+        <p id="archive-note"></p>
+      </div>
+      <div>
+        <div class="q-select">
+          <select aria-label="按节点类型筛选资源" id="script-filter"></select>
+          <select aria-label="选择资源编号" id="script-id"></select>
+          <span id="script-amount"></span>
+        </div>
+        <div id="script-inspect" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="links" id="script-picks"></div>
+    <h3>日版战斗剧场实测</h3>
+    <div class="q-select"><select aria-label="剧场片段" id="theatre-id"></select><span id="theatre-label"></span></div>
+    <div id="theatre-path" aria-live="polite"></div>
+    <p id="theatre-note"></p>
+    <p>离线复算用两档 Clang 构建逐条比对时间、命令数、读完命令的位置和 52 字节图元参数。ARMSX2 另选 6 段日版剧场核对资源编号、轨道地址、首帧和对象绑定。这里没有运行所有武器或检查画面。</p>
+    <p class="links"><a href="#fn-2fe500">资源表</a><a href="#fn-2f3df0">绑定序列</a><a href="#fn-2f3030">解码关键帧</a><a href="#fn-2feea0">创建子节点</a><a href="../../docs/battle-wide-re1/key-streams.csv">资源清单 ↗</a><a href="../../docs/battle-wide-re1/key-cases.csv">剧场记录 ↗</a><a href="../../docs/battle-wide-re1/key-arguments.csv">原盘参数 ↗</a></p>
+  </details>
+  <details class="box" id="bindings">
+    <summary>普通鉴赏中的机体、影子与台词<span id="binding-total"></span></summary>
+    <div class="q-select">
+      <label for="binding-case">即时档</label><select id="binding-case"></select>
+      <label for="binding-turn">行动</label><select id="binding-turn"></select>
+      <span id="binding-note"></span>
+    </div>
+    <div class="binding-grid">
+      <div><h3>部件里的机体和影子</h3>
+        <p>在同一部件内按 8 字节标记分组。编号是节点在该部件里的下标，括号内是父节点。相同标记可以挂在不同父节点上。</p>
+        <div id="binding-list" aria-live="polite"></div>
+      </div>
+      <div><h3>场景命令 24 的台词请求</h3>
+        <p id="binding-cue-note"></p>
+        <div id="binding-cues"></div>
+      </div>
+    </div>
+    <p id="binding-proof"></p>
+    <p>主机复算台词顺序时沿用每次选词函数返回的状态和台词类型。实测覆盖了普通及三机组合攻击。角色指针、请求参数、首帧和影子对象分别核对。</p>
+    <p class="links"><a href="#fn-2eef50">解析机体标记</a><a href="#fn-306c60">影子初始化</a><a href="#fn-3057b0">标准台词</a><a href="#fn-2f1bf0">选词与入队</a><a href="../../docs/battle-wide-re1/RE1-S.md">验证方法 ↗</a><a href="../../docs/battle-wide-re1/bindings.csv">普通鉴赏记录 ↗</a><a href="../../docs/battle-wide-re1/attachments.csv">父子关系 ↗</a><a href="../../docs/battle-wide-re1/cue-requests.csv">台词请求 ↗</a></p>
   </details>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
