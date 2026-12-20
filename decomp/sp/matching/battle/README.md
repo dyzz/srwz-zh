@@ -4,6 +4,21 @@
 
 本目录是 [RE1-B 的 183 个函数](../README.md) 之上的增量。保留 RE1-B 的输入和默认命令，传入 `--battle` 才合并战斗代码。每个新增函数从 C 或 C++ 编译，对照日版 SP `SLPS_259.20` 的地址、长度、完整机器码和 SHA-256。编译单元间依赖由实际目标文件解析，尚未还原的函数和全局变量放在 `symbols.ld`。所有输出只用于核验。不能把它们当作完整游戏启动。
 
+## 战斗动画的统计口径
+
+[进度页](../../index.html) 只统计日版 SP 战斗引擎。范围从 `AK_taglist` 首个函数 0x2E8CF0 到战斗清理的末尾 0x30F180，右端不含。按地址分组方便导航，组名和文件边界是推断。鉴赏菜单沿用历史链接基线，166 个区间外函数不计入战斗进度。脚本和武器数据、图像资源、区间外的共用库以及画面验收也不计入。
+
+[入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
+
+## RE1-E
+
+新增 35 个战斗函数、9,684 字节，战斗动画累计 147 / 496 个，25,512 / 153,776 字节。世界脚本 44 / 50 个阶段已匹配。此前 11 条普通鉴赏记录的 72,616 次分派里，72,470 次落到这些阶段。场景子命令另有 34 项，15、30、31 共用同一个入口。
+
+- [标准特写](standard_cutin.c) 和 [分屏特写](split_cutin.c) 使用角色信息 +12、+18 的有符号半字。非负时分别排入场景命令 7/8、18/19。负值置缺失标志。世界阶段会反复进入同一函数，只有起始状态才组装新命令。[部件绑定](actor_end.c) 另检查资源组 7 或 8、缺失标志和已挂接指针。
+- [双目标](place_pair.c)、[单目标](place_single.c)、[待机](place_idle.c)、[初始队形](arrange_formation.c) 还原了阶段 29、30、31、35。[43 整组复位](restore_group.c) 与 [44 指定层复位](restore_target.c) 有固定站位和 1.25 倍机体距离两种计算。阶段 46 另有从当前姿态换算坐标的分支。三条路径应分开分析。
+- [行程](measure_travel.c) 只按 XY 平面距离计算。[姿态插值](actor_release.c) 将已移动距离除以总长，写入三轴平移和两轴缩放。[震动](actor_motion.c) 叠加按帧变号的偏移和随机分量，计时受播放锁影响。[世界清理](destroy_world.c) 释放两侧机体、场景层、相机、遮罩等。
+- 联合链接共 313 个函数、60,008 字节，另核对 1,536 字节对齐和 629 字节表。两次 GNU 构建相同。MWLDPS2 的两套构建也相同，核对 960 条直接跳转重定位，其中 615 条为内部调用。对单独的 `measure_travel.c` 交叉测试 b50、b52，`-O3,p`、`-O4,p`，默认、`-opt intrinsics`、`-opt nointrinsics`。12 次均生成完全相同的 52 字节和内联 `sqrt.s`。这个样本不能区分上述配置。
+
 ## RE1-D
 
 新增 52 个函数、7,408 字节，累计 278 个函数、50,324 字节。137 个目标文件链接成 68 段代码。另核对 1,336 字节对齐和 629 字节表，共 52,289 字节。ISO 直接读取与独立 ELF 两次构建产生相同的联合 ELF。两个版本的 MWCC 分别经 GNU ld 和 MWLDPS2 验证，后者还核对 873 条跳转重定位，其中 526 条指向已编译函数。菜单基线中的 `finish` 和 `resource_at` 在联合链接时改由源码定义。
@@ -41,11 +56,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1d-check
+R=work/re1/re1e-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-D --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-E --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

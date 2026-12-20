@@ -29,7 +29,9 @@ typedef struct {
   u8 count, used, current, pad;
 } Program;
 typedef struct {
-  u8 pad[2148];
+  u8 pad[1248];
+  u8 transform[192];
+  u8 gap2[708];
   int active;
   u8 gap[8], reset;
 } LayerInfo;
@@ -38,33 +40,46 @@ typedef struct {
   int resource, tail;
 } SceneData;
 typedef struct {
+  u8 pad[256], tags[2], gap[2];
+  void *live;
+  u8 rest[16], ready, gap1[5], active, extra;
+} Part;
+typedef struct {
   u8 gap[4];
   void *live;
-  u8 gap2[16];
+  u8 tags[8], gap2[8];
   Program script;
   u8 spare0[4];
   u8 entries[3][28];
   void *part;
-  u8 payload[3][24], rest[44];
-  void *other;
-  u8 pad0[4];
+  u8 payload[3][24], rest[24], part_parent[20];
+  Part *other;
+  u8 missing, pad0[3];
   LayerInfo *info;
   u8 more[8];
   SceneData data;
-  u8 gap5[21], omit, spare;
+  u8 gap5[14];
+  u16 resource;
+  u8 variant, pad5[4], omit, mode;
   u8 hidden;
-  u8 gap6[8];
+  s8 delay;
+  u8 pad6;
+  s8 locked;
+  u8 rest6[5];
   u8 first;
   u8 gap3[1567];
   u8 second;
   u8 gap4[975];
 } SceneLayer;
 typedef struct {
-  u8 pad[17], flag;
+  u8 member, pad[4], extra, pad1[2];
+  u16 id, bank;
+  u8 pad2[5], flag;
 } HitInfo;
 typedef struct {
   int index;
-  u8 pad[20];
+  u8 pad[4];
+  int values[4];
   HitInfo *info;
   u8 flag, more[3];
 } Target;
@@ -74,12 +89,20 @@ typedef struct {
   u32 count;
 } Hits;
 typedef struct {
-  u8 pad[120];
+  int index;
+  u8 pad[20];
+  HitInfo *info;
+} Source;
+typedef struct {
+  Source sources[4];
+  int selected;
+  u32 count;
   Hits hits;
 } Shot;
 typedef struct {
   u8 pad[276];
   int side;
+  u8 gap[5], triple;
 } ActionInfo;
 typedef struct {
   ActionInfo *action;
@@ -105,29 +128,40 @@ typedef struct {
   s16 z;
   u8 spare[10];
 } Shadow;
+/* Three full transforms at +672, +864 and +1056. Interpolation reads
+ * active and staging. The restore stages copy defaults into active. */
 typedef struct {
-  u8 pad[16], state, gap[211];
+  u8 pad[4];
+  void *live;
+  u8 tags[8], state, gap[207];
+  LayerInfo *scene;
   void *anim;
   Shadow *shadow;
-  u8 payload[32];
+  u8 payload[28];
+  int handle;
   u8 pad1;
-  s8 slot;
-  u8 mark, guest, ready;
+  s8 slot, mark;
+  u8 guest, ready;
   u8 pad2[271];
   Vector scale;
   Matrix data;
   Vector position;
   u8 gap2[32];
   Transform active, staging, defaults;
-  float distance;
-  u8 gap4[8];
+  float distance, travel, length;
   u8 parts[8];
-  u8 gap5[28];
+  u32 gap4, shake;
+  u8 variant, frame, frames, ramp;
+  u8 gap5[16];
 } Actor;
+/* The two cut-in selectors are signed halfwords at ActorInfo +12 and +18. */
 typedef struct {
-  u8 pad[16];
+  s16 cutin[8];
   u16 face, pad2;
-  u8 data[160];
+  u8 data[148];
+  int value;
+  u8 gap[4];
+  u16 variant, tail;
 } Profile;
 typedef struct {
   u8 pad[12];
@@ -137,13 +171,15 @@ typedef struct {
 typedef struct {
   u8 pad[1616];
   int key;
+  u32 count;
 } TeamInfo;
 typedef struct {
   ActorInfo *members[8];
   TeamInfo *team;
   u8 pad[12];
   Actor actors[4];
-  u8 rest[80];
+  u8 resources[3][24];
+  u8 rest[8];
 } Actors;
 typedef struct {
   void *owner;
@@ -177,7 +213,8 @@ typedef struct {
   u8 state, body[79];
 } InfoBox;
 typedef struct {
-  u8 pad[8];
+  u8 pad[4];
+  void *live;
   u8 tags[8];
   u8 rest0[16];
   Transform transform;
@@ -266,7 +303,8 @@ typedef struct {
   Bin bins[1024];
   u8 rest[0xcc490 - 5328 - 1024 * sizeof(Bin)];
   Shadow shadows[9];
-  u8 rest1[0xcf3c4 - 0xcc490 - 9 * sizeof(Shadow)];
+  Part parts[32];
+  u8 rest1[0xcf3c4 - 0xcc490 - 9 * sizeof(Shadow) - 32 * sizeof(Part)];
   Files files;
   u8 rest2[0xd2640 - 0xcf3c4 - sizeof(Files)];
   Timeline timeline;
@@ -299,8 +337,8 @@ extern void reset_scenes(Battle *);
 extern void stage_08(Battle *);
 extern void stage_09(Battle *);
 extern void stage_10(Battle *);
-extern void stage_11(Battle *);
-extern void stage_12(Battle *);
+extern void standard_cutin(Battle *);
+extern void split_cutin(Battle *);
 extern void begin_overlay(Battle *);
 extern void finish_overlay(Battle *);
 extern void queue_portrait(Battle *);
@@ -317,13 +355,13 @@ extern void await_fade(Battle *);
 extern void mist_command(Battle *);
 extern void await_mist(Battle *);
 extern void setup_layers(Battle *);
-extern void stage_29(Battle *);
-extern void stage_30(Battle *);
-extern void stage_31(Battle *);
+extern void place_pair(Battle *);
+extern void place_single(Battle *);
+extern void place_idle(Battle *);
 extern void retire_actors(Battle *);
 extern void retire_side(Battle *);
 extern void silence_actors(Battle *);
-extern void stage_35(Battle *);
+extern void arrange_formation(Battle *);
 extern void pose_actors(Battle *);
 extern void copy_actors(Battle *);
 extern void await_target(Battle *);
@@ -331,8 +369,8 @@ extern void wait_actors(Battle *);
 extern void stage_40(Battle *);
 extern void stage_41(Battle *);
 extern void stage_42(Battle *);
-extern void stage_43(Battle *);
-extern void stage_44(Battle *);
+extern void restore_group(Battle *);
+extern void restore_target(Battle *);
 extern void exchange_layers(Battle *);
 extern void relay_layer(Battle *);
 extern void drop_layers(Battle *);
@@ -404,7 +442,7 @@ typedef struct {
   int *offsets;
   int id;
   u8 more[4212];
-  u8 side;
+  u8 side, gap[19], enabled;
 } Context;
 extern Context *context;
 /* Twelve source portraits feed four slots. Each upload below transfers
@@ -509,5 +547,67 @@ extern PortraitSlot portrait_slots[4];
 extern void init_upload(Upload *, int, int, int, int, int, int, int);
 extern void sync_transfer(int), send_upload(Upload *, void *),
     finish_upload(int, int);
+
+/* Fixed placements for both sides. The caller supplies the X sign. */
+typedef struct {
+  float x, y, z, sx;
+} Standby;
+extern const Standby standby, positions[];
+static inline Hits *shot_hits(Turn *t, u8 n) {
+  return (Hits *)(sizeof(Shot) * n + (u8 *)&t->shots[0].hits);
+}
+
+extern char no_standard[], no_split[];
+extern int map_bank(int, int);
+extern int update_tags(Turn *, u8 *);
+extern void release_data(void *);
+typedef struct {
+  void *block;
+  int first, a, b;
+  u32 *offset;
+  u8 *base;
+} DataRef;
+
+extern u32 reverse_side;
+typedef struct {
+  int id, bank;
+} Mark;
+extern Mark marks[];
+extern s8 actor_member(Actor *);
+typedef struct {
+  void *mem;
+  int table[17];
+  u8 bytes[6];
+} Store;
+extern Store *world_store;
+extern Store *destroy_store(Store *, int);
+extern void reset_store(Store *), clear_store(Store *), __dl__FPv(void *);
+extern void destroy_actor(Actor *), detach_camera(Node *),
+    detach_effects(Node *), release_scene(SceneLayer *), detach_mist(Mist *),
+    detach_mask(Node *), detach_shadow(Shadow *);
+extern Part *free_part(Renderer *);
+extern void bind_part(Part *, void *, void *, int);
+extern void send_channel(int, int, int, int);
+extern volatile float actor_fraction;
+extern int next_random(void);
+extern float ease_value(float);
+static inline u8 attached(void *p) { return p != 0; }
+static inline u8 same_mark(Mark *m, u8 bank, u8 id) {
+  if (bank == m->bank && id == m->id)
+    return 1;
+  return 0;
+}
+
+extern float sqrtf(float);
+
+typedef struct {
+  u8 pad[1408];
+  int a[3];
+  u8 rest[596];
+  int b[3];
+  u8 tail[52];
+  int voice;
+} TargetInfo;
+extern void set_target_info(ActorInfo **, TargetInfo **, Target *, int);
 
 #endif

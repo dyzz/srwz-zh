@@ -43,6 +43,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .metric em{font:500 12px var(--mono);color:var(--green)}
 .note{font-size:13px;color:var(--sub);line-height:1.75;margin:12px 0 22px}
 .box{padding:24px 26px}
+#areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 24px}
+#subsystems{margin-bottom:18px}
+.area{min-width:0;display:grid;gap:4px;border-radius:7px;text-align:left;padding:10px 12px;background:#f7f9f7}
+.area:hover,.area:focus-visible{background:var(--tint)}
+.area .row{gap:4px;flex-wrap:wrap}
+.area b{font-size:14px;font-weight:600}
+.area .track{height:5px;margin:2px 0}
+.area span,.area .row:last-child b{font:12px/1.5 var(--mono);color:var(--sub)}
+.area .row:last-child b{color:var(--green);font-weight:600}
+tr.unmatched td{color:var(--sub);overflow-wrap:anywhere}
+tr.unmatched td:last-child{color:var(--hot)}
 .section-title{margin-bottom:20px;flex-wrap:wrap;align-items:flex-end}
 section,details{scroll-margin-top:18px}
 .source,.legend,.filters,.links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -130,6 +141,9 @@ footer{padding:26px 0 40px;color:var(--sub);font-size:11px}
  .maplabels{font-size:10px}
 }
 @media(max-width:610px){
+ #areas{grid-template-columns:1fr;gap:4px}
+ .area{padding:8px}
+ .area b{font-size:13px}
  .wrap{width:94%}
  .bar .row{gap:7px;min-height:54px}
  .bar nav{gap:12px;font-size:13px}

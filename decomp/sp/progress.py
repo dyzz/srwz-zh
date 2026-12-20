@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -10,12 +11,26 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
 import match  # noqa: E402
+from core_graph import CORE  # noqa: E402
 from record import B, M, checked_rows, source_hash  # noqa: E402
 
 DOC = match.ROOT / "docs/battle-wide-re1"
 PAGE_DATA = ROOT / "progress-data.js"
-WINDOWS = {"main": (0x100000, 0x44FD30), "core": (0x2E8CF0, 0x30F180)}
+WINDOWS = {"main": (0x100000, 0x44FD30), "core": CORE}
 LOAD_SIZE = 0x3CAD80
+# Address ranges for navigation, not a claim about the original source files.
+GROUPS = {
+    0x2E8CF0: "绘制队列与战斗入口",
+    0x2E9F40: "战斗上下文与对象池",
+    0x2EFB80: "演出队列与资源管理",
+    0x2F3C70: "动画序列与图元绘制",
+    0x2FD710: "播放控制、头像与图层",
+    0x301760: "遮罩与雾层",
+    0x301E10: "机体与运动",
+    0x303240: "场景与特写",
+    0x306C60: "影子与相机",
+    0x307D10: "世界脚本与战斗主循环",
+}
 
 
 def csvrows(name):
@@ -53,6 +68,41 @@ def source(row, extra):
     ]
     require(len(paths) == 1, "invalid source unit " + row["unit"])
     return paths[0].relative_to(ROOT).as_posix()
+
+
+def battle_inventory(code, stages, info):
+    path = B / "core.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["core_sha256"],
+        "stale battle function inventory",
+    )
+    entries = match.rows(path)
+    definitions = {
+        r["address"]: r for r in code if CORE[0] <= int(r["address"], 0) < CORE[1]
+    }
+    world = {r["entry"]: str(r["op"]) for r in stages}
+    require(set(GROUPS) <= {int(r["address"], 0) for r in entries}, "group boundary")
+    cursor = CORE[0]
+    inventory = []
+    scene_ops = []
+    for r in entries:
+        pc, n = r["address"], int(r["size"])
+        require(int(pc, 0) == cursor and n >= 8 and not n % 4, "function extent")
+        require(int(r["direct"]) or int(r["phase"]), "unreferenced entry")
+        f = definitions.pop(pc, None)
+        if f:
+            require(
+                f["size"] == r["size"] and f["original_sha256"] == r["original_sha256"],
+                "battle function digest " + pc,
+            )
+        require(r["world"] == world.pop(pc, ""), "world handler " + pc)
+        scene = list(map(int, r["scene"].split(","))) if r["scene"] else []
+        scene_ops.extend(scene)
+        inventory.append(dict(pc=pc, size=n, scene=scene))
+        cursor = (cursor + n + 15) & ~15
+    require(cursor == CORE[1] and not definitions and not world, "battle coverage")
+    require(sorted(scene_ops) == list(range(34)), "scene command coverage")
+    return inventory
 
 
 def runtime(cases, stages):
@@ -229,6 +279,7 @@ def report():
             dict(
                 step=step,
                 count=len(matched),
+                battleCount=sum(f["core"] for f in matched),
                 size=sum(f["size"] for f in matched),
                 core=sum(f["size"] for f in matched if f["core"]),
             )
@@ -245,6 +296,8 @@ def report():
         compilers=[r["compiler"] for r in native],
         mutations=len(mutants),
         stages=stages,
+        inventory=battle_inventory(code, stages, info),
+        groups=[dict(start=lo, title=name) for lo, name in GROUPS.items()],
         functions=functions,
         history=history,
         routes=routes,

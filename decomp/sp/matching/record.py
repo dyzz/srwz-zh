@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import audit
+import core_graph
 import match
 import mwlink
 from world_graph import stages
@@ -117,7 +118,13 @@ def record(args):
         name = report["compiler"][-6:] + "-" + report["linker_from"][-6:] + ".elf"
         check_native(text, args.mw / name, report, ranges)
     failures = list(audit.negative_tests(blob, text, layout, tables))
-    verified.update({"negative.tsv": failures, "mwlink.tsv": pairs})
+    verified.update(
+        {
+            "negative.tsv": failures,
+            "mwlink.tsv": pairs,
+            "core.tsv": core_graph.inventory(text, layout),
+        }
+    )
     for table, hist in [
         ("baseline.tsv", "milestones.tsv"),
         ("data-baseline.tsv", "table-history.tsv"),
@@ -141,6 +148,7 @@ def record(args):
         raise ValueError("milestone must correspond to the last new functions")
     for path, rows in verified.items():
         match.write_report(B / path, rows)
+    info["core_sha256"] = digest((B / "core.tsv").read_bytes())
     (B / "build.json").write_text(json.dumps(info, indent=2) + "\n")
     print(
         args.step,

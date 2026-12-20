@@ -39,9 +39,20 @@
     $("error").textContent="缺少进度记录。请将页面与 progress-data.js 放在同一目录。";
     return;
   }
-  const {functions: rows, history, windows, sizes, stages, build, routes} = SP_PROGRESS;
-  const registry = new Map(rows.map(r => [r.pc,r]));
+  const {functions, inventory, groups, history, windows, sizes, stages, build, routes} = SP_PROGRESS;
+  const registry = new Map(functions.filter(f=>f.core).map(r => [r.pc,r]));
   const opIndex = new Map(stages.map(s => [s.entry,s.op]));
+  const regions = groups.map((item,i)=>({...item, end:groups[i+1]?.start || windows.core[1]}));
+  const rows=inventory.map(item=>{
+    const pc=Number(item.pc);
+    const area=regions.find(g=>pc>=g.start&&pc<g.end);
+    const op=opIndex.get(item.pc);
+    const name=op!==undefined?"世界阶段 "+zn(op):item.scene.length?"场景命令 "+item.scene.join(" / "):"待还原";
+    return {...item,area,name,src:"",step:"",...registry.get(item.pc)};
+  });
+  const totalBytes=sum(rows.map(f=>f.size));
+  const sceneRows=rows.filter(r=>r.scene.length);
+  const sceneTotal=sceneRows.filter(r=>r.step).length;
   const current = history[history.length-1], previous = history[history.length-2];
   const stageTotal=stages.filter(s=>s.symbol).length;
   const names = {
@@ -52,6 +63,8 @@
     5:["请求场景资源","从上下文取偏移表，发起资源请求并置等待标志。"],
     6:["装入资源与相机","等待读取完成，解析四个偏移，分配资源和纹理，再初始化相机并解除等待。"],
     7:["重置两个场景层","初始化两个场景，第一层可见，第二层隐藏。同时重设两处视图标志。"],
+    11:["标准人物特写","取当前行动成员 +12 的有符号编号。编号非负且图层允许时，排入场景命令 7、8。命令到 15 时退出。"],
+    12:["分屏人物特写","取本次攻击首名成员 +18 的编号。非负时排入场景命令 18、19，再按目标属性追加命令。"],
     13:["启动演出层","将翻转标志与当前行动方异或得到方向，切换演出层状态并设置等待标志。"],
     14:["等待演出层并清理","等待状态变化，清空两组缓存，再解除等待标志。"],
     15:["请求首个头像","取当前行动方首名成员的头像。清空请求列表，设置显示标志，再使两层缓存编号失效。"],
@@ -69,12 +82,18 @@
     27:["等待雾层结束","雾层回到空闲状态后，推进世界指令。"],
     28:["同步场景数据","更新第二个信息框，准备第一层资源，再复制资源号和两段共 120 字节的数据。"],
     32:["分组收回机体","行动方检查负槽号和动画指针，对方只检查动画指针。符合条件的对象进入状态 6。"],
+    29:["布置双目标","读取对侧前两个目标。未挂接动画时按站位表写入当前变换，前一个目标的深度再减 5。"],
+    30:["布置单目标","按脚本选择目标和站位。站位为零时用机体自身的距离作横向位移，写入下一姿态。"],
+    31:["设置待机位置","对行动方已有槽号、尚未挂接动画的机体，按距离、阵营和统一的高度、深度与缩放设置待机姿态。"],
     33:["收回行动方机体","只遍历当前行动方，将已有动画的机体切换到状态 6。"],
     34:["重置语音通道","遍历两边各八个成员，只对非负通道号调用重置函数。"],
+    35:["排列初始队形","按首回合行动方与队伍人数选择位置表。单机时其余三个槽按各自距离放置，另一侧同步切换状态。"],
     36:["更新机体姿态","行动方有动画时读取四个脚本参数，其余机体使用默认值。直接写入机体对象的状态 5。"],
     37:["在副本上设置姿态","每次复制 1,296 字节到栈上，再改副本。这个函数没有把副本写回机体。"],
     38:["等待命中目标","按脚本第 5 个参数选择目标，在对侧找到相应机体。状态 4 时继续。"],
     39:["等待机体就绪","两侧各四个机体对象都到达状态 4 后才继续。"],
+    43:["整组目标复位","等所有场景层完成后，逐组恢复目标的默认姿态。按命中标志选择固定站位或机体距离的 1.25 倍。"],
+    44:["指定层目标复位","先判断能否直接交接或启动淡出。需要复位时恢复默认姿态，按目标标志选择固定站位或距离的 1.25 倍。"],
     45:["遮罩结束后换层","遮罩空闲时重排旧层的命令，推进下一层，并切换两层的隐藏标志。"],
     46:["图层交接与机体复位","中间层移交给下一层。最后一层按命中标记选择屏外位置或从当前姿态恢复坐标。"],
     47:["释放场景层","为每个活动层写入命令 12、0，释放编号 2 到 6 的资源。"],
@@ -88,19 +107,37 @@
     $("metrics").append(block);
   }
   $("step").textContent=build.step;
-  $("added").textContent="本批新增 "+fmt(current.count-previous.count)+" 个函数 · "+fmt(current.size-previous.size)+" 字节";
-  for (const [key,title] of [["core","战斗核心 · 估算"],["main","主程序 · 估算"]]) {
-    const [a,b]=windows[key], size=b-a;
-    metric(title,pct(sizes[key],size),fmt(sizes[key])+" / "+fmt(size)+" 字节",track(sizes[key],size,title));
+  $("added").textContent="本批新增 "+fmt(current.battleCount-previous.battleCount)+" 个战斗函数 · "+fmt(current.core-previous.core)+" 字节";
+  metric("战斗代码 · 按字节",pct(sizes.core,totalBytes),fmt(sizes.core)+" / "+fmt(totalBytes)+" 字节",track(sizes.core,totalBytes,"战斗代码"));
+  metric("已匹配战斗函数",registry.size+" / "+rows.length,pct(registry.size,rows.length)+"　余 "+(rows.length-registry.size)+" 个",track(registry.size,rows.length,"已匹配战斗函数"));
+  metric("世界阶段函数",stageTotal+" / "+stages.length,"编号 4 为断言分支",track(stageTotal,stages.length,"已匹配的阶段函数"));
+  metric("场景命令函数",sceneTotal+" / "+sceneRows.length,"34 个命令，3 个共用入口",track(sceneTotal,sceneRows.length,"场景命令函数"));
+  for(const area of [...regions].reverse()){
+    const subset=rows.filter(f=>f.area===area), ok=subset.filter(f=>f.step);
+    const extent=sum(subset.map(r=>r.size)), covered=sum(ok.map(r=>r.size));
+    const card=el("button",undefined,"area");
+    const label=row(el("b",area.title),el("span",ok.length+" / "+subset.length+" 个"));
+    const delta=row(el("span",fmt(covered)+" / "+fmt(extent)+" B"),el("b",pct(covered,extent)));
+    card.append(label,track(covered,extent,area.title),delta);
+    card.title=hex(area.start)+" – "+hex(area.end)+"　查看函数";
+    $("group").add(new Option(area.title,area.start));
+    card.onclick=()=>{
+      $("group").value=String(area.start);
+      $("release").value="all";
+      $("q").value="";
+      state.page=0;
+      renderRows();
+      location.hash="functions";
+      $("group").focus({preventScroll:true});
+    };
+    $("areas").append(card);
   }
-  metric("已匹配函数",fmt(rows.length),"战斗核心 "+fmt(rows.filter(r=>r.core).length)+" 个",el("em",fmt(current.size)+" B"));
-  metric("阶段函数",stageTotal+" / "+stages.length,"另有 1 个分派器已匹配",track(stageTotal,stages.length,"已匹配的阶段函数"));
   const labels={"jp":"原盘 · 完整播放","jp-cross":"原盘 · 按 ×","jp-start":"原盘 · 按 Start"};
   const titleOf=r=>labels[r.case]||"v4 · TWP"+r.case.padStart(4,"0");
   routes.forEach((r,i)=>$("scope").add(new Option(titleOf(r),"row-"+i)));
   const [lo,hi] = windows.core;
   const pos = addr => 100*(Number(addr)-lo)/(hi-lo)+"%";
-  for (const f of rows.filter(r=>r.core)) {
+  for (const f of registry.values()) {
     const seg = el("i");
     seg.style.left=pos(f.pc);
     seg.style.width=(100*f.size/(hi-lo))+"%";
@@ -137,7 +174,7 @@
       bottom.append(row(el("span","跳转位置"),el("code",hex(stage.label))));
       bottom.append(row(el("span","所选追踪命中"),el("b",fmt(hits(stage))+" 次")));
     }
-    bottom.append(row(source,el("code",f?(stage?fmt(f.size)+" B":"分派器"):"—")));
+    bottom.append(row(source,el("code",stage?fmt(rows.find(r=>r.pc===stage.entry).size)+" B":"分派器")));
     marker.style.left=pos(stage?stage.entry:0x30ebd0);
     detail.replaceChildren(top,el("h3",title),el("div",f?f.name:"stage_"+zn(op),"symbol"),el("p",desc),bottom);
   }
@@ -182,10 +219,10 @@
   renderStages();
   for (const item of history){
     const r=el("div");
-    r.append(row(el("b",item.step,"mono"),el("span",fmt(item.count)+" 个函数　"+fmt(item.size)+" 字节")));
-    r.append(track(item.size,current.size,item.step+" 占当前累计字节"));
+    r.append(row(el("b",item.step,"mono"),el("span",fmt(item.battleCount)+" 个函数　"+fmt(item.core)+" 字节")));
+    r.append(track(item.core,totalBytes,item.step+" 战斗代码累计"));
     $("history").append(r);
-    $("release").add(new Option(item.step,item.step));
+    if(rows.some(f=>f.step===item.step)) $("release").add(new Option(item.step,item.step));
   }
   const state={key:"pc",order:1,page:0}, pageSize=10;
   const filters=[$("q"),$("group"),$("release")];
@@ -193,11 +230,12 @@
     const [query,group,step]=filters.map(el=>el.value.trim());
     const q=query.toLowerCase().replace(/^0x0*/,"");
     const filtered=rows.filter(f=>{
-      if(step!=="all"&&f.step!==step)return false;
+      if(step==="pending"?f.step:step==="matched"?!f.step:step!=="all"&&f.step!==step)return false;
       if(group==="handler"&&!opIndex.has(f.pc))return false;
-      if(group==="other"&&f.core||group==="core"&&!f.core)return false;
+      if(group==="scene"&&!f.scene.length)return false;
+      if(Number(group)&&f.area.start!==Number(group))return false;
       const op=opIndex.get(f.pc);
-      const search=[f.name,hex(f.pc),f.src.split("/").pop(),f.step,names[op]?.[0],op!==undefined?"op "+zn(op):""];
+      const search=[f.name,hex(f.pc),f.src.split("/").pop(),f.step,f.area.title,names[op]?.[0],op!==undefined?"op "+zn(op):"",...f.scene.map(k=>"scene "+zn(k))];
       return search.join(" ").toLowerCase().includes(q);
     });
     filtered.sort((a,b)=>state.order*(state.key==="size"?a.size-b.size:a[state.key].localeCompare(b[state.key]))|| Number(a.pc)-Number(b.pc));
@@ -207,15 +245,21 @@
       const tr=el("tr");
       const id=el("td",hex(f.pc),"mono");
       const title=el("td"), file=el("td",undefined,"unit");
-      const a=link(f.name,f.src);
-      a.className="mono";
-      title.append(a);
-      file.append(link(f.src.split("/").pop(),f.src));
-      tr.append(id,title,el("td",fmt(f.size),"num mono"),file,el("td",f.step,"mono"));
+      if(f.src){
+        const a=link(f.name,f.src);
+        a.className="mono";
+        title.append(a);
+        file.append(link(f.src.split("/").pop(),f.src));
+      }else{
+        title.textContent=f.name==="待还原"?"—":f.name;
+        file.textContent=f.area.title;
+        tr.className="unmatched";
+      }
+      tr.append(id,title,el("td",fmt(f.size),"num mono"),file,el("td",f.step||"待还原","mono"));
       $("rows").append(tr);
     }
     if(!filtered.length){
-      const cell=el("td","没有符合条件的已匹配函数。");
+      const cell=el("td","没有符合筛选条件的战斗函数。");
       cell.colSpan=5;
       const empty=el("tr");
       empty.append(cell);
@@ -266,11 +310,8 @@
   $("node-note").textContent="按住 ○ 后提前 "+(nodes[0].returned-nodes[1].returned)+" 帧返回。"+
     "共核对 "+totals("staged")+" 次入场变换和 "+totals("ready")+" 次直接就绪。"+
     "影子初始化中，"+totals("actorShadows")+" 次挂在机体上，"+totals("otherShadows")+" 次挂在其他对象上。";
-  for(const [k,name] of [["main","主程序"],["core","战斗核心"]]){
-    const [l,h]=windows[k];
-    $("method").append(el("p",name+"取 "+hex(l)+" 至 "+hex(h)+"，右端不含，共 "+fmt(h-l)+" 字节。"));
-  }
-  $("method").append(el("p","原盘加载段共 "+fmt(SP_PROGRESS.load)+" 字节，含代码和数据。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
+  $("method").append(el("p","战斗引擎按 "+hex(lo)+" 至 "+hex(hi)+" 统计，右端不含。剔除 "+fmt(hi-lo-totalBytes)+" 字节填充后得到 "+fmt(totalBytes)+" 字节。以返回指令或尾调用及其延迟槽划定函数末尾，逐一核对直接跳转或回调入口。"));
+  $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
   function jump(){
     if(location.hash==="#range")$("range").open=true;
     if(location.hash==="#routes-box")$("routes-box").open=true;

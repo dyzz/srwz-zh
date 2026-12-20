@@ -1,0 +1,146 @@
+"""Infer SP battle function extents and independently check their entry points."""
+
+from collections import Counter
+from hashlib import sha256
+from struct import iter_unpack, unpack_from
+
+from world_graph import BASE, stages
+
+CORE = (0x2E8CF0, 0x30F180)
+MAIN_END = 0x44FD30
+SCENE_TABLE = 0x4B4260
+PHASE = 0x685840
+
+
+def word(text, pc):
+    return unpack_from("<I", text, pc - BASE)[0]
+
+
+def signed(w):
+    return ((w & 0xFFFF) ^ 0x8000) - 0x8000
+
+
+def direct_target(w):
+    return (w & 0x3FFFFFF) << 2
+
+
+def extents(text, bounds=CORE):
+    """Only valid for this contiguous code window. Fail on a broken assumption."""
+    start, end = bounds
+    if start & 15 or end & 15 or not BASE <= start < end <= BASE + len(text):
+        raise ValueError("invalid core bounds")
+    while start < end:
+        branches = []
+        for pc in range(start, end, 4):
+            w = word(text, pc)
+            op = w >> 26
+            if w == 0x03E00008 or op == 2:  # jr ra, or a direct tail call
+                break
+            if (
+                op in (4, 5, 6, 7, 20, 21, 22, 23)
+                or (op == 1 and (w >> 16) & 31 < 4)
+                or (op in (17, 18) and (w >> 21) & 31 == 8)
+            ):
+                branches.append(pc + 4 + 4 * signed(w))
+        else:
+            raise ValueError(f"no terminator at {start:#x}")
+        after = pc + 8
+        aligned = (after + 15) & ~15
+        if aligned > end or any(text[after - BASE : aligned - BASE]):
+            raise ValueError(f"delay slot or padding at {pc:#x}")
+        if any(not start <= v < after for v in branches):
+            raise ValueError(f"conditional branch crosses {start:#x}")
+        if op == 2 and start <= direct_target(w) < after:
+            raise ValueError(f"local jump at {pc:#x}")
+        yield start, after - start, "tail" if op == 2 else "return"
+        start = aligned
+
+
+def phase_targets(text):
+    """Resolve LUI + ADDIU + SW to the function pointer read by battle_drive."""
+    if unpack_from("<3I", text, 0x2E9EF4 - BASE) != (
+        0x3C010068,
+        0x8C225840,
+        0x0040F809,
+    ):
+        raise ValueError("phase indirect call")
+    found = Counter()
+    for pc in range(0x2E95D0, 0x2E9EE0, 4):
+        store = word(text, pc)
+        if store >> 21 != (43 << 5 | 1) or (store & 0xFFFF) != PHASE & 0xFFFF:
+            continue
+        reg = (store >> 16) & 31
+        if not reg:
+            continue
+        seq = [word(text, p) for p in range(pc - 16, pc, 4)]
+        if 0x3C010068 not in seq:
+            raise ValueError(f"phase base at {pc:#x}")
+        hi = [i for i, w in enumerate(seq) if w >> 16 == 0x3C00 + reg]
+        lo = [i for i, w in enumerate(seq) if w >> 16 == 0x2400 + 33 * reg]
+        if len(hi) != 1 or len(lo) != 1 or hi[0] >= lo[0]:
+            raise ValueError(f"phase value at {pc:#x}")
+        found[((seq[hi[0]] & 65535) << 16) + signed(seq[lo[0]])] += 1
+    if set(found) != {0x2E95D0, 0x2E9670, 0x2E9C10}:
+        raise ValueError("unresolved phase callback")
+    return found
+
+
+def scenes(text):
+    """34 scene commands, three of which share a single handler."""
+    result = {}
+    for op, label in enumerate(unpack_from("<34I", text, SCENE_TABLE - BASE)):
+        if not 0x3066B0 <= label < 0x3068B0 or label & 15:
+            raise ValueError(f"scene label {op}")
+        call, delay, branch, slot = unpack_from("<4I", text, label - BASE)
+        if (
+            call >> 26 != 3
+            or delay
+            or slot
+            or branch != (0x10000000 | ((0x3068C8 - label - 12) // 4))
+        ):
+            raise ValueError(f"scene call {op}")
+        target = direct_target(call)
+        if target & 15 or not 0x303240 <= target < 0x306650:
+            raise ValueError(f"scene target {op}")
+        result[op] = (label, target)
+    if (
+        len(set(v[1] for v in result.values())) != 32
+        or not result[15] == result[30] == result[31]
+    ):
+        raise ValueError("scene aliases")
+    return result
+
+
+def inventory(text, layout):
+    entries = {a: (n, kind) for a, n, kind in extents(text)}
+    direct = Counter()
+    for (w,) in iter_unpack("<I", memoryview(text)[: MAIN_END - BASE]):
+        if w >> 26 in (2, 3):
+            dest = direct_target(w)
+            if CORE[0] <= dest < CORE[1]:
+                direct[dest] += 1
+    phases = phase_targets(text)
+    if set(entries) != direct.keys() | phases.keys():
+        raise ValueError("battle starts and references disagree")
+    for spec in layout:
+        pc = int(spec["address"], 0)
+        if CORE[0] <= pc < CORE[1] and (
+            pc not in entries or entries[pc][0] != int(spec["size"])
+        ):
+            raise ValueError(f"matched extent disagrees at {pc:#x}")
+    world, layer = stages(text), scenes(text)
+    if not {v[1] for v in [*world.values(), *layer.values()]} <= entries.keys():
+        raise ValueError("dispatch target outside core")
+    return [
+        dict(
+            address=hex(pc),
+            size=n,
+            exit=kind,
+            direct=direct[pc],
+            phase=phases[pc],
+            world=",".join(str(k) for k, v in world.items() if v[1] == pc),
+            scene=",".join(str(k) for k, v in layer.items() if v[1] == pc),
+            original_sha256=sha256(text[pc - BASE : pc + n - BASE]).hexdigest(),
+        )
+        for pc, (n, kind) in entries.items()
+    ]

@@ -50,10 +50,10 @@ u16 battle_tick(Battle *b) {
     silence_actors(b);
     break;
   case 12:
-    stage_12(b);
+    split_cutin(b);
     break;
   case 11:
-    stage_11(b);
+    standard_cutin(b);
     break;
   case 13:
     begin_overlay(b);
@@ -101,16 +101,16 @@ u16 battle_tick(Battle *b) {
     await_mist(b);
     break;
   case 35:
-    stage_35(b);
+    arrange_formation(b);
     break;
   case 29:
-    stage_29(b);
+    place_pair(b);
     break;
   case 30:
-    stage_30(b);
+    place_single(b);
     break;
   case 31:
-    stage_31(b);
+    place_idle(b);
     break;
   case 32:
     retire_actors(b);
@@ -143,10 +143,10 @@ u16 battle_tick(Battle *b) {
     stage_42(b);
     break;
   case 43:
-    stage_43(b);
+    restore_group(b);
     break;
   case 44:
-    stage_44(b);
+    restore_target(b);
     break;
   case 45:
     exchange_layers(b);

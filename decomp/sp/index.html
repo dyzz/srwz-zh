@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>SP 反编译进度 · 超级机器人大战 Z</title>
+<title>战斗动画反编译进度 · 超级机器人大战 Z SP</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="progress.css">
 <script defer src="progress-data.js"></script>
@@ -23,13 +23,19 @@
   <div id="error" role="alert" hidden></div>
   <div class="intro row">
     <div><div class="kicker">PLAYSTATION 2　 /　 SLPS_259.20</div>
-      <h1>SP 反编译进度</h1>
+      <h1>战斗动画反编译进度</h1>
     </div>
     <div class="checkpoint"><strong id="step"></strong><span id="added"></span></div>
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
-  <p class="note">主程序与战斗核心按推定地址区间估算。只累计从 C / C++ 重编、联合链接后逐字节相同的函数。<a href="#range">查看统计范围</a></p>
+  <p class="note">日版 SP 战斗引擎。只计入 C / C++ 重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">查看统计范围</a></p>
+  <section id="subsystems" class="box">
+    <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
+      <div class="source">按函数数与字节数统计，点击查看对应清单</div>
+    </div>
+    <div id="areas"></div>
+  </section>
   <section id="world" class="box">
     <div class="row section-title"><div><div class="kicker">WORLD　/　0x30E7B0</div><h2>战斗阶段分派</h2></div>
       <label class="source">ARMSX2 追踪<select id="scope" aria-label="选择实测路径">
@@ -54,17 +60,17 @@
   </section>
   <section id="functions">
     <div class="row section-title">
-      <div><div class="kicker">MATCHING　/　C &amp; C++</div><h2>函数清单 <span id="count"></span></h2></div>
+      <div><div class="kicker">MATCHING　/　C &amp; C++</div><h2>战斗函数清单 <span id="count"></span></h2></div>
       <div class="filters">
         <input type="search" id="q" placeholder="地址、函数名或文件" aria-label="查找函数" spellcheck="false">
-        <select id="group" aria-label="筛选范围"><option value="all">全部范围</option><option value="core">战斗核心</option><option value="handler">阶段函数</option><option value="other">菜单与其他</option></select>
-        <select id="release" aria-label="筛选批次"><option value="all">所有批次</option></select>
+        <select id="group" aria-label="筛选范围"><option value="all">全部战斗函数</option><option value="handler">世界阶段函数</option><option value="scene">场景命令函数</option></select>
+        <select id="release" aria-label="筛选状态或批次"><option value="all">全部状态</option><option value="matched" selected>已匹配</option><option value="pending">待还原</option></select>
       </div>
     </div>
     <div class="box registry">
       <table><thead><tr>
         <th><button data-sort="pc">EE 地址</button></th><th><button data-sort="name">函数名</button></th>
-        <th class="num"><button data-sort="size">字节</button></th><th class="unit">源文件</th><th><button data-sort="step">批次</button></th>
+        <th class="num"><button data-sort="size">字节</button></th><th class="unit">源文件或范围</th><th><button data-sort="step">批次</button></th>
       </tr></thead><tbody id="rows"></tbody></table>
       <div class="row pager"><span id="interval" role="status"></span><div><button id="prev" aria-label="上一页">←</button><button id="next" aria-label="下一页">→</button></div></div>
     </div>
@@ -72,8 +78,8 @@
   <section id="evidence">
     <div class="section-title"><div class="kicker">VERIFICATION</div><h2>复核记录</h2></div>
     <div class="columns">
-      <div class="box"><h3>逐批累计</h3><div id="history"></div></div>
-      <div class="box"><h3>双链接器核验</h3><div id="checks"></div>
+      <div class="box"><h3>战斗动画逐批累计</h3><div id="history"></div></div>
+      <div class="box"><h3>联合构建核验（含鉴赏入口）</h3><div id="checks"></div>
         <p class="links"><a href="matching/battle/mwlink.tsv">链接记录 ↗</a><a href="matching/battle/negative.tsv">反例检查 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
       </div>
     </div>
@@ -91,8 +97,9 @@
     <details class="box" id="range"><summary>统计范围与复现方法</summary>
       <div id="method"></div>
       <p>分派器使用 51 项跳转表。编号 4 与越界输入共用断言分支，处理函数按 50 个计算。命中次数受等待时长影响，不能衡量工作量或分支覆盖率。</p>
-      <p>日版 SP 可执行文件未保留可用的函数符号表。区间可能包含对齐、库函数及少量内嵌数据，区间之外也有代码。单项的函数名和结构名根据行为推断。</p>
-      <p class="links"><a href="matching/battle/README.md">战斗核心 ↗</a><a href="matching/README.md">鉴赏菜单 ↗</a><a href="matching/COMPILER.md">编译器实验 ↗</a><a href="../../docs/battle-wide-re1/RE1-C.md">运行记录 ↗</a></p>
+      <p>世界脚本调用场景层分派器。场景层的 34 个命令中，15、30、31 共用同一函数，按 32 个入口计数。两组分派均包含在战斗引擎内。</p>
+      <p>日版 SP 没有可用的原始函数符号表。函数名和模块划分根据行为推断。区间外的共享函数、武器脚本、图像资源和画面验收均不计入进度。</p>
+      <p class="links"><a href="matching/battle/core.tsv">原盘函数边界 ↗</a><a href="matching/battle/README.md">战斗核心 ↗</a><a href="matching/README.md">鉴赏入口历史 ↗</a><a href="matching/COMPILER.md">编译器实验 ↗</a><a href="../../docs/battle-wide-re1/RE1-C.md">运行记录 ↗</a></p>
     </details>
   </section>
 </main>

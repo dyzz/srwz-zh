@@ -4,14 +4,70 @@ from pathlib import Path
 import sys
 
 import match
+from core_graph import CORE, SCENE_TABLE, extents, scenes
 from record import checked_rows
 from world_graph import ASSERTION, BASE, COMMIT, FIRST, WORLD_TABLE, stages
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from progress import PAGE_DATA, csvrows, render, report, runtime
+from progress import PAGE_DATA, csvrows, node_runs, render, report, runtime
 
 
 class BattleTests(unittest.TestCase):
+    def test_core_bounds_reject_fallthrough_and_crossing(self):
+        # A return with an occupied delay slot and a tail call followed by padding.
+        bounds = (BASE, BASE + 32)
+        data = struct.pack("<8I", 0, 0x03E00008, 0x24020001, 0, 0x08004000, 0, 0, 0)
+        self.assertEqual(
+            list(extents(data, bounds)),
+            [(BASE, 12, "return"), (BASE + 16, 8, "tail")],
+        )
+        for offset, value in ((12, 1), (0, 0x10000003), (16, 0), (16, 0x08040004)):
+            bad = bytearray(data)
+            struct.pack_into("<I", bad, offset, value)
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                list(extents(bad, bounds))
+
+    def test_scene_shared_label(self):
+        data = bytearray(SCENE_TABLE - BASE + 136)
+        for op in range(34):
+            n = 15 if op in (30, 31) else op - (2 if op >= 32 else 0)
+            label = 0x3066B0 + 16 * n
+            struct.pack_into("<I", data, SCENE_TABLE - BASE + 4 * op, label)
+            struct.pack_into(
+                "<4I",
+                data,
+                label - BASE,
+                0x0C000000 | ((0x304000 + n * 16) >> 2),
+                0,
+                0x10000000 | ((0x3068C8 - label - 12) // 4),
+                0,
+            )
+        self.assertEqual(len(set(scenes(data).values())), 32)
+        for pc in (0x3066B4, 0x3066B8, SCENE_TABLE + 120):
+            bad = data.copy()
+            bad[pc - BASE] ^= 16
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                scenes(bad)
+
+    def test_battle_only_denominator(self):
+        data = report()
+        points = data["inventory"]
+        self.assertEqual((len(points), sum(p["size"] for p in points)), (496, 153776))
+        self.assertEqual(sum(bool(p["scene"]) for p in points), 32)
+        self.assertEqual(sum(len(p["scene"]) for p in points), 34)
+        self.assertEqual(CORE[1] - CORE[0] - sum(p["size"] for p in points), 3040)
+        self.assertEqual(
+            {
+                r["address"]
+                for r in match.rows(match.BATTLE / "core.tsv")
+                if not int(r["direct"])
+            },
+            {"0x2e95d0", "0x2e9670", "0x2e9c10"},
+        )
+        self.assertEqual(
+            [r["battleCount"] for r in data["history"][:5]], [17, 17, 60, 112, 147]
+        )
+
     def test_synthetic_switch_guards(self):
         text = bytearray(WORLD_TABLE - BASE + 204)
         for op in range(51):
@@ -69,12 +125,18 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-B"], (183, 35796, 1300))
         self.assertEqual(history["RE1-C"], (226, 42916, 8420))
         self.assertEqual(history["RE1-D"], (278, 50324, 15828))
+        self.assertEqual(history["RE1-E"], (313, 60008, 25512))
         first = {f["name"]: f["step"] for f in data["functions"]}
         at_d = [
             s for s in data["stages"] if s["symbol"] and first[s["symbol"]] <= "RE1-D"
         ]
         self.assertEqual(len(at_d), 36)
         self.assertEqual(sum(sum(s["hits"]) for s in at_d), 66667)
+        at_e = [
+            s for s in data["stages"] if s["symbol"] and first[s["symbol"]] <= "RE1-E"
+        ]
+        self.assertEqual(len(at_e), 44)
+        self.assertEqual(sum(sum(s["hits"]) for s in at_e), 72470)
         sizes = {int(r["pc"], 0): r["size"] for r in data["functions"]}
         self.assertEqual(
             [sizes[x] for x in (0x30E7B0, 0x30B8B0, 0x30C140)], [2108, 240, 784]
@@ -107,3 +169,15 @@ class BattleTests(unittest.TestCase):
             runtime(cases, [dict(hits[0], jp="10000"), *hits[1:]])
         with self.assertRaises(ValueError):
             runtime(cases, hits[:-1])
+
+    def test_object_controls_separate_from_world_coverage(self):
+        cases = csvrows("world-routes.csv")
+        controls = csvrows("nodes.csv")
+        runs = node_runs(cases, controls)
+        self.assertEqual(sum(r["staged"] + r["ready"] for r in runs), 80)
+        self.assertEqual(sum(r["actorShadows"] for r in runs), 42)
+        self.assertEqual(sum(r["otherShadows"] for r in runs), 32)
+        self.assertEqual(sum(r["upload"] for r in runs), 22678)
+        for key in ("seed", "joined", "input", "circle", "locked", "returned"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                node_runs(cases, [dict(controls[0], **{key: "1"}), *controls[1:]])
