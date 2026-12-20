@@ -47,7 +47,7 @@ void drop_actor(Actor *a) {
 }
 
 /* 003030C0 */
-Actor *init_actor(Actor *a, Parent *parent, Transform *owner, int mode) {
+Actor *init_actor(Actor *a, Parent *parent, Transform *owner, Actor *self) {
   a->owner = owner;
   a->type = 2;
   a->anim = 0;

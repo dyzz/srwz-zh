@@ -9,6 +9,7 @@ import audit
 import core_graph
 import match
 import mwlink
+import queue_graph
 from world_graph import stages
 
 B = match.BATTLE
@@ -93,6 +94,7 @@ def check_native(ref, mw, report, ranges):
         end = start + len(blob)
     if any(main[end:]):
         raise ValueError("trailing MW data")
+    return main
 
 
 def record(args):
@@ -121,6 +123,10 @@ def record(args):
             if digest(text[at : at + int(row["size"])]) != row["original_sha256"]:
                 raise ValueError("incorrect original hash: " + row["symbol"])
         verified[tsv] = [r for r in full if r not in frozen]
+    core = core_graph.inventory(text, layout)
+    calls = list(core_graph.direct_calls(text, core))
+    enqueues = list(queue_graph.enqueues(text, core, calls))
+    queue_graph.position_writes(text)
     pairs = match.rows(args.mw / "mwlink.tsv")
     if not pairs or not any(r["compiler"] == match.DEFAULT_COMPILER for r in pairs):
         raise ValueError("missing primary MW build")
@@ -128,16 +134,21 @@ def record(args):
         if int(report["functions"]) != len(layout):
             raise ValueError("MW function count")
         name = report["compiler"][-6:] + "-" + report["linker_from"][-6:] + ".elf"
-        check_native(text, args.mw / name, report, ranges)
+        main = check_native(text, args.mw / name, report, ranges)
+        if list(queue_graph.enqueues(main, core, calls)) != enqueues:
+            raise ValueError("different script queue arguments")
+        queue_graph.position_writes(main)
     failures = list(audit.negative_tests(blob, text, layout, tables))
     verified.update(
         {
             "negative.tsv": failures,
             "mwlink.tsv": pairs,
-            "core.tsv": core_graph.inventory(text, layout),
+            "core.tsv": core,
+            "calls.tsv": calls,
+            "queues.tsv": enqueues,
+            "positions.tsv": list(queue_graph.position_rows(text)),
         }
     )
-    verified["calls.tsv"] = list(core_graph.direct_calls(text, verified["core.tsv"]))
     verified["actor-states.tsv"] = [
         dict(state=k, label=hex(label), entry=hex(pc))
         for k, (label, pc) in core_graph.actors(text).items()
@@ -173,6 +184,8 @@ def record(args):
     info["actor_sha256"] = digest((B / "actor-states.tsv").read_bytes())
     info["view_sha256"] = digest((B / "view-layouts.tsv").read_bytes())
     info["child_sha256"] = digest((B / "child-routes.tsv").read_bytes())
+    info["queue_sha256"] = digest((B / "queues.tsv").read_bytes())
+    info["position_sha256"] = digest((B / "positions.tsv").read_bytes())
     (B / "build.json").write_text(json.dumps(info, indent=2) + "\n")
     print(
         args.step,

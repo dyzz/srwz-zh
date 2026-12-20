@@ -73,6 +73,7 @@
     7:["重置两个场景层","初始化两个场景，第一层可见，第二层隐藏。同时重设两处视图标志。"],
     8:["恢复上一回合队形","重新初始化两层，读取上一回合的进攻方与每组首个成员，按队伍位置表和阵营写入当前姿态。"],
     9:["选择场景布局","双层时分别选布局 2 和 3，单层时根据行动类型选 1 或 0。随后设置双方机体、信息框配色和提示。"],
+    10:["编排下一回合","先复用或分配机体槽，按方向和锁定标志重建队列。排入阶段 40 和 9，再按条件走目标交接、下一回合或结束。"],
     11:["标准人物特写","取当前行动成员 +12 的有符号编号。编号非负且图层允许时，排入场景命令 7、8。命令到 15 时退出。"],
     12:["分屏人物特写","取本次攻击首名成员 +18 的编号。非负时排入场景命令 18、19，再按目标属性追加命令。"],
     13:["启动演出层","将翻转标志与当前行动方异或得到方向，切换演出层状态并设置等待标志。"],
@@ -102,6 +103,9 @@
     37:["在副本上设置姿态","每次复制 1,296 字节到栈上，再改副本。这个函数没有把副本写回机体。"],
     38:["等待命中目标","按脚本第 5 个参数选择目标，在对侧找到相应机体。状态 4 时继续。"],
     39:["等待机体就绪","两侧各四个机体对象都到达状态 4 后才继续。"],
+    40:["设置待机变换","行动方按槽位取站位表或机体距离。对侧四个槽的 X 先按距离和方向写入，随即被 +256 覆盖。最后重建活动层的场景队列。"],
+    41:["编排目标与切层","选择布局、切换信息框并准备目标槽。先排入阶段 42，再按演出类型排入整组回位、逐层交接或单层复位，最后清理场景。"],
+    42:["准备命中演出","分别处理同时分屏、逐层交接和普通目标。场景命令 13、14 启动部件，31 供上层等待。随后设置各目标的信息和图标。"],
     43:["整组目标复位","等所有场景层完成后，逐组恢复目标的默认姿态。按命中标志选择固定站位或机体距离的 1.25 倍。"],
     44:["指定层目标复位","先判断能否直接交接或启动淡出。需要复位时恢复默认姿态，按目标标志选择固定站位或距离的 1.25 倍。"],
     45:["遮罩结束后换层","遮罩空闲时重排旧层的命令，推进下一层，并切换两层的隐藏标志。"],
@@ -179,7 +183,16 @@
   $("spread").textContent="绿色为已匹配字节，橙色指向当前阶段";
   const stageMap=new Map(stages.map(s=>[s.op,s]));
   const tiles=[];
-  let selected=46;
+  let selected=40;
+  const {queues,positions}=SP_PROGRESS;
+  function addQueueLinks(target,kind,op,pc) {
+    const n=queues.filter(r=>r.queue===kind&&r.code===op).length;
+    const items=el("div",undefined,"links queue-links");
+    items.append(link("入队来源 "+n+" 处","#queues-"+kind+"-"+op));
+    if(queues.some(r=>r.owner===pc))items.append(link("写入指令","#queues-owner-"+pc.slice(2)));
+    if(kind==="world"&&[40,42,43,44,46].includes(op))items.append(link("坐标计算","#positions"));
+    target.append(items);
+  }
   function hits(s){
     const scope=$("scope").value;
     return sum(s.hits.filter((_,i)=>scope==="all" || routes[i].disc===scope || scope==="row-"+i));
@@ -206,6 +219,7 @@
     bottom.append(row(source,el("code",stage?fmt(rows.find(r=>r.pc===stage.entry).size)+" B":"分派器")));
     marker.style.left=pos(stage?stage.entry:0x30ebd0);
     detail.replaceChildren(top,el("h3",title),el("div",f?f.name:"stage_"+zn(op),"symbol"),el("p",desc),bottom);
+    if(stage)addQueueLinks(detail,"world",op,stage.entry);
   }
   for(let op=0;op<=50;op++){
     const tile=el("button",zn(op),"tile");
@@ -297,6 +311,7 @@
     stats.append(row(f.src?link(f.src.split("/").pop()+" ↗",f.src):el("span","待还原"),el("code",fmt(f.size)+" B")));
     const desc=sceneText[op]||"由场景主循环根据当前指令编号调用。命中次数包含等待中的重复进入。";
     $("command-detail").replaceChildren(top,el("h3",sceneNames[op]),el("div",f.step?f.name:"","symbol"),el("p",desc),stats);
+    addQueueLinks($("command-detail"),"scene",op,cmd.entry);
   }
   for(const cmd of commands){
     const btn=el("button",zn(cmd.op),"tile");
@@ -327,7 +342,7 @@
   $("scope").onchange=()=>{ $("scene-scope").value=$("scope").value;renderStages();renderScene(); };
   $("scene-scope").onchange=()=>{ $("scope").value=$("scene-scope").value;renderStages();renderScene(); };
   renderScene();
-  const layouts=["单层","单层 · 行动类型 1","双层 · 上","双层 · 下","表内第 5 行"];
+  const layouts=["单层","单层 · 行动类型 1","双层 · 上","双层 · 下","阶段 41 · 第二层"];
   for(const v of SP_PROGRESS.views){
     const r=el("tr"), name=el("th",v.index+"　"+layouts[v.index]);
     name.scope="row";
@@ -529,6 +544,76 @@
   $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
   $("method").append(el("p","纯 C / C++ 与调用 EE 块传送或 VU0 向量辅助函数的源码分开统计。后者保留主机标量实现，字节核验只用 EE 构建。原盘 VU0 筛选按 COP2、LQC2、SQC2 指令识别，包含未匹配函数，与前两项有重叠。"));
   const byPc=new Map(rows.map(f=>[f.pc,f]));
+  const owners=[...new Set(queues.map(r=>r.owner))];
+  const queuesWorld=queues.filter(r=>r.queue==="world").length;
+  $("queue-summary").textContent=owners.length+" 个函数 · 世界 "+queuesWorld+" 处 · 场景 "+(queues.length-queuesWorld)+" 处";
+  const ownerTitle=pc=>opIndex.has(pc)?"阶段 "+zn(opIndex.get(pc))+"　"+names[opIndex.get(pc)][0]:
+    ({"0x30e190":"战斗开场","0x303e60":"场景重置","0x303f00":"重建场景队列","0x3065f0":"场景层初始化"}[pc]||byPc.get(pc).name);
+  const opTitle=(q,n)=>(q==="world"?"阶段 ":"命令 ")+zn(n)+"　"+(q==="world"?names[n][0]:sceneNames[n]);
+  const qmode=$("queue-mode"), qitem=$("queue-item");
+  function renderQueue(mode,id) {
+    const opts=mode==="owner"?owners.map(pc=>[pc.slice(2),ownerTitle(pc)+" · "+hex(pc)]):
+      (mode==="world"?stages:commands).map(r=>[String(r.op),opTitle(mode,r.op)]);
+    if(!opts.some(([v])=>v===id))id=mode==="owner"?"30e190":opts[0][0];
+    qmode.value=mode;
+    qitem.replaceChildren(...opts.map(([v,text])=>new Option(text,v)));
+    qitem.value=id;
+    const hits=queues.filter(r=>mode==="owner"?r.owner==="0x"+id:r.queue===mode&&r.code===Number(id));
+    $("queue-count").textContent=hits.length+" 个调用点";
+    const list=$("queue-list");
+    list.replaceChildren();
+    if(!hits.length)list.append(el("p","分派表有此入口。原盘中没有找到调用 queue_op 写入此编号的位置。"));
+    for(const r of hits) {
+      const item=el("div",undefined,"queue-call");
+      const dest=link(opTitle(r.queue,r.code),"#queues-"+r.queue+"-"+r.code);
+      dest.className=r.queue;
+      const who=link(ownerTitle(r.owner),"#queues-owner-"+r.owner.slice(2));
+      const pc=link(hex(r.site),bodyLink(r.owner));
+      pc.title="查看调用者 "+hex(r.owner);
+      const evidence=el("details");
+      evidence.append(el("summary",r.bytes+" B · 参数"),el("p","队列指针 "+hex(r.pointer)+"（+"+r.displacement+"）　编号 "+hex(r.code_pc)+"　长度 "+hex(r.size_pc)));
+      item.append(pc,who,dest,evidence);
+      list.append(item);
+    }
+  }
+  function changeQueue(mode,id) {
+    renderQueue(mode,id);
+    previousSection="#queues-"+mode+"-"+qitem.value;
+    window.history.replaceState(null,"",location.pathname+location.search+previousSection);
+  }
+  qmode.onchange=()=>changeQueue(qmode.value);
+  qitem.onchange=()=>changeQueue(qmode.value,qitem.value);
+  renderQueue("owner","30e190");
+
+  for(const p of positions){
+    const r=el("tr");
+    for(const cell of [p.index,hex(p.address),p.x,p.y,p.z,p.scale.toFixed(2)])r.append(el("td",cell));
+    $("position-rows").append(r);
+  }
+  function updatePositions(){
+    const d=Number($("actor-byte").value)*8, sign=$("attacker").value==="0"?1:-1;
+    const [off,first]=positions;
+    const num=x=>x>0?"+"+x:x<0?"−"+Math.abs(x):"0";
+    $("actor-distance").value=$("actor-byte").value+" × 8 = "+d;
+    const paths=[
+      ["装入 · 行动方","0x302b70","当前 +752",num(sign*d)],
+      ["40 · 行动方首槽","0x30b470","待机 +944",num(sign*first.x)],
+      ["40 · 行动方其余有效槽","0x30b470","待机 +944",num(sign*d)],
+      ["40 · 对侧四槽","0x30b470","0x30B748 → 0x30B74C",num(-sign*d)+" → "+num(off.x)],
+      ["42 · 分屏中未挂动画的目标¹","0x30d090","当前 +752",num(-sign*first.x)],
+      ["43、44 · 两个标志均为 0","0x30bc90","当前 +752",num(-sign*d*1.25)],
+      ["43、44 · 其余情况","0x30b9a0","当前 +752",num(-sign*first.x)],
+      ["46 · 两个标志均为 0","0x30c140","当前 +752",num(-sign*d)]
+    ];
+    $("position-paths").replaceChildren(...paths.map(([label,pc,detail,x])=>{
+      const line=el("div");
+      line.append(link(label,bodyLink(pc)),el("span",detail),el("b",x,"mono"));
+      return line;
+    }));
+  }
+  $("attacker").onchange=updatePositions;
+  $("actor-byte").oninput=updatePositions;
+  updatePositions();
   const incoming=new Map(rows.map(f=>[f.pc,new Map()]));
   const outgoing=new Map(rows.map(f=>[f.pc,new Map()]));
   function addSite(map,pc,site){
@@ -582,6 +667,9 @@
     "0x306f40":"头像底层使用全局头像坐标，纵向偏移乘 2。前景和底层分别由不同的图元提交。",
     "0x2ea0b0":"提示标签从左侧移入，停在 X = −312，再移出。三段时长分别为 10、40、10 个计时步。",
     "0x30e7b0":"执行世界程序的当前阶段，再更新场景、机体、信息框和屏幕节点。编号 4 走断言。",
+    "0x30e190":"初始化两侧各四个机体槽、两个场景层和屏幕节点。排入资源、队形、雾层、淡入及条件提示，最后进入阶段 10。",
+    "0x309610":"更新回合索引与方向后，先复用已有槽，再分配空槽。类型 1 的两组若共用目标，第二组会继承第一组的目标槽号。",
+    "0x2f2280":"向指定的世界或场景队列写入编号。附加参数按 8 字节为单位分配，最后递增指令数，返回参数区指针。",
     "0x306650":"分派 34 种场景命令，按层号绘制机体，并更新场景部件、提示和对话。",
     "0x303810":"两侧共八个机体槽位，共用六个标记。没有空闲标记时先尝试借用对侧闲置标记，再尝试本方复用。",
     "0x2f1bf0":"按角色选资源，筛选台词并从候选池按权重选择。成功后写入台词轨道并登记头像。",
@@ -628,6 +716,7 @@
     if(platform[f.pc])meta.append(link("平台辅助代码 ↗","matching/battle/ee_math.h"));
     if(build.vu[f.pc])meta.append(el("span","原盘含 "+build.vu[f.pc]+" 条 VU0 指令"));
     if(f.phase)meta.append(el("span","启动阶段的间接回调"));
+    if(owners.includes(f.pc))meta.append(link("写入指令","#queues-owner-"+f.pc.slice(2)));
     if(f.outside)meta.append(el("span","另有 "+f.outside+" 处区间外引用"));
     const stage=names[opIndex.get(f.pc)];
     $("call-desc").textContent=description[f.pc]||stage?.[1]||sceneText[f.scene[0]]||"";
@@ -654,6 +743,13 @@
     if(f){openFunction(f);return;}
     if(modal.open)modal.close();
     previousSection=location.hash;
+    const qroute=location.hash.match(/^#queues-(owner|world|scene)-([0-9a-f]+)$/);
+    if(qroute||location.hash==="#queues"){
+      $("queues").open=true;
+      if(qroute)renderQueue(qroute[1],qroute[2]);
+      $("queues").scrollIntoView({block:"start"});
+    }
+    if(location.hash==="#positions")$("positions").open=true;
     if(location.hash==="#cutins")$("cutins").open=true;
     if(location.hash==="#range")$("range").open=true;
     if(location.hash==="#routes-box")$("routes-box").open=true;

@@ -385,9 +385,11 @@ place_pair	RE1-E
 place_idle	RE1-E
 retire_side	RE1-D
 retire_actors	RE1-D
+prepare_turn	RE1-M
 reset_scenes	RE1-D
 place_previous	RE1-F
 configure_scenes	RE1-F
+queue_turn	RE1-M
 terminate_battle	RE1-C
 request_world	RE1-D
 load_world	RE1-D
@@ -399,6 +401,7 @@ show_actor_info	RE1-D
 await_info	RE1-D
 standard_cutin	RE1-E
 split_cutin	RE1-E
+stage_positions	RE1-M
 start_layers	RE1-C
 wait_layers	RE1-C
 restore_group	RE1-E
@@ -408,6 +411,9 @@ relay_layer	RE1-C
 begin_overlay	RE1-C
 finish_overlay	RE1-C
 queue_followup	RE1-D
+queue_targets	RE1-M
 drop_layers	RE1-D
+prepare_targets	RE1-M
+start_battle	RE1-M
 battle_tick	RE1-C
 destroy_world	RE1-E

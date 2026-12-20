@@ -58,6 +58,22 @@
     <div class="row strip-caption"><b>战斗核心地址分布</b><span id="spread"></span></div>
     <div class="map" id="map" role="img" aria-label="按原盘地址标出已匹配区间，三角形是当前选择"></div>
     <div class="row maplabels" id="addresses"></div>
+    <details id="queues">
+      <summary>哪些函数排入了这些指令<span id="queue-summary"></span></summary>
+      <p>世界队列控制整场演出，场景队列控制单个图层。两者都调用<a href="#fn-2f2280">同一个入队函数</a>。下表按调用地址排列，条件分支和循环决定实机执行顺序。追踪筛选只影响上方的命中次数。</p>
+      <div class="q-select">
+        <select aria-label="查找入队位置的方式" id="queue-mode">
+          <option value="owner">按写入函数查</option>
+          <option value="world">按世界阶段查</option>
+          <option value="scene">按场景命令查</option>
+        </select>
+        <select id="queue-item" aria-label="选择函数或指令"></select>
+        <span class="mono" id="queue-count" aria-live="polite"></span>
+      </div>
+      <p class="links"><a href="#queues-owner-30e190">开场</a><a href="#queues-owner-30a1c0">换回合</a><a href="#queues-world-41">目标交接</a><a href="#queues-scene-7">标准特写</a><a href="#queues-scene-18">分屏特写</a><a href="matching/battle/queues.tsv">全部调用与参数地址 ↗</a></p>
+      <div id="queue-list"></div>
+      <p>每处调用都从原盘和重编结果分别追溯队列指针、编号和参数长度。长度为 0 时没有附加参数。世界阶段 37 和 50 在分派表中有入口，尚未发现直接入队点。</p>
+    </details>
   </section>
   <section id="scene" class="box">
     <div class="row section-title">
@@ -84,7 +100,7 @@
         <thead><tr><th>布局</th><th>裁剪行</th><th>Y 偏移</th><th>机体缩放</th><th>测量 X</th><th>测量 Y</th></tr></thead>
         <tbody id="view-rows"></tbody>
       </table>
-      <p>测量列是变换前的局部坐标。引擎先变换四角，再将最小和最大坐标写回场景对象。布局 4 与 0 共用一组参数值，测量时却进入默认分支，使用与 2、3 相同的四角。布局 4 的实际触发条件尚待确认。<a href="matching/battle/view-layouts.tsv">原盘读数 ↗</a></p>
+      <p>测量列是变换前的局部坐标。引擎先变换四角，再将最小和最大坐标写回场景对象。布局 4 与 0 共用一组参数值，测量时却进入默认分支，使用与 2、3 相同的四角。<a href="#fn-30c890">世界阶段 41</a> 在回合类型不等于 1 时将第二层设为布局 4。设置该布局后，是否绘出该层还取决于隐藏标志和场景命令。<a href="matching/battle/view-layouts.tsv">原盘读数 ↗</a></p>
     </details>
   </section>
   <section id="actor" class="box">
@@ -100,6 +116,24 @@
       </div>
       <aside id="actor-detail" aria-live="polite" aria-label="选中机体状态"></aside>
     </div>
+    <details id="positions">
+      <summary>机体的 X 坐标来自哪里<span>装入、待机与回位</span></summary>
+      <p><a href="#fn-302b70">装入机体</a>时将资源头 +7 的无符号字节乘 8，写入机体 +1248。调整示例值可比较各路径。这里只计算局部坐标，默认平移取零，未应用相机、图元尺寸和裁剪。</p>
+      <div class="q-select">
+        <select id="attacker" aria-label="行动方"><option value="0">行动方 0</option><option value="1">行动方 1</option></select>
+        <label for="actor-byte">资源头 +7</label>
+        <input id="actor-byte" type="range" min="0" max="255" value="28">
+        <output id="actor-distance" for="actor-byte" class="mono"></output>
+      </div>
+      <div id="position-paths" aria-live="polite"></div>
+      <p>¹ 阶段 42 此分支还要求图层锁定、首个来源的模式不等于 2。阶段 43、44、46 的两项标志分别是目标 +28 和目标资料 +17，表内仅列出已找到机体且进入回位分支时的计算。</p>
+      <p><a href="#fn-30b470">阶段 40</a> 对侧四槽先按方向写入机体距离，下一条指令就把同一位置覆盖成表项 0 的 X。<a href="#fn-302460">状态 5</a> 用 +752 和 +944 读起点和终点，结束时把待机变换复制回当前变换。仅凭待机 X 无法判断该帧是否提前露出。</p>
+      <p><a href="#fn-30c140">阶段 46</a> 还有一条路径把子动画写在机体 +624 的合成 X 减 2048 再除以 2。<a href="#fn-300800">子节点</a>、<a href="#fn-301ea0">姿态插值</a>和<a href="#views">镜头布局</a>都影响最终位置。</p>
+      <details><summary>原盘站位参数<span>0x487AA0 起的 12 行</span></summary>
+        <table aria-label="原盘站位行"><thead><tr><th>序号</th><th>地址</th><th>X</th><th>Y</th><th>Z</th><th>缩放</th></tr></thead><tbody id="position-rows"></tbody></table>
+        <p>每行 16 字节。这里列出连续读取的参数，未据此推断索引上限或每行的实际使用次数。<a href="matching/battle/positions.tsv">浮点原值 ↗</a></p>
+      </details>
+    </details>
     <details id="nodes">
       <summary>子节点怎样选父变换<span>机体、影子与背景</span></summary>
       <p><a href="#fn-2ff530">部件播放</a>先处理<a href="#fn-300580">根节点</a>，再按列表顺序处理<a href="#fn-300800">子节点</a>。节点按关键帧头的第 2 个字节分组。选择节点并切换图元标志，可查看原盘中实际发生矩阵合成的调用地址。</p>

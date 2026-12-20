@@ -38,7 +38,7 @@ u16 battle_tick(Battle *b) {
     configure_scenes(b);
     break;
   case 10:
-    stage_10(b);
+    queue_turn(b);
     break;
   case 5:
     request_world(b);
@@ -134,13 +134,13 @@ u16 battle_tick(Battle *b) {
     wait_actors(b);
     break;
   case 41:
-    stage_41(b);
+    queue_targets(b);
     break;
   case 40:
-    stage_40(b);
+    stage_positions(b);
     break;
   case 42:
-    stage_42(b);
+    prepare_targets(b);
     break;
   case 43:
     restore_group(b);

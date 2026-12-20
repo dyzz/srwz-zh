@@ -116,6 +116,20 @@ def negative_tests(elf, text, layout, tables):
                 0x4B3FBF: "final byte of root commands",
             }
         )
+    if any(r["symbol"] == "start_battle" for r in layout):
+        mutations.update(
+            {
+                0x3099A0: "shared target slot",
+                0x30A4D4: "turn builder queues the scene idle command",
+                0x30B748: "signed distance before standby override",
+                0x30B74C: "opposite side standby override",
+                0x30CB10: "target descriptor read after first copy",
+                0x30D320: "paired target active X",
+                0x30D8B4: "additional target shot base in the delay slot",
+                0x30E52C: "opening mask command",
+                0x30E778: "turn builder queued after the opening",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

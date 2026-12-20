@@ -134,6 +134,41 @@ code,.mono{font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
 @media(max-width:640px){#child-kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #views p{line-height:1.75}
 #views table{margin-top:14px}
+.q-select{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:16px 0 10px;font-size:14px}
+.q-select :is(input,select){min-width:0}
+#actor-byte{padding:0;flex:1;min-width:110px;max-width:390px;accent-color:var(--hit)}
+#position-paths,#queue-list{font-size:14px;border-top:1px solid var(--line);margin:15px 0}
+#position-paths>div,.queue-call{display:grid;align-items:center;gap:5px 16px;padding:10px 4px;border-bottom:1px solid var(--line)}
+#position-paths>div{grid-template-columns:1fr 1fr minmax(115px,.6fr)}
+#position-paths span,.queue-call details p{color:var(--sub);font-size:13px}
+#position-paths b{text-align:right}
+#position-paths>div:nth-child(4){background:var(--tint)}
+#positions table{margin-top:10px}
+.queue-call{grid-template-columns:90px 1fr 1.2fr minmax(100px,.95fr)}
+.queue-call :is(a:first-child,summary),#position-rows td{font:500 13px var(--mono)}
+.queue-call details{margin:0}
+.queue-call summary{color:var(--sub)}
+.queue-call a.scene{color:#355e86;text-decoration-color:#9ebdd3}
+.queue-links{margin-top:10px}
+#queues,#positions{border-top:1px solid var(--line);padding-top:14px}
+#queue-list{max-height:460px;overflow:auto}
+@media(max-width:790px){
+ .queue-call{grid-template-columns:1fr auto;font-size:13px}
+ .queue-call>a:first-child{grid-row:1;grid-column:2;text-align:right}
+ .queue-call details{grid-column:2;grid-row:2;text-align:right}
+ .queue-call:has(details[open]) details{grid-column:1/-1;grid-row:3;text-align:left}
+ .queue-call>a:not(:first-child){grid-column:1}
+ #position-paths>div{grid-template-columns:1fr auto;gap:3px 6px}
+ #position-paths span{grid-row:2;grid-column:1/-1;font-size:12px}
+ #positions :is(th,td),#position-rows td{padding:8px 3px;font-size:12px}
+}
+@media(max-width:480px){
+ .q-select{gap:6px 10px}
+ #queue-mode,#queue-item,#attacker{width:100%}
+ #actor-distance{display:block;width:100%;text-align:right}
+ #position-paths>div{font-size:13px}
+ #positions :is(th,td),#position-rows td{padding:8px 2px;font-size:11px}
+}
 #views tbody th{color:var(--ink);font-weight:600}
 #views .slice{position:relative;display:inline-block;vertical-align:middle;margin-right:12px;width:38px;height:21px;overflow:hidden;background:#e3ebe7;border-radius:3px}
 #views .slice i{position:absolute;left:0;width:100%;background:var(--hit)}

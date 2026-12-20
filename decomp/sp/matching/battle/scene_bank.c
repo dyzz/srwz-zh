@@ -17,7 +17,8 @@ void await_bank(SceneLayer *s) {
 }
 
 /* 003065F0 */
-SceneLayer *construct_layer(SceneLayer *s, void *live, Transform *owner) {
+SceneLayer *construct_layer(SceneLayer *s, void *live, Transform *owner,
+                            int mode) {
   s->owner = owner;
   s->part = 0;
   s->other = 0;

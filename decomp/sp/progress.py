@@ -1,6 +1,7 @@
 """Build an offline SP decomp report from checked receipts. No game or emulator required."""
 
 import argparse
+from collections import Counter
 import csv
 import hashlib
 import json
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
 import match  # noqa: E402
 from core_graph import CORE, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
+from queue_graph import QUEUE, SCRIPTS, POSITION_BASE  # noqa: E402
 from record import B, M, checked_rows, source_hash  # noqa: E402
 
 DOC = match.ROOT / "docs/battle-wide-re1"
@@ -235,6 +237,77 @@ def add_calls(entries, inventory, calls):
         callee["outside"] -= 1
         require(callee["outside"] >= 0, "bad caller count")
         caller["calls"].append([target, offset, op])
+
+
+def queue_data(info, functions, inventory):
+    """Check every call site and independently count C requests per function."""
+    path = B / "queues.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["queue_sha256"],
+        "stale queues",
+    )
+    sites = [
+        (f["pc"], hex(int(f["pc"], 0) + offset))
+        for f in inventory
+        for to, offset, op in f["calls"]
+        if to == hex(QUEUE) and op == "jal"
+    ]
+    records = match.rows(path)
+    require(
+        sites and sites == [(r["owner"], r["site"]) for r in records], "queue sites"
+    )
+    callers = {f["pc"]: f for f in functions}
+    counts = Counter()
+    for r in records:
+        for k in ("displacement", "code", "bytes"):
+            r[k] = int(r[k])
+        require(
+            r["owner"] in callers
+            and r["bytes"] in (0, 8)
+            and SCRIPTS.get(r["displacement"]) == r["queue"],
+            "queue arguments",
+        )
+        for name in ("code_pc", "size_pc", "pointer"):
+            offset = int(r[name], 0) - int(r["owner"], 0)
+            require(
+                0 <= offset < callers[r["owner"]]["size"] and not offset % 4,
+                "misplaced queue argument",
+            )
+        counts[r["owner"], r["queue"], r["code"], r["bytes"]] += 1
+    source_counts = Counter()
+    for pc in sorted({r["owner"] for r in records}):
+        src = (ROOT / callers[pc]["src"]).read_text()
+        marker = f"/* {int(pc, 0):08X} */"
+        require(src.count(marker) == 1, "missing queue source " + pc)
+        body = re.split(r"/\* [0-9A-F]{8} \*/", src.split(marker)[1], maxsplit=1)[0]
+        body = re.sub(r"/\*.*?\*/|//[^\n]*", "", body, flags=re.S)
+        world = set(re.findall(r"(\w+)\s*=\s*&b->script\s*;", body))
+        calls = re.findall(r"queue_op\(\s*([^,]+?)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", body)
+        require(len(calls) == body.count("queue_op("), "nonliteral enqueue " + pc)
+        for arg, code, size in calls:
+            kind = "world" if arg in world or arg == "&b->script" else "scene"
+            source_counts[pc, kind, int(code), int(size)] += 1
+    require(counts == source_counts, "C and EE queues differ")
+    return records
+
+
+def position_data(info):
+    path = B / "positions.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["position_sha256"],
+        "stale positions",
+    )
+    rows = match.rows(path)
+    require(len(rows) == 12, "position row count")
+    for i, row in enumerate(rows):
+        row["index"] = int(row["index"])
+        require(
+            row["index"] == i and int(row["address"], 0) == POSITION_BASE + i * 16,
+            "bad position row",
+        )
+        for field in ("x", "y", "z", "scale"):
+            row[field] = float(row[field])
+    return rows
 
 
 def runtime(cases, stages):
@@ -507,6 +580,8 @@ def report():
         inventory=inventory_rows,
         actors=actor_dispatch(inventory_rows, info),
         childRoutes=child_dispatch(inventory_rows, info),
+        queues=queue_data(info, functions, inventory_rows),
+        positions=position_data(info),
         platform=platform_functions(functions, inventory_rows, info["vu"]),
         views=view_layouts(info),
         commands=commands,

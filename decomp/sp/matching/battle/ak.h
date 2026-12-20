@@ -116,7 +116,13 @@ typedef struct {
 typedef struct {
   u8 pad[768];
   Icon base;
-  u8 gap[1265];
+  u8 gap[576];
+  int a[3];
+  u8 number_gap[596];
+  int b[3];
+  u8 voice_gap[52];
+  int voice;
+  u8 reserved[13];
   u8 flag;
   u8 more[14];
   float x, y, z;
@@ -188,12 +194,14 @@ typedef struct {
   TargetPanel targets;
 } SceneLayer;
 typedef struct {
-  u8 member, pad[3], state, extra, mark, form;
+  u8 member, mode, pad[2], state, extra, mark, form;
   u16 id, bank;
   u8 variant, show, number, alternate, pad2, flag, pad3[2];
   u32 amount;
   u8 kind, special;
 } HitInfo;
+/* Two shots per turn. Each shot contains four source slots, a
+ * selected index, a source count and up to three targets. */
 typedef struct {
   int index, member;
   int values[4];
@@ -217,7 +225,7 @@ typedef struct {
   Hits hits;
 } Shot;
 typedef struct {
-  u8 pad[264];
+  u8 first, kind, pad[262];
   u32 count;
   u8 gap[8];
   int side, mode;
@@ -400,10 +408,9 @@ typedef struct {
   u8 maps[776];
 } Background;
 typedef struct {
-  u8 pad[4];
+  Transform *owner;
   void *live;
-  u8 tags[8];
-  u8 rest0[16];
+  u8 tags[8], state, type, rest0[14];
   Transform transform;
   Program script;
   u8 rest[12];
@@ -420,6 +427,8 @@ typedef struct {
   u8 noExit, waiting, skip, exit, ending, clock, lock, special, startKey;
 } Playback;
 extern Playback playback;
+/* Index and size are signed. The two queue builders look ahead one
+ * turn and treat kind 3 as the terminator. */
 typedef struct {
   Turn turns[6];
   int size, index;
@@ -562,7 +571,7 @@ typedef struct {
   Files files;
   u8 pad_file[4];
   Notice notices[3];
-  u8 rest2[0xd2640 - 0xcf3e0 - 3 * sizeof(Notice)];
+  LayerInfo scenes[2];
   Timeline timeline;
   u8 rest3[0xd3170 - 0xd2640 - sizeof(Timeline)];
   u32 reverse, pad, direction;
@@ -594,7 +603,7 @@ extern void load_world(Battle *);
 extern void reset_scenes(Battle *);
 extern void place_previous(Battle *);
 extern void configure_scenes(Battle *);
-extern void stage_10(Battle *);
+extern void queue_turn(Battle *);
 extern void standard_cutin(Battle *);
 extern void split_cutin(Battle *);
 extern void begin_overlay(Battle *);
@@ -624,9 +633,9 @@ extern void pose_actors(Battle *);
 extern void copy_actors(Battle *);
 extern void await_target(Battle *);
 extern void wait_actors(Battle *);
-extern void stage_40(Battle *);
-extern void stage_41(Battle *);
-extern void stage_42(Battle *);
+extern void stage_positions(Battle *);
+extern void queue_targets(Battle *);
+extern void prepare_targets(Battle *);
 extern void restore_group(Battle *);
 extern void restore_target(Battle *);
 extern void exchange_layers(Battle *);
@@ -708,7 +717,9 @@ typedef struct {
   u8 rest0[16];
   struct FileIndex bundles;
   TeamInfo teams[2];
-  u8 more[4180 - 2 * sizeof(TeamInfo)];
+  u8 more[3540 - 2 * sizeof(TeamInfo)];
+  int first_side;
+  u8 gap0[636];
   u8 side, gap[12], show_targets, show_gate, show_panel, show_bands, pad1,
       show_portrait, pad2, enabled, rest[8], alternate, show_alt, rest1[2],
       extra;
@@ -859,14 +870,8 @@ static inline u8 same_mark(Mark *m, u8 bank, u8 id) {
 
 extern float sqrtf(float);
 
-typedef struct {
-  u8 pad[1408];
-  int a[3];
-  u8 rest[596];
-  int b[3];
-  u8 tail[52];
-  int voice;
-} TargetInfo;
+/* set_target_info writes directly to the target panel notices. */
+typedef Notice TargetInfo;
 extern void set_target_info(ActorInfo **, TargetInfo **, Target *, int);
 
 extern void configure_info(InfoBox *, int), prepare_actor(Actor *),
@@ -1309,7 +1314,8 @@ extern void read_maps(Maps *, void *);
 extern void request_background(Background *), load_background(Background *),
     background_ready(Background *), background_idle(Background *),
     reset_background(Background *);
-extern Background *init_battle_background(Background *, void *, Transform *, int);
+extern Background *init_battle_background(Background *, void *, Transform *,
+                                          int);
 extern void start_secondary(Secondary *), start_primary(Primary *),
     start_panel(Panel *), show_targets(TargetPanel *, int, int);
 extern int notify_allowed;
@@ -1432,5 +1438,59 @@ static inline void tick_nested(AnimNode *n, Pass *pass) {
       pass->delta = 0;
   }
 }
+
+extern const float offstage_x;
+extern int previous_side;
+extern void queue_scene_reset(SceneLayer *), prepare_turn(Battle *);
+static inline u8 active_scene(Battle *b) {
+  int i;
+  for (i = 0; i < 2; i++) {
+    if (!b->layers[i].locked ? 1 : 0)
+      return 1;
+  }
+  return 0;
+}
+
+extern void clear_shake(Actor *), reset_scene_data(SceneLayer *);
+extern int reuse_source(SceneLayer *, Turn *, int),
+    reuse_target(SceneLayer *, Turn *, int),
+    acquire_source(SceneLayer *, Turn *, int),
+    acquire_target(SceneLayer *, Turn *, int);
+
+static inline void clear_cache(Cache *c) {
+  int i;
+  for (i = 0; i < 64u; i++) {
+    c->entries[i].b = 0;
+    c->entries[i].a = 0;
+  }
+  c->count = 0;
+  c->cursor = 0;
+}
+
+static inline void copy_target(Target *dst, const Target *src) {
+  dst->index = src->index;
+  dst->member = src->member;
+  dst->values[0] = src->values[0];
+  dst->values[1] = src->values[1];
+  dst->values[2] = src->values[2];
+  dst->values[3] = src->values[3];
+  dst->info = src->info;
+  dst->flag = src->flag;
+}
+
+extern void setup_hit(SceneLayer *, Turn *),
+    setup_hit_member(SceneLayer *, Turn *, int);
+extern void locate_target_icon(TargetPanel *, int, int);
+
+static inline int restore_hit(Target *h) {
+  return h->flag == 0 && h->info->flag == 0;
+}
+
+extern Battle *start_battle(Battle *, void *, Transform *);
+extern int first_reversal;
+extern void bind_scene(Actor *, LayerInfo *, u8);
+extern Actor *init_actor(Actor *, Parent *, Transform *, Actor *);
+extern SceneLayer *construct_layer(SceneLayer *, void *, Transform *, int);
+extern int acquire_index(SceneLayer *, Turn *, int);
 
 #endif

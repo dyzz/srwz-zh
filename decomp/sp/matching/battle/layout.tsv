@@ -385,9 +385,11 @@ place_pair	place_pair	0x308ff0	752
 place_idle	place_idle	0x3092e0	456
 retire	retire_side	0x3094b0	112
 retire	retire_actors	0x309520	232
+prepare_turn	prepare_turn	0x309610	1460
 reset_scenes	reset_scenes	0x309bd0	104
 place_previous	place_previous	0x309c40	644
 configure_scenes	configure_scenes	0x309ed0	740
+queue_turn	queue_turn	0x30a1c0	1792
 terminate_battle	terminate_battle	0x30a8c0	16
 load_world	request_world	0x30a8d0	116
 load_world	load_world	0x30a950	316
@@ -399,6 +401,7 @@ load_world	show_actor_info	0x30ac20	100
 load_world	await_info	0x30ac90	32
 standard_cutin	standard_cutin	0x30acb0	1192
 split_cutin	split_cutin	0x30b160	776
+stage_positions	stage_positions	0x30b470	908
 start_layers	start_layers	0x30b800	168
 wait_layers	wait_layers	0x30b8b0	240
 restore_group	restore_group	0x30b9a0	740
@@ -408,6 +411,9 @@ relay_layer	relay_layer	0x30c140	784
 begin_overlay	begin_overlay	0x30c450	76
 overlay_end	finish_overlay	0x30c4a0	376
 queue_followup	queue_followup	0x30c620	620
+queue_targets	queue_targets	0x30c890	1796
 drop_layers	drop_layers	0x30cfa0	236
+prepare_targets	prepare_targets	0x30d090	2144
+start_battle	start_battle	0x30e190	1560
 world	battle_tick	0x30e7b0	2108
 destroy_world	destroy_world	0x30eff0	392

@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 import match
+import queue_graph
 from mwlink import local_key
 from core_graph import (
     ACTOR_TABLE,
@@ -37,6 +38,61 @@ from progress import (
 
 
 class BattleTests(unittest.TestCase):
+    def test_queue_delay_and_conflicting_predecessors(self):
+        enqueue = 3 << 26 | queue_graph.QUEUE >> 2
+        # addiu a0,s0,224 / beqz s0,call / li a1,10 / nop / jal / li a2,8
+        code = [
+            0x260400E0,
+            0x12000002,
+            0x2405000A,
+            0,
+            enqueue,
+            0x24060008,
+            0x03E00008,
+            0,
+        ]
+
+        def decode(words):
+            data = struct.pack(f"<{len(words)}I", *words)
+            return list(queue_graph.arguments(data, BASE, len(data), [BASE + 16]))
+
+        (row,) = decode(code)
+        self.assertEqual((row["queue"], row["code"], row["bytes"]), ("world", 10, 8))
+        self.assertEqual(row["size_pc"], hex(BASE + 20))
+        code[0] = 0x26040018
+        self.assertEqual(decode(code)[0]["queue"], "scene")
+        code[3] = 0x24050008
+        with self.assertRaisesRegex(ValueError, "ambiguous queue"):
+            decode(code)
+        code[3] = 0
+        code[6] = 0x1600FFFD  # a loop cannot reuse caller-saved argument facts
+        with self.assertRaisesRegex(ValueError, "ambiguous queue"):
+            decode(code + [0x03E00008, 0])
+
+    def test_command_sources_and_positions(self):
+        data = report()
+        sites = data["queues"]
+        self.assertEqual(len({r["owner"] for r in sites}), 14)
+        self.assertEqual(len({r["site"] for r in sites}), 179)
+        self.assertEqual(sum(r["bytes"] == 8 for r in sites), 45)
+        self.assertEqual(
+            sum(int(r["site"], 0) + 4 == int(r["size_pc"], 0) for r in sites), 142
+        )
+        world = [r["code"] for r in sites if r["queue"] == "world"]
+        scene = [r["code"] for r in sites if r["queue"] == "scene"]
+        self.assertEqual((len(world), len(scene)), (88, 91))
+        self.assertEqual(set(world), set(range(51)) - {4, 37, 50})
+        self.assertEqual(set(scene), set(range(34)))
+        self.assertEqual(
+            [r["code"] for r in sites if r["owner"] == "0x30e190"],
+            [23, 5, 6, 3, 34, 35, 39, 13, 14, 15, 20, 21, 24, 25, 22, 26, 27, 10],
+        )
+        self.assertEqual([r["x"] for r in data["positions"][:3]], [256, 48, -48])
+        with self.assertRaisesRegex(ValueError, "short position code"):
+            queue_graph.position_writes(b"")
+        with self.assertRaisesRegex(ValueError, "short position data"):
+            list(queue_graph.position_rows(b""))
+
     def test_local_objects_are_scoped_by_registered_table(self):
         tables = [
             dict(unit="cue_speaker", address="0x4b3d50", size="56"),
@@ -268,6 +324,8 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-J"], (564, 106548, 72052))
         self.assertEqual(history["RE1-K"], (568, 109764, 75268))
         self.assertEqual(history["RE1-L"], (595, 121184, 86688))
+        self.assertEqual(history["RE1-M"], (601, 130844, 96348))
+        self.assertEqual(sum(bool(s["symbol"]) for s in data["stages"]), 50)
         for low, high, totals in (
             (0x301E10, 0x303240, (21, 5028)),
             (0x306C60, 0x307D10, (19, 4124)),
