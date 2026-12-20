@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SP 反编译进度 · 超级机器人大战 Z</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="progress.css">
+<script defer src="progress-data.js"></script>
+<script defer src="progress.js"></script>
+</head>
+<body>
+<header class="bar" id="top"><div class="wrap row">
+  <a class="brand" href="#top"><svg viewBox="0 0 38 38" width="35" height="35" aria-hidden="true">
+    <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
+    <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
+  </svg><b>SRW Z</b><span>DECOMP</span></a>
+  <nav><a href="#world">战斗分派</a><a href="#functions">函数清单</a><a href="#evidence">复核记录</a></nav>
+  <span class="branch">experiment/battle-wide</span>
+</div></header>
+<main class="wrap">
+  <div id="error" role="alert" hidden></div>
+  <div class="intro row">
+    <div><div class="kicker">PLAYSTATION 2　 /　 SLPS_259.20</div>
+      <h1>SP 反编译进度</h1>
+    </div>
+    <div class="checkpoint"><strong id="step"></strong><span id="added"></span></div>
+  </div>
+  <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
+  <section id="metrics" aria-label="正式重编进度"></section>
+  <p class="note">主程序与战斗核心按推定地址区间估算。只累计从 C / C++ 重编、联合链接后逐字节相同的函数。<a href="#range">查看统计范围</a></p>
+  <section id="world" class="box">
+    <div class="row section-title"><div><div class="kicker">WORLD　/　0x30E7B0</div><h2>战斗阶段分派</h2></div>
+      <label class="source">ARMSX2 追踪<select id="scope" aria-label="选择实测路径">
+        <option value="all">全部普通鉴赏记录</option><option value="jp">日版原盘</option><option value="v4">v4 测试盘</option>
+      </select></label>
+    </div>
+    <div class="world-grid">
+      <div class="left">
+        <div class="stage-summary" id="stage-summary"></div>
+        <div id="stages" aria-label="按编号查看阶段函数"></div>
+        <div class="legend">
+          <span><i class="yes"></i>字节匹配</span><span><i></i>待还原</span>
+          <span><i class="assertion"></i>断言</span><span><i class="dot"></i>追踪命中</span>
+        </div>
+        <div id="hot"></div>
+      </div>
+      <aside id="detail" aria-label="选中阶段" aria-live="polite"></aside>
+    </div>
+    <div class="row strip-caption"><b>战斗核心地址分布</b><span id="spread"></span></div>
+    <div class="map" id="map" role="img" aria-label="按原盘地址标出已匹配区间，三角形是当前选择"></div>
+    <div class="row maplabels" id="addresses"></div>
+  </section>
+  <section id="functions">
+    <div class="row section-title">
+      <div><div class="kicker">MATCHING　/　C &amp; C++</div><h2>函数清单 <span id="count"></span></h2></div>
+      <div class="filters">
+        <input type="search" id="q" placeholder="地址、函数名或文件" aria-label="查找函数" spellcheck="false">
+        <select id="group" aria-label="筛选范围"><option value="all">全部范围</option><option value="core">战斗核心</option><option value="handler">阶段函数</option><option value="other">菜单与其他</option></select>
+        <select id="release" aria-label="筛选批次"><option value="all">所有批次</option></select>
+      </div>
+    </div>
+    <div class="box registry">
+      <table><thead><tr>
+        <th><button data-sort="pc">EE 地址</button></th><th><button data-sort="name">函数名</button></th>
+        <th class="num"><button data-sort="size">字节</button></th><th class="unit">源文件</th><th><button data-sort="step">批次</button></th>
+      </tr></thead><tbody id="rows"></tbody></table>
+      <div class="row pager"><span id="interval" role="status"></span><div><button id="prev" aria-label="上一页">←</button><button id="next" aria-label="下一页">→</button></div></div>
+    </div>
+  </section>
+  <section id="evidence">
+    <div class="section-title"><div class="kicker">VERIFICATION</div><h2>复核记录</h2></div>
+    <div class="columns">
+      <div class="box"><h3>逐批累计</h3><div id="history"></div></div>
+      <div class="box"><h3>双链接器核验</h3><div id="checks"></div>
+        <p class="links"><a href="matching/battle/mwlink.tsv">链接记录 ↗</a><a href="matching/battle/negative.tsv">反例检查 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
+      </div>
+    </div>
+    <details class="box" id="routes-box"><summary>ARMSX2 普通鉴赏追踪 <span id="route-count"></span></summary>
+      <p class="note">读取原盘与 v4 各自加载的代码。重编产物仅用于字节核验。各列时间均从即时档按下启动键开始计算。</p>
+      <table class="routes"><thead><tr><th>路径</th><th>阶段</th><th>分派次数</th><th>结束帧</th><th>返回帧</th></tr></thead><tbody id="route-list"></tbody></table>
+      <p class="links"><a href="../../docs/battle-wide-re1/world-routes.csv">路径记录 ↗</a><a href="../../docs/battle-wide-re1/world-stages.csv">每阶段命中 ↗</a><a href="../../docs/battle-wide-re1/world-variant.csv">版本差异 ↗</a></p>
+    </details>
+    <details class="box" id="range"><summary>统计范围与复现方法</summary>
+      <div id="method"></div>
+      <p>分派器使用 51 项跳转表。编号 4 与越界输入共用断言分支，处理函数按 50 个计算。命中次数受等待时长影响，不能衡量工作量或分支覆盖率。</p>
+      <p>日版 SP 可执行文件未保留可用的函数符号表。区间可能包含对齐、库函数及少量内嵌数据，区间之外也有代码。单项的函数名和结构名根据行为推断。</p>
+      <p class="links"><a href="matching/battle/README.md">战斗核心 ↗</a><a href="matching/README.md">鉴赏菜单 ↗</a><a href="matching/COMPILER.md">编译器实验 ↗</a><a href="../../docs/battle-wide-re1/RE1-C.md">运行记录 ↗</a></p>
+    </details>
+  </section>
+</main>
+<footer class="wrap row"><span>SUPER ROBOT WARS Z　 /　 SPECIAL DISC</span><a href="#top">回到顶部 ↑</a></footer>
+</body>
+</html>

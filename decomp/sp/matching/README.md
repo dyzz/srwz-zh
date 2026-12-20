@@ -1,5 +1,7 @@
 # RE1-B · SP 普通鉴赏与战斗的 matching decomp
 
+[反编译进度页](../index.html) · [战斗引擎增量与联合链接](battle/README.md)。本页保留 RE1-B 的 183 个函数基线。
+
 日版 SP 原盘 `SLPS_259.20` 的 [183 个函数](layout.tsv)全部从 C/C++ 重编并联合链接到原地址。最后一个差异 [`0x411790 clear_position`](clear_position.c) 已消除。[编译器实验](COMPILER.md) 和 [ARMSX2 普通鉴赏记录](../../../docs/battle-wide-re1/RE1-B.md) 分别说明重编条件和实际运行路径。
 
 | 核验对象 | 结果 |
@@ -80,7 +82,7 @@ python3 "$M/match.py" --strict --elf "$ELF" --with-catalog --with-focus --out wo
 3. [`mwlink.py`](mwlink.py) 把同一批目标文件分别交给 GNU ld 和 MWLDPS2。MW 的 `MAIN` 包含空隙，脚本检查空隙均为零，只计入登记的 59 个范围。它对照每份输入的 REL 记录和输出的 `.relMAIN`，从原始字、符号和 GP 重算 2,432 个重定位结果，并逐项检查 277 个菜单调用、16 个处理函数指针与输入指针。
 4. [`audit.py`](audit.py) 在内存副本中分别翻转 11 个字节，覆盖普通指令、分支、两种延迟槽、间接调用、两类对齐和各类表。脚本还输出 [非零基跳表样本](switches.tsv) 及 [菜单引用](references.tsv)。
 
-尚未还原的地址在 [`symbols.ld`](symbols.ld) 中明确列出，含 `rebuild_teams`、`default_slot`、`pack_member`、`pack_order`、`slot_selectable`、底层绘制、音频和虚表。战斗内部帧分派 `0x30E7B0` 仍见 [RE1 主机模型](../re1/)。两个链接产物只用于核验，不可作为完整游戏引导。变量名、结构名和翻译单元边界均为推断。
+尚未还原的地址在 [`symbols.ld`](symbols.ld) 中明确列出，含 `rebuild_teams`、`default_slot`、`pack_member`、`pack_order`、`slot_selectable`、底层绘制、音频和虚表。战斗内部帧分派 `0x30E7B0` 在 RE1-C 完成[原盘字节匹配](battle/world.c)，另有 [RE1 主机模型](../re1/)。两个链接产物只用于核验，不可作为完整游戏引导。变量名、结构名和翻译单元边界均为推断。
 
 ## RE1-A 历史基线
 

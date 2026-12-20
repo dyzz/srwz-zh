@@ -1,0 +1,236 @@
+"""Build an offline SP decomp report from checked receipts. No game or emulator required."""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "matching"))
+import match  # noqa: E402
+from record import B, M, checked_rows, source_hash  # noqa: E402
+
+DOC = match.ROOT / "docs/battle-wide-re1"
+PAGE_DATA = ROOT / "progress-data.js"
+WINDOWS = {"main": (0x100000, 0x44FD30), "core": (0x2E8CF0, 0x30F180)}
+LOAD_SIZE = 0x3CAD80
+
+
+def csvrows(name):
+    with (DOC / name).open() as f:
+        return list(csv.DictReader(f))
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def inventory(layout, file):
+    records = sorted(
+        match.rows(M / file) + match.rows(B / file), key=lambda r: int(r["address"], 0)
+    )
+    checked_rows(layout, records, [])
+    end = 0
+    for row in records:
+        start = int(row["address"], 0)
+        end0 = start + int(row["size"])
+        require(
+            end <= start < end0 <= 0x100000 + LOAD_SIZE, "invalid or overlapping range"
+        )
+        end = end0
+    return records
+
+
+def source(row, extra):
+    base = B if extra else M
+    paths = [
+        x
+        for x in (base / (row["unit"] + ".c"), base / (row["unit"] + ".cpp"))
+        if x.is_file()
+    ]
+    require(len(paths) == 1, "invalid source unit " + row["unit"])
+    return paths[0].relative_to(ROOT).as_posix()
+
+
+def runtime(cases, stages):
+    keys = [r["case"] for r in cases]
+    require(
+        len(set(keys)) == len(keys) > 0 and {"jp", "jp-start", "jp-cross"} <= set(keys),
+        "missing routes",
+    )
+    require(
+        [int(r["op"]) for r in stages] == [n for n in range(51) if n != 4],
+        "stage table",
+    )
+    for field in ("label", "entry"):
+        require(len({int(r[field], 0) for r in stages}) == 50, "duplicate " + field)
+    for r in cases:
+        k = r["case"]
+        counts = [int(row[k]) for row in stages]
+        require(
+            min(counts) >= 0 and sum(counts) == int(r["ticks"]), "dispatch total " + k
+        )
+        require(sum(n > 0 for n in counts) == int(r["stages"]), "stage total " + k)
+        require(0 < int(r["end"]) < int(r["returned"]), "incomplete battle " + k)
+    return [
+        {
+            k: (v if k in ("case", "disc") else int(v))
+            for k, v in r.items()
+            if k != "seed"
+        }
+        for r in cases
+    ]
+
+
+def report():
+    info = json.loads((B / "build.json").read_text())
+    require(
+        info["source_sha256"] == source_hash()
+        and info["reference_sha256"] == match.ELF_SHA,
+        "Sources changed. Rebuild and run matching/record.py before publishing.",
+    )
+    specs, tables = match.specs(True)
+    code = inventory(specs, "baseline.tsv")
+    data = inventory(tables, "data-baseline.tsv")
+    registered = {r["symbol"] for r in code}
+    first = {r["symbol"]: "RE1-B" for r in match.rows(M / "baseline.tsv")}
+    for r in match.rows(M / "controls/re1a.tsv"):
+        require(r in code, "RE1-A mismatch")
+        first[r["symbol"]] = "RE1-A"
+    newer = match.rows(B / "milestones.tsv")
+    for r in newer:
+        require(r["symbol"] not in first, "duplicate milestone")
+        first[r["symbol"]] = r["first"]
+    require(first.keys() == registered, "incomplete history")
+    batches = sorted(set(first.values()))
+    require(info["step"] == batches[-1], "wrong checkpoint")
+    sizes = {
+        k: sum(int(r["size"]) for r in code if lo <= int(r["address"], 0) < hi)
+        for k, (lo, hi) in WINDOWS.items()
+    }
+    spans = match.spans(specs)
+    aligned = sum(
+        int(block[-1]["address"], 0)
+        + int(block[-1]["size"])
+        - int(block[0]["address"], 0)
+        for block in spans
+    )
+    tablebytes = sum(int(r["size"]) for r in data)
+    require(
+        aligned + tablebytes == info["bytes"]
+        and len(spans) + len(data) == info["regions"],
+        "joint extent",
+    )
+    require(len({r["unit"] for r in specs + tables}) == info["objects"], "object count")
+    native = match.rows(B / "mwlink.tsv")
+    for n in native:
+        require(
+            n["result"] == "MATCH"
+            and int(n["functions"]) == len(code)
+            and int(n["checked_bytes"]) == info["bytes"]
+            and int(n["regions"]) == info["regions"],
+            "MWLDPS2 result",
+        )
+    require(len({n["elf_sha256"] for n in native}) == 1, "inconsistent native build")
+    mutants = match.rows(B / "negative.tsv")
+    require(
+        mutants and all(r["result"] == "detected" for r in mutants), "mutation audit"
+    )
+    runs = csvrows("world-routes.csv")
+    stageRows = csvrows("world-stages.csv")
+    routes = runtime(runs, stageRows)
+    by_address = {r["address"]: r for r in code}
+    stages = []
+    for r in stageRows:
+        f = by_address.get(r["entry"])
+        stages.append(
+            dict(
+                op=int(r["op"]),
+                label=r["label"],
+                entry=r["entry"],
+                symbol=f["symbol"] if f else None,
+                hits=[int(r[c["case"]]) for c in runs],
+            )
+        )
+    # The caller and all named opcodes must agree with the actual cases in the C.
+    switch = (B / "world.c").read_text()
+    cases = {int(n): fn for n, fn in re.findall(r"case (\d+):\s*(\w+)\(b\);", switch)}
+    unresolved = {
+        k: v
+        for k, v in re.findall(
+            r"(\w+)\s*=\s*(0x[0-9a-f]+);", (B / "symbols.ld").read_text()
+        )
+    }
+    for s in stages:
+        n = cases[s["op"]]
+        require(
+            (s["symbol"] == n if s["symbol"] else unresolved.get(n) == s["entry"]),
+            "stale world mapping " + n,
+        )
+    core_lo, core_hi = WINDOWS["core"]
+    functions = []
+    for r in code:
+        step = first[r["symbol"]]
+        functions.append(
+            dict(
+                name=r["symbol"],
+                pc=r["address"],
+                size=int(r["size"]),
+                step=step,
+                core=core_lo <= int(r["address"], 0) < core_hi,
+                src=source(r, step not in ("RE1-A", "RE1-B")),
+            )
+        )
+    history = []
+    for step in batches:
+        matched = [f for f in functions if f["step"] <= step]
+        history.append(
+            dict(
+                step=step,
+                count=len(matched),
+                size=sum(f["size"] for f in matched),
+                core=sum(f["size"] for f in matched if f["core"]),
+            )
+        )
+    return dict(
+        windows=WINDOWS,
+        sizes=sizes,
+        build=info,
+        load=LOAD_SIZE,
+        aligned=aligned,
+        spans=len(spans),
+        tables=len(data),
+        tablebytes=tablebytes,
+        compilers=[r["compiler"] for r in native],
+        mutations=len(mutants),
+        stages=stages,
+        functions=functions,
+        history=history,
+        routes=routes,
+    )
+
+
+def render():
+    payload = report()
+    return (
+        "// Generated by decomp/sp/progress.py from verified ledgers.\nconst SP_PROGRESS = "
+        + json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace(
+            "},{", "},\n{"
+        )
+        + ";\n"
+    )
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--check", action="store_true")
+    opts = p.parse_args()
+    result = render()
+    if opts.check:
+        require(PAGE_DATA.read_text() == result, "progress-data.js is stale")
+    else:
+        PAGE_DATA.write_text(result)
+    print("SP decomp dashboard verified:", PAGE_DATA)

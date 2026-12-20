@@ -6,7 +6,11 @@
 
 ## RE1 · SP 鉴赏和战斗主循环
 
-[RE1-B 原盘重编](../decomp/sp/matching/README.md) 已覆盖 183 个函数，含鉴赏主循环、16 个处理函数、完整校验和位置清除。GNU ld 和 MWLDPS2 各自联合链接，含对齐和 9 个数据区间共 37,085 字节一致。[编译器对照](../decomp/sp/matching/COMPILER.md)支持 CodeWarrior PS2 3.0 build 50 或 52 的 `-O4,p`，版本仍有歧义。战斗内部帧分派 `0x30E7B0` 仍为行为模型。
+[反编译进度页](../decomp/sp/index.html) · [逐批重编和双链接验证](../decomp/sp/matching/battle/README.md) · [战斗帧追踪](battle-wide-re1/RE1-C.md)
+
+RE1-C 已完成战斗帧分派器、51 项跳转表、阶段 17 和 46、遮罩、雾层等代码的字节匹配。后续批次以进度页和增量清单为准。下文的 RE1-B 数字保留当时范围。
+
+[RE1-B 原盘重编](../decomp/sp/matching/README.md) 已覆盖 183 个函数，含鉴赏主循环、16 个处理函数、完整校验和位置清除。GNU ld 和 MWLDPS2 各自联合链接，含对齐和 9 个数据区间共 37,085 字节一致。[编译器对照](../decomp/sp/matching/COMPILER.md)支持 CodeWarrior PS2 3.0 build 50 或 52 的 `-O4,p`，版本仍有歧义。
 
 [普通鉴赏实测](battle-wide-re1/RE1-B.md) 用 headless ARMSX2 核对原盘 74 条、v4 对照 11 条路径。日版普通模式实际命中 180 / 183 个函数入口和 273 / 277 个菜单直接调用点。位置清除的四个调用点全部命中，7 场清除后开战均完整返回。
 
