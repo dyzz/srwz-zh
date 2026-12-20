@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 import match
+from mwlink import local_key
 from core_graph import (
     ACTOR_TABLE,
     CORE,
@@ -11,6 +12,7 @@ from core_graph import (
     VIEW_CORNERS,
     VIEW_ROWS,
     actors,
+    child_routes,
     direct_calls,
     extents,
     local_switch,
@@ -35,6 +37,19 @@ from progress import (
 
 
 class BattleTests(unittest.TestCase):
+    def test_local_objects_are_scoped_by_registered_table(self):
+        tables = [
+            dict(unit="cue_speaker", address="0x4b3d50", size="56"),
+            dict(unit="settings", address="0x4c3600", size="124"),
+        ]
+        self.assertEqual(local_key("@299", 0x4B3D50, 56, tables), "cue_speaker::@299")
+        self.assertEqual(local_key("@299", 0x4C3640, 60, tables), "settings::@299")
+        for addr, size in [(0x4B3D50, 57), (0x4B3D4F, 56), (0x4C3600, 0)]:
+            with self.subTest(addr=addr), self.assertRaises(ValueError):
+                local_key("@299", addr, size, tables)
+        with self.assertRaises(ValueError):
+            local_key("@299", 0x4C3640, 60, tables * 2)
+
     def test_call_graph_references(self):
         points = report()["inventory"]
         calls = [(r["pc"], *c) for r in points for c in r["calls"]]
@@ -252,6 +267,7 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-I"], (509, 96740, 62244))
         self.assertEqual(history["RE1-J"], (564, 106548, 72052))
         self.assertEqual(history["RE1-K"], (568, 109764, 75268))
+        self.assertEqual(history["RE1-L"], (595, 121184, 86688))
         for low, high, totals in (
             (0x301E10, 0x303240, (21, 5028)),
             (0x306C60, 0x307D10, (19, 4124)),
@@ -293,6 +309,19 @@ class BattleTests(unittest.TestCase):
         self.assertTrue(
             all((match.HERE.parent / r["src"]).is_file() for r in data["functions"])
         )
+
+    def test_child_paths_and_matrix_calls(self):
+        paths = report()["childRoutes"]
+        self.assertEqual(
+            [r["entry"] for r in paths],
+            ["0x300880", "0x300ca0", "0x301068", "0x3011e0", "0x301300", "0x301630"],
+        )
+        self.assertEqual(sum(bool(r["parent"]) for r in paths), 5)
+        self.assertEqual(
+            paths[2], dict(types="133", entry="0x301068", scene="", parent="")
+        )
+        with self.assertRaisesRegex(ValueError, "short child"):
+            list(child_routes(b""))
 
     def test_platform_code_and_delay_slot(self):
         data = report()

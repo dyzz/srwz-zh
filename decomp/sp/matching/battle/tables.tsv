@@ -1,5 +1,7 @@
 unit	symbol	address	size	section
 cue_speaker	speaker_cases	0x4b3d50	56	rodata
+attach_actor_part	actor_part_cases	0x4b3f60	60	rodata
+tick_root	root_cases	0x4b3fa0	32	rodata
 actor_state	actor_cases	0x4b4150	32	rodata
 scene_tick	scene_cases	0x4b4260	136	rodata
 world	world_cases	0x4b4330	204	rodata

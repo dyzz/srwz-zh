@@ -374,6 +374,39 @@
     $("actor-states").append(button);
   });
   showActor(5);
+  const childNotes={
+    "128,129":["机体","先校验行动方和成员标记。合成后将 192 字节变换写到机体 +480，供后续切层读取。震动会先修改局部位置。"],
+    "1":["嵌套动画","按命令挂接、替换或释放部件。若子动画仍在等待，当前层这一帧的时间增量为零。"],
+    "133":["对白","命令 9 可等待对白结束。此分支处理台词和时间，不执行图元矩阵合成。"],
+    "130,131":["影子","先计算影子节点的变换，再推进挂接的影子对象。影子的透明度和提交条件由另一函数控制。"],
+    "132":["背景","场景启用时用 X 除以 256 参与视野测量。前后两张背景使用逆视图变换，深度分别为 −500 和 Z 加 400。"],
+    "default":["普通图元","其余类型进入默认分支。完成插值、合成和纹理组写入后，将图元放入深度队列。"]
+  };
+  const childFlag=$("child-bit");
+  let activeKind;
+  function showKind(item){
+    activeKind=item;
+    const [title,body]=childNotes[item.types];
+    const hasPose=!!item.parent;
+    childFlag.disabled=!hasPose;
+    const source=childFlag.checked?"场景对象 +1056":"父节点 +32";
+    const site=childFlag.checked?item.scene:item.parent;
+    const foot=row(link("查看子节点函数",bodyLink(0x300800)));
+    if(hasPose)foot.append(link("矩阵合成 "+hex(site),bodyLink(0x2f4c20)));
+    $("child-detail").replaceChildren(el("span","分支 "+hex(item.entry),"mono"),
+      el("h3",title+" · "+(hasPose?source:"无矩阵合成")),el("p",body),foot);
+    [...$("child-kinds").children].forEach((b,i)=>{
+      b.setAttribute("aria-pressed",String(SP_PROGRESS.childRoutes[i]===item));
+    });
+  }
+  for(const item of SP_PROGRESS.childRoutes){
+    const b=el("button");
+    b.append(el("span",item.types==="default"?"默认":item.types.replace(","," / ")),childNotes[item.types][0]);
+    b.onclick=()=>showKind(item);
+    $("child-kinds").append(b);
+  }
+  childFlag.onchange=()=>showKind(activeKind);
+  showKind(SP_PROGRESS.childRoutes[0]);
   $("cutin-count").textContent=fmt(sum(cutins.map(r=>r.ticks)))+" 次分派";
   cutins.forEach((r,i)=>{
     const tr=el("tr");
@@ -532,7 +565,17 @@
     "0x302f70":stateNotes[7][1],
     "0x303070":stateNotes[5][1],
     "0x3022d0":"五个参数控制起步速度、匀速或减速、是否省略起步姿态、是否直接到达、是否省略收尾姿态。写入后标记首次更新。",
-    "0x302460":"按 15 档速度推进。起步检查行程大于 60，换姿态时以 X 超过 ±160 为条件设置部件计时标记。这里没有据此裁剪。合成场景变换后依次推进动画和影子。",
+    "0x302460":"按 15 档速度推进。换姿态时以 X 超过 ±160 为条件设置部件 +284，覆盖新树的标签 6。声音命令 12 和 13 会检查它。这里没有据此裁剪。",
+    "0x2ff530":"按场景和行动构造本帧上下文。更新镜头、根节点和所有子节点后，检查播放锁与部件延迟，再决定继续、换段、重播或结束。",
+    "0x300580":"入口处理根轨道的八项分派。编号 4 至 7 分别控制等待、特写、目标提示和命中显示。最后插值并合成父变换。",
+    "0x300800":"六条执行路径中，五条读取图元 +30 的位 6。置位时选择场景对象 +1056，清零时选择父节点 +32。类型 133 只处理对白和等待。",
+    "0x2ffd00":"按行动侧与成员序号定位机体子动画。分组 8 设置节点标志和机体的 30 步影子倒计时。",
+    "0x300200":"根据标签选择资源组。组 9 和 10 检查命中分类和附加效果。成功挂接时记录等待和循环次数。",
+    "0x2ffb30":"原盘诊断指向 AK_objbg.cpp。状态 3 提交背景读取，状态 4 等待并装入地图与纹理，随后进入状态 1。",
+    "0x2ff920":"读取背景资源头。标志 1 控制地图数据，0x100 和 0x200 分别绑定纹理组 17 的第 0 页和第 1 页。",
+    "0x2fb9b0":"绘制类型 2。局部平移叠加图元偏移，按图元 +32 的编号读取贴图描述。",
+    "0x2fba90":"绘制类型 3。从合成矩阵取位置，Z 加 32768，再对当前头像槽提交图元。",
+    "0x2fe9c0":"当前头像待上传时先传输图像。对角顶点相差 96 × 48，使用四组头像纹理槽中的一组。",
     "0x301ea0":"以已移动距离除以总长，在当前与目标姿态间插值。写入 XYZ 平移和 XY 缩放。",
     "0x306d20":"先检查队伍标记的最低位。非负倒计时按 30 步折算透明度，其他情况下按震动首尾各 5 步调节。最后合成父变换并提交图元。",
     "0x307a70":"上下底图和头像共用下框隐藏条件，分别检查上下文 +4276 和 +4278。三个普通提示标签另行计时，台词由场景层绘制。",
@@ -617,6 +660,7 @@
     if(location.hash==="#objects")$("objects").open=true;
     if(location.hash==="#hud")$("hud").open=true;
     if(location.hash==="#views")$("views").open=true;
+    if(location.hash==="#nodes")$("nodes").open=true;
   }
   window.addEventListener("hashchange",jump);
   jump();

@@ -154,6 +154,40 @@ def actor_dispatch(inventory, info):
     return states
 
 
+def child_dispatch(inventory, info):
+    path = B / "child-routes.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["child_sha256"],
+        "stale child dispatch",
+    )
+    rows = match.rows(path)
+    require(
+        [r["types"] for r in rows]
+        == ["128,129", "1", "133", "130,131", "132", "default"],
+        "child paths",
+    )
+    tick = next(f for f in inventory if f["pc"] == "0x300800")
+    calls = {
+        hex(0x300800 + offset)
+        for pc, offset, op in tick["calls"]
+        if op == "jal" and pc == "0x2f4c20"
+    }
+    start = 0x300800
+    for r in rows:
+        entry = int(r["entry"], 0)
+        require(start < entry < 0x300800 + tick["size"], "unordered child labels")
+        if r["types"] == "133":
+            require(not r["parent"] and not r["scene"], "dialogue matrix")
+        else:
+            for field in ("scene", "parent"):
+                site = r[field]
+                require(site in calls and int(site, 0) > entry, "child matrix call")
+                calls.remove(site)
+        start = int(r["parent"], 0) if r["parent"] else entry
+    require(not calls, "unassigned child matrix calls")
+    return rows
+
+
 def view_layouts(info):
     path = B / "view-layouts.tsv"
     require(
@@ -472,6 +506,7 @@ def report():
         stages=stages,
         inventory=inventory_rows,
         actors=actor_dispatch(inventory_rows, info),
+        childRoutes=child_dispatch(inventory_rows, info),
         platform=platform_functions(functions, inventory_rows, info["vu"]),
         views=view_layouts(info),
         commands=commands,

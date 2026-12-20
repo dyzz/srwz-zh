@@ -10,8 +10,8 @@ address	role	result	diagnostic
 0x4a09b0	input pointer	detected	joined .data.dispatch DIFF 0x4a09b0 70->71
 0x4c363c	alignment between two switch tables	detected	joined .rodata.settings DIFF 0x4c363c 00->01
 0x4cacf9	last byte of small data	detected	joined .sdata.validate DIFF 0x4cacf9 ff->fe
-0x30177c	fade endpoint from f13	detected	joined .text.301760 DIFF 0x30177c 34->35
-0x301898	timing flag	detected	joined .text.301760 DIFF 0x301898 07->06
+0x30177c	fade endpoint from f13	detected	joined .text.2ff370 DIFF 0x30177c 34->35
+0x301898	timing flag	detected	joined .text.2ff370 DIFF 0x301898 07->06
 0x30b91c	stage 17 layer gate	detected	joined .text.30b800 DIFF 0x30b91c 1a->1b
 0x30c3f8	stage 46 actor projection	detected	joined .text.30b800 DIFF 0x30c3f8 03->02
 0x30e8a8	world jump register	detected	joined .text.30e7b0 DIFF 0x30e8a8 08->09
@@ -20,8 +20,8 @@ address	role	result	diagnostic
 0x30ef8c	world exit opacity	detected	joined .text.30e7b0 DIFF 0x30ef8c 00->01
 0x4b4340	assertion slot	detected	joined .rodata.world DIFF 0x4b4340 d0->d1
 0x4b43fb	final byte of world switch	detected	joined .rodata.world DIFF 0x4b43fb 00->01
-0x304470	standard cut-in gate	detected	joined .text.301760 DIFF 0x304470 52->53
-0x304e10	triple attack clears gate	detected	joined .text.301760 DIFF 0x304e10 52->53
+0x304470	standard cut-in gate	detected	joined .text.2ff370 DIFF 0x304470 52->53
+0x304e10	triple attack clears gate	detected	joined .text.2ff370 DIFF 0x304e10 52->53
 0x306684	scene switch bound	detected	joined .text.306230 DIFF 0x306684 22->23
 0x3069e0	actor layer comparison	detected	joined .text.306230 DIFF 0x3069e0 3a->3b
 0x4b42d8	shared scene command 30	detected	joined .rodata.scene_tick DIFF 0x4b42d8 20->21
@@ -31,9 +31,9 @@ address	role	result	diagnostic
 0x4b3d87	last byte of speaker case table	detected	joined .rodata.cue_speaker DIFF 0x4b3d87 00->01
 0x2f1d50	dialogue fallback range	detected	joined .text.2ef760 DIFF 0x2f1d50 08->09
 0x2f20c0	dialogue resource guard	detected	joined .text.2ef760 DIFF 0x2f20c0 1b->1a
-0x302538	actor travel threshold	detected	joined .text.301760 DIFF 0x302538 20->21
-0x302cdc	actor header distance multiplier	detected	joined .text.301760 DIFF 0x302cdc c0->c1
-0x30313c	actor state bound	detected	joined .text.301760 DIFF 0x30313c 08->09
+0x302538	actor travel threshold	detected	joined .text.2ff370 DIFF 0x302538 20->21
+0x302cdc	actor header distance multiplier	detected	joined .text.2ff370 DIFF 0x302cdc c0->c1
+0x30313c	actor state bound	detected	joined .text.2ff370 DIFF 0x30313c 08->09
 0x306d48	shadow enable bit	detected	joined .text.306230 DIFF 0x306d48 01->00
 0x30716c	HUD strip width	detected	joined .text.306230 DIFF 0x30716c 80->81
 0x307a80	lower HUD visibility	detected	joined .text.306230 DIFF 0x307a80 60->61
@@ -50,3 +50,13 @@ address	role	result	diagnostic
 0x2f4d20	second rotated matrix column	detected	joined .text.2ef760 DIFF 0x2f4d20 10->11
 0x2f4e08	parent matrix vector	detected	joined .text.2ef760 DIFF 0x2f4e08 00->01
 0x2fd660	point vector store in return delay slot	detected	joined .text.2fd040 DIFF 0x2fd660 00->01
+0x2ff5dc	part camera selection	detected	joined .text.2ff370 DIFF 0x2ff5dc 08->09
+0x2ff6e8	remaining playback count	detected	joined .text.2ff370 DIFF 0x2ff6e8 1e->1f
+0x2ff9e8	background texture binding	detected	joined .text.2ff370 DIFF 0x2ff9e8 d8->d9
+0x300840	second shadow type in delay slot	detected	joined .text.2ff370 DIFF 0x300840 82->83
+0x300b64	actor parent selector	detected	joined .text.2ff370 DIFF 0x300b64 ae->af
+0x300e70	channel suppression flag	detected	joined .text.2ff370 DIFF 0x300e70 0e->0f
+0x3012bc	shadow parent matrix offset in delay slot	detected	joined .text.2ff370 DIFF 0x3012bc 20->21
+0x3015e0	second view pass	detected	joined .text.2ff370 DIFF 0x3015e0 8c->8d
+0x4b3f98	final child group	detected	joined .rodata.attach_actor_part DIFF 0x4b3f98 f0->f1
+0x4b3fbf	final byte of root commands	detected	joined .rodata.tick_root DIFF 0x4b3fbf 00->01

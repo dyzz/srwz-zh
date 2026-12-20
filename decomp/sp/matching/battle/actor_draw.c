@@ -7,8 +7,7 @@ void render_actor(Actor *a) {
   if (a->state == 6)
     return;
   if (a->state == 5) {
-    /* Relative to the part tag block, +24 is the current sequence. */
-    u8 *anim = (u8 *)a->anim + 256;
+    Cursor *anim = &a->anim->cursor;
     s8 pose = -1;
     u8 skip = 0;
     float left;
@@ -24,7 +23,7 @@ void render_actor(Actor *a) {
       start = a->active.local.translation.v[0];
       delta = a->staging.local.translation.v[0] - start;
       sx = a->active.local.scale.v[0];
-      /* The +/-160 tests select the initial part time, not a clip plane. */
+      /* Outside +/-160, set tag 6 on the new tree (sound gating). */
       if (!(a->length <= 60.0f) && !a->motion.no_start_pose) {
         if (delta * sx < 0.0f)
           pose = 2;
@@ -50,30 +49,30 @@ void render_actor(Actor *a) {
         a->motion.step = -1;
       if (!a->motion.no_end_pose) {
         float x;
-        if (anim[24] == 2)
+        if (anim->groupId == 2)
           pose = 3;
-        else if (anim[24] == 4)
+        else if (anim->groupId == 4)
           pose = 5;
         x = a->staging.local.translation.v[0];
         if (!(x <= 160.0f) || x < -160.0f)
           skip = 1;
       }
     }
-    if (pose > -1 && pose != anim[24]) {
+    if (pose > -1 && pose != anim->groupId) {
       Part *p;
       release_part(a->anim);
       a->anim = free_part(&renderer);
       p = a->anim;
-      p->ready = pose;
+      p->cursor.groupId = pose;
       {
         u8 slot = a->tags[0];
-        p->tags[0] = a->tags[3];
-        p->tags[1] = slot;
+        p->cursor.bank = a->tags[3];
+        p->cursor.actor = slot;
       }
       p = a->anim;
-      p->elapsed = skip ? 1 : 0;
+      p->tag_override = skip ? 1 : 0;
       p->delay = 0;
-      a->anim->active = -1;
+      a->anim->loops = -1;
       bind_part(a->anim, a, &a->transform, 0);
     }
     if (!playback.lock) {

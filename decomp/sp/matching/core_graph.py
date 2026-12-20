@@ -11,6 +11,8 @@ CORE = (0x2E8CF0, 0x30F180)
 MAIN_END = 0x44FD30
 SCENE_TABLE = 0x4B4260
 ACTOR_TABLE = 0x4B4150
+CHILD = 0x300800
+CHILD_END = 0x30175C
 VIEW_ROWS = 0x487830
 VIEW_CORNERS = 0x4878D0
 PHASE = 0x685840
@@ -35,6 +37,75 @@ def local_switch(text, addr, length, body, size):
 
 def word(text, pc):
     return unpack_from("<I", text, pc - BASE)[0]
+
+
+def child_routes(text):
+    """Decode the sparse key-header type switch and the two matrix inputs.
+
+    The fall-through path executes each branch delay slot. Several slots
+    prepare the next comparison. This is a local pattern in the SP build.
+    """
+    if len(text) < CHILD_END - BASE:
+        raise ValueError("short child dispatch")
+    if (word(text, CHILD + 40), word(text, CHILD + 44)) != (0x8C8301E0, 0x90630001):
+        raise ValueError("child type is not header[1]")
+    targets = {}
+    active = None
+    for pc in (CHILD + 4, *range(CHILD + 48, CHILD + 120, 4)):
+        ins = word(text, pc)
+        if ins >> 16 == 0x2402:  # li v0, type
+            active = ins & 65535
+        elif ins >> 16 in (0x1062, 0x1000):  # beq v1,v0 or unconditional b
+            kind = active if ins >> 16 == 0x1062 else "default"
+            target = pc + 4 + 4 * signed(ins)
+            if (
+                kind is None
+                or kind in targets
+                or target & 7
+                or not CHILD + 128 <= target < CHILD_END
+            ):
+                raise ValueError(f"child type branch at {pc:#x}")
+            targets[kind] = target
+            active = None
+        elif ins not in (0, 0x00A0882D):  # nop or move s1,a1
+            raise ValueError(f"unexpected child dispatch at {pc:#x}")
+    if (
+        set(targets) != {128, 129, 1, 133, 130, 131, 132, "default"}
+        or targets[128] != targets[129]
+        or targets[130] != targets[131]
+        or len(set(targets.values())) != 6
+    ):
+        raise ValueError("child aliases")
+    # In each spatial path, byte +430 (= output +30) is shifted left
+    # by 57 and right by 63 to test bit 6. The delay slot passes a1.
+    combine = (3 << 26) | (0x2F4C20 >> 2)
+    labels = sorted(set(targets.values()))
+    for start, stop in zip(labels, [*labels[1:], CHILD_END]):
+        hits = [pc for pc in range(start, stop, 4) if word(text, pc) == combine]
+        if len(hits) != (0 if start == targets[133] else 2):
+            raise ValueError(f"child matrix call count at {start:#x}")
+        if hits:
+            scene, parent = hits
+            branch = word(text, scene - 16)
+            if (
+                unpack_from("<3I", text, scene - 28 - BASE)
+                != (0x924201AE, 0x0002167C, 0x000217FE)
+                or branch >> 16 != 0x1040
+                or scene - 12 + 4 * signed(branch) != parent - 8
+                or word(text, scene - 12)
+                or word(text, scene - 8) != 0x8E220004
+                or word(text, parent - 8) != 0x8E420004
+                or any(word(text, pc - 4) != 0x26440020 for pc in hits)
+                or word(text, scene + 4) != 0x24450420
+                or word(text, parent + 4) != 0x24450020
+            ):
+                raise ValueError(f"child matrix selection at {scene:#x}")
+        yield dict(
+            types=",".join(sorted(str(k) for k, v in targets.items() if v == start)),
+            entry=hex(start),
+            scene=hex(hits[0]) if hits else "",
+            parent=hex(hits[1]) if hits else "",
+        )
 
 
 def vector_counts(text, entries):

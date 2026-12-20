@@ -19,8 +19,8 @@ void destroy_world(Battle *b) {
   }
   if (attached(b->hud.live))
     detach_camera(&b->hud);
-  if (attached(b->effects.live))
-    detach_effects(&b->effects);
+  if (attached(b->background.live))
+    detach_effects(&b->background);
   for (i = 0; i < 2; i++) {
     SceneLayer *l = LAYER(b, i);
     if (attached(l->live))

@@ -16,7 +16,7 @@ typedef struct {
  * At +2140 there are four bounds measured after transforming the corners.
  * The clip rectangle, in GS coordinates, comes from scene_windows. */
 typedef struct {
-  u8 pad[16];
+  u8 tags[8], pad[8];
   Transform view[1], pose[1];
   Keys keys;
   Transform inverse_scale, inverse_view, oriented, transform[1];
@@ -100,13 +100,7 @@ typedef struct {
   int resource;
   CueWindow *window;
 } SceneData;
-typedef struct {
-  u8 pad[256], tags[2], gap[2];
-  void *live;
-  u8 rest[16], ready, gap1[3], elapsed, delay;
-  s8 active;
-  u8 extra;
-} Part;
+typedef struct Part Part;
 /* Sprite and ancillary fields together occupy 64 bytes. Widgets
  * use states 1 through 3, primary numbers 1 through 4 and the
  * target panel 1 through 7. State 0 is idle. */
@@ -184,7 +178,7 @@ typedef struct {
   u8 variant, attribute, allows_cutin, cutin_offset, extraFlag, omit, mode;
   u8 hidden;
   s8 delay;
-  u8 pad6;
+  u8 notified;
   s8 locked;
   u8 rest6[5];
   Primary first;
@@ -253,7 +247,9 @@ typedef struct {
   s16 z;
   u8 spare[10];
 } Shadow;
-/* +288 is the scene-relative composite. The three full transforms at
+/* +288 is the scene-relative composite. At +480, actor-type child
+ * nodes write back the pose used by the relay layer.
+ * The three full transforms at
  * +672, +864 and +1056 hold the source, destination and working pose.
  * Motion flags at +1260 come from set_actor_parts. The working pose is
  * also the value copied back into active by the restore stages. */
@@ -272,13 +268,7 @@ typedef struct {
   s8 slot, mark;
   u8 guest, ready, link_now;
   u8 pad2[14];
-  Transform combined;
-  u8 pad3[64];
-  Vector scale;
-  Matrix data;
-  Vector position;
-  u8 gap2[32];
-  Transform active, staging, defaults;
+  Transform combined, scripted, active, staging, defaults;
   float distance, travel, length;
   struct {
     u8 fast_start, coast, no_start_pose, speed, begin;
@@ -326,7 +316,7 @@ struct TeamInfo {
   CueMask traits;
   u8 pad[1600];
   u32 flags;
-  int gap;
+  int background;
   int key;
   u32 count;
   int color;
@@ -395,6 +385,21 @@ typedef struct {
   AltInfo extra;
 } Hud;
 typedef struct {
+  void *block;
+  int first, a, b;
+  u32 *offset;
+  u8 *base;
+} DataRef;
+/* AK_objbg.cpp. A 1,024-byte node, including the map descriptors. */
+typedef struct {
+  Transform *owner;
+  void *live;
+  u8 tags[8], state, type, gap[14];
+  Transform transform;
+  DataRef file;
+  u8 maps[776];
+} Background;
+typedef struct {
   u8 pad[4];
   void *live;
   u8 tags[8];
@@ -404,8 +409,7 @@ typedef struct {
   u8 rest[12];
   Actors sides[2];
   Hud hud;
-  Node effects;
-  u8 eff_rest[704];
+  Background background;
   Mist overlay;
   Node fade;
   SceneLayer layers[2];
@@ -460,6 +464,40 @@ struct Bin {
   } cache;
   u16 index, count;
 };
+/* The eight tags inherited from a parent select slot, member, layer,
+ * side, target/source, bank, sound suppression, and an unknown byte.
+ * Part +256 contains the sequence cursor. The list begins at +20.
+ * The cursor resource at +260 also marks the part pool slot as busy.
+ * +280 selects the group. +284 overrides tag 6 on new roots, +285
+ * delays advancement, and +286 counts remaining plays (-1 uses the
+ * sequence's own rewind policy). */
+typedef struct {
+  Transform *owner;
+  Parent *live;
+  u8 tags[8], state, type, pad[2];
+  Bin entries;
+} Track;
+struct Part {
+  Track track;
+  u8 pad[200];
+  Cursor cursor;
+  u8 tag_override, delay;
+  s8 loops;
+  u8 extra;
+};
+typedef struct {
+  Transform *owner;
+  Parent *live;
+  u8 tags[8], state, type, wait, pad[13];
+  Transform transform;
+  union {
+    u64 all;
+    u8 flags[8];
+  } status;
+  Track *child;
+  u8 gap[4];
+  Keys keys;
+} AnimNode;
 typedef struct {
   int unused;
   u8 *base;
@@ -475,7 +513,7 @@ typedef struct {
  * +5132 is the current write pointer to the GS register packet. */
 typedef struct {
   u16 address;
-  u8 bank, extra[3], valid, pad;
+  u8 bank, group, picture, width, valid, pad;
 } VramPage;
 typedef struct {
   VramPage slot[32];
@@ -541,7 +579,7 @@ extern void set_clip(Renderer *, int, int, int, int);
 extern int clip_left, clip_right, clip_top, clip_bottom;
 extern int tick_actor(Actor *);
 extern int tick_hud(Hud *);
-extern void tick_effects(Node *);
+extern int tick_background(Background *);
 extern int tick_overlay(Mist *);
 extern int tick_fade(Node *);
 extern float opacity(Node *);
@@ -666,9 +704,11 @@ typedef struct {
   struct FileIndex units, assets[2], cutins[2];
   int *offsets;
   int id;
-  u8 rest0[24];
+  struct FileIndex backgrounds;
+  u8 rest0[16];
   struct FileIndex bundles;
-  u8 more[4180];
+  TeamInfo teams[2];
+  u8 more[4180 - 2 * sizeof(TeamInfo)];
   u8 side, gap[12], show_targets, show_gate, show_panel, show_bands, pad1,
       show_portrait, pad2, enabled, rest[8], alternate, show_alt, rest1[2],
       extra;
@@ -759,7 +799,7 @@ static inline u8 add_resource(Resource *r, void *data, int id) {
   return 0;
 }
 
-extern void release_part(void *);
+extern void release_part(Part *);
 extern void *allocate_bytes(unsigned);
 extern void free_bytes(void *);
 extern const float portrait_z;
@@ -783,12 +823,6 @@ extern char no_standard[], no_split[];
 extern int map_bank(int, int);
 extern int update_tags(Turn *, u8 *);
 extern void release_data(void *);
-typedef struct {
-  void *block;
-  int first, a, b;
-  u32 *offset;
-  u8 *base;
-} DataRef;
 
 extern u32 reverse_side;
 typedef struct {
@@ -808,10 +842,10 @@ extern Store *world_store;
 extern Store *destroy_store(Store *, int);
 extern void reset_store(Store *), clear_store(Store *), __dl__FPv(void *);
 extern void destroy_actor(Actor *), detach_camera(Hud *),
-    detach_effects(Node *), release_scene(SceneLayer *), detach_mist(Mist *),
-    detach_mask(Node *), detach_shadow(Shadow *);
+    detach_effects(Background *), release_scene(SceneLayer *),
+    detach_mist(Mist *), detach_mask(Node *), detach_shadow(Shadow *);
 extern Part *free_part(Renderer *);
-extern void bind_part(Part *, void *, void *, int);
+extern Part *bind_part(Part *, void *, Transform *, int);
 extern void send_channel(int, int, int, int);
 extern volatile float actor_fraction;
 extern int next_random(void);
@@ -1156,8 +1190,8 @@ extern void clear_catalog(Catalog *), reset_texture_state(Renderer *);
 extern void draw_at_depth(Renderer *, Transform *, void *);
 extern void emit_sprite(Renderer *, Sprite *, Transform *),
     emit_mesh(Renderer *, Sprite *, Transform *),
-    emit_window(Renderer *, Sprite *, Transform *),
-    emit_region(Renderer *, Sprite *, Transform *);
+    emit_tile(Renderer *, Sprite *, Transform *),
+    emit_portrait(Renderer *, Sprite *, Transform *);
 extern Picture *texture_picture(TextureHeader *, int);
 extern void *texture_address(Picture *, int);
 extern u8 *texture_palette(Picture *);
@@ -1239,5 +1273,164 @@ extern float scene_shift(LayerInfo *), scene_scale(LayerInfo *),
 extern void project_vector(Vector *, Matrix *, Vector *);
 extern const Vector single_corners[], paired_corners[], split_corners[];
 extern u8 view_enabled[];
+
+extern void setup_text_window(CueWindow *, s16, s16, s16, s16, u8);
+extern void init_track(Track *, Bin *), clear_track(Track *);
+extern void allocate_store(Store *);
+extern VramPage *select_page(PageTable *, u8, u8, u8, u8);
+
+extern char obj_source[], invalid_child[];
+extern void *bin_at(Bin *, u16);
+extern void build_children(Part *, Parent *), free_children(Part *);
+extern void tick_root(AnimNode *, Pass *, Transform *);
+extern int tick_child(AnimNode *, Pass *);
+extern void bind_node_keys(AnimNode *, Seq *, int);
+static inline void copy_tags(u8 *dst, const u8 *src) {
+  dst[0] = src[0];
+  dst[1] = src[1];
+  dst[2] = src[2];
+  dst[3] = src[3];
+  dst[4] = src[4];
+  dst[5] = src[5];
+  dst[6] = src[6];
+  dst[7] = src[7];
+}
+
+extern int valid_tag(Turn *, u8 *);
+typedef struct {
+  u8 target, index;
+  s16 z, x, y;
+} NodeTarget;
+
+extern char background_source[], invalid_background[];
+extern u8 background_bank;
+extern void *background_base;
+extern void read_maps(Maps *, void *);
+extern void request_background(Background *), load_background(Background *),
+    background_ready(Background *), background_idle(Background *),
+    reset_background(Background *);
+extern Background *init_battle_background(Background *, void *, Transform *, int);
+extern void start_secondary(Secondary *), start_primary(Primary *),
+    start_panel(Panel *), show_targets(TargetPanel *, int, int);
+extern int notify_allowed;
+extern u8 notice_flag_a[], notice_flag_b[], notice_flag_c[], notice_flag_d[];
+extern void notify_hit(int, int, int, int, int, int);
+
+typedef struct {
+  u16 x, pad, y, width, height, extra, base, palette, offset;
+  u8 attr, columns, format, tw, th, pad2;
+} Tile;
+extern GsPair *gif_tag(GsPair *, u64, int, int, int, int, int, int);
+extern GsPair *gif_ad(GsPair *, u64, u64);
+extern GsPair *gif_rgba(GsPair *, int, int, int, int),
+    *gif_xyz(GsPair *, int, int, int, int), *gif_uv(GsPair *, int, int);
+extern int upload_portrait(Portraits *);
+extern void get_tile(int, Tile *);
+extern GsPair *draw_portrait(Portraits *, GsPair *, u32, u32, u32),
+    *draw_tile(GsPair *, int, u32, u32);
+
+extern char no_secondary_index[], invalid_hit_class[];
+typedef struct {
+  u8 code, words, bank, member, group, wait, loops, flags;
+} ChildCommand;
+extern void attach_actor_part(AnimNode *, ChildCommand *, Turn *),
+    attach_other_part(AnimNode *, ChildCommand *, Turn *);
+extern int has_extra(HitInfo *);
+static inline int hit_class(HitInfo *h) {
+  switch (h->flag) {
+  case 0:
+    return 1;
+  case 1:
+    if (h->special)
+      return 3;
+    else if (((u8 *)&h->id)[0])
+      return 1;
+    else if (h->extra)
+      return 4;
+    else
+      return 1;
+  case 2:
+    return 2;
+  default:
+    script_error(invalid_hit_class, h->flag);
+    return 1;
+  }
+}
+static inline void replace_child(AnimNode *n, ChildCommand *q, int bank,
+                                 s8 slot) {
+  if (n->child) {
+    release_part((Part *)n->child);
+    n->child = 0;
+  }
+  if (!n->child) {
+    Cursor *c;
+    Part *p = free_part(&renderer);
+    c = &p->cursor;
+    if (slot < 0)
+      script_error(no_secondary_index);
+    c->bank = bank;
+    c->actor = slot;
+    c->groupId = q->group;
+    n->wait = q->wait;
+    if (q->loops)
+      p->loops = q->loops;
+    else
+      p->loops = -1;
+    p->tag_override = !!(q->flags & 1);
+    p->delay = 0;
+    n->child = (Track *)bind_part(p, n, &n->transform, 0);
+    if (!n->child)
+      n->wait = 0;
+  }
+}
+
+extern const int channel_pan[];
+extern char invalid_layer_command[], layer_source[], inactive_view[];
+extern void play_channel(int, int, int), tick_shake(Actor *, Sprite *);
+static inline void set_part_bank(AnimNode *n, Pass *pass, ChildCommand *q) {
+  int other;
+  n->tags[5] = q->bank;
+  switch (q->bank) {
+  case 1:
+  case 10:
+    other = 1;
+    break;
+  default:
+    other = 0;
+    break;
+  }
+  n->tags[4] = other;
+  n->tags[3] = ((Turn *)pass->entry)->side ^ n->tags[4];
+}
+/* Byte 30 bit 6 bypasses the parent and selects the oriented pose
+ * at scene info +1056. The output at node +400 has a bank at +60. */
+static inline void child_pose(AnimNode *n, Pass *pass) {
+  sprite_transform(&n->transform, &n->keys.output.image);
+  if (((IconBits *)&n->keys.output.image.b)[2].bit6)
+    combine_matrix(&n->transform, &((LayerInfo *)pass->data)->oriented);
+  else
+    combine_matrix(&n->transform, &((AnimNode *)n->live)->transform);
+  n->keys.output.draw.bank = pass->c->id;
+}
+static inline void tick_nested(AnimNode *n, Pass *pass) {
+  Part *p = (Part *)n->child;
+  if (p) {
+    switch (tick_part(p)) {
+    case 2:
+      release_part(p);
+      n->child = 0;
+      n->wait = 0;
+      break;
+    case 1:
+      if (n->wait > 0)
+        n->wait--;
+      break;
+    }
+    if (p->loops > 0)
+      pass->busy = 1;
+    if (n->wait)
+      pass->delta = 0;
+  }
+}
 
 #endif

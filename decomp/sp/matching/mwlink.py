@@ -62,21 +62,42 @@ def section(blob, key):
     return data
 
 
-def symbols(blob):
+def local_key(name, addr, size, tables):
+    """Find the owner of an MWCC local object in the linked image."""
+    owners = []
+    for row in tables:
+        start = int(row["address"], 0)
+        if start <= addr and addr + size <= start + int(row["size"]):
+            owners.append(row["unit"])
+    if len(owners) != 1 or not size:
+        raise ValueError(f"ambiguous MW local {name} at {addr:#x}")
+    return owners[0] + "::" + name
+
+
+def symbols(blob, *, unit=None, tables=None):
     names = section(blob, ".strtab")
     for i, addr, size, info, _, index in struct.iter_unpack(
         "<IIIBBH", section(blob, ".symtab")
     ):
         name = names[i : names.index(b"\0", i)].decode()
+        # @NN is numbered inside the translation unit. In particular, RE1-L
+        # emits @299 in both cue_speaker and settings. Qualify only defined
+        # STB_LOCAL / STT_OBJECT entries. Output REL indices then identify
+        # the same scoped object as the original input REL indices.
+        if info == 1 and index and name.startswith("@"):
+            if unit is not None:
+                name = unit + "::" + name
+            elif tables is not None:
+                name = local_key(name, addr, size, tables)
         yield name, addr, size, info & 15, index
 
 
-def input_relocs(obj, final):
+def input_relocs(obj, final, *, unit):
     """Locate input REL entries by section index, including repeated .rodata."""
     sections = list(match.elf_sections(obj))
     shoff = struct.unpack_from("<I", obj, 32)[0]
     stride = struct.unpack_from("<H", obj, 46)[0]
-    syms = list(symbols(obj))
+    syms = list(symbols(obj, unit=unit))
     bases = {}
     for name, addr, _, kind, index in syms:
         if index and kind in (1, 2):
@@ -130,17 +151,22 @@ def audit(blob, objects, layout, ranges, original):
     if tags.comment(blob) != tags.comment(original):
         raise ValueError("linker comment differs from SP")
     gp = struct.unpack_from("<I", section(original, ".reginfo"), 20)[0]
-    syms = list(symbols(blob))
+    tables = match.specs(any(r["symbol"] == "battle_tick" for r in layout))[1]
+    syms = list(symbols(blob, tables=tables))
     final = {n: a for n, a, *_ in syms}
     funcs = {n: (a, s) for n, a, s, kind, _ in syms if kind == 2}
     if funcs != {r["symbol"]: (int(r["address"], 0), int(r["size"])) for r in layout}:
         raise ValueError("MW function addresses or sizes differ")
+    if len(final) != len(syms):
+        names = collections.Counter(s[0] for s in syms)
+        raise ValueError(
+            f"duplicate MW symbols: {[k for k, v in names.items() if v > 1]}"
+        )
     if (
-        len(final) != len(syms)
-        or final["_gp"] != gp
+        final["_gp"] != gp
         or struct.unpack_from("<I", section(blob, ".reginfo"), 20)[0] != gp
     ):
-        raise ValueError("duplicate symbols or GP mismatch")
+        raise ValueError("GP mismatch")
     prev = 0
     for addr, expected in sorted(ranges.items()):
         at = addr - start
@@ -215,7 +241,7 @@ def audit(blob, objects, layout, ranges, original):
                     raise ValueError(f"wrong switch relocation at {pc:#x}")
     counts = collections.Counter()
     for obj in objects:
-        for pc, kind, name, raw in input_relocs(obj.read_bytes(), final):
+        for pc, kind, name, raw in input_relocs(obj.read_bytes(), final, unit=obj.stem):
             if out.pop(pc, None) != (kind, name):
                 raise ValueError(f"MW relocation record mismatch at {pc:#x}")
             word = struct.unpack_from("<I", data, pc - BASE)[0]

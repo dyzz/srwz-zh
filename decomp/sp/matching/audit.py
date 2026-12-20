@@ -101,6 +101,21 @@ def negative_tests(elf, text, layout, tables):
                 0x2FD660: "point vector store in return delay slot",
             }
         )
+    if any(r["symbol"] == "tick_child" for r in layout):
+        mutations.update(
+            {
+                0x2FF5DC: "part camera selection",
+                0x2FF6E8: "remaining playback count",
+                0x2FF9E8: "background texture binding",
+                0x300840: "second shadow type in delay slot",
+                0x300B64: "actor parent selector",
+                0x300E70: "channel suppression flag",
+                0x3012BC: "shadow parent matrix offset in delay slot",
+                0x3015E0: "second view pass",
+                0x4B3F98: "final child group",
+                0x4B3FBF: "final byte of root commands",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

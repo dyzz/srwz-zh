@@ -11,7 +11,7 @@ static inline void clear_cache(Cache *c) {
 
 /* 0030C4A0 */
 void finish_overlay(Battle *b) {
-  if (b->effects.state == 4)
+  if (b->background.state == 4)
     return;
   clear_cache(&cache_a);
   clear_cache(&cache_b);

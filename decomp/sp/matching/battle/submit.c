@@ -17,10 +17,10 @@ void submit_bins(Renderer *r) {
           emit_mesh(r, p, q->t);
           break;
         case 2:
-          emit_window(r, p, q->t);
+          emit_tile(r, p, q->t);
           break;
         case 3:
-          emit_region(r, p, q->t);
+          emit_portrait(r, p, q->t);
           break;
         }
       }

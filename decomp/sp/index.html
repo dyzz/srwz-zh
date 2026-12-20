@@ -100,6 +100,19 @@
       </div>
       <aside id="actor-detail" aria-live="polite" aria-label="选中机体状态"></aside>
     </div>
+    <details id="nodes">
+      <summary>子节点怎样选父变换<span>机体、影子与背景</span></summary>
+      <p><a href="#fn-2ff530">部件播放</a>先处理<a href="#fn-300580">根节点</a>，再按列表顺序处理<a href="#fn-300800">子节点</a>。节点按关键帧头的第 2 个字节分组。选择节点并切换图元标志，可查看原盘中实际发生矩阵合成的调用地址。</p>
+      <div class="world-grid">
+        <div class="left">
+          <div id="child-kinds" aria-label="子节点类型"></div>
+          <label id="child-switch"><input type="checkbox" id="child-bit"> 图元 +30 的位 6 置 1</label>
+        </div>
+        <aside id="child-detail" aria-live="polite" aria-label="选中节点的变换"></aside>
+      </div>
+      <p><a href="#fn-302460">屏外换姿态</a>　起步或收尾的 X 超出 ±160 时，换姿态会设置部件 +284。它可覆盖新根节点的标签 6。子节点类型 1 的命令 12、13 检查该标签以跳过声音。部件延迟在 +285，播放次数在 +286。</p>
+      <p><a href="#fn-2ffd00">机体子动画</a>　目标组 8 通过检查后，在节点 +226 写 1，向机体 +264 写入 30。<a href="#fn-306d20">影子</a>按这个倒计时计算透明度。<a href="matching/battle/child-routes.tsv">分派与合成地址 ↗</a></p>
+    </details>
     <details id="hud">
       <summary>信息框、头像和台词各自何时显示<span>绘制条件</span></summary>
       <p><a href="#fn-307a70">上下底图</a>　下框未隐藏且上下文 +4276 开启时提交下框。上框还要求自身未隐藏。两组图元都从 X = −320 开始，宽 640，高 96。</p>

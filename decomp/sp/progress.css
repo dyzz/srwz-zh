@@ -117,7 +117,21 @@ code,.mono{font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
 #actor-detail h3{color:var(--ink);margin:0 0 7px}
 #actor-detail .row{margin-top:13px;flex-wrap:wrap;gap:4px 12px}
 #actor-detail .mono{overflow-wrap:anywhere}
-#hud,#views{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+#hud,#views,#nodes{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+#nodes .world-grid{margin-top:14px;align-items:stretch}
+#child-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#child-kinds button{font-size:14px;text-align:left;background:var(--tint);border-radius:6px;padding:9px 12px}
+#child-kinds button span{display:block;font:600 12px/1.7 var(--mono);color:var(--hit)}
+#child-kinds button:hover{background:var(--mint)}
+#child-kinds button[aria-pressed=true]{background:var(--hit);color:white}
+#child-kinds button[aria-pressed=true] span{color:white}
+#child-switch{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;cursor:pointer}
+#child-bit{width:16px;height:16px;accent-color:var(--hit)}
+#child-switch:has(:disabled){color:var(--dim);cursor:default}
+#child-detail{background:var(--tint);border-radius:10px;padding:17px;font-size:13px;color:var(--sub)}
+#child-detail h3{color:var(--ink);margin:4px 0}
+#child-detail .row{margin-top:10px;gap:4px 12px;flex-wrap:wrap}
+@media(max-width:640px){#child-kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #views p{line-height:1.75}
 #views table{margin-top:14px}
 #views tbody th{color:var(--ink);font-weight:600}

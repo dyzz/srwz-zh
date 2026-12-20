@@ -22,12 +22,12 @@ int attach_cutin(SceneLayer *s, int bank) {
   if (s->other)
     return result;
   s->other = free_part(&renderer);
-  s->other->ready = 0;
+  s->other->cursor.groupId = 0;
   layer = s->tags[2];
-  tags = s->other->tags;
+  tags = (u8 *)&s->other->cursor;
   tags[0] = bank;
   tags[1] = layer;
-  s->other->active = 1;
+  s->other->loops = 1;
   bind_part(s->other, s->part_parent, s->info->transform, 0);
   result = 1;
   return result;

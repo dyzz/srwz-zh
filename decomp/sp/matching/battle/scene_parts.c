@@ -43,15 +43,15 @@ void start_part(SceneLayer *s, u8 delay) {
     release_part(s->part);
   }
   s->part = free_part(&renderer);
-  s->part->active = -1;
+  s->part->loops = -1;
   p = s->part;
   layer = s->tags[0];
   bank = s->mode;
-  p->tags[0] = bank;
-  p->tags[1] = layer;
-  p->ready = s->variant;
+  p->cursor.bank = bank;
+  p->cursor.actor = layer;
+  p->cursor.groupId = s->variant;
   p = s->part;
-  p->elapsed = 0;
+  p->tag_override = 0;
   p->delay = delay;
   bind_part(s->part, s, s->info->pose, 0);
   s->running = 1;

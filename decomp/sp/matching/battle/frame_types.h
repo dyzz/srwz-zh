@@ -31,6 +31,11 @@ typedef struct {
 typedef union {
   Sprite image;
   Image effect;
+  struct {
+    Sprite sprite;
+    u8 gap[8];
+    int bank;
+  } draw;
   Quad q[5];
 } Frame;
 typedef struct {
@@ -38,7 +43,8 @@ typedef struct {
   u8 commands, pad;
 } Key;
 typedef struct {
-  u16 pad, count;
+  u8 parent, type;
+  u16 count;
 } KeyHeader;
 typedef struct {
   Frame current, next, output;

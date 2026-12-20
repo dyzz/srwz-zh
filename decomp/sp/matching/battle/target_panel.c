@@ -56,7 +56,7 @@ void locate_target_icon(TargetPanel *p, int arg, int id) {
 }
 
 /* 002EC1C0 */
-void show_targets(TargetPanel *p) {
+void show_targets(TargetPanel *p, int arg, int mode) {
   int i;
   p->time = 0;
   p->state = 1;

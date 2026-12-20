@@ -10,14 +10,14 @@ void bind_actor(Actor *a) {
   p = a->anim;
   {
     u8 slot = a->tags[0];
-    p->tags[0] = a->tags[3];
-    p->tags[1] = slot;
+    p->cursor.bank = a->tags[3];
+    p->cursor.actor = slot;
   }
-  p->ready = 1;
+  p->cursor.groupId = 1;
   p = a->anim;
-  p->elapsed = 0;
+  p->tag_override = 0;
   p->delay = 0;
-  a->anim->active = -1;
+  a->anim->loops = -1;
   bind_part(a->anim, a, &a->transform, 0);
   a->shadow = free_shadow(&renderer);
   {

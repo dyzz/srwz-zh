@@ -198,8 +198,8 @@ u16 battle_tick(Battle *b) {
     if (active_node(node->live))
       tick_hud(node);
   }
-  if (active_node(b->effects.live))
-    tick_effects(&b->effects);
+  if (active_node(b->background.live))
+    tick_background(&b->background);
   {
     Mist *node = &b->overlay;
     copy_transform(&node->transform, &overlay_default);

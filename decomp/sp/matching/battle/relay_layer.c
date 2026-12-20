@@ -14,7 +14,8 @@ void relay_layer(Battle *b) {
     return;
   t = &turns[turn_index];
   if (index < t->count - 1) {
-    /* A non-final layer hands off to the next program before the world advances. */
+    /* A non-final layer hands off to the next program before the world
+     * advances. */
     Program *script = &l->script;
     script->count = 0;
     script->used = 0;
@@ -60,12 +61,12 @@ void relay_layer(Battle *b) {
             /* Recover the current pose from coordinates centered on 2048.
              * Only the horizontal displacement is halved here. */
             actor->active.local.scale.v[0] =
-                actor->scale.v[0] < 0.0f ? -1.0f : 1.0f;
+                actor->scripted.local.scale.v[0] < 0.0f ? -1.0f : 1.0f;
             actor->active.local.scale.v[1] = 1.0f;
             actor->active.local.translation.v[0] =
-                (actor->position.v[0] - 2048.0f) / 2.0f;
+                (((Vector *)&actor->scripted.world.m)[3].v[0] - 2048.0f) / 2.0f;
             actor->active.local.translation.v[1] =
-                actor->position.v[1] - 2048.0f;
+                ((Vector *)&actor->scripted.world.m)[3].v[1] - 2048.0f;
           }
         }
         i++;
