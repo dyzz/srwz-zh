@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="progress.css">
 <link rel="stylesheet" href="editions.css">
 <link rel="stylesheet" href="completion.css">
+<link rel="stylesheet" href="wide.css">
 <script defer src="progress-data.js"></script>
 <script defer src="meters.js"></script>
 <script defer src="tracks.js"></script>
@@ -16,6 +17,7 @@
 <script defer src="setup.js"></script>
 <script defer src="services.js"></script>
 <script defer src="completion.js"></script>
+<script defer src="wide.js"></script>
 <script defer src="editions.js"></script>
 <script defer src="progress.js"></script>
 </head>
@@ -25,7 +27,7 @@
     <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
     <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
   </svg><b>SRW Z</b><span>DECOMP</span></a>
-  <nav><a href="#completion">完成度</a><a href="#editions">三版对照</a><a href="#editions-setup">战斗准备</a><a href="#editions-run">返回地图</a><a href="#sp-core">SP 核心</a></nav>
+  <nav><a href="#completion">完成度</a><a href="#editions-wide">16:9 分析</a><a href="#editions">三版对照</a><a href="#editions-run">返回地图</a><a href="#sp-core">SP 核心</a></nav>
   <span class="branch">experiment/battle-wide</span>
 </div></header>
 <main class="wrap">
@@ -34,7 +36,7 @@
     <div><div class="kicker">SUPER ROBOT WARS Z　 /　 PLAYSTATION 2</div>
       <h1>战斗动画反编译进度</h1>
     </div>
-    <button class="checkpoint" id="latest" title="查看实战输入和 C 复算"><strong id="step"></strong><span id="added"></span></button>
+    <button class="checkpoint" id="latest" title="查看 16:9 坐标与脚本核对"><strong id="step"></strong><span id="added"></span></button>
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="completion" class="box" aria-labelledby="cp-title">
@@ -80,6 +82,7 @@
     <div class="ed-nav">
       <nav aria-label="选择对照内容">
         <a href="#editions" id="ed-functions">函数对照</a>
+        <a href="#editions-wide" id="ed-width">16:9 分析</a>
         <a href="#editions-setup" id="ed-inputs">战斗准备</a>
         <a href="#editions-run" id="ed-runtime">返回地图</a>
         <a href="#editions-service" id="ed-shared">共享调用</a>
@@ -87,7 +90,26 @@
       </nav>
       <span id="ed-status"></span>
     </div>
+    <div id="ed-wide" hidden>
+      <div id="wx-scope"></div>
+      <div class="wx-nav">
+        <h3>机体和影子的坐标基准</h3>
+        <label><span>切换脚本</span><select id="wx-script" aria-label="切换坐标基准的武器脚本"></select></label>
+      </div>
+      <div id="wx-runs" aria-label="四组即时档实测"></div>
+      <div id="wx-detail" aria-live="polite"></div>
+      <details id="wx-coverage">
+        <summary>武器脚本里的五类轨道<span id="wx-population"></span></summary>
+        <div id="wx-census"></div>
+      </details>
+      <details id="wx-addresses">
+        <summary>三版宽屏修改位置与源码<span>10 处战斗逻辑，2 处外层输出</span></summary>
+        <div id="wx-hooks"></div>
+      </details>
+      <div class="links"><a href="../../docs/battle-wide-re1/RE1-X.md">分析和复现 ↗</a><a href="../../docs/battle-wide-re1/wide-switches.csv">切换清单 ↗</a><a href="../../docs/battle-wide-re1/wide-transitions.csv">实测坐标 ↗</a><a href="../../docs/battle-wide-re1/wide-sites.csv">地址与原指令 ↗</a><a href="../../docs/battle-wide-sp-v21/README.md">v21 画面样本 ↗</a></div>
+    </div>
     <div id="ed-compare">
+      <p class="ed-fine">以下标签比较初版与 SP 原盘的代码差异。各版重编结果与本版原盘的比对见<a href="#completion">反编译完成度</a>。</p>
       <div class="ed-toolbar">
         <div id="ed-filters" aria-label="相对 SP 的变化"></div>
         <input id="ed-query" type="search" placeholder="搜索地址、函数或用途" aria-label="搜索三版地址、函数或用途" title="地址可加版本，如 best 308680、初版 2e37f0 或 sp 308680" autocomplete="off">

@@ -84,6 +84,7 @@ function initCompletion(data,builds,items,services,ui){
       shared:"共享依赖是动画和其他系统都直接调用的函数，包括矩阵变换、贴图上传、音效和内存分配。分析 16:9 可优先关注绘制与变换。",
       all:"本体加上第一层直接共享调用，每版分别统计。这里的百分比不代表整款游戏或 16:9 画面验收进度。"
     }[scope];
+    $("cp-context").append(" ",scope==="shared"?link("查看投影调用 →","#editions-service-project_vector"):link("查看 16:9 分析 →","#editions-wide"));
     $("cp-note").textContent=[
       {all:"动画本体及一层直接共享调用",main:"战斗准备、武器选择及动画播放",shared:"仅计动画直接调用的共享函数"}[scope],
       unit?"只计函数体，单位 B":"同一版本、同一地址只计一次"

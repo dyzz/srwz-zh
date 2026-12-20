@@ -83,11 +83,12 @@ function initEditions(data,rows,ui){
   const renderSetup=initSetup(setup,tools);
   const services=initServices(setup,tools);
   const showCompletion=initCompletion(data.completion,builds,all,services.items,tools);
+  const renderWide=initWide(data.wide,tools);
 
-  $("step").textContent=setup.step;
-  $("added").textContent="武器选择 · 新增 "+setup.added+" 个函数，"+setup.runs.length+" 组实战复算";
+  $("step").textContent="RE1-X";
+  $("added").textContent="16:9 坐标分析 · "+data.wide.scripts.length+" 个脚本，"+data.wide.runs.length+" 组实测";
   $("latest").onclick=()=>{
-    const target="#editions-setup-wide";
+    const target="#editions-wide";
     if(location.hash===target)route(target);
     else location.hash=target;
   };
@@ -189,7 +190,7 @@ function initEditions(data,rows,ui){
       hits.set(f,labels[k]+" "+hex(pcs[k]));
       return true;
     });
-    $("ed-status").textContent="跨版本差异　"+visible.length+" / "+all.length;
+    $("ed-status").textContent="对照条目　"+visible.length+" / "+all.length;
     list.replaceChildren();
     for(const f of visible){
       const a=fnLink(f,"");
@@ -347,7 +348,7 @@ function initEditions(data,rows,ui){
       makeLinks(el("b","播放部分"),...files.map(([title,path])=>link(title+" ↗",base+path)),link("SP 独立构建","#animation")));
   }
   function tab(id){
-    const tabs={"ed-functions":"ed-compare","ed-inputs":"ed-setup","ed-runtime":"ed-runs","ed-shared":"ed-services","ed-checks":"ed-proof"};
+    const tabs={"ed-functions":"ed-compare","ed-width":"ed-wide","ed-inputs":"ed-setup","ed-runtime":"ed-runs","ed-shared":"ed-services","ed-checks":"ed-proof"};
     activeTab=id;
     choose($("ed-functions").parentNode,id);
     for(const [k,pane] of Object.entries(tabs))$(pane).hidden=k!==id;
@@ -359,8 +360,15 @@ function initEditions(data,rows,ui){
     const run=key.match(/^#editions-run(?:-([a-z]+)(?:-(\d+))?)?$/);
     const input=key.match(/^#editions-setup(?:-([a-z]+))?$/);
     const service=key.match(/^#editions-service(?:-([a-z0-9_]+))?$/);
+    const wide=key.match(/^#editions-wide(?:-(\d+)(?:-(\d+))?)?$/);
     const wasFunctions=activeTab==="ed-functions";
-    if(service){
+    const wasWide=activeTab==="ed-width";
+    if(wide){
+      tab("ed-width");
+      renderWide(Number(wide[1]),Number(wide[2]));
+      if(wasWide&&wide[1]&&$("wx-runs").getBoundingClientRect().top<window.innerHeight)
+        return $("wx-runs").scrollIntoView({block:"nearest"});
+    }else if(service){
       tab("ed-shared");
       services.render(service[1]);
     }else if(input){
@@ -381,7 +389,7 @@ function initEditions(data,rows,ui){
         selected=target;
         renderList();
       }else showItem(target);
-      $("ed-status").textContent="跨版本差异　"+visible.length+" / "+all.length;
+      $("ed-status").textContent="对照条目　"+visible.length+" / "+all.length;
     }
     const rect=$("editions").getBoundingClientRect();
     if(!wasFunctions || !byHash.has(key) || rect.top<0 || rect.top>window.innerHeight/3)

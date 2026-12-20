@@ -19,6 +19,7 @@ import choice_report  # noqa: E402
 import completion  # noqa: E402
 import match  # noqa: E402
 import track_report  # noqa: E402
+import wide_report  # noqa: E402
 from core_graph import CORE, CORE_SHA256, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
 from queue_graph import QUEUE, SCRIPTS, POSITION_BASE, source_requests  # noqa: E402
 from record import B, M, checked_rows, source_hash  # noqa: E402
@@ -1117,6 +1118,7 @@ def report():
         editions=edition_report.report(csvrows, sp),
         setup=setup,
         completion=totals,
+        wide=wide_report.report(csvrows, setup["versions"]["sp"]),
         boundary=battle_window(inventory_rows, info, spans, mutants),
         tracks=track_report.report(csvrows, inventory_rows),
         load=LOAD_SIZE,
