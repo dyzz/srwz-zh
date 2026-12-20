@@ -23,7 +23,7 @@ CASES = {
 }
 
 
-def route(r, version, names):
+def route(r, version, names, *, player=False):
     key = r["edition"]
 
     def require(ok, where):
@@ -74,7 +74,7 @@ def route(r, version, names):
     )
     require(
         (v["stage"], v["mode"], v["sequence"], v["cue"], v["side"])
-        == ((18, 1, 1, 13, 1) if sp else (15, 0, 1, 12, 1)),
+        == ((18, 1, 1, 13, int(not player)) if sp else (15, 0, 1, 12, 1)),
         "playback mode",
     )
     teams, turns, counts = (json.loads(r[k]) for k in ("teams", "turns", "counts"))

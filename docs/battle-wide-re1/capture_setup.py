@@ -21,6 +21,8 @@ from capture_mainline import (
 from capture_menu import JP
 import setup_build as sb
 import setup_record
+import choice_build
+import choice_record
 import match
 
 SP_CARD = ROOT.parent / "work/wide-fix-20261125/qa2-sp/game/save/Mcd001.ps2"
@@ -42,13 +44,21 @@ CASES = {
 }
 CTX_SIZE = dict(original=4256, best=4256, sp=4296)
 SETUP = [r["symbol"] for r in match.rows(sb.V / "layout.tsv")]
+PLAYER = ("tri", "center", "wide", "triple")
 RAM = 0x2000000
 
 
-def addresses(key):
-    layout, tables = sb.settings(key)
+def addresses(key, choices=False):
+    layout, tables = (choice_build if choices else sb).settings(key)
     pc = {r["symbol"]: int(r["address"], 0) for r in layout + tables}
     pc.update({r["symbol"]: int(r[key], 0) for r in match.rows(sb.V / "imports.tsv")})
+    if choices:
+        pc.update(
+            {
+                r["symbol"]: int(r[key], 0)
+                for r in match.rows(choice_build.W / "imports.tsv")
+            }
+        )
     pc["setup_return"] = sb.CALLERS[key] + 16
     return pc
 
@@ -112,6 +122,16 @@ def probes(key, pc, blocks):
             if n == "get_effect":
                 extra = ["v0:10"]
             add("after_" + n, int(r[key], 0) + 8, extra)
+    if "weapon_available" in pc:
+        # The shared TRI selector calls the same predicate in its own loop.
+        add("after_weapon_available", pc["secondary_form"] + 0x2C)
+        # list_variants ends in J, so member_variants returns at the
+        # existing after_list_variants probe. Only JAL needs a new return.
+        for edge in match.rows(choice_build.W / "calls.tsv"):
+            if edge["scope"] == "external":
+                capture(edge["symbol"])
+                if edge["op"] == "jal":
+                    add("after_" + edge["symbol"], int(edge[key], 0) + 8)
     return points
 
 
@@ -160,6 +180,9 @@ def discover(ram, rows, key, pc):
     for offset in (8, 1244):
         squad(get(encounter + offset))
     for r in rows:
+        if r["name"] == "weapon_available":
+            slot = span(field(r, "a0"), 8)
+            span(get(slot), 28)
         if r["name"] == "after_resolve_squad":
             squad(field(r, "v0"))
         if r["name"] != "add_member":
@@ -204,13 +227,17 @@ def discover(ram, rows, key, pc):
     return [(p, min(4096, b - p)) for a, b in merged for p in range(a, b, 4096)]
 
 
-def capture(vm, key, case, seed, directory, build, reference, summary):
+def capture(
+    vm, key, case, seed, directory, build, reference, summary, *, choices=False
+):
     folder = directory / case
     folder.mkdir()
-    pc = addresses(key)
+    pc = addresses(key, choices)
     original, text = reference
     image = (build / key / "joined.elf").read_bytes()
-    ranges = match.joined_ranges(image, text, *sb.settings(key))
+    ranges = match.joined_ranges(
+        image, text, *(choice_build if choices else sb).settings(key)
+    )
     eq(digest(image), summary["gnu"], "b50 image")
     eq(sum(map(len, ranges.values())), summary["mw"]["checked_bytes"], "rebuild size")
 
@@ -231,9 +258,11 @@ def capture(vm, key, case, seed, directory, build, reference, summary):
     vm.run(12)
     discovery = read_trace(vm, folder / "first")
     begin = once(discovery, "begin_battle_setup")
-    once(discovery, "setup_return")
+    finish = once(discovery, "setup_return")
     ram = vm.read_ram(0, RAM)
-    blocks = discover(ram, discovery, key, pc)
+    blocks = discover(
+        ram, discovery[discovery.index(begin) : discovery.index(finish)], key, pc
+    )
     del ram
     reset()
     install(vm, probes(key, pc, blocks))
@@ -286,7 +315,7 @@ def capture(vm, key, case, seed, directory, build, reference, summary):
 
 
 def run(args):
-    builds = setup_record.report()["versions"]
+    builds = (choice_record if args.choices else setup_record).report()["versions"]
     for key in args.edition or sb.ED:
         path = JP if key == "sp" else ISO / (key + ".iso")
         card = SP_CARD if key == "sp" else CARD
@@ -298,9 +327,21 @@ def run(args):
             path, card, directory, renderer="sw", command_timeout=180
         ) as vm:
             vm.run(180)
-            for case in args.only or CASES[key]:
-                state = seed / ((case if key == "sp" else "ready") + ".p2s")
-                capture(vm, key, case, state, directory, args.build, ref, builds[key])
+            player = PLAYER if args.choices and key == "sp" else ()
+            for case in args.only or [*CASES[key], *player]:
+                folder = args.player if case in player else seed
+                state = folder / ((case if key == "sp" else "ready") + ".p2s")
+                capture(
+                    vm,
+                    key,
+                    case,
+                    state,
+                    directory,
+                    args.build,
+                    ref,
+                    builds[key],
+                    choices=args.choices,
+                )
 
 
 if __name__ == "__main__":
@@ -310,6 +351,12 @@ if __name__ == "__main__":
     p.add_argument("--elf-dir", type=Path, default=ROOT / "work/re1")
     p.add_argument("--mainline", type=Path, default=ROOT / "work/re1/re1u-cold")
     p.add_argument("--sp", type=Path, default=ROOT / "work/re1/re1v-pad")
+    p.add_argument(
+        "--choices",
+        action="store_true",
+        help="use the extended RE1-W build and observe weapon calls",
+    )
+    p.add_argument("--player", type=Path, default=ROOT / "work/re1/re1w-seeds")
     p.add_argument("--edition", nargs="+", choices=sb.ED)
     p.add_argument("--only", nargs="+")
     run(p.parse_args())

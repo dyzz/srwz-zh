@@ -99,6 +99,64 @@ function verifyCrew(mod, expectedHash) {
   return cases;
 }
 
+// Independent expectations for every signed 16-bit model, the two-slot
+// priority matrix and pointer forwarding. These cases use no game state.
+function verifyWeapons(mod, plan) {
+  const env = {};
+  let mem, calls, forwarded;
+  for (const {name} of WebAssembly.Module.imports(mod)) {
+    env[name] = (...args) => {
+      if (name === "weapon_available") {
+        ++calls;
+        return Number(mem.readUInt16LE(mem.readUInt32LE(args[0])+10) !== 0);
+      }
+      if (name === "member_variants") {
+        check(!forwarded, "duplicate service");
+        forwarded = args;
+        return;
+      }
+      throw new Error("unexpected weapon service " + name);
+    };
+  }
+  const {memory, link_slot, choice_rows, weapon_case, variant_case} =
+    new WebAssembly.Instance(mod, {env}).exports;
+  mem = Buffer.from(memory.buffer);
+  const base = choice_rows();
+  const table = mem.subarray(base,base+40*plan.models.length);
+  check(require("crypto").createHash("sha256").update(table).digest("hex") === plan.weapons,
+        "different combination table");
+  let lookups = 0, forms = 0, variants = 0;
+  for (const [group, row] of plan.models.entries()) {
+    for (let id=-32768; id<32768; ++id) {
+      const expected = row.indexOf(id);
+      if (link_slot(group,id) !== expected || link_slot(group+256,id+65536) !== expected)
+        throw new Error("combination group "+group+" unit "+id);
+      ++lookups;
+    }
+  }
+  for (let group=plan.models.length; group<256; ++group)
+    check(link_slot(group,0) === -1 && link_slot(group-256,0) === -1, "invalid group");
+  for (let i=0; i<21; ++i) for (let j=i+1; j<21; ++j) {
+    for (let a=0; a<=4; ++a) for (let b=0; b<=4; ++b) {
+      calls = 0;
+      const actual = weapon_case(i,a,j,b);
+      // Kind 4 returns immediately. Otherwise latest highest priority wins.
+      const win = a===4 ? i : b===4 ? j : -1;
+      const backup = win>=0 ? 22 : a>b ? i : b>0 ? j : 0;
+      check(actual === (backup<<8)+(win+1), "slot priority");
+      check(calls === (win<0 ? 21 : win+1), "early exit");
+      ++forms;
+    }
+  }
+  for (let i=0; i<3; ++i) {
+    forwarded = null;
+    const ptr = variant_case(i);
+    check(forwarded?.length === 6 && forwarded.every((v,j)=>v===mem.readUInt32LE(ptr+4*j)), "member forwarding");
+    ++variants;
+  }
+  return [forms,lookups,variants];
+}
+
 const results = [];
 for (const plan of packets) {
   for (const program of plan.programs) {
@@ -107,6 +165,8 @@ for (const plan of packets) {
     const mod = modules.get(program);
     if (plan.crew) {
       results.push(verifyCrew(mod, plan.crew));
+    } else if (plan.weapons) {
+      results.push(verifyWeapons(mod, plan));
     } else {
       for (const poison of [0, 0xa5]) results.push(run(mod, plan, poison));
     }

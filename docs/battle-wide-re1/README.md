@@ -1,6 +1,6 @@
 # RE1 · SP 战斗鉴赏的选择与播放
 
-普通战斗动画的字节级反编译见[三版进度](../../decomp/sp/index.html#editions)、[准备与首次更新](RE1-V.md)和[播放与回图](RE1-U.md)。下方鉴赏菜单的历史记录单列。
+普通战斗动画的字节级反编译见[三版进度](../../decomp/sp/index.html#completion)、[阵形与武器选择](RE1-W.md)、[准备与首次更新](RE1-V.md)和[播放与回图](RE1-U.md)。下方鉴赏菜单的历史记录单列。
 
 [引擎总览](../BATTLE_WIDE_ENGINE.md) · [C 源码](../../decomp/sp/re1/) · [普通模式结果](results.csv) · [边界复播](boundaries.csv) · [菜单对照](controls.csv) · [全部映射](selection.csv)
 
