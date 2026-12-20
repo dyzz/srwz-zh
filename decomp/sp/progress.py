@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
 import match  # noqa: E402
-from core_graph import CORE, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
+from core_graph import CORE, CORE_SHA256, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
 from queue_graph import QUEUE, SCRIPTS, POSITION_BASE  # noqa: E402
 from record import B, M, checked_rows, source_hash  # noqa: E402
 
@@ -113,11 +113,12 @@ def battle_inventory(code, stages, info):
         require(int(pc, 0) == cursor and n >= 8 and not n % 4, "function extent")
         require(int(r["direct"]) or int(r["phase"]), "unreferenced entry")
         f = definitions.pop(pc, None)
-        if f:
-            require(
-                f["size"] == r["size"] and f["original_sha256"] == r["original_sha256"],
-                "battle function digest " + pc,
-            )
+        require(
+            f is not None
+            and f["size"] == r["size"]
+            and f["original_sha256"] == r["original_sha256"],
+            "battle function digest " + pc,
+        )
         require(r["world"] == world.pop(pc, ""), "world handler " + pc)
         scene = list(map(int, r["scene"].split(","))) if r["scene"] else []
         scene_ops.extend(scene)
@@ -132,6 +133,99 @@ def battle_inventory(code, stages, info):
     )
     add_calls(entries, inventory, match.rows(path))
     return inventory
+
+
+def battle_window(inventory, info, spans, mutants):
+    lo, hi = CORE
+    body = sum(f["size"] for f in inventory)
+    proof = dict(
+        start=hex(lo),
+        end=hex(hi),
+        size=hi - lo,
+        functions=len(inventory),
+        body=body,
+        padding=hi - lo - body,
+        gaps=sum(f["size"] % 16 != 0 for f in inventory),
+        sha256=CORE_SHA256,
+    )
+    require(info["window"] == proof, "whole battle window")
+    require(
+        [match.span_bounds(g) for g in spans].count(CORE) == 1, "split battle section"
+    )
+    for name in ("boundary", "negative"):
+        digest = hashlib.sha256((B / (name + ".tsv")).read_bytes()).hexdigest()
+        require(digest == info[name + "_sha256"], "stale " + name)
+    changes = {int(r["address"], 0) for r in mutants}
+    require(
+        len(changes) == len(mutants)
+        and all(" DIFF " + r["address"] + " " in r["diagnostic"] for r in mutants),
+        "duplicate or unlocated mutation",
+    )
+    for f in inventory:
+        start = int(f["pc"], 0)
+        end = start + f["size"]
+        require(any(start <= pc < end for pc in changes), "missing body mutation")
+        if end % 16:
+            require(((end + 15) & ~15) - 1 in changes, "missing padding mutation")
+    sites = match.rows(B / "boundary.tsv")
+    bodies = {f["pc"]: f for f in inventory}
+    inward = Counter()
+    outward = {}
+    last = 0
+    for r in sites:
+        entry = r["entry"]
+        pc, target = int(r["site"], 0), int(r["target"], 0)
+        require(
+            entry in bodies
+            and r["op"] in ("j", "jal")
+            and last < pc
+            and not pc % 4
+            and not target % 4,
+            "boundary call site",
+        )
+        last = pc
+        if r["direction"] == "in":
+            require(
+                not lo <= pc < hi and r["target"] == entry and r["symbol"] == "-",
+                "invalid battle entry",
+            )
+            inward[entry] += 1
+        else:
+            offset = pc - int(entry, 0)
+            require(
+                r["direction"] == "out"
+                and 0 <= offset <= bodies[entry]["size"] - 8
+                and not lo <= target < hi
+                and r["symbol"] != "-"
+                and outward.setdefault(target, r["symbol"]) == r["symbol"],
+                "invalid battle dependency",
+            )
+    require(
+        all(inward[f["pc"]] == f["outside"] for f in inventory),
+        "inbound call totals",
+    )
+    # One indirect call in battle_drive. Its targets are writes to the
+    # phase callback, checked against the original program by core_graph.
+    graph = {k: {call[0] for call in f["calls"]} for k, f in bodies.items()}
+    graph["0x2e9ee0"].update(f["pc"] for f in inventory if f["phase"])
+    reach = {}
+    visited = set()
+    for root in sorted(inward):
+        todo, seen = [root], set()
+        while todo:
+            pc = todo.pop()
+            if pc not in seen:
+                seen.add(pc)
+                todo.extend(graph[pc])
+        reach[root] = len(seen)
+        visited |= seen
+    require(visited == bodies.keys(), "battle function detached from all entries")
+    return dict(
+        sites=sites,
+        roots=reach,
+        external=len(outward),
+        mutations=sum(lo <= pc < hi for pc in changes),
+    )
 
 
 def actor_dispatch(inventory, info):
@@ -856,12 +950,7 @@ def report():
         for k, (lo, hi) in WINDOWS.items()
     }
     spans = match.spans(specs)
-    aligned = sum(
-        int(block[-1]["address"], 0)
-        + int(block[-1]["size"])
-        - int(block[0]["address"], 0)
-        for block in spans
-    )
+    aligned = sum(end - start for start, end in map(match.span_bounds, spans))
     tablebytes = sum(int(r["size"]) for r in data)
     require(
         aligned + tablebytes == info["bytes"]
@@ -952,6 +1041,7 @@ def report():
         windows=WINDOWS,
         sizes=sizes,
         build=info,
+        boundary=battle_window(inventory_rows, info, spans, mutants),
         load=LOAD_SIZE,
         aligned=aligned,
         spans=len(spans),

@@ -8,6 +8,8 @@ from struct import iter_unpack, unpack_from
 from world_graph import BASE, stages
 
 CORE = (0x2E8CF0, 0x30F180)
+# SHA-256 of the entire interval, including the zeroes after the last delay slot.
+CORE_SHA256 = "a0490c743fc7608b4cb7931430faf0ebf1cd2c14822ee3a650947f6f1387b145"
 MAIN_END = 0x44FD30
 SCENE_TABLE = 0x4B4260
 ACTOR_TABLE = 0x4B4150
@@ -261,6 +263,89 @@ def signed(w):
 
 def direct_target(w):
     return (w & 0x3FFFFFF) << 2
+
+
+def window_proof(text, entries, layout, ranges):
+    """Require one continuous allocated section and a real symbol for each body."""
+    lo, hi = CORE
+    block = ranges.get(lo, b"")
+    if len(block) != hi - lo or block != text[lo - BASE : hi - BASE]:
+        raise ValueError("incomplete or different battle window")
+    functions = [
+        (int(r["address"], 0), int(r["size"]))
+        for r in layout
+        if lo <= int(r["address"], 0) < hi
+    ]
+    if functions != [(int(r["address"], 0), int(r["size"])) for r in entries]:
+        raise ValueError("incomplete battle symbol coverage")
+    cursor = lo
+    gaps = body = 0
+    for start, n in functions:
+        if start != cursor or n < 8 or n & 3:
+            raise ValueError(f"hole or overlap at {cursor:#x}")
+        end = start + n
+        cursor = (end + 15) & ~15
+        if any(block[end - lo : cursor - lo]):
+            raise ValueError(f"nonzero padding at {end:#x}")
+        gaps += end < cursor
+        body += n
+    if cursor != hi:
+        raise ValueError("battle window end")
+    return dict(
+        start=hex(lo),
+        end=hex(hi),
+        size=len(block),
+        functions=len(entries),
+        body=body,
+        padding=len(block) - body,
+        gaps=gaps,
+        sha256=sha256(block).hexdigest(),
+    )
+
+
+def boundary_calls(text, entries, symbols):
+    """Crossings of the contiguous core only. Do not infer external function extents."""
+    lo, hi = CORE
+    if len(text) < MAIN_END - BASE:
+        raise ValueError("truncated main program")
+    owners = {
+        pc: start
+        for r in entries
+        for start in [int(r["address"], 0)]
+        for pc in range(start, start + int(r["size"]), 4)
+    }
+    entries_at = set(owners.values())
+    indirect = []
+    for i, (w,) in enumerate(iter_unpack("<I", memoryview(text)[: MAIN_END - BASE])):
+        pc = BASE + i * 4
+        inside = lo <= pc < hi
+        if inside and (w & 0xFC00003F) == 9:  # JALR
+            indirect.append(pc)
+        if w >> 26 not in (2, 3):
+            continue
+        target = direct_target(w)
+        if inside == (lo <= target < hi):
+            continue
+        if inside:
+            if pc not in owners or target not in symbols:
+                raise ValueError(f"unresolved outbound call at {pc:#x}")
+            entry = owners[pc]
+            name = symbols[target]
+        else:
+            if target not in entries_at:
+                raise ValueError(f"non-entry inbound call at {pc:#x}")
+            entry, name = target, "-"
+        yield dict(
+            direction="out" if inside else "in",
+            entry=hex(entry),
+            site=hex(pc),
+            op="jal" if w >> 26 == 3 else "j",
+            target=hex(target),
+            symbol=name,
+        )
+    if indirect != [0x2E9EFC]:
+        raise ValueError("unexpected indirect calls")
+    phase_targets(text)
 
 
 def extents(text, bounds=CORE):

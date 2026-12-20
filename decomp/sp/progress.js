@@ -123,7 +123,7 @@
   $("step").textContent=build.step;
   $("added").textContent="本批新增 "+fmt(current.battleCount-previous.battleCount)+" 个战斗函数 · "+fmt(current.core-previous.core)+" 字节";
   metric("战斗代码 · 按字节",pct(sizes.core,totalBytes),fmt(sizes.core)+" / "+fmt(totalBytes)+" 字节",track(sizes.core,totalBytes,"战斗代码"));
-  metric("已匹配战斗函数",registry.size+" / "+rows.length,pct(registry.size,rows.length)+"　余 "+(rows.length-registry.size)+" 个",track(registry.size,rows.length,"已匹配战斗函数"));
+  metric("已匹配战斗函数",registry.size+" / "+rows.length,"联合链接后整段一致",track(registry.size,rows.length,"已匹配战斗函数"));
   metric("世界阶段函数",stageTotal+" / "+stages.length,"编号 4 为断言分支",track(stageTotal,stages.length,"已匹配的阶段函数"));
   metric("场景命令函数",sceneTotal+" / "+sceneRows.length,"34 个命令，3 个共用入口",track(sceneTotal,sceneRows.length,"场景命令函数"));
   for(const [key,label,test] of [
@@ -136,7 +136,7 @@
     const button=el("button",label+"　"+hint);
     button.onclick=()=>{
       $("group").value=key;
-      $("release").value=key==="vector"?"all":"matched";
+      $("release").value="all";
       $("q").value="";
       state.page=0;
       renderRows();
@@ -283,7 +283,7 @@
     19:"装入资源组 8。两侧按层号分配不同纹理槽。",
     20:"尝试把资源组 8 的部件挂到场景层上，写入层号和父节点。",
     21:"附加部件指针清空后才推进场景命令。",
-    24:"由世界阶段 11 排入，在标准特写加载之前执行。",
+    24:"由世界阶段 11 排入，在标准特写加载之前执行。按行动顺序建立双方的发言人列表，依次请求台词，最后将场景指令游标加一。",
     25:"世界阶段 12 排入。主目标单独记录，其余目标顺序填入成员表。未锁定时按队伍类型选择 4 或 5，交换目标时还会追加 25。这些编号属于演出队列。",
     28:"读取图层 +1882 的锁定值，减一后按表设置两个图元的贴图坐标与宽度，计时从状态 1 开始。",
     29:"等待辅助节点的三个计时阶段结束。时长为 10、40、10 次有效更新，暂停计时期间保持当前状态。",
@@ -455,7 +455,7 @@
     const [query,group,step]=filters.map(el=>el.value.trim());
     const q=query.toLowerCase().replace(/^0x0*/,"");
     const filtered=rows.filter(f=>{
-      if(step==="pending"?f.step:step==="matched"?!f.step:step!=="all"&&f.step!==step)return false;
+      if(step!=="all"&&f.step!==step)return false;
       if(group==="handler"&&!opIndex.has(f.pc))return false;
       if(group==="scene"&&!f.scene.length)return false;
       if(group==="portable"&&(!f.step||platform[f.pc]))return false;
@@ -542,7 +542,7 @@
     "影子初始化中，"+totals("actorShadows")+" 次挂在机体上，"+totals("otherShadows")+" 次挂在其他对象上。";
   $("method").append(el("p","战斗引擎按 "+hex(lo)+" 至 "+hex(hi)+" 统计，右端不含。剔除 "+fmt(hi-lo-totalBytes)+" 字节填充后得到 "+fmt(totalBytes)+" 字节。以返回指令或尾调用及其延迟槽划定函数末尾，逐一核对直接跳转或回调入口。"));
   $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
-  $("method").append(el("p","纯 C / C++ 与调用 EE 块传送或 VU0 向量辅助函数的源码分开统计。后者保留主机标量实现，字节核验只用 EE 构建。原盘 VU0 筛选按 COP2、LQC2、SQC2 指令识别，包含未匹配函数，与前两项有重叠。"));
+  $("method").append(el("p","纯 C / C++ 与调用 EE 块传送或 VU0 向量辅助函数的源码分开统计。后者保留主机标量实现，字节核验只用 EE 构建。原盘 VU0 筛选按 COP2、LQC2、SQC2 指令识别，是平台辅助代码中的一部分。"));
   const byPc=new Map(rows.map(f=>[f.pc,f]));
   const demos=SP_PROGRESS.demos, indexedLists=Object.values(demos.lists);
   const phaseLabels=["配置 0","配置 1","普通鉴赏","标题待机","战斗剧场"];
@@ -728,7 +728,7 @@
       t.left+" 至 "+t.right+"，前后两次分别提交 "+t.opening+" 和 "+t.closing+" 块，包含 "+t.overlap+" 个跨表图块。")));
     if(!events.length)live.append(el("p","目前实测了背景 37 和 38。其余区段只有离线记录。"));
     else live.append(el("p","以上记录中，背景和精灵共查询显存页 "+fmt(sum(events.map(t=>t.hit+t.miss)))+" 次，其中 "+
-      sum(events.map(t=>t.miss))+" 次需要上传。页表行为和函数重编进度分开统计。"));
+      sum(events.map(t=>t.miss))+" 次需要上传。选页函数在 RE1-S 完成字节匹配。"));
   }
   function pickMap(id){
     if(location.hash==="#tiles-"+id)showMap(id);
@@ -913,8 +913,75 @@
   }
   const siteCount=sum(rows.map(f=>f.calls.length));
   const pairCount=sum([...outgoing.values()].map(m=>m.size));
+  const {roots,sites,external,mutations}=SP_PROGRESS.boundary, proof=build.window;
+  const imports=sites.filter(s=>s.direction==="out");
+  const exports=sites.filter(s=>s.direction==="in");
+  const externalByPc=new Map(imports.map(s=>[s.target,s.symbol]));
+  $("window-summary").textContent=hex(lo)+" – "+hex(hi)+"　·　"+fmt(proof.size)+" 字节一致";
+  $("window-proof").textContent="从 "+hex(lo)+" 到 "+hex(hi)+" 之前，"+fmt(proof.body)+" 字节函数体和 "+fmt(proof.padding)+" 字节对齐填充连成一个代码段。"
+    +"从日版 ISO 和 ELF 分别构建，GNU ld 和 MWLDPS2 的区间内容都与原盘一致。逐次改动 "+mutations+" 个字节，覆盖所有函数和 "+proof.gaps+" 段填充，全部定位到改动地址。";
+  $("window-hash").textContent="SHA-256　"+proof.sha256;
+  const rootTitles={"0x2e9df0":"启动演出","0x2e9ee0":"逐帧驱动","0x2e9f40":"载入索引","0x2eccb0":"初始化资料","0x2eced0":"选择模式"};
+  for(const [pc,count] of Object.entries(roots)){
+    const item=link("","#flow-"+pc.slice(2));
+    item.append(el("span",rootTitles[pc]),el("b",hex(pc),"mono"),el("small","可达 "+count+" 个函数"));
+    $("flow-roots").append(item);
+  }
+  $("flow-note").textContent="区间外有 "+exports.length+" 处直接调用进入这 "+Object.keys(roots).length+" 个入口。核心内共有 "+fmt(siteCount)+" 处直接调用或尾跳转，另有 1 处间接调用指向 3 个阶段回调。"+imports.length+" 处调用指向区间外的 "+external+" 个目标。";
+  const targetList=$("flow-target");
+  function addChoiceGroup(label,entries){
+    const group=el("optgroup");
+    group.label=label;
+    for(const [pc,name] of entries)group.append(new Option(hex(pc)+"　"+name,pc));
+    targetList.append(group);
+  }
+  for(const area of regions)addChoiceGroup(area.title,rows.filter(f=>f.area===area).map(f=>[f.pc,f.name]));
+  addChoiceGroup("区间外依赖", [...externalByPc].sort(([a],[b])=>Number(a)-Number(b)));
+  // Store one shortest path per target. The three callbacks are the only
+  // indirect edges. Do not combine unrelated runs into a dynamic stack.
+  const paths=new Map(Object.keys(roots).map(pc=>[pc,[{pc}]]));
+  const adjacency=new Map(rows.map(f=>[f.pc,new Map(outgoing.get(f.pc))]));
+  for(const f of rows)if(f.phase)addSite(adjacency.get("0x2e9ee0"),f.pc,"0x2E9EFC JALR");
+  for(const i of imports)addSite(adjacency.get(i.entry),i.target,hex(i.site)+" "+i.op.toUpperCase());
+  for(const [pc,path] of paths){
+    for(const [dest,at] of adjacency.get(pc)||[]){
+      if(!paths.has(dest))paths.set(dest,[...path,{pc:dest,at:at[0]}]);
+    }
+  }
+  function showFlow(target){
+    if(!paths.has(target))target="0x2feea0";
+    targetList.value=target;
+    const path=paths.get(target), root=path[0].pc;
+    const origins=exports.filter(i=>i.entry===root);
+    const strip=$("flow-path");
+    strip.replaceChildren();
+    $("flow-count").textContent=rootTitles[root]+"　·　"+(path.length-1)+" 次跳转";
+    for(const b of $("flow-roots").children)b.classList.toggle("selected",b.hash==="#flow-"+root.slice(2));
+    for(const {pc,at} of path){
+      const f=byPc.get(pc),cell=el("div",undefined,"flow-node");
+      const call=at||origins.map(i=>hex(i.site)+" "+i.op.toUpperCase()).join(" / ");
+      const desc=f?f.area.title:"区间外依赖";
+      cell.append(el("span",call,"mono"),f?link(f.name,bodyLink(pc)):el("b",externalByPc.get(pc)),
+        el("small",hex(pc)+" · "+desc));
+      strip.append(cell);
+    }
+    const extra=$("flow-links");
+    extra.replaceChildren();
+    const deps=imports.filter(i=>i.entry===target);
+    if(deps.length){
+      extra.append(el("b","该函数调用的区间外目标"));
+      for(const pc of new Set(deps.map(s=>s.target)))extra.append(link(externalByPc.get(pc),"#flow-"+pc.slice(2)));
+    }else if(!byPc.has(target)){
+      extra.append(el("b","调用它的战斗函数"));
+      for(const pc of new Set(imports.filter(i=>i.target===target).map(s=>s.entry)))extra.append(link(byPc.get(pc).name,bodyLink(pc)));
+    }
+  }
+  targetList.onchange=()=>{location.hash="flow-"+targetList.value.slice(2);};
+  showFlow();
   $("call-note").append("在战斗代码内识别到 "+fmt(siteCount)+" 处直接调用或尾跳转，合计 "+fmt(pairCount)+" 对函数。间接调用与区间外代码单独处理。",link("查看指令位置 ↗","matching/battle/calls.tsv"));
   const description={
+    "0x2feea0":"按序列偏移表创建根和子节点。先继承父节点 8 字节标记，再按类型解析机体与影子。类型 129 的三个有符号坐标依次是 Z、X、Y，阵营只改变 X 的符号。",
+    "0x3057b0":"场景命令 24。先按行动和受击数据填入双方的发言人，再请求出击、反应等台词。选词失败时根据类型改用备选列表，最后推进一条场景命令。",
     "0x2eced0":"读取五行模式表，每行复制 11 个开关。配置 3、4 启用 OP、ST 记录，分别使用 Start 与取消键退出。",
     "0x2e9df0":"设置上下文和对象池，直接进入准备阶段，或按模式请求 OP、ST 的一组记录。",
     "0x2e95d0":"等待读取结束后建立偏移表和数据指针。OP 还会将纹理绑定到 18 号槽。",
@@ -1015,6 +1082,7 @@
     const meta=$("call-meta");
     meta.replaceChildren(el("strong",fmt(f.size)+" B"),el("span",f.step?"已匹配 · "+f.step:"待还原","badge"+(f.step?"":" pending")));
     if(f.src)meta.append(link(f.src.split("/").pop()+" ↗",f.src));
+    meta.append(link("从入口追踪","#flow-"+f.pc.slice(2)));
     if(platform[f.pc])meta.append(link("平台辅助代码 ↗","matching/battle/ee_math.h"));
     if(build.vu[f.pc])meta.append(el("span","原盘含 "+build.vu[f.pc]+" 条 VU0 指令"));
     if(f.phase)meta.append(el("span","启动阶段的间接回调"));
@@ -1045,6 +1113,12 @@
     if(f){openFunction(f);return;}
     if(modal.open)modal.close();
     previousSection=location.hash;
+    const flowRoute=location.hash.match(/^#flow(?:-([\da-f]{6}))?$/i);
+    if(flowRoute){
+      $("flow").open=true;
+      showFlow(flowRoute[1]?"0x"+flowRoute[1].toLowerCase():targetList.value);
+      $("flow").scrollIntoView({block:"start"});
+    }
     const phaseRoute=location.hash.match(/^#phases(?:-(mode[01]|viewer|op[0-2]|st\d{1,2}))?$/);
     if(phaseRoute){
       $("phases").open=true;

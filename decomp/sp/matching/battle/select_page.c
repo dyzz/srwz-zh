@@ -1,7 +1,10 @@
-/* 002FE1A0. Candidate only. The cache search still has register differences.
- * Kept outside battle/layout.tsv until the complete body matches. */
 #include "ak.h"
+
+/* 002FE1A0 */
 VramPage *select_page(PageTable *t, u8 bank, u8 group, u8 picture, u8 width) {
+  /* Each table has its own last lookup and last allocation. A hit
+   * does not move the allocation cursor. Width is measured in pages. */
+  int start;
   int i;
   u8 span;
   unsigned pos;
@@ -17,8 +20,11 @@ VramPage *select_page(PageTable *t, u8 bank, u8 group, u8 picture, u8 width) {
   }
   if (pos >= 32)
     pos = 0;
+  /* The aligned position is unsigned, the wrapped search starts
+   * at a signed index. Retain both locals for register allocation. */
+  start = pos;
   for (i = 0; i < 32; i += width) {
-    int index = (i + pos) & 31;
+    int index = (i + start) & 31;
     p = &t->slot[index];
     if (p->valid == 1 && p->bank == bank && p->group == group &&
         p->picture == picture) {
@@ -26,6 +32,8 @@ VramPage *select_page(PageTable *t, u8 bank, u8 group, u8 picture, u8 width) {
       return p;
     }
   }
+  /* Miss. Recompute alignment from the most recent allocation.
+   * A newly allocated head remains invalid until the caller uploads. */
   {
     u8 prev = t->current;
     if (prev != selected) {

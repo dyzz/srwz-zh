@@ -25,7 +25,6 @@ class SpriteReplay:
                 level,
                 "-I.",
                 "-Ibattle",
-                "-Icandidates",
                 "-shared",
                 "-fPIC",
                 "-Wall",

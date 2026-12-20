@@ -69,7 +69,6 @@ class TileReplay:
                 level,
                 "-I.",
                 "-Ibattle",
-                "-Icandidates",
                 "-shared",
                 "-fPIC",
                 "-Wall",

@@ -9,6 +9,7 @@ from mwlink import local_key
 from core_graph import (
     ACTOR_TABLE,
     CORE,
+    CORE_SHA256,
     SCENE_TABLE,
     VIEW_CORNERS,
     VIEW_ROWS,
@@ -20,6 +21,7 @@ from core_graph import (
     scenes,
     vector_counts,
     view_layouts,
+    window_proof,
 )
 from record import checked_rows
 from world_graph import ASSERTION, BASE, COMMIT, FIRST, WORLD_TABLE, stages
@@ -306,6 +308,73 @@ class BattleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             checked_rows(spec, results, results + [dict(results[-1], symbol="unknown")])
 
+    def test_contiguous_core_and_dependencies(self):
+        data = report()
+        proof = data["build"]["window"]
+        self.assertEqual(
+            proof,
+            dict(
+                start=hex(CORE[0]),
+                end=hex(CORE[1]),
+                size=156816,
+                body=153776,
+                functions=496,
+                gaps=366,
+                padding=3040,
+                sha256=CORE_SHA256,
+            ),
+        )
+        core = [f for f in data["functions"] if f["core"]]
+        self.assertEqual(len(core), 496)
+        self.assertEqual(sum(f["size"] for f in core), proof["body"])
+        self.assertEqual(
+            {f["name"] for f in core if f["step"] == "RE1-S"},
+            {"select_page", "build_children", "queue_standard_cues"},
+        )
+        native = [f for f in core if f["pc"] not in data["platform"]]
+        self.assertEqual((len(native), sum(f["size"] for f in native)), (491, 125568))
+        boundary = data["boundary"]
+        self.assertEqual((boundary["mutations"], data["mutations"]), (920, 952))
+        self.assertEqual(boundary["external"], 60)
+        self.assertEqual(len(boundary["sites"]), 235)
+        self.assertEqual(
+            boundary["roots"],
+            {
+                "0x2e9df0": 19,
+                "0x2e9ee0": 472,
+                "0x2e9f40": 4,
+                "0x2eccb0": 7,
+                "0x2eced0": 1,
+            },
+        )
+        self.assertEqual(len(set(r["entry"] for r in data["commands"])), 32)
+        self.assertEqual(data["commands"][24]["entry"], "0x3057b0")
+
+    def test_whole_window_rejects_missing_symbols_or_fill(self):
+        layout = [
+            r for r in match.specs(True)[0] if CORE[0] <= int(r["address"], 0) < CORE[1]
+        ]
+        entries = match.rows(match.BATTLE / "core.tsv")
+        lo, hi = CORE
+        self.assertEqual(match.span_bounds(layout), CORE)
+        self.assertEqual(match.span_bounds(layout[:-1])[1], 0x30EFEC)
+        data = bytearray(hi - BASE)
+
+        def check(group, block):
+            return window_proof(data, entries, group, {lo: block})
+
+        block = data[lo - BASE :]
+        self.assertEqual(check(layout, block)["padding"], 3040)
+        with self.assertRaisesRegex(ValueError, "symbol coverage"):
+            check(layout[:30] + layout[31:], block)
+        with self.assertRaisesRegex(ValueError, "battle window"):
+            check(layout, block[:-8])
+        data[-1] = 1
+        with self.assertRaisesRegex(ValueError, "battle window"):
+            check(layout, block)
+        with self.assertRaisesRegex(ValueError, "nonzero padding"):
+            check(layout, data[lo - BASE :])
+
     def test_page_and_world_coverage(self):
         data = report()
         self.assertEqual(PAGE_DATA.read_text(), render())
@@ -330,6 +399,7 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-P"], (657, 153400, 118904))
         self.assertEqual(history["RE1-Q"], (658, 158668, 124172))
         self.assertEqual(history["RE1-R"], (659, 183660, 149164))
+        self.assertEqual(history["RE1-S"], (662, 188272, 153776))
         self.assertEqual(
             [r["slot"] for r in data["tiles"]["maps"] if r["overlap"]], [37, 38]
         )

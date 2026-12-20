@@ -232,6 +232,33 @@ def negative_tests(elf, text, layout, tables):
                 0x2FB970: "last VU strip vertex",
             }
         )
+    if any(match.span_bounds(g) == match.CORE for g in match.spans(layout)):
+        mutations.update(
+            {
+                0x2FE220: "align page after last lookup",
+                0x2FE450: "last allocation cursor",
+                0x2FEFF4: "root tag 6 override",
+                0x2FF03C: "parent index in key header",
+                0x2FF1DC: "reflected actor X",
+                0x2FF2CC: "shadow depth in call delay slot",
+                0x3059A8: "previous speaker action side",
+                0x305BC4: "wide speaker selector",
+                0x305E60: "role 2 before reaction",
+                0x306200: "advance cue command",
+                match.CORE[1] - 1: "last battle alignment byte",
+            }
+        )
+        # Challenge each function and every nonempty alignment run, including
+        # those without a selected semantic test. Never mutate files on disk.
+        for r in layout:
+            start = int(r["address"], 0)
+            if match.CORE[0] <= start < match.CORE[1]:
+                end = start + int(r["size"])
+                aligned = (end + 15) & ~15
+                if not any(start <= a < end for a in mutations):
+                    mutations[start] = "entry " + r["symbol"]
+                if end < aligned:
+                    mutations.setdefault(aligned - 1, "alignment after " + r["symbol"])
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

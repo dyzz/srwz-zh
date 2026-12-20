@@ -17,7 +17,7 @@
     <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
     <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
   </svg><b>SRW Z</b><span>DECOMP</span></a>
-  <nav><a href="#world">世界阶段</a><a href="#scene">场景命令</a><a href="#functions">函数</a><a href="#evidence">复核</a></nav>
+  <nav><a href="#flow">调用路径</a><a href="#world">世界阶段</a><a href="#scene">场景命令</a><a href="#functions">函数</a><a href="#evidence">复核</a></nav>
   <span class="branch">experiment/battle-wide</span>
 </div></header>
 <main class="wrap">
@@ -31,7 +31,23 @@
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
-  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a>　<a href="#sprites">图元绘制</a></p>
+  <p class="note">日版 SP 战斗动画核心。按原盘函数体计数，鉴赏菜单、脚本和素材另计。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a>　<a href="#sprites">图元绘制</a></p>
+  <details class="box" id="flow">
+    <summary>整段字节核验与调用路径<span id="window-summary"></span></summary>
+    <p id="window-proof"></p>
+    <div id="window-hash" class="mono"></div>
+    <h3>从哪里进入战斗动画</h3>
+    <div id="flow-roots" aria-label="按入口查看静态可达函数"></div>
+    <p id="flow-note"></p>
+    <div class="q-select">
+      <label for="flow-target">追踪到</label><select id="flow-target"></select>
+      <span id="flow-count"></span>
+    </div>
+    <div id="flow-path" aria-live="polite"></div>
+    <div class="links" id="flow-links"></div>
+    <p>这里显示从入口到目标的一条最短路径，包括尾跳转和已确认的阶段回调。入口之间可以共用函数。各个条件能否在同一场战斗中成立还要看运行记录。</p>
+    <p class="links"><a href="#flow-2feea0">子节点创建</a><a href="#flow-3057b0">对白排队</a><a href="#flow-2fe1a0">显存选页</a><a href="matching/battle/boundary.tsv">区间内外的调用位置 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
+  </details>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
       <div class="source">按函数数与字节数统计，点击查看对应清单</div>
@@ -49,7 +65,7 @@
         <div class="stage-summary" id="stage-summary"></div>
         <div id="stages" aria-label="按编号查看阶段函数"></div>
         <div class="legend">
-          <span><i class="yes"></i>字节匹配</span><span><i></i>待还原</span>
+          <span><i class="yes"></i>字节匹配</span>
           <span><i class="assertion"></i>断言</span><span><i class="dot"></i>追踪命中</span>
         </div>
         <div id="hot"></div>
@@ -113,7 +129,7 @@
         <div class="stage-summary" id="scene-summary"></div>
         <div id="commands" aria-label="按编号查看场景命令"></div>
         <div class="legend">
-          <span><i class="yes"></i>字节匹配</span><span><i></i>待还原</span><span><i class="dot"></i>追踪命中</span>
+          <span><i class="yes"></i>字节匹配</span><span><i class="dot"></i>追踪命中</span>
           <span>15、30、31 共用一个入口</span>
         </div>
         <div id="cutin-note"></div>
@@ -288,7 +304,7 @@
       <div class="filters">
         <input type="search" id="q" placeholder="地址、函数名或文件" aria-label="查找函数" spellcheck="false">
         <select id="group" aria-label="筛选范围"><option value="all">全部战斗函数</option><option value="handler">世界阶段函数</option><option value="scene">场景命令函数</option><option value="portable">纯 C / C++</option><option value="platform">含 EE / VU0 辅助代码</option><option value="vector">原盘含 VU0 指令</option></select>
-        <select id="release" aria-label="筛选状态或批次"><option value="all">全部状态</option><option value="matched" selected>已匹配</option><option value="pending">待还原</option></select>
+        <select id="release" aria-label="筛选批次"><option value="all">全部批次</option></select>
       </div>
     </div>
     <div class="call-intro">

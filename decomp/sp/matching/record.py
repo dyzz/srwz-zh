@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import re
+import struct
 from pathlib import Path
 
 import audit
@@ -77,9 +79,7 @@ def check_native(ref, mw, report, ranges):
         main
     ) != core_graph.actors(ref):
         raise ValueError("different actor dispatch")
-    if core_graph.CHILD in ranges and list(core_graph.child_routes(main)) != list(
-        core_graph.child_routes(ref)
-    ):
+    if list(core_graph.child_routes(main)) != list(core_graph.child_routes(ref)):
         raise ValueError("different child dispatch")
     # The MW ELF has a sparse, zero-padded MAIN. Only count the GNU ranges.
     end = 0
@@ -95,6 +95,45 @@ def check_native(ref, mw, report, ranges):
     if any(main[end:]):
         raise ValueError("trailing MW data")
     return main
+
+
+def verify_core_calls(blob, text, layout, tables):
+    """Require an actual function definition at every internal J or JAL.
+
+    Recover external names from the relocation, even when several ABI names
+    point at the same address. Never infer a symbol from proximity.
+    """
+    lo, hi = core_graph.CORE
+    names = {int(r["address"], 0): r["symbol"] for r in layout}
+    imported = re.findall(r"(\w+)\s*=\s*(0x[0-9a-fA-F]+)", match.linker_symbols(True))
+    if any(lo <= int(pc, 0) < hi for _, pc in imported):
+        raise ValueError("absolute battle entry in linker symbols")
+    syms = list(mwlink.symbols(blob, tables=tables))
+    calls = {}
+    for site, info in struct.iter_unpack("<II", mwlink.section(blob, ".relMAIN")):
+        if lo <= site < hi and info & 255 == 4:  # R_MIPS_26
+            if site in calls or info >> 8 >= len(syms):
+                raise ValueError(f"invalid call relocation at {site:#x}")
+            calls[site] = syms[info >> 8]
+    external = {}
+    for pc in range(lo, hi, 4):
+        word = core_graph.word(text, pc)
+        if word >> 26 not in (2, 3):
+            continue
+        target = core_graph.direct_target(word)
+        if pc not in calls:
+            raise ValueError(f"missing call relocation at {pc:#x}")
+        name, addr, _, kind, section = calls.pop(pc)
+        if addr != target:
+            raise ValueError(f"wrong call target at {pc:#x}")
+        if lo <= target < hi:
+            if not (kind == 2 and 0 < section < 0xFF00 and names.get(target) == name):
+                raise ValueError(f"undefined internal call at {pc:#x}")
+        elif external.setdefault(target, name) != name:
+            raise ValueError(f"ambiguous external symbol at {target:#x}")
+    if calls:
+        raise ValueError("extra battle call relocations")
+    return external
 
 
 def record(args):
@@ -124,6 +163,9 @@ def record(args):
                 raise ValueError("incorrect original hash: " + row["symbol"])
         verified[tsv] = [r for r in full if r not in frozen]
     core = core_graph.inventory(text, layout)
+    window = core_graph.window_proof(text, core, layout, ranges)
+    if window["sha256"] != core_graph.CORE_SHA256:
+        raise ValueError("battle window checksum")
     writers = list(core_graph.sprite_writers(text))
     if not any(r["symbol"] == "emit_sprite" for r in layout):
         raise ValueError("missing sprite renderer")
@@ -133,11 +175,18 @@ def record(args):
     pairs = match.rows(args.mw / "mwlink.tsv")
     if not pairs or not any(r["compiler"] == match.DEFAULT_COMPILER for r in pairs):
         raise ValueError("missing primary MW build")
+    boundary = None
     for report in pairs:
         if int(report["functions"]) != len(layout):
             raise ValueError("MW function count")
         name = report["compiler"][-6:] + "-" + report["linker_from"][-6:] + ".elf"
-        main = check_native(text, args.mw / name, report, ranges)
+        path = args.mw / name
+        main = check_native(text, path, report, ranges)
+        external = verify_core_calls(path.read_bytes(), text, layout, tables)
+        edges = list(core_graph.boundary_calls(text, core, external))
+        if boundary is not None and boundary != edges:
+            raise ValueError("different battle entry or dependency")
+        boundary = edges
         if list(core_graph.sprite_writers(main)) != writers:
             raise ValueError("different sprite dispatch")
         if list(queue_graph.enqueues(main, core, calls)) != enqueues:
@@ -151,6 +200,7 @@ def record(args):
             "core.tsv": core,
             "sprite-branches.tsv": writers,
             "calls.tsv": calls,
+            "boundary.tsv": boundary,
             "queues.tsv": enqueues,
             "positions.tsv": list(queue_graph.position_rows(text)),
         }
@@ -180,6 +230,7 @@ def record(args):
         regions=len(ranges),
         objects=len({r["unit"] for r in layout + tables}),
         vu=core_graph.vector_counts(text, verified["core.tsv"]),
+        window=window,
     )
     if max(r["first"] for r in verified["milestones.tsv"]) != args.step:
         raise ValueError("milestone must correspond to the last new functions")
@@ -188,6 +239,8 @@ def record(args):
     info["core_sha256"] = digest((B / "core.tsv").read_bytes())
     info["sprite_sha256"] = digest((B / "sprite-branches.tsv").read_bytes())
     info["calls_sha256"] = digest((B / "calls.tsv").read_bytes())
+    info["boundary_sha256"] = digest((B / "boundary.tsv").read_bytes())
+    info["negative_sha256"] = digest((B / "negative.tsv").read_bytes())
     info["actor_sha256"] = digest((B / "actor-states.tsv").read_bytes())
     info["view_sha256"] = digest((B / "view-layouts.tsv").read_bytes())
     info["child_sha256"] = digest((B / "child-routes.tsv").read_bytes())

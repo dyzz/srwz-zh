@@ -10,6 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from core_graph import CORE
 from menu_graph import inspect_menu
 from world_graph import stages
 
@@ -305,6 +306,19 @@ def spans(layout):
     return groups
 
 
+def span_bounds(group):
+    """Include final alignment only when a span covers the whole battle core.
+
+    Earlier partial receipts end at their final return delay slot. A fully
+    reconstructed section must also reproduce the last eight alignment bytes.
+    """
+    start = int(group[0]["address"], 0)
+    end = int(group[-1]["address"], 0) + int(group[-1]["size"])
+    if start == CORE[0] and ((end + 15) & ~15) == CORE[1]:
+        end = CORE[1]
+    return start, end
+
+
 def elf_sections(data):
     """Read an ELF32 LE section table, including unnamed sections in the SP file."""
     if len(data) < 52 or data[:6] != b"\x7fELF\x01\x01":
@@ -334,8 +348,7 @@ def joined_ranges(image, text, layout, tables):
     """Inspect each allocated section separately. Never fill holes from the reference."""
     expected = {}
     for group in spans(layout):
-        start = int(group[0]["address"], 0)
-        end = int(group[-1]["address"], 0) + int(group[-1]["size"])
+        start, end = span_bounds(group)
         expected[f".text.{start:x}"] = (start, end - start)
     for t in tables:
         key = f".{t['section']}.{t['unit']}"
@@ -368,13 +381,14 @@ def verify_joined(stage, layout, text, tables, *, battle=False):
     ranges = []
     objects = []
     for group in spans(layout):
-        start = int(group[0]["address"], 0)
-        end = int(group[-1]["address"], 0) + int(group[-1]["size"])
+        start, end = span_bounds(group)
         ranges.append((start, end))
         script.append(f".text.{start:x} {start:#x} : {{")
         for unit in dict.fromkeys(r["unit"] for r in group):
             objects.append(unit + ".o")
             script.append(f"  {unit}.o(.text)")
+        if (start, end) == CORE:
+            script.append("  . = ALIGN(16);")
         script.append("}")
     script.extend(data_sections(tables))
     for row in tables:
@@ -414,6 +428,8 @@ def verify_joined(stage, layout, text, tables, *, battle=False):
 def compare(addr, original, actual_addr, generated):
     if actual_addr != addr:
         return "ADDRESS", f"{actual_addr:#x}"
+    if original == generated:
+        return "MATCH", "-"
     for i, (a, b) in enumerate(zip(original, generated)):
         if a != b:
             return "DIFF", f"{addr + i:#x} {a:02x}->{b:02x}"

@@ -273,6 +273,7 @@ world_store	reset_store	0x2fe020	72
 world_store	clear_store	0x2fe070	84
 world_store	destroy_store	0x2fe0d0	88
 init_store	init_store	0x2fe130	112
+select_page	select_page	0x2fe1a0	712
 init_pages	init_pages	0x2fe470	136
 resource_data	parse_resource	0x2fe500	84
 resource_data	read_resource	0x2fe560	8
@@ -287,6 +288,7 @@ portraits	upload_portrait	0x2fe810	252
 portraits	add_portrait	0x2fe910	168
 draw_portrait	draw_portrait	0x2fe9c0	540
 draw_tile	draw_tile	0x2febe0	696
+build_children	build_children	0x2feea0	1220
 part_nodes	free_children	0x2ff370	232
 part_nodes	bind_part	0x2ff460	208
 part_nodes	tick_part	0x2ff530	624
@@ -389,6 +391,7 @@ scene_parts	trigger_gate	0x305520	64
 scene_parts	wait_gate	0x305560	32
 scene_bundles	request_bundle	0x305580	348
 scene_bundles	await_bundle	0x3056e0	208
+cue_standard	queue_standard_cues	0x3057b0	2680
 cue_split	queue_split_cues	0x306230	792
 scene_bank	request_bank	0x306550	88
 scene_bank	await_bank	0x3065b0	64

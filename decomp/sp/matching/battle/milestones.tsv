@@ -273,6 +273,7 @@ reset_store	RE1-E
 clear_store	RE1-E
 destroy_store	RE1-E
 init_store	RE1-F
+select_page	RE1-S
 init_pages	RE1-J
 parse_resource	RE1-D
 read_resource	RE1-D
@@ -287,6 +288,7 @@ upload_portrait	RE1-D
 add_portrait	RE1-D
 draw_portrait	RE1-L
 draw_tile	RE1-L
+build_children	RE1-S
 free_children	RE1-L
 bind_part	RE1-L
 tick_part	RE1-L
@@ -389,6 +391,7 @@ trigger_gate	RE1-F
 wait_gate	RE1-F
 request_bundle	RE1-F
 await_bundle	RE1-F
+queue_standard_cues	RE1-S
 queue_split_cues	RE1-G
 request_bank	RE1-F
 await_bank	RE1-F
