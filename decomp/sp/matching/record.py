@@ -72,6 +72,10 @@ def check_native(ref, mw, report, ranges):
         main
     ) != core_graph.scenes(ref):
         raise ValueError("different scene dispatch")
+    if core_graph.ACTOR_TABLE in ranges and core_graph.actors(
+        main
+    ) != core_graph.actors(ref):
+        raise ValueError("different actor dispatch")
     # The MW ELF has a sparse, zero-padded MAIN. Only count the GNU ranges.
     end = 0
     for addr, blob in sorted(ranges.items()):
@@ -130,6 +134,10 @@ def record(args):
         }
     )
     verified["calls.tsv"] = list(core_graph.direct_calls(text, verified["core.tsv"]))
+    verified["actor-states.tsv"] = [
+        dict(state=k, label=hex(label), entry=hex(pc))
+        for k, (label, pc) in core_graph.actors(text).items()
+    ]
     for table, hist in [
         ("baseline.tsv", "milestones.tsv"),
         ("data-baseline.tsv", "table-history.tsv"),
@@ -155,6 +163,7 @@ def record(args):
         match.write_report(B / path, rows)
     info["core_sha256"] = digest((B / "core.tsv").read_bytes())
     info["calls_sha256"] = digest((B / "calls.tsv").read_bytes())
+    info["actor_sha256"] = digest((B / "actor-states.tsv").read_bytes())
     (B / "build.json").write_text(json.dumps(info, indent=2) + "\n")
     print(
         args.step,

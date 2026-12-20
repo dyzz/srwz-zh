@@ -258,32 +258,43 @@ typedef struct {
   s16 z;
   u8 spare[10];
 } Shadow;
-/* Three full transforms at +672, +864 and +1056. Interpolation reads
- * active and staging. The restore stages copy defaults into active. */
+/* +288 is the scene-relative composite. The three full transforms at
+ * +672, +864 and +1056 hold the source, destination and working pose.
+ * Motion flags at +1260 come from set_actor_parts. The working pose is
+ * also the value copied back into active by the restore stages. */
 typedef struct {
-  u8 pad[4];
+  Transform *owner;
   void *live;
-  u8 tags[8], state, gap[207];
+  u8 tags[8], state, type, gap[14];
+  Transform transform;
   LayerInfo *scene;
-  void *anim;
+  Part *anim;
   Shadow *shadow;
-  u8 payload[28];
-  int handle;
+  u8 payload[24];
+  void *asset;
+  int shadow_ticks;
   u8 layer;
   s8 slot, mark;
-  u8 guest, ready;
-  u8 pad2[271];
+  u8 guest, ready, link_now;
+  u8 pad2[14];
+  Transform combined;
+  u8 pad3[64];
   Vector scale;
   Matrix data;
   Vector position;
   u8 gap2[32];
   Transform active, staging, defaults;
   float distance, travel, length;
-  u8 parts[8];
-  u32 gap4;
+  struct {
+    u8 fast_start, coast, no_start_pose, speed, begin;
+    s8 step;
+    u8 instant, no_end_pose;
+  } motion;
+  u8 special, gap4[3];
   ActorInfo *member;
   u8 variant, frame, frames, ramp;
-  u8 gap5[16];
+  u16 shadow_w, shadow_h;
+  u8 gap5[12];
 } Actor;
 /* The two cut-in selectors are signed halfwords at ActorInfo +12 and +18. */
 typedef struct {
@@ -308,7 +319,8 @@ typedef struct {
   u16 variant, tail;
 } Profile;
 struct ActorInfo {
-  u16 pad, id;
+  s16 asset;
+  u16 id;
   CueMask traits;
   Profile profile;
   s16 voice;
@@ -317,10 +329,12 @@ struct ActorInfo {
 };
 struct TeamInfo {
   CueMask traits;
-  u8 pad[1608];
+  u8 pad[1600];
+  u32 flags;
+  int gap;
   int key;
   u32 count;
-  int camera;
+  int color;
 };
 typedef struct {
   ActorInfo *members[8];
@@ -358,9 +372,33 @@ typedef struct {
   u16 duration, elapsed;
   s8 direction, scale;
 } Mist;
+/* These three labels have independent 10/40/10 timers. The separate
+ * 640 x 96 bands do not use those timers. */
 typedef struct {
-  u8 state, body[79];
+  Widget widget;
+  u8 gap[10];
+  Icon icon;
 } InfoBox;
+typedef struct {
+  Icon icon;
+  u8 row, pad[15];
+} AltInfo;
+typedef struct {
+  Icon bg, pattern, shade, edge, strip, trim;
+  u8 hidden, pad[15];
+} HudBand;
+typedef struct {
+  Transform *owner;
+  void *live;
+  u8 tags[8], state, type, pad[14];
+  Transform transform;
+  HudBand lower, upper;
+  Icon nameplate;
+  u8 gap[64];
+  Icon portrait_back, portrait_front;
+  InfoBox info, second, details;
+  AltInfo extra;
+} Hud;
 typedef struct {
   u8 pad[4];
   void *live;
@@ -370,16 +408,7 @@ typedef struct {
   Program script;
   u8 rest[12];
   Actors sides[2];
-  Node camera;
-  u8 cam_rest[288];
-  u8 view0;
-  u8 gapv[399];
-  u8 view1;
-  u8 gapw[271];
-  InfoBox info;
-  InfoBox second;
-  InfoBox details;
-  u8 rem[80];
+  Hud hud;
   Node effects;
   u8 eff_rest[704];
   Mist overlay;
@@ -464,7 +493,7 @@ typedef struct {
   u32 reverse, pad, direction;
 } Renderer;
 extern Renderer renderer;
-extern Transform world_default, camera_default, overlay_default;
+extern Transform world_default, hud_default, overlay_default;
 extern void combine_matrix(Transform *, Transform *);
 extern char world_error[], world_source[];
 extern void script_error(const char *, ...);
@@ -473,8 +502,9 @@ extern u16 tick_scene(SceneLayer *);
 extern void submit_bins(Renderer *);
 extern void set_clip(Renderer *, int, int, int, int);
 extern int clip_left, clip_right, clip_top, clip_bottom;
-extern void tick_actor(Actor *);
-extern void tick_camera(Node *), tick_effects(Node *);
+extern int tick_actor(Actor *);
+extern int tick_hud(Hud *);
+extern void tick_effects(Node *);
 extern int tick_overlay(Mist *);
 extern int tick_fade(Node *);
 extern float opacity(Node *);
@@ -591,18 +621,20 @@ extern void setup_screen_info(InfoBox *, int), update_info(InfoBox *),
 extern void prepare_layer_data(SceneData *, u8, s8, int),
     copy_data(void *, void *, int);
 extern Actors actor_groups[2];
+struct FileIndex {
+  int *offsets;
+  int id;
+};
 typedef struct {
-  u8 pad[8];
-  struct FileIndex {
-    int *offsets;
-    int id;
-  } assets[2], cutins[2];
+  struct FileIndex units, assets[2], cutins[2];
   int *offsets;
   int id;
   u8 rest0[24];
   struct FileIndex bundles;
   u8 more[4180];
-  u8 side, gap[12], show_targets, show_gate, show_panel, gap1[4], enabled;
+  u8 side, gap[12], show_targets, show_gate, show_panel, show_bands, pad1,
+      show_portrait, pad2, enabled, rest[8], alternate, show_alt, rest1[2],
+      extra;
 } Context;
 extern Context *context;
 /* Twelve source portraits feed four slots. Each upload below transfers
@@ -651,8 +683,8 @@ extern int loading(void);
 extern void request_data(int, int, int, void *, void *);
 extern s8 import_resource(Catalog *, void *, int);
 extern void assign_bank(Catalog *, u8, int),
-    bind_texture(Renderer *, int, int, void *),
-    init_camera(Node *, Battle *, Transform *, int);
+    bind_texture(Renderer *, int, int, void *);
+extern Hud *init_hud(Hud *, Battle *, Transform *, int);
 static inline u8 *params(Battle *b) {
   return b->script.op[b->script.current].args;
 }
@@ -738,7 +770,7 @@ typedef struct {
 extern Store *world_store;
 extern Store *destroy_store(Store *, int);
 extern void reset_store(Store *), clear_store(Store *), __dl__FPv(void *);
-extern void destroy_actor(Actor *), detach_camera(Node *),
+extern void destroy_actor(Actor *), detach_camera(Hud *),
     detach_effects(Node *), release_scene(SceneLayer *), detach_mist(Mist *),
     detach_mask(Node *), detach_shadow(Shadow *);
 extern Part *free_part(Renderer *);
@@ -767,7 +799,7 @@ typedef struct {
 extern void set_target_info(ActorInfo **, TargetInfo **, Target *, int);
 
 extern void configure_info(InfoBox *, int), prepare_actor(Actor *),
-    set_camera(Node *, int);
+    set_hud_color(Hud *, int);
 
 extern int attach_cutin(SceneLayer *, int);
 extern void *alloc_object(unsigned);
@@ -935,7 +967,7 @@ extern const u16 target_uv[][2];
 extern int front_side;
 
 typedef struct {
-  u8 low : 4, bit4 : 1, bit5 : 1, bit6 : 1, high : 1;
+  u8 pair : 2, bit2 : 1, bit3 : 1, bit4 : 1, bit5 : 1, bit6 : 1, high : 1;
 } IconBits;
 
 extern Dialogue *current_line(CueTrack *);
@@ -1005,5 +1037,59 @@ extern u8 main_pilot_mask(CueSide *s, CueRule *r);
 extern u8 other_pilot_mask(CueSide *s, CueRule *r);
 
 extern u8 team_mask(CueSide *s, CueRule *r);
+
+extern Battle active_battle;
+extern SceneLayer scene_layers[];
+/* Aliases for scene_layers[0].other and the sprite at portraits +160.
+ * Their absolute loads and stores are emitted separately by MWCC. */
+extern Part *hud_part;
+extern Icon portrait_icon;
+extern const float hud_depth, name_depth;
+extern char occupied_actor[], robot_source[], bad_actor_state[], robot_header[],
+    missing_actor[];
+extern void sprite_transform(Transform *, Sprite *);
+extern Actors *facing_side(Battle *, int);
+extern Shadow *free_shadow(Renderer *),
+    *init_shadow(Shadow *, Parent *, Transform *, int);
+extern void *get_store_slot(Store *, int);
+extern void idle_actor(Actor *), request_actor(Actor *), load_actor(Actor *),
+    bind_actor(Actor *), hold_actor(Actor *), wait_actor_part(Actor *),
+    drop_actor(Actor *);
+extern void init_actor_info(InfoBox *), init_screen_info(InfoBox *),
+    init_details(InfoBox *), init_alt_info(AltInfo *, u8);
+extern void draw_actor_info(InfoBox *, Transform *),
+    draw_screen_info(InfoBox *, Transform *),
+    draw_details(InfoBox *, Transform *), draw_alt_info(AltInfo *, Transform *);
+extern void init_nameplate(Icon *, int);
+typedef struct {
+  u8 bit0 : 1, unused : 7;
+} IconFirst;
+
+typedef struct {
+  u32 flags;
+  u8 width, height, kind, offset;
+} ActorHeader;
+typedef struct {
+  float step, remaining;
+} TravelStep;
+extern const TravelStep travel_steps[];
+extern void interpolate_pose(Actor *, Transform *), measure_travel(Actor *);
+extern int tick_shadow(Shadow *);
+
+extern void init_portrait_back(Icon *, s16, s16),
+    init_portrait_front(Icon *, s16, s16);
+extern void init_hud_bg(Icon *, s16, s16), init_hud_strip(Icon *, s16, s16),
+    init_hud_trim(Icon *, s16, int);
+extern void init_hud_pattern(Icon *, s16, s16, int),
+    init_hud_shade(Icon *, s16, s16, int), init_hud_edge(Icon *, s16, s16, int);
+extern void color_band(HudBand *, int), init_lower_band(HudBand *),
+    init_upper_band(HudBand *);
+
+typedef struct {
+  u8 pad[29];
+  IconBits attr;
+} SpriteAttr;
+
+extern const s16 actor_uv[][2], screen_uv[][2], details_uv[][2];
 
 #endif

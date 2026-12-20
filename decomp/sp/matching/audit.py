@@ -67,6 +67,18 @@ def negative_tests(elf, text, layout, tables):
         mutations[0x2F1D50] = "dialogue fallback range"
     if any(r["symbol"] == "draw_dialogue" for r in layout):
         mutations[0x2F20C0] = "dialogue resource guard"
+    if any(r["symbol"] == "tick_actor" for r in layout):
+        mutations.update(
+            {
+                0x302538: "actor travel threshold",
+                0x302CDC: "actor header distance multiplier",
+                0x30313C: "actor state bound",
+                0x306D48: "shadow enable bit",
+                0x30716C: "HUD strip width",
+                0x307A80: "lower HUD visibility",
+                0x4B416F: "final byte of actor switch",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

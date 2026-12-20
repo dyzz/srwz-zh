@@ -10,8 +10,8 @@ void place_previous(Battle *b) {
   Actor *a;
   const Standby *where;
   init_scene(&b->layers[0], scene_a, 0);
-  b->view1 = 1;
-  b->view0 = 0;
+  b->hud.upper.hidden = 1;
+  b->hud.lower.hidden = 0;
   b->layers[0].hidden = 0;
   b->layers[1].hidden = 1;
   init_scene(&b->layers[1], scene_b, 4);

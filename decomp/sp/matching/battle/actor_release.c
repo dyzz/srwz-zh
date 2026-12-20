@@ -48,5 +48,5 @@ void clear_shake(Actor *a) {
   a->frame = 0;
   a->frames = 0;
   a->ramp = 0;
-  a->handle = -1;
+  a->shadow_ticks = -1;
 }

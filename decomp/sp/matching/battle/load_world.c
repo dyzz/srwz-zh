@@ -29,7 +29,7 @@ void load_world(Battle *b) {
               import_resource(&renderer.catalog, f->data + f->offsets[1], 11));
   bind_texture(&renderer, 11, 1, f->data + f->offsets[2]);
   bind_texture(&renderer, 16, 1, f->data + f->offsets[3]);
-  init_camera(&b->camera, b, &b->transform, 0);
+  init_hud(&b->hud, b, &b->transform, 0);
   playback.waiting = 0;
   b->script.current++;
 }
@@ -84,13 +84,13 @@ void await_portraits(Battle *b) {
 /* 0030AC20 */
 void show_actor_info(Battle *b) {
   Actors *side = &actor_groups[context->side];
-  setup_actor_info(&b->info, side->team->key);
-  update_info(&b->info);
+  setup_actor_info(&b->hud.info, side->team->key);
+  update_info(&b->hud.info);
   b->script.current++;
 }
 
 /* 0030AC90 */
 void await_info(Battle *b) {
-  if (b->info.state <= 0)
+  if (b->hud.info.widget.state <= 0)
     b->script.current++;
 }

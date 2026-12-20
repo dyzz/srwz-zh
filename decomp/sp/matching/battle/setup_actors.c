@@ -96,8 +96,8 @@ void await_actor(Battle *b) {
 /* 00308310 */
 void setup_layers(Battle *b) {
   SceneData *d, *a;
-  setup_screen_info(&b->second, 3);
-  update_info(&b->second);
+  setup_screen_info(&b->hud.second, 3);
+  update_info(&b->hud.second);
   a = &b->layers[0].data;
   prepare_layer_data(a, 2, -1, 0);
   d = &b->layers[1].data;

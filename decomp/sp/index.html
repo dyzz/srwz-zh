@@ -77,6 +77,27 @@
     </div>
     <p class="links"><a href="matching/battle/scene_tick.c">场景主循环 ↗</a><a href="#cutins">特写实测记录 ↗</a><a href="../../docs/battle-wide-re1/scene-commands.csv">各命令命中 ↗</a></p>
   </section>
+  <section id="actor" class="box">
+    <div class="row section-title">
+      <div><div class="kicker">ACTOR　/　0x303130</div><h2>机体状态与绘制</h2></div>
+      <div class="source">静态还原 · 选择状态查看处理逻辑</div>
+    </div>
+    <div class="world-grid">
+      <div class="left">
+        <div id="actor-states" aria-label="机体状态"></div>
+        <p class="note">每侧四个槽位。<a href="#fn-30e7b0">世界主循环</a>逐个分派<a href="#fn-303130">机体状态</a>。状态 1、4 共用入口。<a href="#fn-306650">场景主循环</a>按层号调用<a href="#fn-302460">机体绘制</a>，推进姿态、动画部件和影子。</p>
+        <div class="links"><a href="#fn-3022d0">移动参数</a><a href="#fn-301ea0">姿态插值</a><a href="#fn-306d20">影子透明度</a><a href="matching/battle/actor-states.tsv">跳转表 ↗</a></div>
+      </div>
+      <aside id="actor-detail" aria-live="polite" aria-label="选中机体状态"></aside>
+    </div>
+    <details id="hud">
+      <summary>信息框、头像和台词各自何时显示<span>绘制条件</span></summary>
+      <p><a href="#fn-307a70">上下底图</a>　下框未隐藏且上下文 +4276 开启时提交下框。上框还要求自身未隐藏。两组图元都从 X = −320 开始，宽 640，高 96。</p>
+      <p><a href="#fn-306f40">头像</a>　下框未隐藏、上下文 +4278 开启且头像索引非负时，依次提交底层、头像、前景。这里没有检查底图开关。</p>
+      <p><a href="#fn-2f1f40">台词</a>　全局 0x688860 和场景层 +1879 都为零，且场景台词数据 +792 非负时，才提交<a href="#fn-2f20b0">姓名和正文</a>。两个语音通道先推进。</p>
+      <p><a href="#fn-2ea0b0">提示标签</a>　三个普通标签独立计时。播放锁会暂停计时，隐藏上下框不会。上下文 +4289 切到替代显示时，还由 +4290 决定是否提交替代图元。</p>
+    </details>
+  </section>
   <section id="functions">
     <div class="row section-title">
       <div><div class="kicker">MATCHING　/　C &amp; C++</div><h2>战斗函数清单 <span id="count"></span></h2></div>
@@ -89,7 +110,7 @@
     <div class="call-intro">
       <span>点击地址查看调用关系</span>
       <a href="#fn-30e7b0">战斗主循环</a><a href="#fn-306650">场景主循环</a>
-      <a href="#fn-303810">机体槽位</a><a href="#fn-2f1bf0">台词入队</a><a href="#fn-2f20b0">对话绘制</a>
+      <a href="#fn-303810">机体槽位</a><a href="#fn-302460">机体绘制</a><a href="#fn-307a70">战斗信息框</a><a href="#fn-2f1bf0">台词入队</a><a href="#fn-2f20b0">对话绘制</a>
     </div>
     <div class="box registry">
       <table><thead><tr>

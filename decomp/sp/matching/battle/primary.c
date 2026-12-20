@@ -2,8 +2,8 @@
 
 /* 002ED570 */
 void update_info(InfoBox *p) {
-  p->body[0] = 0;
-  p->state = 1;
+  p->widget.time = 0;
+  p->widget.state = 1;
 }
 
 /* 002ED580 */

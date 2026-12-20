@@ -61,7 +61,7 @@ void show_targets(TargetPanel *p) {
   p->time = 0;
   p->state = 1;
   for (i = 0; i < p->count; i++) {
-    u8 v = (u8)actor_groups[front_side].team->camera;
+    u8 v = (u8)actor_groups[front_side].team->color;
     p->items[i]->base.image.m[2] = (v / 16) + (v % 16) * 8;
   }
 }

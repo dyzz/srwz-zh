@@ -192,11 +192,11 @@ u16 battle_tick(Battle *b) {
     }
   }
   {
-    Node *node = &b->camera;
-    copy_transform(&node->transform, &camera_default);
+    Hud *node = &b->hud;
+    copy_transform(&node->transform, &hud_default);
     combine_matrix(&node->transform, &b->transform);
     if (active_node(node->live))
-      tick_camera(node);
+      tick_hud(node);
   }
   if (active_node(b->effects.live))
     tick_effects(&b->effects);

@@ -9,6 +9,7 @@ from world_graph import BASE, stages
 CORE = (0x2E8CF0, 0x30F180)
 MAIN_END = 0x44FD30
 SCENE_TABLE = 0x4B4260
+ACTOR_TABLE = 0x4B4150
 PHASE = 0x685840
 
 
@@ -102,24 +103,43 @@ def phase_targets(text):
     return found
 
 
-def scenes(text):
-    """34 scene commands, three of which share a single handler."""
+def call_switch(text, table, count, labels, end, targets):
+    """Resolve a dense switch whose arms are JAL, NOP, B epilogue, NOP."""
     result = {}
-    for op, label in enumerate(unpack_from("<34I", text, SCENE_TABLE - BASE)):
-        if not 0x3066B0 <= label < 0x3068B0 or label & 15:
-            raise ValueError(f"scene label {op}")
+    lo, hi = labels
+    for op, label in enumerate(local_switch(text, table, 4 * count, lo, hi - lo)):
+        if label & 15:
+            raise ValueError(f"unaligned label {op} in {table:#x}")
         call, delay, branch, slot = unpack_from("<4I", text, label - BASE)
         if (
             call >> 26 != 3
             or delay
             or slot
-            or branch != (0x10000000 | ((0x3068C8 - label - 12) // 4))
+            or branch != (0x10000000 | ((end - label - 12) // 4))
         ):
-            raise ValueError(f"scene call {op}")
+            raise ValueError(f"case call {op} in {table:#x}")
         target = direct_target(call)
-        if target & 15 or not 0x303240 <= target < 0x306650:
-            raise ValueError(f"scene target {op}")
+        if target & 15 or not targets[0] <= target < targets[1]:
+            raise ValueError(f"case target {op} in {table:#x}")
         result[op] = (label, target)
+    return result
+
+
+def actors(text):
+    """Actor states 1 and 4 both dispatch to the idle hold routine."""
+    result = call_switch(
+        text, ACTOR_TABLE, 8, (0x303160, 0x3031D0), 0x3031E8, (0x302A70, 0x303130)
+    )
+    if len({v[1] for v in result.values()}) != 7 or result[1] != result[4]:
+        raise ValueError("actor aliases")
+    return result
+
+
+def scenes(text):
+    """34 scene commands, three of which share a single handler."""
+    result = call_switch(
+        text, SCENE_TABLE, 34, (0x3066B0, 0x3068B0), 0x3068C8, (0x303240, 0x306650)
+    )
     if (
         len(set(v[1] for v in result.values())) != 32
         or not result[15] == result[30] == result[31]

@@ -4,7 +4,16 @@ from pathlib import Path
 import sys
 
 import match
-from core_graph import CORE, SCENE_TABLE, direct_calls, extents, local_switch, scenes
+from core_graph import (
+    ACTOR_TABLE,
+    CORE,
+    SCENE_TABLE,
+    actors,
+    direct_calls,
+    extents,
+    local_switch,
+    scenes,
+)
 from record import checked_rows
 from world_graph import ASSERTION, BASE, COMMIT, FIRST, WORLD_TABLE, stages
 
@@ -108,6 +117,41 @@ class BattleTests(unittest.TestCase):
             with self.subTest(pc=pc), self.assertRaises(ValueError):
                 scenes(bad)
 
+    def test_actor_state_labels_and_dispatch(self):
+        data = bytearray(ACTOR_TABLE + 32 - BASE)
+        slots = [0, 3, 1, 2, 3, 4, 5, 6]
+        for state, slot in enumerate(slots):
+            label = 0x303160 + 16 * slot
+            struct.pack_into("<I", data, ACTOR_TABLE - BASE + 4 * state, label)
+            struct.pack_into(
+                "<4I",
+                data,
+                label - BASE,
+                0x0C000000 | ((0x302A70 + 16 * slot) >> 2),
+                0,
+                0x10000000 | ((0x3031E8 - label - 12) // 4),
+                0,
+            )
+        self.assertEqual(len(set(actors(data).values())), 7)
+        for pc in (0x303164, 0x303168, 0x30316C, ACTOR_TABLE + 4):
+            bad = data.copy()
+            bad[pc - BASE] ^= 16
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                actors(bad)
+        self.assertEqual(
+            [r["entry"] for r in report()["actors"]],
+            [
+                "0x302a70",
+                "0x303060",
+                "0x302a80",
+                "0x302b70",
+                "0x303060",
+                "0x303070",
+                "0x303090",
+                "0x302f70",
+            ],
+        )
+
     def test_battle_only_denominator(self):
         data = report()
         points = data["inventory"]
@@ -188,6 +232,18 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-F"], (357, 69096, 34600))
         self.assertEqual(history["RE1-G"], (424, 76500, 42004))
         self.assertEqual(history["RE1-H"], (466, 86900, 52404))
+        self.assertEqual(history["RE1-I"], (509, 96740, 62244))
+        for low, high, totals in (
+            (0x301E10, 0x303240, (21, 5028)),
+            (0x306C60, 0x307D10, (19, 4124)),
+            (0x2E9FA0, 0x2EA930, (15, 2356)),
+        ):
+            group = [
+                f
+                for f in data["functions"]
+                if f["step"] <= "RE1-I" and low <= int(f["pc"], 0) < high
+            ]
+            self.assertEqual((len(group), sum(f["size"] for f in group)), totals)
         lines = [
             f
             for f in data["functions"]

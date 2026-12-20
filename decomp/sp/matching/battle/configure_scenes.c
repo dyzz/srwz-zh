@@ -15,43 +15,43 @@ void configure_scenes(Battle *b) {
       b->layers[0].hidden = 0;
       next->hidden = 0;
     }
-    b->view0 = 1;
-    b->view1 = 1;
-    configure_info(&b->details, 1);
-    update_info(&b->details);
+    b->hud.lower.hidden = 1;
+    b->hud.upper.hidden = 1;
+    configure_info(&b->hud.details, 1);
+    update_info(&b->hud.details);
   } else {
     if (t->kind == 1) {
       init_scene(&b->layers[0], scene_a, 1);
       b->layers[0].hidden = 0;
       b->layers[1].hidden = 1;
-      b->view1 = 0;
-      configure_info(&b->details, 1);
-      update_info(&b->details);
+      b->hud.upper.hidden = 0;
+      configure_info(&b->hud.details, 1);
+      update_info(&b->hud.details);
     } else {
       SceneLayer *l = &b->layers[0];
       int allowed;
       init_scene(l, scene_a, 0);
       b->layers[0].hidden = 0;
       b->layers[1].hidden = 1;
-      b->view1 = 1;
+      b->hud.upper.hidden = 1;
       allowed = !l->locked;
       if (allowed) {
         if (t->action->wide) {
-          configure_info(&b->details, 4);
-          update_info(&b->details);
+          configure_info(&b->hud.details, 4);
+          update_info(&b->hud.details);
         } else if (t->action->paired) {
-          configure_info(&b->details, 2);
-          update_info(&b->details);
+          configure_info(&b->hud.details, 2);
+          update_info(&b->hud.details);
         } else if (t->action->triple) {
-          configure_info(&b->details, 3);
-          update_info(&b->details);
+          configure_info(&b->hud.details, 3);
+          update_info(&b->hud.details);
         } else {
-          configure_info(&b->details, 0);
-          update_info(&b->details);
+          configure_info(&b->hud.details, 0);
+          update_info(&b->hud.details);
         }
       }
     }
-    b->view0 = 0;
+    b->hud.lower.hidden = 0;
   }
   for (i = 0; i < 2; i++) {
     side = SIDE(b, i);
@@ -59,19 +59,19 @@ void configure_scenes(Battle *b) {
       prepare_actor(&side->actors[j]);
   }
   side = &actor_groups[t->side];
-  set_camera(&b->camera, side->team->camera);
+  set_hud_color(&b->hud, side->team->color);
   if (t->action->intro) {
-    setup_screen_info(&b->second, 0);
-    update_info(&b->second);
+    setup_screen_info(&b->hud.second, 0);
+    update_info(&b->hud.second);
   } else {
     switch (t->action->mode) {
     case 2:
-      setup_screen_info(&b->second, 1);
-      update_info(&b->second);
+      setup_screen_info(&b->hud.second, 1);
+      update_info(&b->hud.second);
       break;
     case 3:
-      setup_screen_info(&b->second, 2);
-      update_info(&b->second);
+      setup_screen_info(&b->hud.second, 2);
+      update_info(&b->hud.second);
       break;
     }
   }

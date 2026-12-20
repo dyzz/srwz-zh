@@ -97,7 +97,24 @@ code,.mono{font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
 .map i{position:absolute;background:var(--hit);height:100%}
 .map .marker{position:absolute;top:-7px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top:7px solid #d76b2f;z-index:1}
 .maplabels{margin-top:6px;font:12px var(--mono);color:var(--sub)}
-#scene{margin-top:18px}
+#scene,#actor{margin-top:18px}
+#actor-states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#actor-states button{border-radius:6px;background:var(--tint);font-size:14px;text-align:left;padding:12px}
+#actor-states button span{font:600 13px var(--mono);margin-right:10px;color:var(--hit)}
+#actor-states button:hover{background:var(--mint)}
+#actor-states button[aria-pressed=true]{background:var(--hit);color:white}
+#actor-states button[aria-pressed=true] span{color:white}
+#actor p{line-height:1.75}
+#actor .note{margin-bottom:10px}
+#actor-detail{background:var(--tint);border-radius:10px;padding:17px;font-size:13px;color:var(--sub)}
+#actor-detail h3{color:var(--ink);margin:0 0 7px}
+#actor-detail .row{margin-top:13px;flex-wrap:wrap;gap:4px 12px}
+#actor-detail .mono{overflow-wrap:anywhere}
+#hud{border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+@media(max-width:640px){
+ #actor-states{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #actor-states button{padding:10px;font-size:13px}
+}
 #cutin-note{border-top:1px solid var(--line);padding-top:12px;color:var(--sub);font-size:13px;display:grid;gap:5px}
 #cutin-note b{color:var(--ink);font-weight:550}
 #functions,#evidence{margin-top:32px}

@@ -17,8 +17,8 @@ void destroy_world(Battle *b) {
       destroy_actor(a);
     }
   }
-  if (attached(b->camera.live))
-    detach_camera(&b->camera);
+  if (attached(b->hud.live))
+    detach_camera(&b->hud);
   if (attached(b->effects.live))
     detach_effects(&b->effects);
   for (i = 0; i < 2; i++) {

@@ -20,8 +20,8 @@ address	role	result	diagnostic
 0x30ef8c	world exit opacity	detected	joined .text.30e7b0 DIFF 0x30ef8c 00->01
 0x4b4340	assertion slot	detected	joined .rodata.world DIFF 0x4b4340 d0->d1
 0x4b43fb	final byte of world switch	detected	joined .rodata.world DIFF 0x4b43fb 00->01
-0x304470	standard cut-in gate	detected	joined .text.303200 DIFF 0x304470 52->53
-0x304e10	triple attack clears gate	detected	joined .text.303200 DIFF 0x304e10 52->53
+0x304470	standard cut-in gate	detected	joined .text.301760 DIFF 0x304470 52->53
+0x304e10	triple attack clears gate	detected	joined .text.301760 DIFF 0x304e10 52->53
 0x306684	scene switch bound	detected	joined .text.306230 DIFF 0x306684 22->23
 0x3069e0	actor layer comparison	detected	joined .text.306230 DIFF 0x3069e0 3a->3b
 0x4b42d8	shared scene command 30	detected	joined .rodata.scene_tick DIFF 0x4b42d8 20->21
@@ -31,3 +31,10 @@ address	role	result	diagnostic
 0x4b3d87	last byte of speaker case table	detected	joined .rodata.cue_speaker DIFF 0x4b3d87 00->01
 0x2f1d50	dialogue fallback range	detected	joined .text.2ef760 DIFF 0x2f1d50 08->09
 0x2f20c0	dialogue resource guard	detected	joined .text.2ef760 DIFF 0x2f20c0 1b->1a
+0x302538	actor travel threshold	detected	joined .text.301760 DIFF 0x302538 20->21
+0x302cdc	actor header distance multiplier	detected	joined .text.301760 DIFF 0x302cdc c0->c1
+0x30313c	actor state bound	detected	joined .text.301760 DIFF 0x30313c 08->09
+0x306d48	shadow enable bit	detected	joined .text.306230 DIFF 0x306d48 01->00
+0x30716c	HUD strip width	detected	joined .text.306230 DIFF 0x30716c 80->81
+0x307a80	lower HUD visibility	detected	joined .text.306230 DIFF 0x307a80 60->61
+0x4b416f	final byte of actor switch	detected	joined .rodata.actor_state DIFF 0x4b416f 00->01

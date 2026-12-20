@@ -307,6 +307,32 @@
   $("scope").onchange=()=>{ $("scene-scope").value=$("scope").value;renderStages();renderScene(); };
   $("scene-scope").onchange=()=>{ $("scope").value=$("scene-scope").value;renderStages();renderScene(); };
   renderScene();
+  const stateNotes=[
+    ["空闲","这一分支直接返回。需要装入机体时，由世界脚本把状态改为 2。"],
+    ["等待请求","与状态 4 共用处理函数。世界脚本可以在状态 0 或 1 下发起装入。"],
+    ["请求资源","从机体资料中取资源编号，按标记选缓冲区，提交异步读取，随后进入状态 3。"],
+    ["装入机体","等待读取完成。初始横坐标取资源头第 8 字节乘 8，再按阵营取正负。保存影子尺寸，按 +273 决定是否立即挂接，随后进入 4。"],
+    ["保持姿态","与状态 1 共用空处理函数。场景仍可绘制已经挂接的机体，世界脚本也会检查机体是否就绪。"],
+    ["移动","此分支只在动画指针为空时回到 4。真正的位移由场景绘制推进。移动完成后将目标变换复制到当前变换，再回到 4。"],
+    ["释放","释放动画并断开影子，随后进入状态 0。机体绘制遇到状态 6 会提前退出。"],
+    ["挂接动画","为已装入的机体分配动画部件和影子，二者都使用机体变换。影子使用暂存的宽高，深度设为 −32，随后进入 4。"]
+  ];
+  function showActor(index){
+    const {entry}=SP_PROGRESS.actors[index], f=registry.get(entry);
+    const [title,body]=stateNotes[index];
+    for(const [i,b] of [...$("actor-states").children].entries()){
+      b.setAttribute("aria-pressed",i===index?"true":"false");
+    }
+    const foot=row(addressLink(entry),el("span",f.name,"mono"));
+    $("actor-detail").replaceChildren(el("h3","状态 "+index+" · "+title),el("p",body),foot);
+  }
+  stateNotes.forEach(([title],index)=>{
+    const button=el("button");
+    button.append(el("span",zn(index)),title);
+    button.onclick=()=>showActor(index);
+    $("actor-states").append(button);
+  });
+  showActor(5);
   $("cutin-count").textContent=fmt(sum(cutins.map(r=>r.ticks)))+" 次分派";
   cutins.forEach((r,i)=>{
     const tr=el("tr");
@@ -441,6 +467,17 @@
   const pairCount=sum([...outgoing.values()].map(m=>m.size));
   $("call-note").append("在战斗代码内识别到 "+fmt(siteCount)+" 处直接调用或尾跳转，合计 "+fmt(pairCount)+" 对函数。间接调用与区间外代码单独处理。",link("查看指令位置 ↗","matching/battle/calls.tsv"));
   const description={
+    "0x303130":"世界主循环对每侧四个槽逐个分派。状态 1 与 4 共用入口。状态 5 的实际移动计算在场景侧的 render_actor。",
+    "0x302b70":stateNotes[3][1],
+    "0x302f70":stateNotes[7][1],
+    "0x303070":stateNotes[5][1],
+    "0x3022d0":"五个参数控制起步速度、匀速或减速、是否省略起步姿态、是否直接到达、是否省略收尾姿态。写入后标记首次更新。",
+    "0x302460":"按 15 档速度推进。起步检查行程大于 60，换姿态时以 X 超过 ±160 为条件设置部件计时标记。这里没有据此裁剪。合成场景变换后依次推进动画和影子。",
+    "0x301ea0":"以已移动距离除以总长，在当前与目标姿态间插值。写入 XYZ 平移和 XY 缩放。",
+    "0x306d20":"先检查队伍标记的最低位。非负倒计时按 30 步折算透明度，其他情况下按震动首尾各 5 步调节。最后合成父变换并提交图元。",
+    "0x307a70":"上下底图和头像共用下框隐藏条件，分别检查上下文 +4276 和 +4278。三个普通提示标签另行计时，台词由场景层绘制。",
+    "0x306f40":"头像底层使用全局头像坐标，纵向偏移乘 2。前景和底层分别由不同的图元提交。",
+    "0x2ea0b0":"提示标签从左侧移入，停在 X = −312，再移出。三段时长分别为 10、40、10 个计时步。",
     "0x30e7b0":"执行世界程序的当前阶段，再更新场景、机体、信息框和屏幕节点。编号 4 走断言。",
     "0x306650":"分派 34 种场景命令，按层号绘制机体，并更新场景部件、提示和对话。",
     "0x303810":"两侧共八个机体槽位，共用六个标记。没有空闲标记时先尝试借用对侧闲置标记，再尝试本方复用。",
@@ -516,6 +553,7 @@
     if(location.hash==="#range")$("range").open=true;
     if(location.hash==="#routes-box")$("routes-box").open=true;
     if(location.hash==="#objects")$("objects").open=true;
+    if(location.hash==="#hud")$("hud").open=true;
   }
   window.addEventListener("hashchange",jump);
   jump();

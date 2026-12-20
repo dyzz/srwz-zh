@@ -111,6 +111,29 @@ def battle_inventory(code, stages, info):
     return inventory
 
 
+def actor_dispatch(inventory, info):
+    path = B / "actor-states.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["actor_sha256"],
+        "stale actor dispatch",
+    )
+    states = match.rows(path)
+    require([int(r["state"]) for r in states] == list(range(8)), "actor state IDs")
+    tick = next(f for f in inventory if f["pc"] == "0x303130")
+    calls = {
+        hex(0x303130 + offset): pc for pc, offset, op in tick["calls"] if op == "jal"
+    }
+    require(
+        len(calls) == 7
+        and len({r["label"] for r in states}) == 7
+        and states[1]["label"] == states[4]["label"],
+        "actor state aliases",
+    )
+    for r in states:
+        require(calls.get(r["label"]) == r["entry"], "actor state call")
+    return states
+
+
 def add_calls(entries, inventory, calls):
     by_pc = {row["pc"]: row for row in inventory}
     tails = {e["address"] for e in entries if e["exit"] == "tail"}
@@ -406,6 +429,7 @@ def report():
         mutations=len(mutants),
         stages=stages,
         inventory=inventory_rows,
+        actors=actor_dispatch(inventory_rows, info),
         commands=commands,
         cutins=cutins,
         groups=[dict(start=lo, title=name) for lo, name in GROUPS.items()],
