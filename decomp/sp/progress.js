@@ -603,6 +603,99 @@
     $("phase-exit").textContent=list?"主循环返回 1 时判断下一段。逐段前进或后退越界时返回 2，大步跳转停在首尾。":
       "配置开关决定哪些路径可以执行。各图层另有独立的显示条件。";
   }
+  const sprites=SP_PROGRESS.sprites;
+  const spriteNames={7:"高达 X",15:"创圣的大天使",16:"交响诗篇",17:"超时空世纪",19:"超重神",21:"战斗精选 1"};
+  const spriteFilter=$("sprite-scope"),spriteChoices=new Map(),spriteFrame=$("sprite-frame");
+  const spriteAxis={"-":"单色",x:"横向渐变",y:"纵向渐变"};
+  const spriteKinds=["四点","前半","后半","矩形"];
+  const spriteLabel=b=>(b.texture?"贴图":"无纹理")+" · "+spriteAxis[b.axis];
+  const packetGrid=$("sprite-cells");
+  spriteFilter.add(new Option("全部实测组","all"));
+  for(const run of sprites.live)spriteFilter.add(new Option(spriteNames[run.slot]+"　ST "+run.slot,run.slot));
+  for(const heading of ["模式","前半","后半","四点","矩形"])packetGrid.append(el("span",heading));
+  for(const texture of [1,0])for(const axis of ["-","x","y"]){
+    const subset=sprites.branches.filter(b=>b.texture===texture && b.axis===axis);
+    const label=el("div");
+    label.append(el("b",texture?"贴图":"无纹理"),el("span",spriteAxis[axis]));
+    packetGrid.append(label);
+    for(const kind of [1,2,0,3]){
+      const b=subset.find(x=>x.kind===kind);
+      if(!b){packetGrid.append(el("span","—"));continue;}
+      const button=el("button");
+      button.onclick=()=>pickSprite(b.pc);
+      spriteChoices.set(b.pc,button);
+      packetGrid.append(button);
+    }
+  }
+  let currentSprite="0x2fb7c0";
+  function showSprite(pc,scope){
+    const b=sprites.branches.find(x=>x.pc===pc)||sprites.branches.find(x=>x.kind===3);
+    currentSprite=b.pc;
+    spriteFilter.value=sprites.live.some(row=>String(row.slot)===scope)?scope:"all";
+    const samples=sprites.live.filter(r=>spriteFilter.value==="all"||String(r.slot)===spriteFilter.value);
+    const count=branch=>sum(samples.map(x=>x.paths[branch.pc]||0));
+    $("sprite-totals").textContent=fmt(sum(samples.map(s=>s.calls)))+" 次绘制 · "+
+      sprites.branches.filter(item=>count(item)).length+" / 19 条分支 · "+
+      fmt(sum(samples.map(s=>s.size)))+" 字节一致";
+    for(const item of sprites.branches){
+      const btn=spriteChoices.get(item.pc);
+      const n=count(item);
+      btn.textContent=n?fmt(n):"仅离线";
+      btn.className=n?"observed":"";
+      btn.setAttribute("aria-pressed",String(b===item));
+      btn.title=spriteLabel(item)+" · "+spriteKinds[item.kind]+" · "+hex(item.pc);
+      btn.setAttribute("aria-label",btn.title+" · "+(n?fmt(n)+" 次":"仅离线"));
+    }
+    const order=b.order.split("").map(Number);
+    $("sprite-pc").textContent=hex(b.pc);
+    $("sprite-vu").textContent=b.vu?"VU0 · "+b.vu+" 条指令":"标量转换";
+    $("sprite-kind").textContent=spriteLabel(b)+" · "+spriteKinds[b.kind];
+    const coords=["53,22","227,22","53,116","227,116"];
+    const fill=$("sprite-fill"),dots=$("sprite-dots");
+    fill.setAttribute("d","M"+(order.length===3?order:[0,1,3,2]).map(i=>coords[i]).join(" L")+" Z");
+    fill.setAttribute("fill",b.axis==="-"?"#acdace":"url(#color-"+b.axis+")");
+    $("sprite-line").setAttribute("points",order.map(i=>coords[i]).join(" "));
+    dots.replaceChildren();
+    for(const [i,point] of coords.entries()){
+      const [x,y]=point.split(",");
+      const svg="http://www.w3.org/2000/svg";
+      const circle=document.createElementNS(svg,"circle"),num=document.createElementNS(svg,"text");
+      circle.setAttribute("cx",x);circle.setAttribute("cy",y);circle.setAttribute("r",11);
+      circle.setAttribute("fill",order.includes(i)?"#065b4e":"#fff");circle.setAttribute("stroke","#065b4e");
+      num.setAttribute("x",x);num.setAttribute("y",Number(y)+4);
+      num.setAttribute("text-anchor","middle");num.setAttribute("fill",order.includes(i)?"white":"#065b4e");
+      num.textContent=i;dots.append(circle,num);
+    }
+    $("sprite-order").textContent="提交顺序　"+order.join(" → ");
+    $("sprite-note").textContent=b.kind===3?"只提交对角两点。虚线连接提交点，实际覆盖整个矩形。":
+      b.kind?"只画一个三角形，轮廓外的另一半不提交。":
+      "四个顶点组成两个三角形。"+(b.axis==="x"?"横向渐变会交换中间两个点。":"");
+    $("sprite-matches").replaceChildren(row(el("span","离线组合"),el("b",fmt(b.calls)+" 组")),
+      row(el("span","本组 ARMSX2"),el("b",count(b)?fmt(count(b))+" 次":"未观察到")));
+  }
+  function pickSprite(pc){
+    showSprite(pc,spriteFilter.value);
+    previousSection="#sprites-"+currentSprite.slice(2)+(spriteFilter.value==="all"?"":"-"+spriteFilter.value);
+    window.history.replaceState(null,"",location.pathname+location.search+previousSection);
+  }
+  spriteFilter.onchange=()=>pickSprite(currentSprite);
+  for(const c of sprites.changes)spriteFrame.add(new Option("第 "+fmt(c.frame)+" 帧",c.frame));
+  function showRounding(){
+    const c=sprites.changes[spriteFrame.selectedIndex];
+    $("sprite-address").textContent="ST "+c.slot+" · 图元 "+hex(c.address);
+    for(const [id,label,x,y] of [
+      ["nearest","主机对照　/　舍入到最近值",c.nearest0,c.nearest2],
+      ["toward-zero","原版实测与 C 复算　/　向零舍入",c.x0,c.x2]
+    ]){
+      const box=$(id);
+      box.replaceChildren(el("div",label,"kicker"),el("h3",x===y?"两点矩形 · 240 字节":"四点三角带 · 304 字节"),
+        row(el("span","左上 X"),el("code",String(x))),row(el("span","左下 X"),el("code",String(y))),
+        row(el("b","差值"),el("code",String(Math.abs(x-y)))));
+    }
+  }
+  spriteFrame.onchange=showRounding;
+  showRounding();
+  showSprite(currentSprite,"all");
   const tileMaps=SP_PROGRESS.tiles.maps, mapPicker=$("map-picker"), mapFilter=$("map-filter");
   const mapId=i=>"TBG "+String(i).padStart(3,"0");
   const selectedMaps=()=>tileMaps.filter(m=>({
@@ -842,6 +935,7 @@
     "0x2f5360":"使纹理与调色板缓存失效。按资源头逐项绑定图像数据，首张图片按 256 色一组记录调色板地址。",
     "0x2f5500":"合成 Z 加 512 后转为无符号。按标志加图元自身的深度偏移。超出 1,024 个桶的范围时，统一选最后一个桶。",
     "0x2f5630":"按图元自身深度加 512 直接选桶，随后写入变换和图元指针。场景开启与关闭分别使用 −500 和 400。",
+    "0x2f5810":"绘制类型 0 的图元。纹理库编号在 +60。横向渐变交换中间两个顶点。普通贴图选择值为 0 时，左上与左下的 X 完全相等才用两点矩形。",
     "0x2fbba0":"读取背景地图。掩码 7 与 8 分两次筛选图层，按滚动偏移取样并裁掉越界整块。局部矩阵的非对角元素决定使用两个或四个顶点。",
     "0x2fe1a0":"在 32 个显存页中按步长环绕查找。未命中时按当前占用宽度与需求宽度中的较大值对齐，首槽置 0，其余占用槽置 2。",
     "0x2fd040":"顺序遍历 1,024 个深度桶，跳过带隐藏标志的图元。按图元 +24 的编号分派到四个绘制函数。",
@@ -977,6 +1071,12 @@
       $("meters").scrollIntoView({block:"start"});
     }
     if(location.hash==="#views")$("views").open=true;
+    const spriteRoute=location.hash.match(/^#sprites(?:-([\da-f]{6})(?:-(\d{1,2}))?)?$/i);
+    if(spriteRoute){
+      $("sprites").open=true;
+      showSprite("0x"+(spriteRoute[1]||"2fb7c0").toLowerCase(),spriteRoute[2]);
+      $("sprites").scrollIntoView({block:"start"});
+    }
     const tileRoute=location.hash.match(/^#tiles(?:-(\d{1,3}))?$/);
     if(tileRoute){
       $("tiles").open=true;

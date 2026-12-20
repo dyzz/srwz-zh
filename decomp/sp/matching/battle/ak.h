@@ -102,14 +102,15 @@ typedef struct {
   CueWindow *window;
 } SceneData;
 typedef struct Part Part;
-/* Sprite and ancillary fields together occupy 64 bytes. Widgets
+/* Sprite and ancillary fields together occupy 64 bytes. In a queued
+ * type-0 draw, +60 selects the texture bank. Widgets
  * use states 1 through 3, primary numbers 1 through 4 and the
  * target panel 1 through 7. State 0 is idle. */
 typedef struct {
   Sprite image;
   s16 right, bottom;
   float value;
-  int depth;
+  int bank;
 } Icon;
 typedef struct {
   u8 state, time, ticks[4];
@@ -1771,7 +1772,7 @@ extern void draw_notice_base(Notice *, Transform *, u8, float),
     out_->right = in_->right;                                                  \
     out_->bottom = in_->bottom;                                                \
     out_->value = in_->value;                                                  \
-    out_->depth = in_->depth;                                                  \
+    out_->bank = in_->bank;                                                    \
   } while (0)
 static inline void copy_icon(Icon *dst, Icon *src) {
   copy_sprite_base(dst, src);

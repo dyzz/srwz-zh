@@ -206,6 +206,32 @@ def negative_tests(elf, text, layout, tables):
                 0x487A70: "map AD register count",
             }
         )
+    if any(r["symbol"] == "emit_sprite" for r in layout):
+        mutations.update(
+            {
+                0x2F5850: "solid or texture path",
+                0x2F58A0: "ALPHA fixed term",
+                0x2F5950: "first corner transform",
+                0x2F5A2C: "solid gradient endpoint order",
+                0x2F65F4: "solid gradient axis",
+                0x2F6C90: "VU fixed-point gradient vertex",
+                0x2F8548: "explicit UV bounds",
+                0x2F8598: "horizontal texture flip",
+                0x2F85F8: "region clamp selector",
+                0x2F87B0: "byte-sized bank key",
+                0x2F87C0: "sprite picture lookup",
+                0x2F8820: "sprite palette lookup",
+                0x2F8864: "optional TEX2 write",
+                0x2F8A00: "CLUT offset",
+                0x2F8C14: "textured gradient branch",
+                0x2F93A4: "textured gradient axis",
+                0x2FAC4C: "sprite depth contribution",
+                0x2FAD28: "left edge X equality test",
+                0x2FAD34: "preserve forced triangle selector",
+                0x2FB814: "VU rectangle fixed-point conversion",
+                0x2FB970: "last VU strip vertex",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

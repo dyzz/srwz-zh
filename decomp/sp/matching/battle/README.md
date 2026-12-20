@@ -10,9 +10,16 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-R
+
+新增 [图元绘制](emit_sprite.c) 24,992 字节，累计 493 / 496 个战斗函数、149,164 / 153,776 字节，按字节为 97.00%。纯 C/C++ 488 个、120,956 字节。含 EE 或 VU0 辅助代码的 5 个函数共 28,208 字节。304 个目标文件联合核对 659 个函数和 30 组数据，含对齐共 189,217 字节。147 个单字节反例全部检出。两版编译器匹配相同，核对 1,736 对 HI16 / LO16。
+
+- [分支与顶点图](../../index.html#sprites) 对照 [19 条绘制路径](sprite-branches.tsv)。按顶点编号定位三角形、渐变和矩形。纹理库从 64 字节图元的 +60 选择，已更正字段名。
+- [离线复算和 ARMSX2](../../../../docs/battle-wide-re1/RE1-R.md) 覆盖 1,048,576 组合成输入与六组原版演出。向零舍入后逐字节复现 22,742 次绘制。主机对照组有 8 次因比较左侧两个顶点的 X 而切换分支。
+
 ## RE1-Q
 
-新增 [背景分块绘制](emit_mesh.c) 5,268 字节和 112 字节 [绘制指令模板](submit.c)。累计 492 / 496 个战斗函数、124,172 / 153,776 字节，按字节为 80.75%。纯 C/C++ 为 488 个、120,956 字节。303 个目标文件联合核对 658 个函数和 30 组数据，含对齐共 164,217 字节。126 个单字节反例全部检出。b50 和 b52 结果相同，均已核对 1,731 对 HI16 / LO16。
+新增 [背景分块绘制](emit_mesh.c) 5,268 字节和 112 字节 [绘制指令模板](emit_mesh.c#L250)。累计 492 / 496 个战斗函数、124,172 / 153,776 字节，按字节为 80.75%。纯 C/C++ 为 488 个、120,956 字节。303 个目标文件联合核对 658 个函数和 30 组数据，含对齐共 164,217 字节。126 个单字节反例全部检出。b50 和 b52 结果相同，均已核对 1,731 对 HI16 / LO16。
 
 - [按背景查看](../../index.html#tiles-38) 原盘 155 个区段，其中 152 个有地图。对比整图、原宽、加宽、旋转滚动四组合成输入，主机 C 与独立复算共核对 183,610 个图块。水平边界放宽时有 41 个背景多提交了图块。
 - [RE1-Q 原盘与 ARMSX2 记录](../../../../docs/battle-wide-re1/RE1-Q.md) 包括背景 37、38 的跨表读取、338 个图块的 75,712 字节绘制指令，以及 1,044 次图像与调色板选页。选页函数在本批只有行为证据，未计入匹配数。
@@ -166,11 +173,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1q-check
+R=work/re1/re1r-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-Q --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-R --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

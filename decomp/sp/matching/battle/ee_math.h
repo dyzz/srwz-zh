@@ -18,6 +18,13 @@ typedef struct {
  * registers and handles scheduling, callers, branches and delay slots.
  * copy_pair/copy_tile transfer the first 64 bytes of an 80-byte frame. */
 // clang-format off
+static inline void vu_fixed4(Vector *dst, const Vector *src) {
+ asm volatile {
+  lqc2 vf4,0(src)
+  vftoi4.xyzw vf5,vf4
+  sqc2 vf5,0(dst)
+ }
+}
 static inline void vu_modulate(Vector *dst,const Vector *rhs,const Vector *lhs){
  asm volatile {
   lqc2 vf4,0(lhs)
@@ -146,6 +153,10 @@ asm volatile {
 #define EE_SCRATCH(type, ptr)                                                  \
   type storage;                                                                \
   type *ptr = &storage
+static inline void vu_fixed4(Vector *dst, const Vector *src) {
+  for (int i = 0; i < 4; i++)
+    dst->i[i] = (int)(16.0f * src->v[i]);
+}
 
 /* Scalar equivalents for tests on finite inputs in the normal animation
  * range. They do not model VU saturation, denormals or rounding. */

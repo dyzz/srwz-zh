@@ -124,6 +124,9 @@ def record(args):
                 raise ValueError("incorrect original hash: " + row["symbol"])
         verified[tsv] = [r for r in full if r not in frozen]
     core = core_graph.inventory(text, layout)
+    writers = list(core_graph.sprite_writers(text))
+    if not any(r["symbol"] == "emit_sprite" for r in layout):
+        raise ValueError("missing sprite renderer")
     calls = list(core_graph.direct_calls(text, core))
     enqueues = list(queue_graph.enqueues(text, core, calls))
     queue_graph.position_writes(text)
@@ -135,6 +138,8 @@ def record(args):
             raise ValueError("MW function count")
         name = report["compiler"][-6:] + "-" + report["linker_from"][-6:] + ".elf"
         main = check_native(text, args.mw / name, report, ranges)
+        if list(core_graph.sprite_writers(main)) != writers:
+            raise ValueError("different sprite dispatch")
         if list(queue_graph.enqueues(main, core, calls)) != enqueues:
             raise ValueError("different script queue arguments")
         queue_graph.position_writes(main)
@@ -144,6 +149,7 @@ def record(args):
             "negative.tsv": failures,
             "mwlink.tsv": pairs,
             "core.tsv": core,
+            "sprite-branches.tsv": writers,
             "calls.tsv": calls,
             "queues.tsv": enqueues,
             "positions.tsv": list(queue_graph.position_rows(text)),
@@ -180,6 +186,7 @@ def record(args):
     for path, rows in verified.items():
         match.write_report(B / path, rows)
     info["core_sha256"] = digest((B / "core.tsv").read_bytes())
+    info["sprite_sha256"] = digest((B / "sprite-branches.tsv").read_bytes())
     info["calls_sha256"] = digest((B / "calls.tsv").read_bytes())
     info["actor_sha256"] = digest((B / "actor-states.tsv").read_bytes())
     info["view_sha256"] = digest((B / "view-layouts.tsv").read_bytes())

@@ -15,6 +15,7 @@ typedef union {
   float v[4];
   u64 half[2];
   int i[4];
+  u32 u[4];
 } Vector;
 typedef struct {
   Matrix m;

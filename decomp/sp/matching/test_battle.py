@@ -329,6 +329,7 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-O"], (623, 141052, 106556))
         self.assertEqual(history["RE1-P"], (657, 153400, 118904))
         self.assertEqual(history["RE1-Q"], (658, 158668, 124172))
+        self.assertEqual(history["RE1-R"], (659, 183660, 149164))
         self.assertEqual(
             [r["slot"] for r in data["tiles"]["maps"] if r["overlap"]], [37, 38]
         )
@@ -430,10 +431,36 @@ class BattleTests(unittest.TestCase):
         ]
         self.assertEqual((len(selected), sum(f["size"] for f in selected)), (4, 3216))
         self.assertEqual(data["platform"]["0x2f3360"], "EE")
+        self.assertEqual(data["platform"]["0x2f5810"], "VU0")
         sample = struct.pack("<4I", 0x36 << 26, 0x12 << 26, 0x03E00008, 0x3E << 26)
         self.assertEqual(
             vector_counts(sample, [dict(address=hex(BASE), size=16)]), {hex(BASE): 3}
         )
+
+    def test_sprite_branches_and_inputs(self):
+        from test_sprites import WRITERS
+        from progress import sprite_data
+
+        data = report()
+        branches = data["sprites"]["branches"]
+        for b in branches:
+            ids = WRITERS[bool(b["texture"]), b["axis"]]
+            case = {0: 2, 1: 0, 2: 1, 3: 3}[b["kind"]]
+            self.assertEqual(int(b["pc"], 0), ids[case])
+            order = "0213" if b["axis"] == "x" else "0123"
+            self.assertEqual(b["order"], [order, order[:3], order[1:], "03"][b["kind"]])
+        args = [
+            csvrows("sprite-" + suffix + ".csv")
+            for suffix in ("writers", "routes", "rounding")
+        ]
+        for i, fld in enumerate(("calls", "paths", "nearest2")):
+            damaged = args.copy()
+            damaged[i] = [
+                dict(args[i][0], **{fld: "0" if i != 1 else "2f0000=1"}),
+                *args[i][1:],
+            ]
+            with self.assertRaises(ValueError):
+                sprite_data(data["build"], *damaged)
 
     def test_view_layout_parser_rejects_invalid_geometry(self):
         data = bytearray(VIEW_CORNERS + 192 - BASE)

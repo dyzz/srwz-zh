@@ -25,7 +25,7 @@ void init_meter(Meter *m, int kind) {
   p->m[6] = 0;
   p->m[7] = 0;
   p->a = 0;
-  ic->depth = 16;
+  ic->bank = 16;
   p->b = 0;
   ic = &m->empty;
   p = &ic->image;
@@ -45,7 +45,7 @@ void init_meter(Meter *m, int kind) {
   p->m[6] = 0;
   p->m[7] = 0;
   p->a = 0;
-  ic->depth = 16;
+  ic->bank = 16;
   p->b = 0;
   to = &m->filled;
   copy_icon(to, ic);

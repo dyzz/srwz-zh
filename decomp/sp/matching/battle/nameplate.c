@@ -1,7 +1,7 @@
 #include "ak.h"
 
 /* 002F42F0 */
-void init_nameplate(Icon *ic, int depth) {
+void init_nameplate(Icon *ic, int bank) {
   Sprite *p = &ic->image;
   p->z = (int)name_depth;
   p->w = 0;
@@ -21,6 +21,6 @@ void init_nameplate(Icon *ic, int depth) {
   p->m[7] = 0;
   p->a = 0;
   p->b = 0;
-  ic->depth = depth;
+  ic->bank = bank;
   ((IconBits *)&p->b)[3].bit5 = 1;
 }

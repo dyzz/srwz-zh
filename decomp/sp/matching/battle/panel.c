@@ -20,7 +20,7 @@ void init_panel_icon(Icon *ic) {
   p->m[7] = 0;
   p->a = 0;
   p->b = 0;
-  ic->depth = 16;
+  ic->bank = 16;
 }
 
 /* 002EE900 */

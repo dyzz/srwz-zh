@@ -21,7 +21,7 @@ void draw_meter_digit(Meter *m, Transform *t, int index, int digit) {
   p->m[6] = 0;
   p->m[7] = 0;
   p->a = 0;
-  ic->depth = 16;
+  ic->bank = 16;
   p->b = 0;
   ((IconBits *)&p->b)[3].bit6 = 1;
   p->color[0] = m->color[0];
@@ -52,7 +52,7 @@ void draw_meter_overflow(Meter *m, Transform *t, int index) {
   p->m[6] = 0;
   p->m[7] = 0;
   p->a = 0;
-  ic->depth = 16;
+  ic->bank = 16;
   p->b = 0;
 
   draw_node(&renderer, t, ic);

@@ -186,6 +186,34 @@ code,.mono{font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
 .tile-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .tile-compare>div{border-radius:8px;border:1px solid var(--line);padding:16px 18px;min-width:0}
 .tile-compare>div:last-child{background:var(--tint);border-color:transparent}
+.sprite-tools{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;color:var(--sub);font-size:14px;margin:14px 0}
+.sprite-layout{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(270px,1fr);align-items:start;gap:22px;margin-bottom:22px}
+#sprite-cells{display:grid;grid-template-columns:1.1fr repeat(4,minmax(0,1fr));align-items:center;gap:6px;text-align:center;font-size:13px}
+#sprite-cells>span{color:var(--sub);font-weight:500}
+#sprite-cells>div{text-align:left;line-height:1.35;padding:3px 0}
+#sprite-cells>div span{display:block;color:var(--sub);font-size:12px}
+#sprite-cells button{border-radius:7px;padding:0 1px;height:46px;font-size:13px;background:#f3f5f4;color:var(--sub);border:1px solid transparent}
+#sprite-cells button.observed{background:var(--mint);font-weight:600;color:var(--green)}
+#sprite-cells button:hover{border-color:var(--hit)}
+#sprite-cells button[aria-pressed=true]{background:var(--green);color:white;font-weight:600}
+#sprite-info{padding:16px 20px;border-radius:10px;background:var(--tint)}
+#sprite-info h3{margin:9px 0 3px}
+#sprite-info .row,.rounding .row{margin:4px 0;font-size:14px;gap:8px;flex-wrap:wrap}
+#sprite-info .row span,.rounding .row span{color:var(--sub)}
+#sprite-info code,.sprite-order{color:var(--green);font:600 14px var(--mono)}
+#sprite-diagram{display:block;width:100%;max-width:286px;margin:0 auto 4px;font:600 13px var(--mono)}
+.sprite-order{text-align:center}
+#sprite-matches{border-top:1px solid #c3d9d1;padding-top:5px}
+.rounding h3{margin-bottom:10px}
+.rounding .row:last-child{margin-top:12px;color:var(--green)}
+@media(max-width:810px){
+ .sprite-layout{grid-template-columns:1fr;gap:10px}
+}
+@media(max-width:490px){
+ #sprite-cells{gap:3px;grid-template-columns:57px repeat(4,minmax(0,1fr));font-size:12px}
+ #sprite-cells button,#sprite-cells>div span{font-size:11px}
+ #sprite-info{padding:12px 14px}
+}
 #map-checks .row{display:grid;grid-template-columns:90px 1fr 54px;font-size:14px;margin:10px 0;gap:4px}
 #map-checks b{text-align:right;font:600 14px var(--mono)}
 #map-checks .track{height:10px;background:#e2ece8}

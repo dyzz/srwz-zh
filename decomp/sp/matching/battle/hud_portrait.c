@@ -27,7 +27,7 @@ void init_portrait_back(Icon *ic, s16 x, s16 y) {
   ((IconBits *)&p->b)[1].bit5 = 1;
   ((IconBits *)&p->b)[3].bit5 = 1;
   ((IconBits *)&p->b)[3].bit4 = 1;
-  ic->depth = 16;
+  ic->bank = 16;
 }
 
 /* 00307050 */
@@ -55,5 +55,5 @@ void init_portrait_front(Icon *ic, s16 x, s16 y) {
   p->b = 0;
   ((IconBits *)&p->b)[3].bit5 = 1;
   ((IconBits *)&p->b)[3].bit4 = 1;
-  ic->depth = 16;
+  ic->bank = 16;
 }

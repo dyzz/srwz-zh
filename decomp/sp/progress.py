@@ -411,6 +411,108 @@ def turn_runs(cases, plans):
     return out
 
 
+def sprite_data(info, sweep, traces, control):
+    """Keep machine-code labels, synthetic inputs and live paths distinct."""
+    path = B / "sprite-branches.tsv"
+    require(
+        hashlib.sha256(path.read_bytes()).hexdigest() == info["sprite_sha256"],
+        "stale sprite dispatch",
+    )
+    entries = match.rows(path)
+    require(
+        [r["pc"] for r in entries] == [r["pc"] for r in sweep] and len(entries) == 19,
+        "wrong sprite writer set",
+    )
+    branches = {}
+    for row, cases in zip(entries, sweep):
+        pc = row["pc"]
+        require(
+            0x2F5810 < int(pc, 16) < 0x2FB980
+            and pc not in branches
+            and int(cases["calls"]) > 0
+            and int(cases["size"]) % 16 == 0
+            and len(bytes.fromhex(cases["replay"])) == 32,
+            "invalid sprite writer " + pc,
+        )
+        branches[pc] = dict(
+            pc=pc,
+            texture=int(row["texture"]),
+            axis=row["axis"],
+            kind=int(row["kind"]),
+            order=row["order"],
+            vu=int(row["vu"]),
+            size=int(cases["size"]),
+            calls=int(cases["calls"]),
+        )
+    require(
+        [sum(b[key] for b in branches.values()) for key in ("vu", "calls", "size")]
+        == [info["vu"]["0x2f5810"], 1048576, 229638144],
+        "incomplete sprite sweep",
+    )
+    live = []
+    for r in traces:
+        item = {
+            k: int(v) for k, v in r.items() if k not in ("paths", "snapshot", "joined")
+        }
+        pairs = [t.split("=") for t in r["paths"].split()]
+        paths = {"0x" + pc: int(n) for pc, n in pairs}
+        require(
+            len(paths) == len(pairs)
+            and paths.keys() <= branches.keys()
+            and all(n > 0 for n in paths.values())
+            and sum(paths.values()) == item["calls"]
+            and sum(n * branches[pc]["texture"] for pc, n in paths.items())
+            == item["texture"]
+            and item["samples"] == 64
+            and 0 < item["active"] <= 64
+            and item["last"] - item["first"] == 31 * 157 + 1
+            and 0 <= item["switches"] <= item["different"] <= item["calls"]
+            and item["checked"] == 189921
+            and len(bytes.fromhex(r["snapshot"])) == 32
+            and r["joined"]
+            == "56161977cf1b56502cba46030ab138d91d956e2bf54a0d56f2ffab69e50ee86d",
+            "invalid ARMSX2 sprite trace",
+        )
+        live.append(dict(paths=paths, **item))
+    require(
+        [r["slot"] for r in live] == [7, 15, 16, 17, 19, 21]
+        and [
+            sum(r[k] for r in live)
+            for k in ("calls", "size", "corners", "different", "switches")
+        ]
+        == [22742, 5915552, 14407, 166, 8]
+        and len({p for row in live for p in row["paths"]}) == 7,
+        "incomplete sprite replay",
+    )
+    changes = []
+    for row in control:
+        sample = {k: float(row[k]) for k in ("x0", "x2", "nearest0", "nearest2")}
+        require(
+            row["slot"] == "19"
+            and row["pc"] == "0x2fb7c0"
+            and row["nearest"] == "0x2fb868"
+            and sample["x0"] == sample["x2"]
+            and sample["nearest2"] - sample["nearest0"] == 2**-12
+            and (int(row["size"]), int(row["nearest_size"])) == (240, 304),
+            "bad sprite rounding control",
+        )
+        changes.append(
+            dict(
+                slot=int(row["slot"]),
+                frame=int(row["frame"]),
+                address=row["object"],
+                **sample,
+            )
+        )
+    require(
+        [r["frame"] for r in changes]
+        == [4766, 4767, 4923, 4924, 6022, 6023, 6179, 6180]
+        and live[4]["switches"] == len(changes),
+        "incomplete sprite rounding cases",
+    )
+    return dict(branches=list(branches.values()), live=live, changes=changes)
+
+
 def tile_data(maps, traces):
     """A static packet count measures work, never pixel coverage."""
     rows = []
@@ -873,6 +975,12 @@ def report():
         routes=routes,
         turnPlans=turn_runs(runs, csvrows("turns.csv")),
         meters=meter_data(data),
+        sprites=sprite_data(
+            info,
+            csvrows("sprite-writers.csv"),
+            csvrows("sprite-routes.csv"),
+            csvrows("sprite-rounding.csv"),
+        ),
         tiles=tile_data(csvrows("backgrounds.csv"), csvrows("tile-routes.csv")),
         demos=demo_data(data, csvrows("demo-lists.csv"), csvrows("phase-routes.csv")),
         nodes=node_runs(runs, csvrows("nodes.csv")),

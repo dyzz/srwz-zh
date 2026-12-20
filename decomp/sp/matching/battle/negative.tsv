@@ -42,14 +42,14 @@ address	role	result	diagnostic
 0x2f2844	actor scene scale	detected	joined .text.2e8cf0 DIFF 0x2f2844 dc->dd
 0x2f305c	key frame scale	detected	joined .text.2e8cf0 DIFF 0x2f305c 00->01
 0x2f55d4	depth bin limit	detected	joined .text.2e8cf0 DIFF 0x2f55d4 00->01
-0x2fd0cc	sprite dispatch	detected	joined .text.2fb9b0 DIFF 0x2fd0cc 04->05
-0x2fd1d4	scene scissor packet	detected	joined .text.2fb9b0 DIFF 0x2fd1d4 00->01
+0x2fd0cc	sprite dispatch	detected	joined .text.2e8cf0 DIFF 0x2fd0cc 04->05
+0x2fd1d4	scene scissor packet	detected	joined .text.2e8cf0 DIFF 0x2fd1d4 00->01
 0x2f3384	copy current key into interpolation destination	detected	joined .text.2e8cf0 DIFF 0x2f3384 00->01
 0x2f33ec	key interpolation mask	detected	joined .text.2e8cf0 DIFF 0x2f33ec 1c->1d
 0x2f47f8	color reciprocal	detected	joined .text.2e8cf0 DIFF 0x2f47f8 bc->bd
 0x2f4d20	second rotated matrix column	detected	joined .text.2e8cf0 DIFF 0x2f4d20 10->11
 0x2f4e08	parent matrix vector	detected	joined .text.2e8cf0 DIFF 0x2f4e08 00->01
-0x2fd660	point vector store in return delay slot	detected	joined .text.2fb9b0 DIFF 0x2fd660 00->01
+0x2fd660	point vector store in return delay slot	detected	joined .text.2e8cf0 DIFF 0x2fd660 00->01
 0x2ff5dc	part camera selection	detected	joined .text.2ff370 DIFF 0x2ff5dc 08->09
 0x2ff6e8	remaining playback count	detected	joined .text.2ff370 DIFF 0x2ff6e8 1e->1f
 0x2ff9e8	background texture binding	detected	joined .text.2ff370 DIFF 0x2ff9e8 d8->d9
@@ -111,17 +111,38 @@ address	role	result	diagnostic
 0x4b3ad4	interpolating state destination	detected	joined .rodata.draw_target_c DIFF 0x4b3ad4 08->09
 0x4b3cc4	damage fade duration	detected	joined .rodata.primary DIFF 0x4b3cc4 05->04
 0x4b3d47	last icon width	detected	joined .rodata.gate DIFF 0x4b3d47 00->01
-0x2fbc84	map layer mask	detected	joined .text.2fb9b0 DIFF 0x2fbc84 0f->0e
-0x2fbf74	wrap vertical displacement	detected	joined .text.2fb9b0 DIFF 0x2fbf74 1a->1b
-0x2fc1a4	read horizontal scroll	detected	joined .text.2fb9b0 DIFF 0x2fc1a4 f0->f1
-0x2fc1dc	wrap horizontal displacement	detected	joined .text.2fb9b0 DIFF 0x2fc1dc 1a->1b
-0x2fc388	read left view bound	detected	joined .text.2fb9b0 DIFF 0x2fc388 1c->1d
-0x2fc3f8	read tile index	detected	joined .text.2fb9b0 DIFF 0x2fc3f8 00->01
-0x2fc400	map descriptor pointer	detected	joined .text.2fb9b0 DIFF 0x2fc400 21->20
-0x2fc4ac	image page lookup	detected	joined .text.2fb9b0 DIFF 0x2fc4ac 68->69
-0x2fc504	palette page lookup	detected	joined .text.2fb9b0 DIFF 0x2fc504 68->69
-0x2fc7a0	strip or rectangle packet	detected	joined .text.2fb9b0 DIFF 0x2fc7a0 0f->0e
-0x2fcf10	background parallax	detected	joined .text.2fb9b0 DIFF 0x2fcf10 04->05
-0x2fcffc	advance scroll clock	detected	joined .text.2fb9b0 DIFF 0x2fcffc 00->01
+0x2fbc84	map layer mask	detected	joined .text.2e8cf0 DIFF 0x2fbc84 0f->0e
+0x2fbf74	wrap vertical displacement	detected	joined .text.2e8cf0 DIFF 0x2fbf74 1a->1b
+0x2fc1a4	read horizontal scroll	detected	joined .text.2e8cf0 DIFF 0x2fc1a4 f0->f1
+0x2fc1dc	wrap horizontal displacement	detected	joined .text.2e8cf0 DIFF 0x2fc1dc 1a->1b
+0x2fc388	read left view bound	detected	joined .text.2e8cf0 DIFF 0x2fc388 1c->1d
+0x2fc3f8	read tile index	detected	joined .text.2e8cf0 DIFF 0x2fc3f8 00->01
+0x2fc400	map descriptor pointer	detected	joined .text.2e8cf0 DIFF 0x2fc400 21->20
+0x2fc4ac	image page lookup	detected	joined .text.2e8cf0 DIFF 0x2fc4ac 68->69
+0x2fc504	palette page lookup	detected	joined .text.2e8cf0 DIFF 0x2fc504 68->69
+0x2fc7a0	strip or rectangle packet	detected	joined .text.2e8cf0 DIFF 0x2fc7a0 0f->0e
+0x2fcf10	background parallax	detected	joined .text.2e8cf0 DIFF 0x2fcf10 04->05
+0x2fcffc	advance scroll clock	detected	joined .text.2e8cf0 DIFF 0x2fcffc 00->01
 0x487a50	texture flush	detected	joined .data.emit_mesh DIFF 0x487a50 00->01
 0x487a70	map AD register count	detected	joined .data.emit_mesh DIFF 0x487a70 08->09
+0x2f5850	solid or texture path	detected	joined .text.2e8cf0 DIFF 0x2f5850 37->36
+0x2f58a0	ALPHA fixed term	detected	joined .text.2e8cf0 DIFF 0x2f58a0 2d->2c
+0x2f5950	first corner transform	detected	joined .text.2e8cf0 DIFF 0x2f5950 8c->8d
+0x2f5a2c	solid gradient endpoint order	detected	joined .text.2e8cf0 DIFF 0x2f5a2c 5e->5f
+0x2f65f4	solid gradient axis	detected	joined .text.2e8cf0 DIFF 0x2f65f4 c6->c7
+0x2f6c90	VU fixed-point gradient vertex	detected	joined .text.2e8cf0 DIFF 0x2f6c90 7d->7c
+0x2f8548	explicit UV bounds	detected	joined .text.2e8cf0 DIFF 0x2f8548 09->08
+0x2f8598	horizontal texture flip	detected	joined .text.2e8cf0 DIFF 0x2f8598 03->02
+0x2f85f8	region clamp selector	detected	joined .text.2e8cf0 DIFF 0x2f85f8 31->30
+0x2f87b0	byte-sized bank key	detected	joined .text.2e8cf0 DIFF 0x2f87b0 3c->3d
+0x2f87c0	sprite picture lookup	detected	joined .text.2e8cf0 DIFF 0x2f87c0 68->69
+0x2f8820	sprite palette lookup	detected	joined .text.2e8cf0 DIFF 0x2f8820 68->69
+0x2f8864	optional TEX2 write	detected	joined .text.2e8cf0 DIFF 0x2f8864 2c->2d
+0x2f8a00	CLUT offset	detected	joined .text.2e8cf0 DIFF 0x2f8a00 3c->3d
+0x2f8c14	textured gradient branch	detected	joined .text.2e8cf0 DIFF 0x2f8c14 08->09
+0x2f93a4	textured gradient axis	detected	joined .text.2e8cf0 DIFF 0x2f93a4 12->13
+0x2fac4c	sprite depth contribution	detected	joined .text.2e8cf0 DIFF 0x2fac4c 10->11
+0x2fad28	left edge X equality test	detected	joined .text.2e8cf0 DIFF 0x2fad28 32->33
+0x2fad34	preserve forced triangle selector	detected	joined .text.2e8cf0 DIFF 0x2fad34 02->03
+0x2fb814	VU rectangle fixed-point conversion	detected	joined .text.2e8cf0 DIFF 0x2fb814 7d->7c
+0x2fb970	last VU strip vertex	detected	joined .text.2e8cf0 DIFF 0x2fb970 7d->7c

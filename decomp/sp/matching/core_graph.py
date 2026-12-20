@@ -122,6 +122,92 @@ def vector_counts(text, entries):
     return counts
 
 
+SPRITE = 0x2F5810
+SPRITE_RETURN = 0x2FB980
+
+
+def sprite_writers(text):
+    """Recover six half/strip switches and actual vertex order on the EE.
+
+    Each switch uses descending BEQs on the selector, with an unconditional
+    default. The six mode names come from the C reconstruction. Recover
+    branch labels, corner loads and VFTOI4 counts independently from text.
+    """
+    if len(text) < SPRITE_RETURN - BASE:
+        raise ValueError("truncated sprite renderer")
+    cases = []
+    for pc in range(SPRITE, SPRITE_RETURN, 4):
+        op = word(text, pc)
+        if op >> 16 in (0x10A4, 0x1085):  # beq a1,a0 or beq a0,a1
+            cases.append(pc)
+
+    def target(pc, head):
+        value = word(text, pc)
+        if value >> 16 != head or word(text, pc + 4):
+            raise ValueError(f"sprite switch / delay at {pc:#x}")
+        addr = pc + 4 + signed(value) * 4
+        if not pc < addr < SPRITE_RETURN:
+            raise ValueError(f"sprite writer outside draw at {pc:#x}")
+        return addr
+
+    if len(cases) != 13:
+        raise ValueError("sprite selector branch count")
+    for group, axis in enumerate(("x", "y", "-", "x", "y", "-")):
+        size = 3 if group == 5 else 2
+        first = cases[2 * group]
+        labels = {}
+        for i in range(size):
+            pc = first + 12 * i
+            prefix = 0x24050000 if size == 3 else 0x24040000
+            at = pc - (12 if i == 0 and size == 2 else 4)
+            if word(text, at) != prefix + size - i:
+                raise ValueError(f"sprite selector literal at {at:#x}")
+            labels[size - i] = target(pc, 0x1085 if size == 3 else 0x10A4)
+        labels[0] = target(first + size * 12 - 4, 0x1000)
+        if sorted(labels, key=labels.get) != list(range(1, size + 1)) + [0]:
+            raise ValueError("sprite selector order")
+        for kind, start in sorted(labels.items(), key=lambda p: p[1]):
+            corners, vu = [], []
+            for pc in range(start, SPRITE_RETURN, 4):
+                w = word(text, pc)
+                # LWC1 X or LQ of a full vector. The four transformed
+                # vertices start at sp+384, with a 16-byte stride.
+                if w >> 26 in (0x31, 0x1E) and (w >> 21) & 31 == 29:
+                    offset = (w & 65535) - 384
+                    if 0 <= offset < 64 and not offset % 16:
+                        corners.append(offset // 16)
+                if w >> 26 in (0x12, 0x36, 0x3E):
+                    vu.append(w)
+                if w >> 16 == 0x1000 and pc + 4 + signed(w) * 4 == SPRITE_RETURN:
+                    break
+            else:
+                if group != 5 or kind != 0:
+                    raise ValueError("missing sprite return")
+            order = [0, 2, 1, 3] if axis == "x" else [0, 1, 2, 3]
+            expected = [order, order[:3], order[1:], [0, 3]][kind]
+            if corners != expected:
+                raise ValueError(f"sprite corner order at {start:#x}")
+            conversions = (
+                len(corners)
+                if (group == 0 and kind == 0) or (group == 5 and kind in (0, 3))
+                else 0
+            )
+            if [x & 0xFC1FFFFF if x >> 26 != 0x12 else x for x in vu] != [
+                0xD8040000,
+                0x4BE5217D,
+                0xF8050000,
+            ] * conversions:
+                raise ValueError(f"sprite VU kernel at {start:#x}")
+            yield dict(
+                pc=hex(start),
+                texture=int(group >= 3),
+                axis=axis,
+                kind=kind,
+                order="".join(map(str, corners)),
+                vu=len(vu),
+            )
+
+
 def view_layouts(text):
     """Read the layout parameters and the pre-transform corner sets separately.
 

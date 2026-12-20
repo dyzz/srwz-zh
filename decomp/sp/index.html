@@ -31,7 +31,7 @@
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
-  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a></p>
+  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a>　<a href="#sprites">图元绘制</a></p>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
       <div class="source">按函数数与字节数统计，点击查看对应清单</div>
@@ -121,6 +121,46 @@
       <aside id="command-detail" aria-live="polite" aria-label="选中场景命令"></aside>
     </div>
     <p class="links"><a href="matching/battle/scene_tick.c">场景主循环 ↗</a><a href="#cutins">特写实测记录 ↗</a><a href="../../docs/battle-wide-re1/scene-commands.csv">各命令命中 ↗</a></p>
+    <details id="sprites">
+      <summary>机体和特效如何提交顶点<span>0x2F5810 · 6,248 条指令</span></summary>
+      <p><a href="#fn-2fd040">绘制队列</a>按深度依次取出可见图元。类型 0 进入<a href="#fn-2f5810">图元绘制函数</a>，先算四个角，再按纹理、渐变和形状选择写入方式。下表的数字是原版运行记录中各分支的调用次数。点击格子查看顶点顺序。</p>
+      <div class="sprite-tools">
+        <select aria-label="选择图元实测组" id="sprite-scope"></select>
+        <span id="sprite-totals"></span>
+      </div>
+      <div class="sprite-layout">
+        <div>
+          <div id="sprite-cells" role="group" aria-label="选择图元绘制分支"></div>
+          <p class="note">“仅离线”表示本组记录中没有走到。“—”表示该模式没有独立的矩形分支。</p>
+        </div>
+        <aside id="sprite-info" aria-live="polite">
+          <div class="row"><code id="sprite-pc"></code><span id="sprite-vu"></span></div>
+          <h3 id="sprite-kind"></h3>
+          <svg id="sprite-diagram" viewBox="0 0 280 138" role="img" aria-label="局部四角与提交顺序">
+            <defs>
+              <linearGradient id="color-x"><stop stop-color="#077a69"/><stop offset="1" stop-color="#94d9bd"/></linearGradient>
+              <linearGradient id="color-y" x2="0" y2="1"><stop stop-color="#077a69"/><stop offset="1" stop-color="#94d9bd"/></linearGradient>
+            </defs>
+            <rect x="53" y="22" width="174" height="94" stroke="#8ba59a" fill="none" stroke-dasharray="4 4"/>
+            <path id="sprite-fill" stroke="#087864" stroke-width="1.5"/>
+            <polyline id="sprite-line" fill="none" stroke="#063e36" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <g id="sprite-dots"></g>
+          </svg>
+          <div class="sprite-order" id="sprite-order"></div>
+          <p id="sprite-note"></p>
+          <div id="sprite-matches"></div>
+        </aside>
+      </div>
+      <h3>一个浮点数末位能改变绘制分支</h3>
+      <p>普通贴图的形状选择值为 0 时，引擎在 <code>0x2FAD28</code> 直接比较左上与左下的 X。两者完全相等才走两点矩形。下方两列使用《超重神》同一次绘制的输入。</p>
+      <div class="sprite-tools">
+        <select id="sprite-frame" aria-label="选择舍入对照帧"></select>
+        <span id="sprite-address"></span>
+      </div>
+      <div class="tile-compare rounding"><div id="nearest"></div><div id="toward-zero"></div></div>
+      <p>六组共 22,742 次绘制。按最接近值舍入时，166 次绘制指令不同，其中 8 次切换了分支。改为向零舍入后，两档主机编译都复现了原版四角坐标、页表和 5,915,552 字节绘制指令。未比较最终像素。</p>
+      <p class="links"><a href="matching/battle/emit_sprite.c">重编源码 ↗</a><a href="matching/battle/sprite-branches.tsv">原盘分支 ↗</a><a href="../../docs/battle-wide-re1/RE1-R.md">核验方法 ↗</a><a href="../../docs/battle-wide-re1/sprite-writers.csv">离线组合 ↗</a><a href="../../docs/battle-wide-re1/sprite-routes.csv">实测组 ↗</a><a href="../../docs/battle-wide-re1/sprite-rounding.csv">舍入对照 ↗</a></p>
+    </details>
     <details id="tiles">
       <summary>背景从地图索引到绘制指令<span>155 个区段 · 4,343 层</span></summary>
       <p><a href="#fn-2ff920">装入背景</a>后，<a href="#fn-2fe570">地图解析</a>为每一层建立图块表和索引网格。<a href="#fn-2fbba0">绘制循环</a>按掩码选层，滚动偏移按本层宽高取模。仅剔除完全位于镜头外的块，接触边界时仍提交。滚动改变取样起点，整层范围保持不变。</p>

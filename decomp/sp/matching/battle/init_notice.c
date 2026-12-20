@@ -16,7 +16,7 @@ void init_notice(Notice *n) {
   p->m[6] = 0;
   p->m[7] = 0;
   p->a = 0;
-  ic->depth = 16;
+  ic->bank = 16;
   p->b = 0;
   init_meter(&n->hp, 0);
   init_meter(&n->en, 1);
@@ -24,14 +24,14 @@ void init_notice(Notice *n) {
   n->active = 0;
   for (i = 0; i < 3; i++) {
     init_notice_base(&n->bottom[i], 160, 24);
-    n->bottom[i].depth = 16;
+    n->bottom[i].bank = 16;
     init_notice_center(&n->top[i], 32, 32);
-    n->top[i].depth = 16;
+    n->top[i].bank = 16;
     init_notice_center(&n->middle[i], 32, 32);
-    n->middle[i].depth = 16;
+    n->middle[i].bank = 16;
   }
   init_notice_end(&n->extra[0], 128, 24);
-  n->extra[0].depth = 16;
+  n->extra[0].bank = 16;
   init_notice_end(&n->extra[1], 128, 24);
-  n->extra[1].depth = 16;
+  n->extra[1].bank = 16;
 }

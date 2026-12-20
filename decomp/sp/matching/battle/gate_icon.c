@@ -1,7 +1,7 @@
 #include "ak.h"
 
 /* 002F46C0 */
-void init_gate_icon(Icon *ic, int depth) {
+void init_gate_icon(Icon *ic, int bank) {
   Sprite *p = &ic->image;
   p->w = 0;
   p->u = 152;
@@ -23,5 +23,5 @@ void init_gate_icon(Icon *ic, int depth) {
   p->color[1] = 128;
   p->color[2] = 128;
   p->color[3] = 128;
-  ic->depth = depth;
+  ic->bank = bank;
 }

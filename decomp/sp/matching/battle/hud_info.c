@@ -22,7 +22,7 @@ void init_actor_label(Icon *ic) {
   p->a = 0;
   p->b = 0;
   ((IconBits *)&p->b)[3].bit5 = 1;
-  ic->depth = 16;
+  ic->bank = 16;
 }
 
 /* 002EA030 */
@@ -85,7 +85,7 @@ void init_screen_label(Icon *ic) {
   p->a = 0;
   p->b = 0;
   ((IconBits *)&p->b)[3].bit5 = 1;
-  ic->depth = 16;
+  ic->bank = 16;
 }
 
 /* 002EA310 */
@@ -148,7 +148,7 @@ void init_details_label(Icon *ic) {
   p->a = 0;
   p->b = 0;
   ((IconBits *)&p->b)[3].bit5 = 1;
-  ic->depth = 16;
+  ic->bank = 16;
 }
 
 /* 002EA600 */
@@ -212,7 +212,7 @@ void init_alt_label(Icon *ic) {
   p->b = 0;
   ((IconBits *)&p->b)[3].bit5 = 1;
   ((IconBits *)&p->b)[1].bit5 = 1;
-  ic->depth = 18;
+  ic->bank = 18;
 }
 
 /* 002EA8F0 */

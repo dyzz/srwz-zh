@@ -55,7 +55,7 @@ void init_hud_pattern(Icon *ic, s16 y, s16 height, int upper) {
   ((IconBits *)&p->b)[1].bit2 = 1;
   ((IconBits *)&p->b)[1].bit3 = 1;
   ((IconBits *)&p->b)[3].bit6 = 1;
-  ic->depth = 16;
+  ic->bank = 16;
 }
 
 /* 003072D0 */

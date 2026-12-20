@@ -18,7 +18,7 @@ void init_target_icon(Icon *ic) {
   p->m[7] = 0;
   p->a = 0;
   p->b = 0;
-  ic->depth = 16;
+  ic->bank = 16;
   ((IconBits *)&p->b)[3].bit4 = 1;
   ((IconBits *)&p->b)[3].bit5 = 1;
 }
