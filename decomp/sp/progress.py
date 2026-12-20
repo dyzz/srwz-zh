@@ -173,6 +173,74 @@ def node_runs(cases, objects):
     return result
 
 
+def command_runs(runs, stages, inventory, results, commands):
+    keys = [r["case"] for r in runs]
+    require([r["case"] for r in results] == keys, "command routes")
+    require([int(r["op"]) for r in commands] == list(range(34)), "command IDs")
+    by_command = {n: r["pc"] for r in inventory for n in r["scene"]}
+    stage_hits = {s["op"]: s["hits"] for s in stages}
+    details = []
+    for k, r in enumerate(commands):
+        require(r["entry"] == by_command[k], "scene entry")
+        n = int(r["label"], 0)
+        require(0x3066B0 <= n < 0x3068B0 and not n % 16, "scene label")
+        hits = [int(r[key]) for key in keys]
+        require(min(hits) >= 0, "negative command hits")
+        details.append(dict(op=k, label=r["label"], entry=r["entry"], hits=hits))
+    require(
+        len({r["label"] for r in details}) == 32
+        and details[15]["label"] == details[30]["label"] == details[31]["label"],
+        "scene aliases",
+    )
+    metrics = []
+    for i, (r, case) in enumerate(zip(results, runs)):
+        require(
+            r["seed"] == case["seed"] and r["returned"] == case["returned"],
+            "scene replay identity",
+        )
+        require(
+            r["checked"] == "71681"
+            and r["joined"]
+            == "569c389f19fdac203c3f45445e0948c9c1a477eb0b640943e8dbf5c10952b350",
+            "command readback",
+        )
+        values = {
+            k: int(v) for k, v in r.items() if k not in ("case", "seed", "joined")
+        }
+        require(min(values.values()) >= 0, "negative cut-in counter")
+        hits = [row["hits"][i] for row in details]
+        require(
+            sum(hits) == values["ticks"] == 2 * int(case["ticks"]), "two layer ticks"
+        )
+        require(
+            stage_hits[11][i] == values["standardVisits"]
+            and stage_hits[12][i] == values["splitVisits"],
+            "world cut-in visits",
+        )
+        require(
+            values["standardBuilds"] + values["splitBuilds"]
+            == values["absent"] + hits[7] + hits[18],
+            "cut-in queue count",
+        )
+        for start, bind in [(7, 7), (18, 8)]:
+            skip = values["skipped7"] if start == 7 else 0
+            require(
+                hits[start]
+                == values[f"queued{start}"]
+                == values[f"loads{start}"] + skip,
+                "cut-in gate",
+            )
+            require(
+                values[f"loads{start}"]
+                == values[f"installs{start}"]
+                == values[f"bound{bind}"]
+                == hits[start + 1] - values[f"wait{start + 1}"],
+                "cut-in binding",
+            )
+        metrics.append(dict(case=r["case"], **values))
+    return details, metrics
+
+
 def report():
     info = json.loads((B / "build.json").read_text())
     require(
@@ -284,6 +352,14 @@ def report():
                 core=sum(f["size"] for f in matched if f["core"]),
             )
         )
+    inventory_rows = battle_inventory(code, stages, info)
+    commands, cutins = command_runs(
+        runs,
+        stages,
+        inventory_rows,
+        csvrows("cutins.csv"),
+        csvrows("scene-commands.csv"),
+    )
     return dict(
         windows=WINDOWS,
         sizes=sizes,
@@ -296,7 +372,9 @@ def report():
         compilers=[r["compiler"] for r in native],
         mutations=len(mutants),
         stages=stages,
-        inventory=battle_inventory(code, stages, info),
+        inventory=inventory_rows,
+        commands=commands,
+        cutins=cutins,
         groups=[dict(start=lo, title=name) for lo, name in GROUPS.items()],
         functions=functions,
         history=history,

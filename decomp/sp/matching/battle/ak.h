@@ -29,7 +29,7 @@ typedef struct {
   u8 count, used, current, pad;
 } Program;
 typedef struct {
-  u8 pad[1248];
+  u8 pad[16], view[192], pose[192], other[848];
   u8 transform[192];
   u8 gap2[708];
   int active;
@@ -42,17 +42,24 @@ typedef struct {
 typedef struct {
   u8 pad[256], tags[2], gap[2];
   void *live;
-  u8 rest[16], ready, gap1[5], active, extra;
+  u8 rest[16], ready, gap1[3], elapsed, delay;
+  s8 active;
+  u8 extra;
 } Part;
+/* Scene object (4432 bytes). +1874 gates standard cut-in loading even
+ * when the world queued commands 7 and 8. +1875 offsets its file ID. */
 typedef struct {
-  u8 gap[4];
+  Transform *owner;
   void *live;
-  u8 tags[8], gap2[8];
+  u8 tags[8], state, type, running, pad1[5];
   Program script;
   u8 spare0[4];
   u8 entries[3][28];
-  void *part;
-  u8 payload[3][24], rest[24], part_parent[20];
+  Part *part;
+  u8 payload[3][24];
+  void *assets[3];
+  void *standard, *extra_data, *split;
+  u8 part_parent[20];
   Part *other;
   u8 missing, pad0[3];
   LayerInfo *info;
@@ -60,7 +67,7 @@ typedef struct {
   SceneData data;
   u8 gap5[14];
   u16 resource;
-  u8 variant, pad5[4], omit, mode;
+  u8 variant, attribute, allows_cutin, cutin_offset, extraFlag, omit, mode;
   u8 hidden;
   s8 delay;
   u8 pad6;
@@ -69,7 +76,9 @@ typedef struct {
   u8 first;
   u8 gap3[1567];
   u8 second;
-  u8 gap4[975];
+  u8 gap4[223];
+  u8 gate[352];
+  u8 panel[304], targets[96];
 } SceneLayer;
 typedef struct {
   u8 member, pad[4], extra, pad1[2];
@@ -77,8 +86,7 @@ typedef struct {
   u8 pad2[5], flag;
 } HitInfo;
 typedef struct {
-  int index;
-  u8 pad[4];
+  int index, member;
   int values[4];
   HitInfo *info;
   u8 flag, more[3];
@@ -89,8 +97,8 @@ typedef struct {
   u32 count;
 } Hits;
 typedef struct {
-  int index;
-  u8 pad[20];
+  int index, member;
+  u8 pad[16];
   HitInfo *info;
 } Source;
 typedef struct {
@@ -101,8 +109,8 @@ typedef struct {
 } Shot;
 typedef struct {
   u8 pad[276];
-  int side;
-  u8 gap[5], triple;
+  int side, mode;
+  u8 pad1, triple, wide, paired, intro;
 } ActionInfo;
 typedef struct {
   ActionInfo *action;
@@ -172,6 +180,7 @@ typedef struct {
   u8 pad[1616];
   int key;
   u32 count;
+  int camera;
 } TeamInfo;
 typedef struct {
   ActorInfo *members[8];
@@ -229,7 +238,8 @@ typedef struct {
   u8 gapw[271];
   InfoBox info;
   InfoBox second;
-  u8 rem[160];
+  InfoBox details;
+  u8 rem[80];
   Node effects;
   u8 eff_rest[704];
   Mist overlay;
@@ -317,7 +327,8 @@ extern void combine_matrix(Transform *, Transform *);
 extern char world_error[], world_source[];
 extern void script_error(const char *, ...);
 extern void clear_bin(Bin *);
-extern void tick_scene(SceneLayer *), submit_bins(Renderer *);
+extern u16 tick_scene(SceneLayer *);
+extern void submit_bins(Renderer *);
 extern void set_clip(Renderer *, int, int, int, int);
 extern int clip_left, clip_right, clip_top, clip_bottom;
 extern void tick_actor(Actor *);
@@ -334,8 +345,8 @@ extern void await_actor(Battle *);
 extern void request_world(Battle *);
 extern void load_world(Battle *);
 extern void reset_scenes(Battle *);
-extern void stage_08(Battle *);
-extern void stage_09(Battle *);
+extern void place_previous(Battle *);
+extern void configure_scenes(Battle *);
 extern void stage_10(Battle *);
 extern void standard_cutin(Battle *);
 extern void split_cutin(Battle *);
@@ -438,11 +449,17 @@ extern void prepare_layer_data(SceneData *, int, int, int),
     copy_data(void *, void *, int);
 extern Actors actor_groups[2];
 typedef struct {
-  u8 pad[40];
+  u8 pad[8];
+  struct FileIndex {
+    int *offsets;
+    int id;
+  } assets[2], cutins[2];
   int *offsets;
   int id;
-  u8 more[4212];
-  u8 side, gap[19], enabled;
+  u8 rest0[24];
+  struct FileIndex bundles;
+  u8 more[4180];
+  u8 side, gap[12], show_targets, show_gate, show_panel, gap1[4], enabled;
 } Context;
 extern Context *context;
 /* Twelve source portraits feed four slots. Each upload below transfers
@@ -487,7 +504,7 @@ extern u8 scene_a[], scene_b[];
 
 extern char full_shadows[], battle_source[], bad_resource[], cab_source[];
 extern int loading(void);
-extern void request_data(int, int, int, Files *, int);
+extern void request_data(int, int, int, void *, void *);
 extern s8 import_resource(Catalog *, void *, int);
 extern void assign_bank(Catalog *, u8, int),
     bind_texture(Renderer *, int, int, void *),
@@ -574,10 +591,13 @@ typedef struct {
 } Mark;
 extern Mark marks[];
 extern s8 actor_member(Actor *);
+/* 108-byte allocation. table[15..16] are the start pointers for
+ * the source and cut-in subranges. bytes[3..5] are signed cursors. */
 typedef struct {
   void *mem;
-  int table[17];
-  u8 bytes[6];
+  u8 *table[17];
+  s8 bytes[6];
+  int size, capacity, width, slots, stride, limit, pages;
 } Store;
 extern Store *world_store;
 extern Store *destroy_store(Store *, int);
@@ -609,5 +629,107 @@ typedef struct {
   int voice;
 } TargetInfo;
 extern void set_target_info(ActorInfo **, TargetInfo **, Target *, int);
+
+extern void configure_info(InfoBox *, int), prepare_actor(Actor *),
+    set_camera(Node *, int);
+
+extern int attach_cutin(SceneLayer *, int);
+extern void *alloc_object(unsigned);
+extern Store *init_store(Store *);
+extern void *cutin_buffer(Store *);
+extern void *asset_chunk(void *, int);
+
+extern void *source_buffer(Store *);
+extern void init_sources(Store *), init_cutins(Store *),
+    configure_store(Store *, int, int);
+extern void reset_sources(Store *), reset_cutins(Store *),
+    reset_bank_index(Store *);
+typedef struct {
+  u32 flags;
+  u8 attribute, offset;
+} SceneHeader;
+static inline Store *get_store(void) {
+  if (!world_store) {
+    Store *s = alloc_object(sizeof(Store));
+    if (s)
+      s = init_store(s);
+    world_store = s;
+  }
+  return world_store;
+}
+
+extern void count_scene(SceneLayer *), set_scene_actors(SceneLayer *);
+extern u8 cue_by_id(int);
+extern void start_gate(void *, u8);
+extern char part_busy[], scene_source[];
+extern void start_part(SceneLayer *, u8);
+
+extern s8 extra_index(HitInfo *);
+extern int use_attribute(HitInfo *);
+extern void *page_buffer(Store *);
+extern void load_bank(int, int);
+extern int bank_pending(void);
+extern void parse_bundle(Bundle *, BundleData *);
+static inline u8 *scene_args(SceneLayer *s) {
+  return s->script.op[s->script.current].args;
+}
+
+/* Five 32-byte rows at 0x487830. Rows 2 and 3 use Y ranges
+ * 0..111 and 112..223, both with X range 0..639. */
+typedef struct {
+  float shift, scale;
+  int left, right, top, bottom;
+  u16 anchor, pad;
+  float depth;
+} SceneWindow;
+extern const SceneWindow scene_windows[];
+extern char bad_scene_command[];
+extern void compose_scene(LayerInfo *, Transform *, int);
+extern u16 tick_part(Part *);
+extern void open_view(LayerInfo *), close_view(LayerInfo *),
+    render_actor(Actor *);
+extern void draw_secondary(void *, void *, int), draw_gate(void *, void *, int),
+    draw_primary(void *, void *, int), draw_panel(void *, void *, int);
+extern void draw_target_a(void *, void *, int),
+    draw_target_b(void *, void *, int), draw_target_c(void *, void *, int);
+extern void step_widget(void *), step_primary(void *), step_targets(void *),
+    step_panel(void *);
+extern int render_cues(SceneData *, int, int, int);
+static inline u16 command(SceneLayer *s) {
+  return s->script.op[s->script.current].code;
+}
+
+extern void scene_idle(SceneLayer *);
+extern void await_scene(SceneLayer *);
+extern void request_scene(SceneLayer *);
+extern void await_triple(SceneLayer *);
+extern void request_triple(SceneLayer *);
+extern void await_member(SceneLayer *);
+extern void request_member(SceneLayer *);
+extern void request_extra(SceneLayer *);
+extern void await_extra(SceneLayer *);
+extern void request_standard(SceneLayer *);
+extern void await_standard(SceneLayer *);
+extern void request_split(SceneLayer *);
+extern void await_split(SceneLayer *);
+extern void bind_split(SceneLayer *);
+extern void wait_split(SceneLayer *);
+extern void clear_parts(SceneLayer *);
+extern void clear_scene(SceneLayer *);
+extern void start_immediate(SceneLayer *);
+extern void start_delayed(SceneLayer *);
+extern void scene_cues(SceneLayer *);
+extern void wait_scene_cues(SceneLayer *);
+extern void trigger_gate(SceneLayer *);
+extern void wait_gate(SceneLayer *);
+extern void scene_hold(SceneLayer *);
+extern void request_bundle(SceneLayer *);
+extern void await_bundle(SceneLayer *);
+extern void queue_standard_cues(SceneLayer *);
+extern void queue_split_cues(SceneLayer *);
+extern void request_bank(SceneLayer *);
+extern void await_bank(SceneLayer *);
+extern void wait_delay(SceneLayer *);
+extern void apply_scene_actors(SceneLayer *);
 
 #endif

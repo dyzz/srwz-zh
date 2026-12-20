@@ -9,7 +9,15 @@ from record import checked_rows
 from world_graph import ASSERTION, BASE, COMMIT, FIRST, WORLD_TABLE, stages
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from progress import PAGE_DATA, csvrows, node_runs, render, report, runtime
+from progress import (
+    PAGE_DATA,
+    command_runs,
+    csvrows,
+    node_runs,
+    render,
+    report,
+    runtime,
+)
 
 
 class BattleTests(unittest.TestCase):
@@ -126,6 +134,7 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-C"], (226, 42916, 8420))
         self.assertEqual(history["RE1-D"], (278, 50324, 15828))
         self.assertEqual(history["RE1-E"], (313, 60008, 25512))
+        self.assertEqual(history["RE1-F"], (357, 69096, 34600))
         first = {f["name"]: f["step"] for f in data["functions"]}
         at_d = [
             s for s in data["stages"] if s["symbol"] and first[s["symbol"]] <= "RE1-D"
@@ -181,3 +190,42 @@ class BattleTests(unittest.TestCase):
         for key in ("seed", "joined", "input", "circle", "locked", "returned"):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 node_runs(cases, [dict(controls[0], **{key: "1"}), *controls[1:]])
+
+    def test_scene_trace_is_not_a_frame_count(self):
+        page = report()
+        inputs = csvrows("world-routes.csv"), page["stages"], page["inventory"]
+        runs, graph = csvrows("cutins.csv"), csvrows("scene-commands.csv")
+        commands, cutins = command_runs(*inputs, runs, graph)
+        self.assertEqual(sum(r["ticks"] for r in cutins), 145232)
+        self.assertEqual(
+            {r["op"] for r in commands if not sum(r["hits"])}, {9, 10, 14, 28, 29}
+        )
+        self.assertEqual({r["case"] for r in cutins if r["skipped7"]}, {"650", "721"})
+        self.assertEqual(
+            [
+                sum(r[k] for r in cutins)
+                for k in (
+                    "standardBuilds",
+                    "splitBuilds",
+                    "queued7",
+                    "bound7",
+                    "bound8",
+                    "fixed",
+                )
+            ],
+            [24, 10, 9, 7, 10, 10],
+        )
+        for key in (
+            "checked",
+            "joined",
+            "splitVisits",
+            "standardBuilds",
+            "bound7",
+            "loads18",
+            "returned",
+        ):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                command_runs(*inputs, [dict(runs[0], **{key: "0"}), *runs[1:]], graph)
+        for key in ("entry", "op", "jp", "label"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                command_runs(*inputs, runs, [dict(graph[0], **{key: "77"}), *graph[1:]])

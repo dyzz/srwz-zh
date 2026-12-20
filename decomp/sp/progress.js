@@ -63,6 +63,8 @@
     5:["请求场景资源","从上下文取偏移表，发起资源请求并置等待标志。"],
     6:["装入资源与相机","等待读取完成，解析四个偏移，分配资源和纹理，再初始化相机并解除等待。"],
     7:["重置两个场景层","初始化两个场景，第一层可见，第二层隐藏。同时重设两处视图标志。"],
+    8:["恢复上一回合队形","重新初始化两层，读取上一回合的进攻方与每组首个成员，按队伍位置表和阵营写入当前姿态。"],
+    9:["选择场景布局","双层时分别选布局 2 和 3，单层时根据行动类型选 1 或 0。随后设置双方机体、相机和信息框。"],
     11:["标准人物特写","取当前行动成员 +12 的有符号编号。编号非负且图层允许时，排入场景命令 7、8。命令到 15 时退出。"],
     12:["分屏人物特写","取本次攻击首名成员 +18 的编号。非负时排入场景命令 18、19，再按目标属性追加命令。"],
     13:["启动演出层","将翻转标志与当前行动方异或得到方向，切换演出层状态并设置等待标志。"],
@@ -81,10 +83,10 @@
     26:["设置雾层方向","两个带符号的参数分别控制缩放方向和计时方向。"],
     27:["等待雾层结束","雾层回到空闲状态后，推进世界指令。"],
     28:["同步场景数据","更新第二个信息框，准备第一层资源，再复制资源号和两段共 120 字节的数据。"],
-    32:["分组收回机体","行动方检查负槽号和动画指针，对方只检查动画指针。符合条件的对象进入状态 6。"],
     29:["布置双目标","读取对侧前两个目标。未挂接动画时按站位表写入当前变换，前一个目标的深度再减 5。"],
     30:["布置单目标","按脚本选择目标和站位。站位为零时用机体自身的距离作横向位移，写入下一姿态。"],
     31:["设置待机位置","对行动方已有槽号、尚未挂接动画的机体，按距离、阵营和统一的高度、深度与缩放设置待机姿态。"],
+    32:["分组收回机体","行动方检查负槽号和动画指针，对方只检查动画指针。符合条件的对象进入状态 6。"],
     33:["收回行动方机体","只遍历当前行动方，将已有动画的机体切换到状态 6。"],
     34:["重置语音通道","遍历两边各八个成员，只对非负通道号调用重置函数。"],
     35:["排列初始队形","按首回合行动方与队伍人数选择位置表。单机时其余三个槽按各自距离放置，另一侧同步切换状态。"],
@@ -215,8 +217,92 @@
     }
     show(selected);
   }
-  $("scope").onchange=renderStages;
   renderStages();
+  const sceneNames=[
+    "空闲","解析场景资源","请求场景资源","选择三机组合资源","载入组合演出","请求成员资源","解析成员资源",
+    "请求标准特写","装入标准特写","请求目标附加资源","装入目标附加资源","清除演出部件","清除场景资源",
+    "立即启动部件","延迟启动部件","等待世界阶段","准备演出指令","等待演出指令","请求分屏特写","装入分屏特写",
+    "挂接分屏部件","等待分屏部件释放","请求角色数据","解析角色数据","编排标准演出","编排分屏演出",
+    "请求资源组","等待资源组","启动辅助节点","等待辅助节点","推进部件","保持结束状态","等待计时","应用机体状态"
+  ];
+  const sceneText={
+    1:"读取资源头。标志位 0x40000 写入图层 +1874，控制标准特写是否加载。",
+    2:"按图层资源编号查两项相邻文件偏移，向场景缓冲区请求对应长度的数据。",
+    3:"用随机值从三项资源中选一项，读取到场景层的首个数据块。",
+    4:"组合演出载入后清零 +1873 至 +1877。后续即使有角色特写编号，命令 7 也会跳过加载。",
+    7:"读取图层 +1874。值为零时直接跳过命令 8。否则用角色编号加上 +1875 的偏移，发起标准特写读取。",
+    8:"等待读取完成后把特写存到资源组 7，并按文件标志绑定纹理。",
+    11:"释放主部件和附加部件。处理主部件时同时清除场景活动标志。",
+    12:"清空三份成员数据、场景和两类附加资源。释放已挂接的部件后继续。",
+    13:"以零延迟启动场景主部件。与命令 14 共用同一初始化函数。",
+    14:"用延迟值 30 调用同一初始化函数。这条路径需与实际计时单位分开判断。",
+    15:"与 30、31 共用空处理函数。世界脚本可在下一次分派时识别特写结束。",
+    17:"图层的演出队列不再忙碌，或进入快进时，推进当前指令。",
+    18:"按命令参数请求分屏特写资源，使用独立的偏移表与缓冲指针。",
+    19:"装入资源组 8。两侧按层号分配不同纹理槽。",
+    20:"尝试把资源组 8 的部件挂到场景层上，写入层号和父节点。",
+    21:"附加部件指针清空后才推进场景命令。",
+    24:"由世界阶段 11 排入，在标准特写加载之前执行。",
+    25:"由世界阶段 12 排入，在分屏特写加载之前执行。",
+    30:"与 15、31 共用空处理函数。场景主循环会更新主部件，完成后使指令位置前进一格。",
+    31:"场景主循环仍会更新部件，保持指令位置不变，供上层脚本等待和交接。",
+    32:"正数时按计时锁递减。归零后置为 −1 并推进指令。"
+  };
+  const {commands,cutins}=SP_PROGRESS;
+  const sceneButtons=[];
+  let currentOp=7;
+  for(const option of $("scope").options) $("scene-scope").add(new Option(option.text,option.value));
+  function inScope(i){
+    const v=$("scene-scope").value;
+    return v==="all"||v===routes[i].disc||v==="row-"+i;
+  }
+  function showScene(op){
+    currentOp=op;
+    sceneButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===op)));
+    const cmd=commands[op], f=rows.find(r=>r.pc===cmd.entry);
+    const top=row(el("b","CMD "+zn(op),"mono"),el("span",f.step?"已匹配 · "+f.step:"待还原","badge"+(f.step?"":" pending")));
+    const stats=el("div",undefined,"stats");
+    stats.append(row(el("span","函数入口"),el("code",hex(cmd.entry))));
+    stats.append(row(el("span","所选追踪命中"),el("b",fmt(sum(cmd.hits.filter((_,i)=>inScope(i))))+" 次")));
+    stats.append(row(f.src?link(f.src.split("/").pop()+" ↗",f.src):el("span","待还原"),el("code",fmt(f.size)+" B")));
+    const desc=sceneText[op]||"由场景主循环根据当前指令编号调用。命中次数包含等待中的重复进入。";
+    $("command-detail").replaceChildren(top,el("h3",sceneNames[op]),el("div",f.step?f.name:"","symbol"),el("p",desc),stats);
+  }
+  for(const cmd of commands){
+    const btn=el("button",zn(cmd.op),"tile");
+    btn.onclick=()=>showScene(cmd.op);
+    $("commands").append(btn);
+    sceneButtons.push(btn);
+  }
+  function renderScene(){
+    let total=0,seen=0;
+    for(const cmd of commands){
+      const btn=sceneButtons[cmd.op], n=sum(cmd.hits.filter((_,i)=>inScope(i)));
+      total+=n;
+      if(n)seen++;
+      btn.className="tile"+(registry.has(cmd.entry)?" yes":"")+(n?" seen":"");
+      btn.title="命令 "+cmd.op+" · "+sceneNames[cmd.op]+" · "+hex(cmd.entry)+" · "+fmt(n)+" 次";
+      btn.setAttribute("aria-label",btn.title);
+    }
+    const val=k=>sum(cutins.filter((_,i)=>inScope(i)).map(r=>r[k]));
+    $("scene-summary").replaceChildren(
+      el("span","分派 "+fmt(total)+" 次"),el("span","命中命令 "+seen+" / 34"),el("span","已匹配入口 "+sceneTotal+" / 32")
+    );
+    $("cutin-note").replaceChildren(
+      el("b","标准特写　排队 "+val("queued7")+" 次，跳过 "+val("skipped7")+" 次，挂接 "+val("bound7")+" 次"),
+      el("span","分屏特写　排队 "+val("queued18")+" 次，挂接 "+val("bound8")+" 次")
+    );
+    showScene(currentOp);
+  }
+  $("scope").onchange=()=>{ $("scene-scope").value=$("scope").value;renderStages();renderScene(); };
+  $("scene-scope").onchange=()=>{ $("scope").value=$("scene-scope").value;renderStages();renderScene(); };
+  renderScene();
+  $("cutin-count").textContent=fmt(sum(cutins.map(r=>r.ticks)))+" 次分派";
+  cutins.forEach((r,i)=>{
+    const tr=el("tr");
+    [titleOf(routes[i]),r.queued7,r.skipped7,r.bound7,r.bound8].forEach(x=>tr.append(el("td",x)));
+    $("cutin-list").append(tr);
+  });
   for (const item of history){
     const r=el("div");
     r.append(row(el("b",item.step,"mono"),el("span",fmt(item.battleCount)+" 个函数　"+fmt(item.core)+" 字节")));
@@ -235,7 +321,7 @@
       if(group==="scene"&&!f.scene.length)return false;
       if(Number(group)&&f.area.start!==Number(group))return false;
       const op=opIndex.get(f.pc);
-      const search=[f.name,hex(f.pc),f.src.split("/").pop(),f.step,f.area.title,names[op]?.[0],op!==undefined?"op "+zn(op):"",...f.scene.map(k=>"scene "+zn(k))];
+      const search=[f.name,hex(f.pc),f.src.split("/").pop(),f.step,f.area.title,names[op]?.[0],op!==undefined?"op "+zn(op):"",...f.scene.map(k=>"scene "+zn(k)+" "+sceneNames[k])];
       return search.join(" ").toLowerCase().includes(q);
     });
     filtered.sort((a,b)=>state.order*(state.key==="size"?a.size-b.size:a[state.key].localeCompare(b[state.key]))|| Number(a.pc)-Number(b.pc));
@@ -313,6 +399,7 @@
   $("method").append(el("p","战斗引擎按 "+hex(lo)+" 至 "+hex(hi)+" 统计，右端不含。剔除 "+fmt(hi-lo-totalBytes)+" 字节填充后得到 "+fmt(totalBytes)+" 字节。以返回指令或尾调用及其延迟槽划定函数末尾，逐一核对直接跳转或回调入口。"));
   $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
   function jump(){
+    if(location.hash==="#cutins")$("cutins").open=true;
     if(location.hash==="#range")$("range").open=true;
     if(location.hash==="#routes-box")$("routes-box").open=true;
     if(location.hash==="#objects")$("objects").open=true;

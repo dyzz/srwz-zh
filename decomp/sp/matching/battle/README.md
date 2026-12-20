@@ -10,6 +10,14 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-F
+
+新增 44 个战斗函数、9,088 字节。累计 191 / 496 个、34,600 / 153,776 字节。世界阶段新增 [8](place_previous.c) 和 [9](configure_scenes.c)，达到 46 / 50。[场景主循环](scene_tick.c) 的 1,376 字节及 136 字节跳转表已匹配。32 个场景处理函数中还原 30 个，24、25 的演出编排留给下一批。详见 [特写开关与普通鉴赏追踪](../../../../docs/battle-wide-re1/RE1-F.md)。
+
+- 场景执行到图层 +826 的下标。分派、设定裁剪、更新主部件、按层号绘制机体、信息节点计时和提交演出指令在同一个函数中。布局 2 和 3 是上下各 112 行。[场景资源](scene_assets.c) 从资源头提取开关和索引偏移。[特写命令](cutin_actions.c) 独立决定是否发起读取。
+- [场景部件](scene_parts.c) 的命令 16 局部禁止传播优化。主循环的两处 volatile 读取用于复现指令次序。仍无法唯一确定原始 C++ 写法、编译器小版本或选项。
+- 联合构建共 357 个函数、69,096 字节，另有对齐 1,820 字节和表数据 765 字节。两次 GNU 构建相同，b50 和 b52 的 MWLDPS2 核验结果相同。34 项场景表及其调用单独检查重定位，27 个单字节反例全部检出。
+
 ## RE1-E
 
 新增 35 个战斗函数、9,684 字节，战斗动画累计 147 / 496 个，25,512 / 153,776 字节。世界脚本 44 / 50 个阶段已匹配。此前 11 条普通鉴赏记录的 72,616 次分派里，72,470 次落到这些阶段。场景子命令另有 34 项，15、30、31 共用同一个入口。
@@ -56,11 +64,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1e-check
+R=work/re1/re1f-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-E --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-F --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

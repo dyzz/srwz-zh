@@ -44,6 +44,17 @@ def negative_tests(elf, text, layout, tables):
     mutations = MUTATIONS.copy()
     if any(r["symbol"] == "battle_tick" for r in layout):
         mutations.update(WORLD_MUTATIONS)
+    if any(r["symbol"] == "tick_scene" for r in layout):
+        mutations.update(
+            {
+                0x304470: "standard cut-in gate",
+                0x304E10: "triple attack clears gate",
+                0x306684: "scene switch bound",
+                0x3069E0: "actor layer comparison",
+                0x4B42D8: "shared scene command 30",
+                0x4B42E7: "final byte of scene switch",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

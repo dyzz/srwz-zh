@@ -314,10 +314,20 @@ def specs_at(step=None):
     ]
     if step not in history[0].values():
         raise ValueError("unknown battle milestone: " + step)
-    return tuple(
-        [r for r in group if dates.get(r["symbol"], "RE1-B") <= step]
-        for group, dates in zip(groups, history)
-    )
+    # A newly added layout row may still be waiting for its first joint build.
+    # Only unlisted symbols from the frozen menu baseline predate RE1-C.
+    result = []
+    for group, dates, path in zip(groups, history, ("layout.tsv", "tables.tsv")):
+        base = {r["symbol"] for r in ledger(BATTLE.parent / path)}
+        result.append(
+            [
+                r
+                for r in group
+                if r["symbol"] in base
+                or (r["symbol"] in dates and dates[r["symbol"]] <= step)
+            ]
+        )
+    return tuple(result)
 
 
 def check(root, joined, out, cases, through=None):

@@ -16,7 +16,7 @@
     <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
     <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
   </svg><b>SRW Z</b><span>DECOMP</span></a>
-  <nav><a href="#world">战斗分派</a><a href="#functions">函数清单</a><a href="#evidence">复核记录</a></nav>
+  <nav><a href="#world">世界阶段</a><a href="#scene">场景命令</a><a href="#functions">函数</a><a href="#evidence">复核</a></nav>
   <span class="branch">experiment/battle-wide</span>
 </div></header>
 <main class="wrap">
@@ -58,6 +58,25 @@
     <div class="map" id="map" role="img" aria-label="按原盘地址标出已匹配区间，三角形是当前选择"></div>
     <div class="row maplabels" id="addresses"></div>
   </section>
+  <section id="scene" class="box">
+    <div class="row section-title">
+      <div><div class="kicker">SCENE　/　0x306650</div><h2>场景命令分派</h2></div>
+      <label class="source">ARMSX2 追踪<select id="scene-scope" aria-label="选择场景实测路径"></select></label>
+    </div>
+    <div class="world-grid">
+      <div class="left">
+        <div class="stage-summary" id="scene-summary"></div>
+        <div id="commands" aria-label="按编号查看场景命令"></div>
+        <div class="legend">
+          <span><i class="yes"></i>字节匹配</span><span><i></i>待还原</span><span><i class="dot"></i>追踪命中</span>
+          <span>15、30、31 共用一个入口</span>
+        </div>
+        <div id="cutin-note"></div>
+      </div>
+      <aside id="command-detail" aria-live="polite" aria-label="选中场景命令"></aside>
+    </div>
+    <p class="links"><a href="matching/battle/scene_tick.c">场景主循环 ↗</a><a href="#cutins">特写实测记录 ↗</a><a href="../../docs/battle-wide-re1/scene-commands.csv">各命令命中 ↗</a></p>
+  </section>
   <section id="functions">
     <div class="row section-title">
       <div><div class="kicker">MATCHING　/　C &amp; C++</div><h2>战斗函数清单 <span id="count"></span></h2></div>
@@ -93,6 +112,11 @@
       <table class="routes"><thead><tr><th>按键</th><th>输入检查</th><th>计时锁定</th><th>头像上传</th><th>返回帧</th></tr></thead><tbody id="node-list"></tbody></table>
       <p id="node-note"></p>
       <p class="links"><a href="../../docs/battle-wide-re1/RE1-D.md">核对方法 ↗</a><a href="../../docs/battle-wide-re1/nodes.csv">对象记录 ↗</a><a href="matching/battle/playback.c">按键源码 ↗</a><a href="matching/battle/scene_tail.c">影子初始化 ↗</a></p>
+    </details>
+    <details class="box" id="cutins"><summary>场景命令与特写挂接 <span id="cutin-count"></span></summary>
+      <p>与世界阶段相同的 11 条普通鉴赏路径。排入命令 7 或 18 后，只有资源装入并绑定到场景部件才计作挂接。此处核对了命令与对象内存，未做画面验收。</p>
+      <table class="routes"><thead><tr><th>路径</th><th>标准排队</th><th>标准跳过</th><th>标准挂接</th><th>分屏挂接</th></tr></thead><tbody id="cutin-list"></tbody></table>
+      <p class="links"><a href="../../docs/battle-wide-re1/RE1-F.md">核对方法 ↗</a><a href="../../docs/battle-wide-re1/cutins.csv">特写追踪 ↗</a><a href="matching/battle/cutin_actions.c">特写加载 ↗</a><a href="matching/battle/scene_assets.c">图层开关 ↗</a></p>
     </details>
     <details class="box" id="range"><summary>统计范围与复现方法</summary>
       <div id="method"></div>

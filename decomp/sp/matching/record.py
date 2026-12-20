@@ -68,6 +68,10 @@ def check_native(ref, mw, report, ranges):
     main = mwlink.section(data, "MAIN")
     if stages(main) != stages(ref):
         raise ValueError("different world dispatch")
+    if core_graph.SCENE_TABLE in ranges and core_graph.scenes(
+        main
+    ) != core_graph.scenes(ref):
+        raise ValueError("different scene dispatch")
     # The MW ELF has a sparse, zero-padded MAIN. Only count the GNU ranges.
     end = 0
     for addr, blob in sorted(ranges.items()):

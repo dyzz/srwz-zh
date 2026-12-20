@@ -32,10 +32,10 @@ u16 battle_tick(Battle *b) {
     reset_scenes(b);
     break;
   case 8:
-    stage_08(b);
+    place_previous(b);
     break;
   case 9:
-    stage_09(b);
+    configure_scenes(b);
     break;
   case 10:
     stage_10(b);

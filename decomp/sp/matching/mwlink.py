@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import match
 import tags
 from matrix import Profile
+from core_graph import SCENE_TABLE, scenes
 from menu_graph import BASE, TABLE, inspect_menu
 from world_graph import WORLD_TABLE, stages
 
@@ -181,6 +182,17 @@ def audit(blob, objects, layout, ranges, original):
                 or (target in names and symbol != names[target])
             ):
                 raise ValueError(f"world JAL relocation {op}")
+    if "tick_scene" in funcs:
+        for op, (label, target) in scenes(data).items():
+            if out.get(SCENE_TABLE + op * 4) != (2, "tick_scene"):
+                raise ValueError(f"scene switch relocation {op}")
+            kind, symbol = out.get(label, (0, ""))
+            if (
+                kind != 4
+                or final.get(symbol) != target
+                or (target in names and symbol != names[target])
+            ):
+                raise ValueError(f"scene JAL relocation {op}")
     counts = collections.Counter()
     for obj in objects:
         for pc, kind, name, raw in input_relocs(obj.read_bytes(), final):
