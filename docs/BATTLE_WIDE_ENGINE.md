@@ -4,6 +4,14 @@
 
 [三版地址及关卡记录](BATTLE_WIDE_20261217.md) · [最新复现步骤](battle-wide-sp-v21/README.md) · [覆盖清单](battle-wide-sp-v21/weapons.csv) · [本机对比网页](../work/analysis/sp-gallery-bg-20261217/fx/p0/motion/cover/audit/v13/v15/engine17/v18/v19/v20/v21/index.html)
 
+## 战斗动画本体与 16∶9
+
+[函数完成度](../decomp/sp/index.html#completion) · [16∶9 分析](../decomp/sp/index.html#editions-wide) · [三版代码位置和四组实测](battle-wide-re1/RE1-X.md)
+
+[RE1-W](../decomp/battle/choices/README.md) 按普通战斗的准备、武器选择和播放代码独立链接，日版初版及 The Best 各 507 个、SP 525 个函数全部逐字节匹配。共享调用单独计数。下方各批数字保留历史范围。
+
+RE1-X 将宽屏补丁涉及的 10 处本体逻辑定位到 5 个函数。另有 HUD 提交和显示输出两处本体外位置。SP 共有 25 个武器脚本的 86 条机体或影子轨道会切换坐标基准。四组即时档两轮核对 16,792 次配对更新，覆盖九次切换。此项检查原盘代码、脚本与运行变换，没有新增画面覆盖。
+
 ## RE1 · SP 鉴赏和战斗主循环
 
 [反编译进度页](../decomp/sp/index.html) · [逐批重编和双链接验证](../decomp/sp/matching/battle/README.md) · [战斗帧追踪](battle-wide-re1/RE1-C.md)
@@ -20,7 +28,7 @@
 
 ## 从脚本追到屏幕
 
-以下地址是 SP 版 EE 虚拟地址。字段偏移用十进制字节，函数和字段名称按反汇编和运行追踪的用途命名。仅背景循环与主层入口做过三版指令比较。跨版移植需重新核对调用点、对象布局和内存分配。
+以下地址是 SP 版 EE 虚拟地址。字段偏移用十进制字节，函数和字段名称按反汇编和运行追踪的用途命名。三版调用位置见[逐项核查](battle-wide-re1/wide-sites.csv)。跨版移植还需核对对象布局、内存分配及实际画面。
 
 ### TWP 脚本
 
