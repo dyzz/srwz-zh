@@ -10,6 +10,15 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-G
+
+新增 67 个战斗函数、7,404 字节。累计 258 / 496 个、42,004 / 153,776 字节。按函数数为 52.02%，按字节为 27.32%。场景与特写区域 54 / 55 个函数已经对齐，包括 31 / 32 个场景处理函数。标准编排 0x3057B0 在本批仍差 5 条指令，整段 2,680 字节未计入。
+
+- [槽位分配](scene_slots.c) 先按阵营和成员复用已有标记。两侧各有四个对象，但 [标记表](free_mark.c) 只查六项。若本方有空槽且表已满，程序会尝试取走对侧闲置对象的标记。原对象 +270 变为 −1、+271 置为 1。仍无法分配时再找本方闲置对象。+1272 保存成员指针。此前在清理代码中按相邻计时字段暂命名为 shake，现已更正。
+- [场景准备](scene_setup.c) 先处理分屏、延迟和锁定值，再写入结束命令 31。命令 33 对行动方查 +10，对另一侧查 +268，有效槽位且已绑定动画才写状态 6。准备完成的检查对两方都查 +10，要求本层所有绑定对象都处于状态 4。
+- [分屏编排](cue_split.c) 以层号选择当前攻击。主目标独立保存，其余目标压紧排列。与 [结果提示](hit_setup.c)、[数字](primary.c) 和 [目标图元](target_panel.c) 使用不同的数据结构。实际出现的时刻还受世界脚本、锁和资源完成状态影响。
+- 两份独立输入重编后，196 个目标文件联合核对 424 个函数及 11 组表，含填充共 79,433 字节。b50、b52 的 MWLDPS2 输出相同，27 个单字节反例均被识别。本批为静态反编译，网页中的运行追踪仍来自 RE1-C、D、F 的 ARMSX2 记录。
+
 ## RE1-F
 
 新增 44 个战斗函数、9,088 字节。累计 191 / 496 个、34,600 / 153,776 字节。世界阶段新增 [8](place_previous.c) 和 [9](configure_scenes.c)，达到 46 / 50。[场景主循环](scene_tick.c) 的 1,376 字节及 136 字节跳转表已匹配。32 个场景处理函数中还原 30 个，24、25 的演出编排留给下一批。详见 [特写开关与普通鉴赏追踪](../../../../docs/battle-wide-re1/RE1-F.md)。
@@ -64,11 +73,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1f-check
+R=work/re1/re1g-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-F --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-G --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

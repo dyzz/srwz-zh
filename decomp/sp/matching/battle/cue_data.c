@@ -1,0 +1,22 @@
+#include "ak.h"
+
+/* 002F2140 */
+void reset_cue_data(SceneData *d) {
+  d->tracks[0].first = 0;
+  d->tracks[0].last = 0;
+  d->tracks[1].first = 0;
+  d->tracks[1].last = 0;
+  d->tracks[2].first = 0;
+  d->tracks[2].last = 0;
+  d->tracks[3].first = 0;
+  d->tracks[3].last = 0;
+  reset_cue_side(&d->sides[0]);
+  reset_cue_side(&d->sides[1]);
+}
+
+/* 002F2190 */
+void init_cue_data(SceneData *d, Portraits *faces, CueWindow *window) {
+  fill_bytes(d->header, 0, 24);
+  fill_bytes(d->body, 0, 96);
+  d->window = window;
+}

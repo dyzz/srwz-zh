@@ -39,7 +39,9 @@ void await_bundle(SceneLayer *s) {
   if (loading())
     return;
   d->base = (u8 *)d->first;
-  parse_bundle(&((Bundle(*)[4]) & s->data)[p[0]][p[2]], (BundleData *)d->base);
+  parse_bundle(
+      AT_INDEX(Bundle, AT_INDEX(CueSide, s->data.sides, p[0])->bundles, p[2]),
+      (BundleData *)d->base);
   playback.waiting = 0;
   s->script.current++;
 }

@@ -36,8 +36,37 @@ typedef struct {
   u8 gap[8], reset;
 } LayerInfo;
 typedef struct {
-  u8 pad[672], header[24], body[96];
-  int resource, tail;
+  u8 flags, a, b, c;
+  u16 d, e;
+} BundleData;
+typedef struct {
+  BundleData *header;
+  u8 *a, *b, *c, *d, *e, *f;
+} Bundle;
+typedef struct ActorInfo ActorInfo;
+typedef struct TeamInfo TeamInfo;
+typedef struct {
+  Bundle bundles[3];
+  ActorInfo *main, *previous, *members[3];
+  TeamInfo *team;
+  int pad;
+} CueSide;
+typedef struct {
+  s16 pad;
+  u16 x, y, columns, width, height;
+  u8 active, extra;
+} CueWindow;
+typedef struct {
+  u8 pad[96];
+  void *first, *last;
+  u8 gap[4];
+} CueTrack;
+typedef struct {
+  CueSide sides[2];
+  CueTrack tracks[4];
+  u8 gap[16], header[24], body[96];
+  int resource;
+  CueWindow *window;
 } SceneData;
 typedef struct {
   u8 pad[256], tags[2], gap[2];
@@ -46,6 +75,59 @@ typedef struct {
   s8 active;
   u8 extra;
 } Part;
+/* Sprite and ancillary fields together occupy 64 bytes. Widgets
+ * use states 1 through 3, primary numbers 1 through 4 and the
+ * target panel 1 through 7. State 0 is idle. */
+typedef struct {
+  Sprite image;
+  s16 right, bottom;
+  u8 gap[4];
+  int depth;
+} Icon;
+typedef struct {
+  u8 state, time, ticks[4];
+} Widget;
+typedef struct {
+  u8 pad[768];
+  Icon base;
+  u8 gap[1265];
+  u8 flag;
+  u8 more[14];
+  float x, y, z;
+  int pad1;
+  Icon top[3], middle[3], bottom[3];
+  u8 extra[128], active, count, tail[14];
+} Notice;
+typedef struct {
+  Notice *items[3];
+  u8 ticks[8], time, state, count, pad[9];
+  Icon icon;
+} TargetPanel;
+typedef struct {
+  Widget widget;
+  u8 pad[1162];
+  Icon digits[6];
+  u32 amount;
+  u8 pad1, count, kind, tail[9];
+} Primary;
+typedef struct {
+  Widget widget;
+  u8 pad[202];
+  Notice *item;
+  u8 tail[12];
+} Secondary;
+typedef struct {
+  u8 pad[192];
+  Icon icon;
+  u8 ticks[7], state, time, tail[39];
+} Panel;
+typedef struct {
+  Widget widget;
+  u8 pad[202];
+  Icon icons[2];
+  int index;
+  u8 tail[12];
+} Gate;
 /* Scene object (4432 bytes). +1874 gates standard cut-in loading even
  * when the world queued commands 7 and 8. +1875 offsets its file ID. */
 typedef struct {
@@ -65,7 +147,7 @@ typedef struct {
   LayerInfo *info;
   u8 more[8];
   SceneData data;
-  u8 gap5[14];
+  CueWindow window;
   u16 resource;
   u8 variant, attribute, allows_cutin, cutin_offset, extraFlag, omit, mode;
   u8 hidden;
@@ -73,17 +155,18 @@ typedef struct {
   u8 pad6;
   s8 locked;
   u8 rest6[5];
-  u8 first;
-  u8 gap3[1567];
-  u8 second;
-  u8 gap4[223];
-  u8 gate[352];
-  u8 panel[304], targets[96];
+  Primary first;
+  Secondary second;
+  Gate gate;
+  Panel panel;
+  TargetPanel targets;
 } SceneLayer;
 typedef struct {
-  u8 member, pad[4], extra, pad1[2];
+  u8 member, pad[3], state, extra, mark, form;
   u16 id, bank;
-  u8 pad2[5], flag;
+  u8 variant, show, number, alternate, pad2, flag, pad3[2];
+  u32 amount;
+  u8 kind, special;
 } HitInfo;
 typedef struct {
   int index, member;
@@ -108,14 +191,16 @@ typedef struct {
   Hits hits;
 } Shot;
 typedef struct {
-  u8 pad[276];
+  u8 pad[264];
+  u32 count;
+  u8 gap[8];
   int side, mode;
   u8 pad1, triple, wide, paired, intro;
 } ActionInfo;
 typedef struct {
   ActionInfo *action;
   u32 side;
-  u8 pad[4], kind, pad1[3];
+  u8 pad[4], kind, swap, pad1[2];
   Shot shots[2];
   u32 count;
 } Turn;
@@ -147,7 +232,7 @@ typedef struct {
   Shadow *shadow;
   u8 payload[28];
   int handle;
-  u8 pad1;
+  u8 layer;
   s8 slot, mark;
   u8 guest, ready;
   u8 pad2[271];
@@ -158,7 +243,8 @@ typedef struct {
   Transform active, staging, defaults;
   float distance, travel, length;
   u8 parts[8];
-  u32 gap4, shake;
+  u32 gap4;
+  ActorInfo *member;
   u8 variant, frame, frames, ramp;
   u8 gap5[16];
 } Actor;
@@ -171,17 +257,17 @@ typedef struct {
   u8 gap[4];
   u16 variant, tail;
 } Profile;
-typedef struct {
+struct ActorInfo {
   u8 pad[12];
   Profile profile;
   s16 voice;
-} ActorInfo;
-typedef struct {
+};
+struct TeamInfo {
   u8 pad[1616];
   int key;
   u32 count;
   int camera;
-} TeamInfo;
+};
 typedef struct {
   ActorInfo *members[8];
   TeamInfo *team;
@@ -316,7 +402,9 @@ typedef struct {
   Part parts[32];
   u8 rest1[0xcf3c4 - 0xcc490 - 9 * sizeof(Shadow) - 32 * sizeof(Part)];
   Files files;
-  u8 rest2[0xd2640 - 0xcf3c4 - sizeof(Files)];
+  u8 pad_file[4];
+  Notice notices[3];
+  u8 rest2[0xd2640 - 0xcf3e0 - 3 * sizeof(Notice)];
   Timeline timeline;
   u8 rest3[0xd3170 - 0xd2640 - sizeof(Timeline)];
   u32 reverse, pad, direction;
@@ -536,14 +624,6 @@ typedef struct {
   TileMap maps[];
 } Maps;
 extern void parse_maps(Maps *);
-typedef struct {
-  u8 flags, a, b, c;
-  u16 d, e;
-} BundleData;
-typedef struct {
-  BundleData *header;
-  u8 *a, *b, *c, *d, *e, *f;
-} Bundle;
 static inline u8 has_resource(Resource *r) { return r->header != 0; }
 static inline u8 add_resource(Resource *r, void *data, int id) {
   if (!has_resource(r)) {
@@ -660,11 +740,11 @@ static inline Store *get_store(void) {
 
 extern void count_scene(SceneLayer *), set_scene_actors(SceneLayer *);
 extern u8 cue_by_id(int);
-extern void start_gate(void *, u8);
+extern void start_gate(Gate *, int);
 extern char part_busy[], scene_source[];
 extern void start_part(SceneLayer *, u8);
 
-extern s8 extra_index(HitInfo *);
+extern u16 extra_index(HitInfo *);
 extern int use_attribute(HitInfo *);
 extern void *page_buffer(Store *);
 extern void load_bank(int, int);
@@ -692,8 +772,8 @@ extern void draw_secondary(void *, void *, int), draw_gate(void *, void *, int),
     draw_primary(void *, void *, int), draw_panel(void *, void *, int);
 extern void draw_target_a(void *, void *, int),
     draw_target_b(void *, void *, int), draw_target_c(void *, void *, int);
-extern void step_widget(void *), step_primary(void *), step_targets(void *),
-    step_panel(void *);
+extern u8 step_widget(Widget *), step_primary(Primary *);
+extern void step_targets(TargetPanel *), step_panel(Panel *);
 extern int render_cues(SceneData *, int, int, int);
 static inline u16 command(SceneLayer *s) {
   return s->script.op[s->script.current].code;
@@ -731,5 +811,75 @@ extern void request_bank(SceneLayer *);
 extern void await_bank(SceneLayer *);
 extern void wait_delay(SceneLayer *);
 extern void apply_scene_actors(SceneLayer *);
+
+/* append_cue writes the first two bytes and (for role 1) type. */
+typedef struct {
+  u8 bank, source, side, member, a, b, c, d, e, f, type;
+} CueArgs;
+extern int append_cue(SceneData *, CueArgs *, int, u8, int, int, int);
+extern int is_pair(Turn *);
+
+extern char bad_hit_type[];
+
+extern void *fill_bytes(void *, int, unsigned);
+extern s16 cell_width[], cell_height[], glyph_width[], glyph_height[];
+extern void init_cue_window(CueWindow *, u16, u16, u16, u16, u16, u16);
+extern void reset_cue_side(CueSide *), reset_cue_data(SceneData *),
+    init_cue_data(SceneData *, Portraits *, CueWindow *), init_data(void *);
+extern void init_secondary(Secondary *), init_primary(Primary *),
+    init_panel(Panel *), init_targets(TargetPanel *), init_gate(Gate *);
+extern void reset_targets(TargetPanel *), reset_secondary(Secondary *, int),
+    reset_primary(Primary *), reset_panel(Panel *);
+extern int find_mark(Actors *, u8, u8), find_empty(Actors *),
+    find_extra(Actors *), free_mark(Mark *);
+extern int scene_mode;
+
+typedef struct {
+  s16 u, v, width, height, cx, pad;
+  float x, y, z;
+} NoticePose;
+extern const NoticePose notice_poses[];
+typedef struct {
+  u16 id, icon;
+  int uses;
+  u8 pad[8];
+} ExtraCode;
+extern const ExtraCode extra_codes[];
+extern int extra_icon(HitInfo *);
+extern void set_small_number(Secondary *, int),
+    set_alt_number(Secondary *, int);
+extern void set_extra_icon(Secondary *, int), set_id_icon(Secondary *, int),
+    set_bank_icon(Secondary *, int), set_form_icon(Secondary *, int),
+    set_special_icon(Secondary *);
+extern void draw_small_number(Notice *, int), draw_alt_number(Notice *, int),
+    draw_target_number(Notice *, int), draw_other_number(Notice *, int);
+extern void extra_notice(Notice *, int), id_notice(Notice *, int),
+    bank_notice(Notice *, int), form_notice(Notice *, int),
+    special_notice(Notice *);
+extern void add_notice(Notice *, int), add_target_notice(Notice *, int),
+    place_notice(Notice *, int);
+extern void display_amount(Primary *, u32, int);
+
+typedef struct {
+  s8 value[6];
+} Digits;
+extern Digits *init_digits(Digits *);
+extern int split_digits(Digits *, u32);
+typedef struct {
+  s16 x, y;
+  u16 width;
+  s16 x2, y2, width2;
+} GateIcon;
+extern const GateIcon gate_icons[];
+extern const u8 primary_ticks[][6];
+extern void init_digit(Icon *), init_panel_icon(Icon *),
+    init_gate_icon(Icon *, int), init_target_icon(Icon *);
+extern const float target_depth;
+extern const u16 target_uv[][2];
+extern int front_side;
+
+typedef struct {
+  u8 low : 4, bit4 : 1, bit5 : 1, bit6 : 1, high : 1;
+} IconBits;
 
 #endif

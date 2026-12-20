@@ -44,7 +44,7 @@ void interpolate_pose(Actor *a, Transform *out) {
 
 /* 00301FC0 */
 void clear_shake(Actor *a) {
-  a->shake = 0;
+  a->member = 0;
   a->frame = 0;
   a->frames = 0;
   a->ramp = 0;

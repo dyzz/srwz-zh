@@ -135,6 +135,13 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-D"], (278, 50324, 15828))
         self.assertEqual(history["RE1-E"], (313, 60008, 25512))
         self.assertEqual(history["RE1-F"], (357, 69096, 34600))
+        self.assertEqual(history["RE1-G"], (424, 76500, 42004))
+        at_g = {f["pc"] for f in data["functions"] if f["step"] <= "RE1-G"}
+        scenes = {
+            r["pc"] for r in data["inventory"] if 0x303240 <= int(r["pc"], 0) < 0x306C60
+        }
+        self.assertEqual(len(scenes), 55)
+        self.assertEqual(scenes - at_g, {"0x3057b0"})
         first = {f["name"]: f["step"] for f in data["functions"]}
         at_d = [
             s for s in data["stages"] if s["symbol"] and first[s["symbol"]] <= "RE1-D"

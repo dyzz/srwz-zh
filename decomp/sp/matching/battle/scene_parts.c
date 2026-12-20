@@ -100,12 +100,12 @@ void wait_scene_cues(SceneLayer *s) {
 
 /* 00305520 */
 void trigger_gate(SceneLayer *s) {
-  start_gate(s->gate, s->locked - 1);
+  start_gate(&s->gate, (u8)(s->locked - 1));
   s->script.current++;
 }
 
 /* 00305560 */
 void wait_gate(SceneLayer *s) {
-  if (s->gate[0] <= 0)
+  if (s->gate.widget.state <= 0)
     s->script.current++;
 }

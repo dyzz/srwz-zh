@@ -156,24 +156,24 @@ u16 tick_scene(SceneLayer *s) {
     close_view(s->info);
     if (context->show_gate) {
       draw_secondary(&s->second, s->info->view, s->info->reset);
-      draw_gate(s->gate, s->info->view, s->info->reset);
+      draw_gate(&s->gate, s->info->view, s->info->reset);
     }
     if (context->show_targets) {
-      draw_target_a(s->targets, s->info->view, s->info->reset);
-      draw_target_b(s->targets, s->info->view, s->info->reset);
-      draw_target_c(s->targets, s->info->view, s->info->reset);
+      draw_target_a(&s->targets, s->info->view, s->info->reset);
+      draw_target_b(&s->targets, s->info->view, s->info->reset);
+      draw_target_c(&s->targets, s->info->view, s->info->reset);
     }
     if (context->show_panel) {
       draw_primary(&s->first, s->info->view, s->info->reset);
-      draw_panel(s->panel, s->info->view, s->info->reset);
+      draw_panel(&s->panel, s->info->view, s->info->reset);
     }
   }
   if (!playback.lock) {
-    step_widget(&s->second);
+    step_widget(&s->second.widget);
     step_primary(&s->first);
-    step_targets(s->targets);
-    step_widget(s->gate);
-    step_panel(s->panel);
+    step_targets(&s->targets);
+    step_widget(&s->gate.widget);
+    step_panel(&s->panel);
   }
   {
     const volatile SceneLayer *layer = s;
