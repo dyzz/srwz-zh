@@ -57,7 +57,7 @@
   const stageTotal=stages.filter(s=>s.symbol).length;
   const names = {
     0:["按阵营设置朝向","两侧各四个机体。需要入场的对象用距离和阵营符号设置横坐标与水平缩放，其余进入状态 4。"],
-    1:["启动机体","等待所有场景层就绪，再按槽号、动画指针和就绪标志设置两侧对象的状态。"],
+    1:["启动机体","两侧各检查四个槽。属于当前层且挂有动画的机体都进入状态 4 后，才按槽号和就绪标志启动。"],
     2:["释放临时机体","只处理带临时标志的机体。清除关联数据，释放对象，再按阵营和槽号移除。"],
     3:["等待指定机体","从参数取阵营和槽号。状态 0 或 1 会转为 2 并等待，状态 4 解除等待并前进。"],
     5:["请求场景资源","从上下文取偏移表，发起资源请求并置等待标志。"],
@@ -70,7 +70,7 @@
     13:["启动演出层","将翻转标志与当前行动方异或得到方向，切换演出层状态并设置等待标志。"],
     14:["等待演出层并清理","等待状态变化，清空两组缓存，再解除等待标志。"],
     15:["请求首个头像","取当前行动方首名成员的头像。清空请求列表，设置显示标志，再使两层缓存编号失效。"],
-    16:["准备场景图层","依次调用各层的准备函数，把上一层的返回值传给下一层。"],
+    16:["准备场景图层","重建各层指令。分屏先压入 20、21，再按延迟和锁定状态选择 32、16、17 或辅助节点。最后统一排入 31。"],
     17:["等待图层结束","逐层检查命令 31、图层忙碌状态和播放队列。条件满足后推进世界指令。"],
     18:["等待播放队列","跳过标志已置位或队列不再忙碌时推进指令。"],
     19:["缓存头像","用已有列表发起读取，显示标志设为 0。两层的缓存编号置为 −1。"],
@@ -243,10 +243,13 @@
     20:"尝试把资源组 8 的部件挂到场景层上，写入层号和父节点。",
     21:"附加部件指针清空后才推进场景命令。",
     24:"由世界阶段 11 排入，在标准特写加载之前执行。",
-    25:"由世界阶段 12 排入，在分屏特写加载之前执行。",
+    25:"世界阶段 12 排入。主目标单独记录，其余目标顺序填入成员表。未锁定时按队伍类型选择 4 或 5，交换目标时还会追加 25。这些编号属于演出队列。",
+    28:"读取图层 +1882 的锁定值，减一后按表设置两个图元的贴图坐标与宽度，计时从状态 1 开始。",
+    29:"等待辅助节点的三个计时阶段结束。时长为 10、40、10 次有效更新，暂停计时期间保持当前状态。",
     30:"与 15、31 共用空处理函数。场景主循环会更新主部件，完成后使指令位置前进一格。",
     31:"场景主循环仍会更新部件，保持指令位置不变，供上层脚本等待和交接。",
-    32:"正数时按计时锁递减。归零后置为 −1 并推进指令。"
+    32:"正数时按计时锁递减。归零后置为 −1 并推进指令。",
+    33:"两侧各扫四个槽。行动方比较机体 +10，对侧比较 +268。层号相符、槽位有效且已绑定动画时，写入状态 6。"
   };
   const {commands,cutins}=SP_PROGRESS;
   const sceneButtons=[];
@@ -303,12 +306,26 @@
     [titleOf(routes[i]),r.queued7,r.skipped7,r.bound7,r.bound8].forEach(x=>tr.append(el("td",x)));
     $("cutin-list").append(tr);
   });
+  function inspectStep(step){
+    $("release").value=step;
+    $("group").value="all";
+    $("q").value="";
+    state.page=0;
+    renderRows();
+    location.hash="functions";
+  }
+  $("latest").onclick=()=>inspectStep(current.step);
   for (const item of history){
-    const r=el("div");
+    const added=rows.filter(f=>f.step===item.step);
+    const r=el(added.length?"button":"div");
     r.append(row(el("b",item.step,"mono"),el("span",fmt(item.battleCount)+" 个函数　"+fmt(item.core)+" 字节")));
     r.append(track(item.core,totalBytes,item.step+" 战斗代码累计"));
     $("history").append(r);
-    if(rows.some(f=>f.step===item.step)) $("release").add(new Option(item.step,item.step));
+    if(added.length){
+      $("release").add(new Option(item.step,item.step));
+      r.title="查看 "+item.step+" 新增的 "+added.length+" 个战斗函数";
+      r.onclick=()=>inspectStep(item.step);
+    } else r.title="此批未新增战斗区间内的函数";
   }
   const state={key:"pc",order:1,page:0}, pageSize=10;
   const filters=[$("q"),$("group"),$("release")];

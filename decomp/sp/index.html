@@ -25,7 +25,7 @@
     <div><div class="kicker">PLAYSTATION 2　 /　 SLPS_259.20</div>
       <h1>战斗动画反编译进度</h1>
     </div>
-    <div class="checkpoint"><strong id="step"></strong><span id="added"></span></div>
+    <button class="checkpoint" id="latest" title="查看本批新增的战斗函数"><strong id="step"></strong><span id="added"></span></button>
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
@@ -97,7 +97,7 @@
   <section id="evidence">
     <div class="section-title"><div class="kicker">VERIFICATION</div><h2>复核记录</h2></div>
     <div class="columns">
-      <div class="box"><h3>战斗动画逐批累计</h3><div id="history"></div></div>
+      <div class="box"><h3>战斗动画逐批累计</h3><p class="source">点击批次查看当时新增的战斗函数。</p><div id="history"></div></div>
       <div class="box"><h3>联合构建核验（含鉴赏入口）</h3><div id="checks"></div>
         <p class="links"><a href="matching/battle/mwlink.tsv">链接记录 ↗</a><a href="matching/battle/negative.tsv">反例检查 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
       </div>
