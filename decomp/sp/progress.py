@@ -410,6 +410,124 @@ def turn_runs(cases, plans):
     return out
 
 
+def demo_data(tables, lists, traces):
+    """Verify the indexed corpus separately from the smaller set of EE traces."""
+    table = next(r for r in tables if r["symbol"] == "animation_modes")
+    code = (B / "select_animation_mode.c").read_text()
+    raw = code.split("animation_modes[5] = {", 1)[1].split("};", 1)[0]
+    modes = [
+        list(map(int, row.split(",")))
+        for row in re.findall(r"\{([\d,\s]+),\s*\{0\}\}", raw)
+    ]
+    require(
+        len(modes) == 5
+        and all(len(row) == 11 for row in modes)
+        and hashlib.sha256(b"".join(bytes(row) + bytes(5) for row in modes)).hexdigest()
+        == table["original_sha256"],
+        "mode flags differ from the compiled table",
+    )
+    labels = {}
+    for filename in ("auto-demo-work-titles.json", "special-disc/system-text.json"):
+        ledger = json.loads((match.ROOT / "corpus/zh" / filename).read_text())
+        labels.update({r["source_text"]: r["translation"] for r in ledger["entries"]})
+    rows = {}
+    for r in lists:
+        kind, slot = r["kind"], int(r["slot"])
+        key = kind + str(slot)
+        metrics = {
+            k: int(r[k])
+            for k in (
+                "records",
+                "zero",
+                "wide",
+                "multi",
+                "support",
+                "actions",
+                "pilots",
+                "native",
+                "four",
+            )
+        }
+        require(
+            key not in rows
+            and 0 < metrics["records"] <= metrics["actions"] <= 3 * metrics["records"]
+            and metrics["records"] == metrics["native"] + metrics["four"]
+            and metrics["four"] == int(key == "ST21")
+            and metrics["zero"] == int(key == "ST9")
+            and all(
+                0 <= metrics[k] <= metrics["actions"]
+                for k in ("wide", "multi", "support")
+            )
+            and all(len(bytes.fromhex(r[k])) == 32 for k in ("packed", "replay")),
+            "invalid indexed list " + key,
+        )
+        rows[key] = dict(
+            kind=kind,
+            slot=slot,
+            title=labels[r["title"]] if kind == "ST" else r["title"],
+            **metrics,
+        )
+    require(
+        list(rows) == [k + str(i) for k, n in (("OP", 3), ("ST", 28)) for i in range(n)]
+        and sum(r["records"] for r in rows.values()) == 1051
+        and sum(r["actions"] for r in rows.values()) == 2159
+        and len({r["replay"] for r in lists}) == 31,
+        "incomplete OP/ST records",
+    )
+    live = {}
+    for r in traces:
+        kind = r["kind"]
+        key = kind if kind == "viewer" else kind + r["slot"]
+        run = {
+            k: int(r[k])
+            for k in (
+                "mode",
+                "records",
+                "actions",
+                "waits",
+                "again",
+                "result",
+                "first",
+                "last",
+                "decoded",
+                "native",
+            )
+        }
+        require(
+            key not in live
+            and run["mode"] == {"viewer": 2, "OP": 3, "ST": 4}[kind]
+            and run["last"] > run["first"] > 0
+            and run["again"] + 1 == run["records"]
+            and int(r["checked"]) == 145805
+            and r["joined"]
+            == "cbc46fd81fb8c781c9d960a6624113061da2bb8af78bd43fe5df8e67a0d0fc88"
+            and len(bytes.fromhex(r["snapshot"])) == 32,
+            "invalid phase receipt " + key,
+        )
+        if key == "viewer":
+            require(
+                (run["decoded"], run["waits"], run["result"], run["records"])
+                == (0, 0, 1, 1),
+                "direct route",
+            )
+        else:
+            require(
+                all(run[k] == rows[key][k] for k in ("records", "actions", "native"))
+                and run["decoded"] == run["records"]
+                and run["result"] == 2
+                and run["waits"] > 0
+                and r["edge"]
+                == {"ST21": "targets=4>3", "ST9": "source=0"}.get(key, "-"),
+                "incorrect indexed route " + key,
+            )
+        live[key] = run
+    require(
+        {"viewer", "OP0", "OP1", "OP2", "ST9", "ST21"} <= live.keys(),
+        "missing phase traces",
+    )
+    return dict(modes=modes, lists=rows, live=live)
+
+
 def node_runs(cases, objects):
     # Keep these controls separate. Three cases repeat the RE1-C playback,
     # and must not be counted as additional dispatch coverage.
@@ -661,6 +779,7 @@ def report():
         history=history,
         routes=routes,
         turnPlans=turn_runs(runs, csvrows("turns.csv")),
+        demos=demo_data(data, csvrows("demo-lists.csv"), csvrows("phase-routes.csv")),
         nodes=node_runs(runs, csvrows("nodes.csv")),
     )
 

@@ -24,7 +24,8 @@ typedef struct {
   u8 storage[516];
   int speed;
   float facing, reverse;
-  int index, mode, tick;
+  void *maps;
+  int mode, tick;
   s16 left, right, top, bottom;
   int active;
   float xscale, yscale;
@@ -309,8 +310,11 @@ typedef struct {
 } Actor;
 /* The two cut-in selectors are signed halfwords at ActorInfo +12 and +18. */
 typedef struct {
+  s16 values[3];
+} TraitMask;
+typedef struct {
   u8 group, subgroup;
-  u16 masks[3];
+  TraitMask masks;
 } CueMask;
 /* A profile contains seven 24-byte pilot records. The portrait code
  * uses +16 for the face and +20 for the name pointer in each. */
@@ -577,6 +581,7 @@ typedef struct {
 typedef struct {
   u64 value, reg;
 } GsPair;
+typedef struct Context Context;
 typedef struct {
   PageTable images, palettes;
   TextureBank textures[19];
@@ -584,17 +589,26 @@ typedef struct {
   GsPair *output;
   u8 gap[5328 - 5136];
   Bin bins[1024];
-  u8 rest[0xcc490 - 5328 - 1024 * sizeof(Bin)];
+  DrawPacket draw_packets[1280];
+  Tag bin_tags[1280];
+  Transform overlay, world, spare, panel, hud;
+  SpriteBlock sprites[1280];
+  AnimNode nodes[1280];
+  Tag sprite_tags[1280], node_tags[1280];
   Shadow shadows[9];
   Part parts[32];
-  u8 rest1[132];
+  Playback input;
+  u8 rest1[16 - sizeof(Playback)];
+  u8 node_pool[32], sprite_pool[32], packet_pool[32];
+  Context *context;
+  u8 indices[16];
   Files files;
   u8 pad_file[4];
   Notice notices[3];
   LayerInfo scenes[2];
   Timeline timeline;
   u8 rest3[48];
-  u32 reverse, pad, direction;
+  u32 reverse, previous, direction, first_reversal, force_end;
 } Renderer;
 extern Renderer renderer;
 extern Transform world_default, hud_default, overlay_default;
@@ -729,13 +743,11 @@ struct FileIndex {
   int *offsets;
   int id;
 };
-typedef struct {
+struct Context {
   struct FileIndex units, assets[2], cutins[2];
   int *offsets;
   int id;
-  struct FileIndex backgrounds;
-  u8 rest0[16];
-  struct FileIndex bundles;
+  struct FileIndex backgrounds, demos[2], bundles;
   TeamInfo teams[2];
   u8 more[8];
   ActionInfo actions[3];
@@ -743,7 +755,7 @@ typedef struct {
   u8 side, gap[11], recompute, show_targets, show_gate, show_panel, show_bands,
       pad1, show_portrait, pad2, enabled, cue_d, force_color, rest[5],
       sequence_mode, alternate, show_alt, cue_a, cue_b, extra;
-} Context;
+};
 extern Context *context;
 /* Twelve source portraits feed four slots. Each upload below transfers
  * one 16x16 palette followed by a 64x64 image. */
@@ -1258,16 +1270,24 @@ static inline void forget_textures(Renderer *r, int i) {
 }
 
 typedef struct {
-  u8 data[16];
+  s16 standard;
+  u16 pad, id;
+  s16 split;
+  u8 group, subgroup;
+  TraitMask masks;
 } PilotIndex;
 typedef struct {
-  u8 data[12];
+  u16 asset, id;
+  u8 group, subgroup;
+  TraitMask masks;
 } RobotIndex;
 typedef struct {
-  u8 data[8];
+  u16 id, bank;
+  u8 variant, show, number, alternate;
 } WeaponIndex;
 typedef struct {
-  u8 data[8];
+  u8 group, subgroup;
+  TraitMask masks;
 } BackgroundIndex;
 typedef struct {
   PilotIndex *pilots;
@@ -1290,7 +1310,7 @@ extern KeyCommand *skip_keys(Keys *);
 extern void bind_keys(Keys *, KeyHeader *), start_keys(Keys *),
     advance_key(Keys *), blend_key(Keys *, u16, Frame *);
 extern int accept_key(Keys *, u16);
-extern void init_view(LayerInfo *, int, u8),
+extern void init_view(LayerInfo *, void *, int),
     measure_view(LayerInfo *, float, float, float),
     update_view(LayerInfo *, u16, int), bind_view_keys(LayerInfo *, u8 *);
 extern float scene_shift(LayerInfo *), scene_scale(LayerInfo *),
@@ -1506,7 +1526,7 @@ static inline int restore_hit(Target *h) {
   return h->flag == 0 && h->info->flag == 0;
 }
 
-extern Battle *start_battle(Battle *, void *, Transform *);
+extern Battle *start_battle(Battle *, void *, Transform *, int);
 extern int first_reversal;
 extern void bind_scene(Actor *, LayerInfo *, u8);
 extern Actor *init_actor(Actor *, Parent *, Transform *, Actor *);
@@ -1584,5 +1604,93 @@ static inline Turn *new_turn(Timeline *line, u8 kind) {
 #else
 #define AK_OFFSET(type, member) __builtin_offsetof(type, member)
 #endif
+
+/* Alternate playback uses a header in Files.data. Files.offsets
+ * contains the texture offset at +4 and the record offsets at +8. */
+typedef struct {
+  int count;
+} DemoTable;
+typedef struct {
+  u8 side, extra, actions, sound, pad[12];
+} Demo;
+typedef struct {
+  u16 count, background, key, pad, flags, rest[3];
+} DemoTeam;
+typedef struct {
+  int voice;
+  u32 pilots;
+  int hp, en;
+} DemoMember;
+typedef struct {
+  int face;
+  u8 pad[8];
+  char text[20];
+} DemoPilot;
+typedef struct {
+  u8 flags, mode, selected, weapon;
+  u16 damage;
+  u8 sources, state, bank, mark, reactions[3], types[3];
+} DemoAction;
+typedef struct {
+  u8 side, mode, pad[14];
+} DemoMode;
+typedef struct {
+  u8 flag, special, extra, form, pad[12];
+} DemoHit;
+extern DemoMode demo_modes[];
+extern DemoHit demo_hits[];
+extern int last_demo_sound, demo_cursor;
+extern Files demo_files;
+extern CueWindow text_window;
+extern AssetIndex asset_db;
+extern void play_demo_sound(int, int, int, int, int, int),
+    stop_demo_sound(void), wait_sound(int);
+extern void bind_animation(Renderer *, Context *, int),
+    init_animation(Renderer *), close_animation(Renderer *),
+    load_animation_files(Context *);
+extern void read_playback(Playback *);
+extern void destroy_world(Battle *);
+extern u16 battle_tick(Battle *);
+extern void bind_demo_texture(Files *),
+    request_demo(Files *, struct FileIndex *);
+extern void decode_hit(Demo *, ActionInfo *, DemoAction *, int),
+    decode_extra_hit(Demo *, ActionInfo *, DemoAction *, int),
+    decode_demo(Demo *, Context *);
+extern int phase_wait(void), phase_prepare(void), phase_play(void);
+
+extern int animation_file_id(char *);
+
+extern char srvc_seg[], srvc_bin[];
+
+extern char twp_seg[], twp_bin[];
+
+extern char tbg_seg[], tbg_bin[];
+
+extern char trb_seg[], trb_bin[];
+
+extern char tci_seg[], tci_bin[];
+
+extern char tba_seg[], tba_bin[];
+
+extern char tici_seg[], tici_bin[];
+
+extern char tricmn_seg[], tricmn_bin[];
+
+extern char op_seg[], op_bin[];
+
+extern char st_seg[], st_bin[];
+
+typedef struct {
+  u8 recompute, show_targets, show_gate, show_panel, show_bands, pad1,
+      show_portrait, pad2, enabled, cue_d, force_color, pad[5];
+} AnimationMode;
+extern const AnimationMode animation_modes[];
+
+extern void init_notice(Notice *), reset_playback(Playback *, u8, u8),
+    init_bins(Renderer *, Bin *, int);
+extern void init_portraits(Portraits *), release_portraits(Portraits *);
+
+extern float battle_depth;
+extern const float panel_depth;
 
 #endif

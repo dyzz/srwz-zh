@@ -1,4 +1,7 @@
 unit	symbol	address	size	section
+decode_demo	demo_modes	0x487610	112	data
+demo_target	demo_hits	0x487680	112	data
+select_animation_mode	animation_modes	0x4b3c20	80	rodata
 cue_speaker	speaker_cases	0x4b3d50	56	rodata
 attach_actor_part	actor_part_cases	0x4b3f60	60	rodata
 tick_root	root_cases	0x4b3fa0	32	rodata

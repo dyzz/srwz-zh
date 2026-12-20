@@ -544,6 +544,65 @@
   $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
   $("method").append(el("p","纯 C / C++ 与调用 EE 块传送或 VU0 向量辅助函数的源码分开统计。后者保留主机标量实现，字节核验只用 EE 构建。原盘 VU0 筛选按 COP2、LQC2、SQC2 指令识别，包含未匹配函数，与前两项有重叠。"));
   const byPc=new Map(rows.map(f=>[f.pc,f]));
+  const demos=SP_PROGRESS.demos, indexedLists=Object.values(demos.lists);
+  const phaseLabels=["配置 0","配置 1","普通鉴赏","标题待机","战斗剧场"];
+  const phaseKeys=["mode0","mode1","viewer","op0","st0"];
+  const phaseTotals=k=>sum(indexedLists.map(r=>r[k]));
+  const liveIndexed=sum(Object.values(demos.live).map(r=>r.decoded));
+  $("phase-count").textContent="5 种模式 · "+fmt(phaseTotals("records"))+" 段索引演出";
+  $("demo-total").textContent="OP 与 ST 共 "+indexedLists.length+" 组，"+fmt(phaseTotals("records"))+" 段、"+
+    fmt(phaseTotals("actions"))+" 条行动。全部按原盘指令离线复算。另有 "+fmt(phaseTotals("native"))+
+    " 段通过两档 Clang 编译的 C 函数对照，主机测试排除了第四目标跨槽的 1 段。ARMSX2 已核对 "+liveIndexed+" 段索引演出的内存。";
+  const phaseButtons=phaseLabels.map((label,i)=>{
+    const b=el("button");
+    b.append(el("span","MODE "+i),label);
+    b.onclick=()=>{location.hash="phases-"+phaseKeys[i];};
+    $("phase-tabs").append(b);
+    return b;
+  });
+  $("demo-list").onchange=()=>{location.hash="phases-"+$("demo-list").value.toLowerCase();};
+  function showPhase(key){
+    const id=key.toUpperCase();
+    const list=demos.lists[id], mode=list?(list.kind==="OP"?3:4):key==="mode0"?0:key==="mode1"?1:2;
+    const receipt=demos.live[list?id:phaseKeys[mode]];
+    const flags=demos.modes[mode];
+    phaseButtons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===mode)));
+    $("demo-picker").hidden=!list;
+    if(list){
+      const s=$("demo-list");
+      s.replaceChildren();
+      for(const r of indexedLists.filter(x=>x.kind===list.kind))
+        s.add(new Option(zn(r.slot+1)+"　"+r.title,r.kind+r.slot));
+      s.value=id;
+      $("demo-id").textContent=list.kind+" · 索引 "+list.slot;
+    }
+    const chain=[[0x2e9df0,"绑定战斗"]];
+    if(list)chain.push([0x2e95d0,"等待读取"]);
+    chain.push([0x2e9670,"准备演出"]);
+    if(list)chain.push([0x2e9170,"解码记录"]);
+    chain.push([0x30d8f0,"生成回合"],[0x30e190,"开场"],[0x2e9c10,"播放与退出"]);
+    $("phase-path").replaceChildren(...chain.map(([pc,label])=>{
+      const a=link(label,bodyLink(pc));
+      if([0x2e95d0,0x2e9670,0x2e9c10].includes(pc))a.className="callback";
+      a.append(el("small",hex(pc)));
+      return a;
+    }));
+    $("phase-name").textContent=list?list.title+" · "+list.records+" 段":phaseLabels[mode]+" · 直接读取战斗资料";
+    $("phase-flags").replaceChildren(...[[0,"重算反应"],[1,"目标提示"],[4,"信息框底图"],[6,"头像"]].map(([i,label])=>
+      el("span",label+(flags[i]?" 开":" 关"),flags[i]?"on":"")));
+    let src=list?"离线解析了 "+list.actions+" 条行动、"+list.pilots+" 条驾驶员记录。其中 "+list.wide+" 条行动设置广域标志，"+
+      list.multi+" 条按对方队伍人数展开目标。":"无需等待索引文件。开场后主循环每帧返回一个状态，播放回调负责清理和通知上层。";
+    if(list?.zero)src+=" 第 16 段的第二条行动没有写入新来源，保留原来的 64 字节，来源计数仍为 1。";
+    if(list?.four)src+=" 第 21 段第一条行动的第四目标写到了分屏槽。回合表里的成员号 3 又覆盖了目标计数 4。";
+    $("phase-source").textContent=src;
+    $("phase-badge").textContent=receipt?"ARMSX2 · 日版 SP 原盘":"静态核对";
+    $("phase-actual").textContent=receipt?(list?
+      "等待回调 "+receipt.waits+" 次，完整核对 "+receipt.records+" 段的解码、回合表和索引回填。续播 "+receipt.again+" 次，列表结束返回 "+receipt.result+"。":
+      "普通鉴赏即时档按下取消键后，主循环返回 1。执行世界与渲染资源清理，播放回调同帧返回 1。"):
+      (list?"本组仅有离线记录。":"原盘配置表和模式选择函数均已字节匹配，此模式尚未加入回调实测。");
+    $("phase-exit").textContent=list?"主循环返回 1 时判断下一段。逐段前进或后退越界时返回 2，大步跳转停在首尾。":
+      "配置开关决定哪些路径可以执行。各图层另有独立的显示条件。";
+  }
   const plans=SP_PROGRESS.turnPlans;
   $("turn-count").textContent="ARMSX2 · "+plans.length+" 份即时档";
   for(const r of plans)$("turn-case").add(new Option(r.case==="jp"?"日版 SP 原盘":titleOf(r),r.case));
@@ -652,6 +711,14 @@
   const pairCount=sum([...outgoing.values()].map(m=>m.size));
   $("call-note").append("在战斗代码内识别到 "+fmt(siteCount)+" 处直接调用或尾跳转，合计 "+fmt(pairCount)+" 对函数。间接调用与区间外代码单独处理。",link("查看指令位置 ↗","matching/battle/calls.tsv"));
   const description={
+    "0x2eced0":"读取五行模式表，每行复制 11 个开关。配置 3、4 启用 OP、ST 记录，分别使用 Start 与取消键退出。",
+    "0x2e9df0":"设置上下文和对象池，直接进入准备阶段，或按模式请求 OP、ST 的一组记录。",
+    "0x2e95d0":"等待读取结束后建立偏移表和数据指针。OP 还会将纹理绑定到 18 号槽。",
+    "0x2e9670":"清理页标志和六个机体标记，按需解码，再生成回合表，补齐背景、机体、驾驶员、武器索引并进入开场。",
+    "0x2e9170":"两队各有八个机体槽，驾驶员记录数可变，随后每条 16 字节行动还原为 304 字节的上下文资料。",
+    "0x2e9c10":"主循环仍在播放时返回 0。收到结束信号后清理资源，按模式和游标决定继续准备下一段还是返回。",
+    "0x2ed070":"绑定上下文、两组 1,280 槽对象池和图元队列，再把背景地图地址传给两个视图。",
+    "0x2ed1a0":"重置按键和方向，准备四个默认变换，初始化 1,280 个图元、32 个动画部件和 9 个影子。",
     "0x2f3360":"按关键帧标志分别插值姿态、中心偏移、纹理范围、颜色和材质参数。插值路径写回 64 字节，相邻或逆序时刻复制全部 80 字节。",
     "0x2f47b0":"将四个无符号颜色分量转为浮点，每个分量乘以 1/128。值 128 对应倍率 1。",
     "0x2f4c20":"用缩放、旋转和平移建立子矩阵。若有父节点，计算父矩阵乘子矩阵，再合成颜色倍率和标志。图元、机体和影子都使用此入口。",
@@ -771,6 +838,12 @@
     if(f){openFunction(f);return;}
     if(modal.open)modal.close();
     previousSection=location.hash;
+    const phaseRoute=location.hash.match(/^#phases(?:-(mode[01]|viewer|op[0-2]|st\d{1,2}))?$/);
+    if(phaseRoute){
+      $("phases").open=true;
+      showPhase(phaseRoute[1]||"viewer");
+      $("phases").scrollIntoView({block:"start"});
+    }
     const qroute=location.hash.match(/^#queues-(owner|world|scene)-([0-9a-f]+)$/);
     if(qroute||location.hash==="#queues"){
       $("queues").open=true;
@@ -788,5 +861,6 @@
     if(location.hash==="#nodes")$("nodes").open=true;
   }
   window.addEventListener("hashchange",jump);
+  showPhase("viewer");
   jump();
 })();

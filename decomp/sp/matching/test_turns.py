@@ -11,6 +11,10 @@ HERE = Path(__file__).resolve().parent
 
 def compile_planner(out, level, *, replay):
     src = "turn_replay.c" if replay else "turn_cases.c"
+    return compile_test(out, level, src)
+
+
+def compile_test(out, level, src):
     program = Path(out) / (src[:-2] + level)
     subprocess.run(
         [

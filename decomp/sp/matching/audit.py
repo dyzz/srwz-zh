@@ -145,6 +145,25 @@ def negative_tests(elf, text, layout, tables):
                 0x30DF60: "first target index after destruction",
             }
         )
+    if any(r["symbol"] == "phase_play" for r in layout):
+        mutations.update(
+            {
+                0x2E8FD8: "two offsets per indexed animation",
+                0x2E9258: "stride between packed pilots",
+                0x2E9644: "next phase after file load",
+                0x2E99F4: "split weapon lookup",
+                0x2E9BC0: "world constructor call",
+                0x2E9CC8: "advance indexed animation",
+                0x2E9D70: "end of animation list result",
+                0x2E9EB0: "file wait phase store",
+                0x2ECFF0: "select OP input",
+                0x2ED0F0: "allocate animation node pool",
+                0x2ED31C: "part stride",
+                0x487660: "demo side inversion",
+                0x4876E3: "last demo hit form",
+                0x4B3C59: "OP cue mode",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

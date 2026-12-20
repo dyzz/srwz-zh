@@ -7,15 +7,16 @@ u8 cue_unit_differs(ActorInfo *v, CueRule *r) { return v->id != r->value; }
 u8 exclude_unit(ActorInfo *v, CueRule *r) {
   int group = r->group;
   if (!group) {
-    if ((v->traits.masks[0] >> r->value) & 1)
+    if (((u16)v->traits.masks.values[0] >> r->value) & 1)
       return 0;
   } else {
     int subgroup = r->subgroup;
     if (!subgroup) {
-      if (v->traits.group == group && ((v->traits.masks[1] >> r->value) & 1))
+      if (v->traits.group == group &&
+          (((u16)v->traits.masks.values[1] >> r->value) & 1))
         return 0;
     } else if (v->traits.group == group && v->traits.subgroup == subgroup &&
-               ((v->traits.masks[2] >> r->value) & 1))
+               (((u16)v->traits.masks.values[2] >> r->value) & 1))
       return 0;
   }
   return 1;
@@ -28,15 +29,16 @@ u8 different_pilot(Pilot *v, CueRule *r) { return v->id != r->value; }
 u8 exclude_pilot(Pilot *v, CueRule *r) {
   int group = r->group;
   if (!group) {
-    if ((v->traits.masks[0] >> r->value) & 1)
+    if (((u16)v->traits.masks.values[0] >> r->value) & 1)
       return 0;
   } else {
     int subgroup = r->subgroup;
     if (!subgroup) {
-      if (v->traits.group == group && ((v->traits.masks[1] >> r->value) & 1))
+      if (v->traits.group == group &&
+          (((u16)v->traits.masks.values[1] >> r->value) & 1))
         return 0;
     } else if (v->traits.group == group && v->traits.subgroup == subgroup &&
-               ((v->traits.masks[2] >> r->value) & 1))
+               (((u16)v->traits.masks.values[2] >> r->value) & 1))
       return 0;
   }
   return 1;
@@ -46,15 +48,16 @@ u8 exclude_pilot(Pilot *v, CueRule *r) {
 u8 exclude_team(TeamInfo *v, CueRule *r) {
   int group = r->group;
   if (!group) {
-    if ((v->traits.masks[0] >> r->value) & 1)
+    if (((u16)v->traits.masks.values[0] >> r->value) & 1)
       return 0;
   } else {
     int subgroup = r->subgroup;
     if (!subgroup) {
-      if (v->traits.group == group && ((v->traits.masks[1] >> r->value) & 1))
+      if (v->traits.group == group &&
+          (((u16)v->traits.masks.values[1] >> r->value) & 1))
         return 0;
     } else if (v->traits.group == group && v->traits.subgroup == subgroup &&
-               ((v->traits.masks[2] >> r->value) & 1))
+               (((u16)v->traits.masks.values[2] >> r->value) & 1))
       return 0;
   }
   return 1;
@@ -64,15 +67,16 @@ u8 exclude_team(TeamInfo *v, CueRule *r) {
 u8 exclude_group(const ExtraCode *v, CueRule *r) {
   int group = r->group;
   if (!group) {
-    if ((v->traits.masks[0] >> r->value) & 1)
+    if (((u16)v->traits.masks.values[0] >> r->value) & 1)
       return 0;
   } else {
     int subgroup = r->subgroup;
     if (!subgroup) {
-      if (v->traits.group == group && ((v->traits.masks[1] >> r->value) & 1))
+      if (v->traits.group == group &&
+          (((u16)v->traits.masks.values[1] >> r->value) & 1))
         return 0;
     } else if (v->traits.group == group && v->traits.subgroup == subgroup &&
-               ((v->traits.masks[2] >> r->value) & 1))
+               (((u16)v->traits.masks.values[2] >> r->value) & 1))
       return 0;
   }
   return 1;
@@ -82,15 +86,16 @@ u8 exclude_group(const ExtraCode *v, CueRule *r) {
 u8 exclude_branch(const TraitBranch *v, CueRule *r) {
   int group = r->group;
   if (!group) {
-    if ((v->traits.masks[0] >> r->value) & 1)
+    if (((u16)v->traits.masks.values[0] >> r->value) & 1)
       return 0;
   } else {
     int subgroup = r->subgroup;
     if (!subgroup) {
-      if (v->traits.group == group && ((v->traits.masks[1] >> r->value) & 1))
+      if (v->traits.group == group &&
+          (((u16)v->traits.masks.values[1] >> r->value) & 1))
         return 0;
     } else if (v->traits.group == group && v->traits.subgroup == subgroup &&
-               ((v->traits.masks[2] >> r->value) & 1))
+               (((u16)v->traits.masks.values[2] >> r->value) & 1))
       return 0;
   }
   return 1;

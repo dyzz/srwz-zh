@@ -30,7 +30,7 @@
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
-  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">查看统计范围</a></p>
+  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a></p>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
       <div class="source">按函数数与字节数统计，点击查看对应清单</div>
@@ -58,6 +58,20 @@
     <div class="row strip-caption"><b>战斗核心地址分布</b><span id="spread"></span></div>
     <div class="map" id="map" role="img" aria-label="按原盘地址标出已匹配区间，三角形是当前选择"></div>
     <div class="row maplabels" id="addresses"></div>
+    <details id="phases">
+      <summary>从战斗入口到播放结束<span id="phase-count"></span></summary>
+      <p>原盘的<a href="#fn-2eced0">模式选择函数</a>从 0x4B3C20 读取五种配置。切换模式可查看启动顺序和回调。每轮由 <a href="#fn-2e9ee0">battle_drive</a> 调用 0x685840 中保存的函数。这里的追踪独立于上方的阶段统计。</p>
+      <div id="phase-tabs" aria-label="选择战斗输入模式"></div>
+      <div class="q-select" id="demo-picker"><label for="demo-list">选择列表</label><select id="demo-list"></select><span id="demo-id" class="mono"></span></div>
+      <div id="phase-path" aria-label="启动与回调顺序"></div>
+      <div id="phase-notes" aria-live="polite">
+        <div><h3 id="phase-name"></h3><div id="phase-flags"></div><p id="phase-source"></p></div>
+        <div><h3 id="phase-badge"></h3><p id="phase-actual"></p><p id="phase-exit"></p></div>
+      </div>
+      <p id="demo-total"></p>
+      <p>两个边界样本可直接跳转到<a href="#phases-st9">来源数为 0 的行动</a>和<a href="#phases-st21">第四目标覆盖计数</a>。所有记录使用从 1 开始的序号，内存索引从 0 开始。</p>
+      <p class="links"><a href="#turns">普通鉴赏回合表</a><a href="../../docs/battle-wide-re1/RE1-O.md">核验方式 ↗</a><a href="../../docs/battle-wide-re1/demo-lists.csv">31 组离线结果 ↗</a><a href="../../docs/battle-wide-re1/phase-routes.csv">回调实测 ↗</a></p>
+    </details>
     <details id="turns">
       <summary>战斗资料如何生成回合表<span id="turn-count"></span></summary>
       <p><a href="#fn-30d8f0">回合表生成函数</a>从战斗上下文 +3344 开始逐条读取行动，每条 304 字节。先保存开场数据，再按条件加入分屏，随后写普通回合。表中每项 468 字节，计数包含结束标记。</p>

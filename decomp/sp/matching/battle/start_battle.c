@@ -1,7 +1,7 @@
 #include "ak.h"
 
 /* 0030E190 */
-Battle *start_battle(Battle *b, void *parent, Transform *owner) {
+Battle *start_battle(Battle *b, void *parent, Transform *owner, int mode) {
   Store *store = get_store();
   int i;
   Program *p;

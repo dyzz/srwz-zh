@@ -10,6 +10,15 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-O
+
+新增 15 个战斗函数、5,592 字节和三组参数表。累计 457 / 496 个、106,556 / 153,776 字节，按字节为 69.29%。其中纯 C/C++ 453 个、103,340 字节。联合链接涵盖 623 个函数、18 组表，含对齐共 145,805 字节。94 个单字节反例全部检出。
+
+- [入口](open_animation.c) 在 0x685840 写入回调。[等待读取](phase_wait.c) 只出现在索引播放路径。[准备](phase_prepare.c) 生成回合表，补齐背景、机体、驾驶员和武器索引后启动世界。[播放](phase_play.c) 根据主循环的结果决定是否准备下一段。
+- [模式表](select_animation_mode.c)、[行动表](decode_demo.c)、[目标表](demo_target.c) 共 304 字节。OP 与 ST 有独立的分段索引。[读取](demo_files_io.c) 的第一项是偏移表，第二项是数据起点。成对文件名和位置见 [十组资源的装载顺序](load_animation_files.c)。
+- [绑定](bind_animation.c) 将世界对象 +13512 的背景地图交给两个视图。0x685870 + 0x34C8 = 0x688D38，低半字有符号，0x2ED158 处的高半字进位到 0x69。[重定位审计](../mwlink.py) 逐对读取输入 REL 的高、低加数，核对 1,619 对。两版 MW 工具链生成的联合 ELF 相同。
+- [原盘指令复算和 ARMSX2](../../../../docs/battle-wide-re1/RE1-O.md) 分开记录。战斗精选 1 的第四目标会跨槽，主机的类型化 C 测试明确拒绝此输入。原始字段和控制流照常保留。
+
 ## RE1-N
 
 新增 7 个战斗函数、4,616 字节。累计 442 / 496 个、100,964 / 153,776 字节，按字节为 65.66%。其中纯 C/C++ 438 个、97,748 字节。联合链接涵盖 608 个函数和 15 组表，含对齐共 139,785 字节。两次独立构建及两版 MW 编译器均通过，80 个单字节反例全部检出。
@@ -140,11 +149,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1n-check
+R=work/re1/re1o-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-N --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-O --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

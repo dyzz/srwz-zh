@@ -79,3 +79,17 @@ address	role	result	diagnostic
 0x30db14	actor mark reset	detected	joined .text.306230 DIFF 0x30db14 0e->0f
 0x30df30	second target index in the branch delay slot	detected	joined .text.306230 DIFF 0x30df30 01->00
 0x30df60	first target index after destruction	detected	joined .text.306230 DIFF 0x30df60 2d->2c
+0x2e8fd8	two offsets per indexed animation	detected	joined .text.2e8cf0 DIFF 0x2e8fd8 c0->c1
+0x2e9258	stride between packed pilots	detected	joined .text.2e8cf0 DIFF 0x2e9258 20->21
+0x2e9644	next phase after file load	detected	joined .text.2e8cf0 DIFF 0x2e9644 70->71
+0x2e99f4	split weapon lookup	detected	joined .text.2e8cf0 DIFF 0x2e99f4 50->51
+0x2e9bc0	world constructor call	detected	joined .text.2e8cf0 DIFF 0x2e9bc0 64->65
+0x2e9cc8	advance indexed animation	detected	joined .text.2e8cf0 DIFF 0x2e9cc8 21->20
+0x2e9d70	end of animation list result	detected	joined .text.2e8cf0 DIFF 0x2e9d70 02->03
+0x2e9eb0	file wait phase store	detected	joined .text.2e8cf0 DIFF 0x2e9eb0 40->41
+0x2ecff0	select OP input	detected	joined .text.2ecd40 DIFF 0x2ecff0 07->06
+0x2ed0f0	allocate animation node pool	detected	joined .text.2ecd40 DIFF 0x2ed0f0 70->71
+0x2ed31c	part stride	detected	joined .text.2ecd40 DIFF 0x2ed31c 20->21
+0x487660	demo side inversion	detected	joined .data.decode_demo DIFF 0x487660 01->00
+0x4876e3	last demo hit form	detected	joined .data.demo_target DIFF 0x4876e3 01->00
+0x4b3c59	OP cue mode	detected	joined .rodata.select_animation_mode DIFF 0x4b3c59 02->03

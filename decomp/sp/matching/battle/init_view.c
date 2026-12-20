@@ -6,7 +6,7 @@
 #endif
 
 /* 002F22F0 */
-void init_view(LayerInfo *s, int index, u8 side) {
+void init_view(LayerInfo *s, void *maps, int side) {
   s->side = side;
   {
     Image *p = &s->open.effect;
@@ -19,7 +19,7 @@ void init_view(LayerInfo *s, int index, u8 side) {
     image_init(p, data);
   }
   s->active = 0;
-  s->index = index;
+  s->maps = maps;
   s->mode = 17;
 }
 
