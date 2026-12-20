@@ -351,7 +351,7 @@ int attack_kind(SourceOrder *s, TargetOrder *t) {
     return action_codes.attack[s->kind];
   if (!has_variants(s->squad, t->squad))
     return 1;
-  list_variants(s->squad, s->index, t->squad, ids, &size, bits);
+  list_variants(s->squad, (u16)s->index, t->squad, ids, &size, bits);
   low5 = 0;
   low0 = 0;
   low1 = 0;

@@ -19,9 +19,16 @@ typedef struct {
   int weapons[4];
 } CombinedList;
 typedef struct {
-  u8 pad[26];
-  u8 one : 1, paired : 1, multi : 1, other : 5;
+  u8 pad[10];
+  u16 active;
+  u8 extra[14];
+  u8 one : 1, paired : 1, multi : 1, preferred : 1, other : 4;
+  u8 group;
 } WeaponBits;
+typedef struct {
+  WeaponBits *info;
+  u8 extra[4];
+} FormSlot;
 typedef struct {
   s16 id;
 } UnitIdentity;
@@ -35,7 +42,7 @@ typedef struct {
   PilotEntry *entry;
 } MapPilot;
 struct MapUnit {
-  u8 gap[168];
+  FormSlot weapons[21];
   UnitIdentity *model;
   u8 pad[4];
   MapPilot *pilots[6];
@@ -179,7 +186,7 @@ typedef struct {
   FlagByte lo, hi;
 } FlagPair;
 extern int has_variants(Squad *, Squad *);
-extern void list_variants(Squad *, u16, Squad *, s16 *, s16 *, FlagPair *);
+extern void list_variants(Squad *, int, Squad *, s16 *, s16 *, FlagPair *);
 
 #ifdef SRWZ_MAINLINE
 extern s16 pilot_groups[];
