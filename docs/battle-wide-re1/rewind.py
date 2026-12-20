@@ -15,7 +15,7 @@ from verify import build_model
 
 
 def capture(folder, output):
-    with (ROOT / "decomp/sp/matching/baseline.tsv").open() as f:
+    with (ROOT / "decomp/sp/matching/controls/re1a.tsv").open() as f:
         baseline = list(csv.DictReader(f, delimiter="\t"))
     iso = ROOT / "build/iso/test/battle-wide-v4-sp.iso"
     card = ROOT.parent / "work/sp-bgm-fixed/attacks-card/save/Mcd001.ps2"

@@ -1,0 +1,12 @@
+address	role	result	diagnostic
+0x4117f0	branch displacement	detected	joined .text.411790 DIFF 0x4117f0 13->12
+0x411810	zero extension in branch delay slot	detected	joined .text.411790 DIFF 0x411810 ff->fe
+0x411834	default slot call	detected	joined .text.411790 DIFF 0x411834 70->71
+0x411838	call delay slot	detected	joined .text.411790 DIFF 0x411838 2d->2c
+0x41185c	function alignment	detected	joined .text.411790 DIFF 0x41185c 00->01
+0x432048	dispatch jalr	detected	joined .text.42e970 DIFF 0x432048 09->08
+0x49ff16	last byte of mode map	detected	joined .data.shortcuts DIFF 0x49ff16 06->07
+0x4a0970	handler pointer	detected	joined .data.dispatch DIFF 0x4a0970 20->21
+0x4a09b0	input pointer	detected	joined .data.dispatch DIFF 0x4a09b0 70->71
+0x4c363c	alignment between two switch tables	detected	joined .rodata.settings DIFF 0x4c363c 00->01
+0x4cacf9	last byte of small data	detected	joined .sdata.validate DIFF 0x4cacf9 ff->fe

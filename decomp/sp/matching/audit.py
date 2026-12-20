@@ -1,0 +1,176 @@
+"""Check a joined RE1-B ELF, run byte mutations and survey rebased jump tables."""
+
+import argparse
+import struct
+from collections import Counter
+from pathlib import Path
+
+import match
+from menu_graph import BASE, inspect_menu
+
+MUTATIONS = {
+    0x4117F0: "branch displacement",
+    0x411810: "zero extension in branch delay slot",
+    0x411834: "default slot call",
+    0x411838: "call delay slot",
+    0x41185C: "function alignment",
+    0x432048: "dispatch jalr",
+    0x49FF16: "last byte of mode map",
+    0x4A0970: "handler pointer",
+    0x4A09B0: "input pointer",
+    0x4C363C: "alignment between two switch tables",
+    0x4CACF9: "last byte of small data",
+}
+
+
+def negative_tests(elf, text, layout, tables):
+    """Change private bytearrays only. The original and rebuilt files are read-only."""
+    match.joined_ranges(elf, text, layout, tables)
+    sections = list(match.elf_sections(elf))
+    for addr, kind in MUTATIONS.items():
+        (offset,) = [
+            pos + addr - va
+            for _, ty, flags, va, pos, size in sections
+            if ty == 1 and flags & 2 and va <= addr < va + size
+        ]
+        changed = bytearray(elf)
+        changed[offset] ^= 1
+        try:
+            match.joined_ranges(changed, text, layout, tables)
+        except ValueError as error:
+            if f"DIFF {addr:#x} " not in str(error):
+                raise
+            yield dict(
+                address=hex(addr), role=kind, result="detected", diagnostic=str(error)
+            )
+        else:
+            raise AssertionError(f"missed mutation at {addr:#x}")
+
+
+def signed(word):
+    return (word & 0x7FFF) - (word & 0x8000)
+
+
+def table_for(window, idx):
+    """Recognize LUI, ADDIU, SLL, ADDU, LW and JR on the same registers.
+
+    The scheduler can place the scale before or after the low half of the address.
+    Require a self-contained table address. Exclude preloaded bases.
+    """
+    for j, high in enumerate(window):
+        if high >> 26 != 15:
+            continue
+        upper = (high >> 16) & 31
+        for k, low in enumerate(window[j + 1 :], j + 1):
+            if low >> 26 != 9 or (low >> 21) & 31 != upper:
+                continue
+            base = (low >> 16) & 31
+            for i, add in enumerate(window[k + 1 : -2], k + 1):
+                if add & 0xFC0007FF != 0x21:
+                    continue
+                left, right, dest = (add >> 21) & 31, (add >> 16) & 31, (add >> 11) & 31
+                if base not in (left, right):
+                    continue
+                scaled = left if right == base else right
+                if ((idx << 16) | (scaled << 11) | (2 << 6)) not in window[:i]:
+                    continue
+                lw, jr = window[i + 1 : i + 3]
+                if (
+                    lw & 0xFFE0FFFF == 0x8C000000 | (dest << 21)
+                    and jr == (((lw >> 16) & 31) << 21) | 8
+                ):
+                    return ((high & 65535) << 16) + signed(low)
+    return None
+
+
+def survey(text):
+    """Conservative sample, not a claim to recover all switch statements."""
+    words = struct.unpack(f"<{len(text) // 4}I", text)
+    for i, insn in enumerate(words[:-15]):
+        op = insn >> 26
+        if op not in (8, 9) or not signed(insn) or not ((insn >> 21) & 31):
+            continue
+        idx = (insn >> 16) & 31
+        check, branch = words[i + 1 : i + 3]
+        count = check & 65535
+        if check >> 26 != 11 or (check >> 21) & 31 != idx or not 1 <= count <= 4096:
+            continue
+        bound = (check >> 16) & 31
+        if branch >> 26 != 4 or (branch >> 16) & 1023 != bound << 5:
+            continue
+        addr = table_for(words[i + 3 : i + 15], idx)
+        if (
+            addr is None
+            or addr < BASE
+            or addr & 3
+            or addr + count * 4 > BASE + len(text)
+        ):
+            continue
+        targets = struct.unpack_from(f"<{count}I", text, addr - BASE)
+        if all(BASE <= t < BASE + len(text) and not t & 3 for t in targets):
+            yield dict(
+                address=hex(BASE + i * 4),
+                opcode="addi" if op == 8 else "addiu",
+                immediate=signed(insn),
+                table=hex(addr),
+                entries=count,
+                first_target=hex(min(targets)),
+                last_target=hex(max(targets)),
+            )
+
+
+def menu_references(text, layout):
+    """Direct J/JAL and aligned address literals, with no reachability assumed."""
+    watch = {0x430DB0, 0x430CE0, 0x4322F0, 0x431BC0, 0x414D30, 0x35B910}
+    names = {int(r["address"], 0): r["symbol"] for r in layout}
+    names[0x35B910] = "help_return"
+    for index, (word,) in enumerate(struct.iter_unpack("<I", text)):
+        site = BASE + 4 * index
+        if word in watch:
+            kind, target = "address", word
+        elif word >> 26 in (2, 3) and (word & 0x3FFFFFF) << 2 in watch:
+            kind, target = ("jal" if word >> 26 == 3 else "j"), (word & 0x3FFFFFF) << 2
+        else:
+            continue
+        owner = next(
+            (
+                r["symbol"]
+                for r in layout
+                if int(r["address"], 0) <= site < int(r["address"], 0) + int(r["size"])
+            ),
+            "-",
+        )
+        yield dict(
+            site=hex(site),
+            kind=kind,
+            owner=owner,
+            target=hex(target),
+            symbol=names[target],
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--elf", type=Path)
+    source.add_argument("--iso", type=Path)
+    parser.add_argument("joined", type=Path)
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    text = match.reference(args)
+    layout = match.rows(match.HERE / "layout.tsv")
+    tables = match.rows(match.HERE / "tables.tsv")
+    _, edges = inspect_menu(text, layout)
+    failures = list(negative_tests(args.joined.read_bytes(), text, layout, tables))
+    census = list(survey(text))
+    out = args.out or args.joined.parent
+    out.mkdir(parents=True, exist_ok=True)
+    match.write_report(out / "negative.tsv", failures)
+    match.write_report(out / "switches.tsv", census)
+    match.write_report(out / "references.tsv", list(menu_references(text, layout)))
+    print(len(edges), "direct calls,", len(failures), "mutations detected")
+    print("Rebased jump tables", dict(Counter(r["opcode"] for r in census)))
+
+
+if __name__ == "__main__":
+    main()

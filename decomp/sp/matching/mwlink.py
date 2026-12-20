@@ -1,0 +1,282 @@
+"""Cross-check RE1-B with MWLDPS2 and audit its retained MIPS relocations."""
+
+import argparse
+import collections
+import dataclasses
+import hashlib
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+from types import SimpleNamespace
+
+import match
+import tags
+from matrix import Profile
+from menu_graph import BASE, TABLE, inspect_menu
+
+# b22 is distributed here without mwldps2. Label that control as a mixed pair.
+B22 = "mwcps2-3.0b22-020926"
+B38 = "mwcps2-3.0b38-030307"
+B50 = match.DEFAULT_COMPILER
+B52 = "mwcps2-3.0b52-030722"
+PAIRS = [(B50, B50), (B52, B52), (B50, B38), (B38, B38), (B22, B38)]
+
+
+def script(layout, tables):
+    # Assign only span starts, leaving function alignment to the linker.
+    symbols = (match.HERE / "symbols.ld").read_text()
+    symbols = re.sub(r"PROVIDE\((.*)\);", r"\1;", symbols)
+    lines = [
+        "MEMORY {",
+        f"  MAIN (RWX) : ORIGIN = {BASE:#x}, LENGTH = 0x00000000",
+        "}",
+        "SECTIONS {",
+        symbols,
+        ".main_application :",
+        "{",
+    ]
+    for group in match.spans(layout):
+        lines.append("  . = " + group[0]["address"] + ";")
+        for unit in dict.fromkeys(row["unit"] for row in group):
+            lines.append(f"  {unit}.o(.text)")
+    for row in tables:
+        lines.append("  . = " + row["address"] + ";")
+        lines.append(f"  {row['unit']}.o(.{row['section']})")
+    return "\n".join([*lines, "} > MAIN", "}", ""])
+
+
+def section(blob, key):
+    ((pos, size),) = (
+        (offset, n)
+        for name, _, _, _, offset, n in match.elf_sections(blob)
+        if name == key
+    )
+    data = blob[pos : pos + size]
+    if len(data) != size:
+        raise ValueError("truncated " + key)
+    return data
+
+
+def symbols(blob):
+    names = section(blob, ".strtab")
+    for i, addr, size, info, _, index in struct.iter_unpack(
+        "<IIIBBH", section(blob, ".symtab")
+    ):
+        name = names[i : names.index(b"\0", i)].decode()
+        yield name, addr, size, info & 15, index
+
+
+def input_relocs(obj, final):
+    """Locate input REL entries by section index, including repeated .rodata."""
+    sections = list(match.elf_sections(obj))
+    shoff = struct.unpack_from("<I", obj, 32)[0]
+    stride = struct.unpack_from("<H", obj, 46)[0]
+    syms = list(symbols(obj))
+    bases = {}
+    for name, addr, _, kind, index in syms:
+        if index and kind in (1, 2):
+            base = final[name] - addr
+            if bases.setdefault(index, base) != base:
+                raise ValueError(f"object section moved within {name}")
+    for i, (name, kind, _, _, offset, size) in enumerate(sections):
+        if kind != 9:
+            continue
+        index = struct.unpack_from("<I", obj, shoff + i * stride + 28)[0]
+        _, _, flags, _, start, extent = sections[index]
+        if not flags & 2:  # MW debug categories are not loaded.
+            continue
+        for pos, info in struct.iter_unpack("<II", obj[offset : offset + size]):
+            if pos & 3 or pos + 4 > extent:
+                raise ValueError(f"invalid {name} offset {pos:#x}")
+            raw = struct.unpack_from("<I", obj, start + pos)[0]
+            yield bases[index] + pos, info & 255, syms[info >> 8][0], raw
+
+
+def relocated(kind, raw, target, gp):
+    """Expected linked word for the five encodings in this sample, including REL addends."""
+    if kind == 2:  # R_MIPS_32, including offsets into functions for switch cases
+        return (target + raw) & 0xFFFFFFFF
+    if kind == 4:  # R_MIPS_26
+        if raw >> 26 not in (2, 3) or target & 3 or target >= 0x10000000:
+            raise ValueError("unexpected J/JAL relocation")
+        return raw + (target >> 2)
+    # None of the field offsets in this sample changes the high half carry.
+    # Check the high half against both the input LUI and the actual linked word.
+    if kind == 5 and raw >> 26 == 15:  # R_MIPS_HI16
+        return raw + ((target + 0x8000) >> 16)
+    if kind == 6:  # R_MIPS_LO16
+        return (raw & 0xFFFF0000) | ((raw + target) & 0xFFFF)
+    if kind == 7:  # R_MIPS_GPREL16
+        delta = target - gp + (raw & 0x7FFF) - (raw & 0x8000)
+        if -32768 <= delta < 32768:
+            return (raw & 0xFFFF0000) | (delta & 0xFFFF)
+    raise ValueError(f"unsupported relocation {kind} to {target:#x}")
+
+
+def audit(blob, objects, layout, ranges, original):
+    """Compare MW output against GNU output that already matched SLPS_259.20."""
+    ((start, data),) = (
+        (addr, blob[pos : pos + size])
+        for name, kind, flags, addr, pos, size in match.elf_sections(blob)
+        if kind == 1 and flags & 2 and name == "MAIN"
+    )
+    if start != BASE or blob[36:40] != original[36:40]:
+        raise ValueError("unexpected MW image base or MIPS flags")
+    if tags.comment(blob) != tags.comment(original):
+        raise ValueError("linker comment differs from SP")
+    gp = struct.unpack_from("<I", section(original, ".reginfo"), 20)[0]
+    syms = list(symbols(blob))
+    final = {n: a for n, a, *_ in syms}
+    funcs = {n: (a, s) for n, a, s, kind, _ in syms if kind == 2}
+    if funcs != {r["symbol"]: (int(r["address"], 0), int(r["size"])) for r in layout}:
+        raise ValueError("MW function addresses or sizes differ")
+    if (
+        len(final) != len(syms)
+        or final["_gp"] != gp
+        or struct.unpack_from("<I", section(blob, ".reginfo"), 20)[0] != gp
+    ):
+        raise ValueError("duplicate symbols or GP mismatch")
+    prev = 0
+    for addr, expected in sorted(ranges.items()):
+        at = addr - start
+        status, why = match.compare(addr, expected, addr, data[at : at + len(expected)])
+        if status != "MATCH":
+            raise ValueError(f"MW {status} {why}")
+        if at < prev or any(data[prev:at]):
+            raise ValueError(f"unexpected data before {addr:#x}")
+        prev = at + len(expected)
+    if any(data[prev:]):
+        raise ValueError("unexpected data after final table")
+
+    out = {}
+    for site, info in struct.iter_unpack("<II", section(blob, ".relMAIN")):
+        if site in out:
+            raise ValueError(f"duplicate MW relocation at {site:#x}")
+        out[site] = (info & 255, syms[info >> 8][0])
+    handlers, edges = inspect_menu(data, layout)
+    for edge in edges:
+        pc = int(edge["site"], 0)
+        if out.get(pc) != (4, edge["callee"]):
+            raise ValueError(f"unresolved menu edge at {pc:#x}")
+    names = {a: n for n, (a, _) in funcs.items()}
+    for i, dest in enumerate(handlers):
+        if out.get(TABLE + i * 4) != (2, names[dest]):
+            raise ValueError(f"handler relocation {i}")
+    if out.get(TABLE + 64) != (2, "view_frame"):
+        raise ValueError("input frame relocation")
+    counts = collections.Counter()
+    for obj in objects:
+        for pc, kind, name, raw in input_relocs(obj.read_bytes(), final):
+            if out.pop(pc, None) != (kind, name):
+                raise ValueError(f"MW relocation record mismatch at {pc:#x}")
+            word = struct.unpack_from("<I", data, pc - BASE)[0]
+            if relocated(kind, raw, final[name], gp) != word:
+                raise ValueError(f"MW relocation result mismatch at {pc:#x}")
+            counts[kind] += 1
+            if kind == 4 and name in funcs:
+                counts["internal"] += 1
+    if out:
+        raise ValueError(f"{len(out)} MW relocations without input")
+    return dict(
+        functions=len(funcs),
+        regions=len(ranges),
+        checked_bytes=sum(map(len, ranges.values())),
+        r32=counts[2],
+        r26=counts[4],
+        hi16=counts[5],
+        lo16=counts[6],
+        gprel16=counts[7],
+        internal_r26=counts["internal"],
+        menu_sites=len(edges),
+        gp=hex(gp),
+        same_comment=True,
+        result="MATCH",
+        elf_sha256=hashlib.sha256(blob).hexdigest(),
+    )
+
+
+def run(args, original, compiler, linkers):
+    layout = match.rows(match.HERE / "layout.tsv")
+    tables = match.rows(match.HERE / "tables.tsv")
+    text = original[0x980 : 0x980 + 0x3CAD80]
+    opt = Profile(compiler, zero_based=compiler in (B22, B38))
+    options = SimpleNamespace(
+        **dataclasses.asdict(opt),
+        tools=args.tools,
+        image=args.image,
+        with_catalog=False,
+    )
+    units = sorted({r["unit"] for r in layout + tables})
+    with tempfile.TemporaryDirectory(dir=match.ROOT / "work") as folder:
+        stage = Path(folder)
+        objects = [stage / (u + ".o") for u in units]
+        match.compile_sources(options, stage)
+        match.verify_joined(stage, layout, text, tables)
+        ranges = match.joined_ranges(
+            (stage / "joined.elf").read_bytes(), text, layout, tables
+        )
+        (stage / "joined.lcf").write_text(script(layout, tables))
+        for linker in linkers:
+            options.compiler = linker
+            match.checked(
+                (args.tools / linker / "mwldps2.exe").read_bytes(),
+                tags.LINKERS[linker],
+                "mwldps2",
+            )
+            name = compiler[-6:] + "-" + linker[-6:] + ".elf"
+            subprocess.run(
+                [
+                    *match.container_prefix(options, stage),
+                    "qemu-i386 /wibo /cc/mwldps2.exe -nodead -nostdlib -sdatathreshold 2 "
+                    '-main viewer_tick -map -o "$@"',
+                    "link",
+                    name,
+                    "joined.lcf",
+                    *(p.name for p in objects),
+                ],
+                check=True,
+            )
+            report = audit(
+                (stage / name).read_bytes(), objects, layout, ranges, original
+            )
+            for f in (name, name + ".xMAP", "joined.lcf"):
+                shutil.copyfile(stage / f, args.out / f)
+            print(compiler, linker, report, flush=True)
+            yield dict(
+                compiler=compiler,
+                linker_from=linker,
+                zero_based=opt.zero_based,
+                **report,
+            )
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--elf", type=Path)
+    source.add_argument("--iso", type=Path)
+    p.add_argument("--tools", type=Path, default=match.ROOT / "work/re1/match")
+    p.add_argument("--out", type=Path, default=match.ROOT / "work/re1/mwlink")
+    p.add_argument("--image", default="sdg-mwcc-qemu")
+    p.add_argument(
+        "--all",
+        action="store_true",
+        help="also check the alternate compiler/linker pairs",
+    )
+    args = p.parse_args()
+    original = match.original_elf(args)
+    args.out.mkdir(parents=True, exist_ok=True)
+    pairs = PAIRS if args.all else PAIRS[:1]
+    results = []
+    for compiler in dict.fromkeys(c for c, _ in pairs):
+        results.extend(
+            run(args, original, compiler, [ld for c, ld in pairs if c == compiler])
+        )
+    match.write_report(args.out / "mwlink.tsv", results)
+
+
+if __name__ == "__main__":
+    main()

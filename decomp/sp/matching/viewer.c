@@ -1,36 +1,36 @@
 #include "sp.h"
 
 /* 00430CE0 */
-void *viewer_idle(void *cursor) { return cursor; }
+int viewer_idle(int cursor) { return cursor; }
 
 /* 00430CF0 */
 void clear_menu(void) {
-  viewer_state[20] = 0;
-  viewer_state[21] = 0;
+  viewer_state.exit = 0;
+  viewer_state.start = 0;
   state_reset();
 }
 
 /* 00430D10 */
 void state_reset(void) {
-  viewer_state[11] = 0;
-  viewer_state[22] = 0;
-  viewer_state[9] = -1;
-  viewer_state[23] = 0;
-  viewer_state[24] = 0;
-  viewer_state[25] = 0;
-  viewer_state[26] = 0;
-  viewer_state[27] = 0;
-  viewer_state[28] = 0;
-  viewer_state[29] = 0;
-  viewer_state[30] = 0;
-  viewer_state[190] = 0;
-  viewer_state[350] = 0;
+  viewer_state.sub = 0;
+  viewer_state.stay = 0;
+  viewer_state.top = -1;
+  viewer_state.commit = 0;
+  viewer_state.units = 0;
+  viewer_state.pilots = 0;
+  viewer_state.weapons = 0;
+  viewer_state.mode_open = 0;
+  viewer_state.actions = 0;
+  viewer_state.depth = 0;
+  viewer_state.options = 0;
+  viewer_state.units_saved = 0;
+  viewer_state.pilots_saved = 0;
   menu_push(0);
   apply_config(config);
 }
 
 /* 00430DB0 */
 void menu_push(signed char n) {
-  viewer_state[1 + ++viewer_state[9]] = n;
-  viewer_state[0] = 0;
+  viewer_state.path[++viewer_state.top] = n;
+  viewer_state.step = 0;
 }

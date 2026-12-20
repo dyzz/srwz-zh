@@ -12,7 +12,7 @@ int viewer_confirm(int cursor) {
     sound(19);
     stop(audio);
     reset(0);
-    viewer_state[21] = 1;
+    viewer_state.start = 1;
   }
   return cursor;
 }

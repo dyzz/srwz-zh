@@ -4,16 +4,19 @@ import argparse
 import csv
 import hashlib
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+from menu_graph import inspect_menu
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PREFIX = "mipsel-linux-gnu-"
 ELF_SHA = "9c345c4a19e7abd791b00af707fe1f44086da6b1b21b8a4344a5872b307c5101"
-DEFAULT_COMPILER = "mwcps2-3.0b22-020926"
+DEFAULT_COMPILER = "mwcps2-3.0b50-030527"
 WIBO_SHA = "2575d3b0a2f408b2c2b0850db56f1af5d005a138394a6774eba77b6708ecc304"
 
 
@@ -24,7 +27,7 @@ def checked(data, digest, name):
     return data
 
 
-def reference(args):
+def original_elf(args):
     if args.iso:
         sys.path.insert(0, str(ROOT / "tools"))
         from srwz.iso9660 import member_map, scan_iso9660
@@ -35,11 +38,15 @@ def reference(args):
             data = f.read(member.size)
     else:
         data = args.elf.read_bytes()
+    return checked(data, ELF_SHA, "SLPS_259.20")
+
+
+def reference(args):
     # Section 4 in this exact stripped executable.
-    return checked(data, ELF_SHA, "SLPS_259.20")[0x980 : 0x980 + 0x3CAD80]
+    return original_elf(args)[0x980 : 0x980 + 0x3CAD80]
 
 
-def compile_sources(args, stage):
+def container_prefix(args, stage):
     cc = args.tools.resolve() / args.compiler
     wibo = args.tools.resolve() / "wibo-i686"
     record = next(
@@ -49,33 +56,90 @@ def compile_sources(args, stage):
     dll = next(p for p in cc.iterdir() if p.name.lower() == "lmgr326b.dll")
     checked(dll.read_bytes(), record["lmgr326b_sha256"], "LMGR326B")
     checked(wibo.read_bytes(), WIBO_SHA, "wibo")
-    for src in [*HERE.glob("*.c"), HERE / "sp.h"]:
+    return [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--tmpfs",
+        "/tmp",
+        "-e",
+        "HOME=/tmp",
+        "-v",
+        f"{cc}:/cc:ro",
+        "-v",
+        f"{wibo}:/wibo:ro",
+        "-v",
+        f"{stage}:/build",
+        "-w",
+        "/build",
+        "--entrypoint",
+        "sh",
+        args.image,
+        "-ec",
+    ]
+
+
+def compile_sources(args, stage, *, survey=False):
+    for src in [*HERE.glob("*.c"), *HERE.glob("*.cpp"), *HERE.glob("*.h")]:
         shutil.copyfile(src, stage / src.name)
+    if getattr(args, "zero_based", False):
+        # A source-only control for separating switch lowering from toolchain identity.
+        subprocess.run(
+            ["patch", "-s", "-p0", "-i", str(HERE / "controls/switch-base.patch")],
+            cwd=stage,
+            check=True,
+        )
+    if getattr(args, "with_focus", False):
+        for name in ("focus_set.c", "focus_arrows.c"):
+            shutil.copyfile(HERE / "controls" / name, stage / name)
     if args.with_catalog:
         shutil.copyfile(HERE / "controls/catalog.c", stage / "catalog.c")
-    print(f"{args.compiler} -sdatathreshold 0 -O{args.opt}")
+    print(
+        f"{args.compiler} -sdatathreshold {args.sdata} -O{args.opt} "
+        f"propagation={args.propagation} intrinsics={args.intrinsics} "
+        f"C++ depth={args.depth} exceptions={args.exceptions} "
+        f"zero_based={getattr(args, 'zero_based', False)}",
+        flush=True,
+    )
     subprocess.run(
         [
-            "docker",
-            "run",
-            "--rm",
-            "--network",
-            "none",
-            "-v",
-            f"{cc}:/cc:ro",
-            "-v",
-            f"{wibo}:/wibo:ro",
-            "-v",
-            f"{stage}:/build",
-            "-w",
-            "/build",
-            "--entrypoint",
-            "sh",
-            args.image,
-            "-ec",
-            'for f in *.c; do qemu-i386 /wibo /cc/mwccps2.exe -nostdinc -sdatathreshold 0 "$1" -c "$f" -o "${f%.c}.o"; done',
+            *container_prefix(args, stage),
+            """
+            opt="$1" size="$2" depth="$3" exceptions="$4" mode="$5" survey="$6" intrinsics="$7"
+            for f in *.c *.cpp; do
+              set -- -nostdinc -sdatathreshold "$size" "$opt"
+              case "$intrinsics" in
+                on) set -- "$@" -opt intrinsics ;;
+                off) set -- "$@" -opt nointrinsics ;;
+              esac
+              case "$mode" in
+                default) set -- "$@" -DSP_DEFAULT_PROPAGATION=1 ;;
+                off) set -- "$@" -flag no-opt_propagation ;;
+              esac
+              case "$f" in
+                *.cpp)
+                  set -- "$@" -Cpp_exceptions "$exceptions"
+                  if [ "$depth" != "default" ]; then set -- "$@" -inline "level=$depth"; fi ;;
+              esac
+              if ! qemu-i386 /wibo /cc/mwccps2.exe "$@" -c "$f" -o "${f%.*}.o" > "$f.log" 2>&1; then
+                if [ "$survey" != yes ]; then cat "$f.log"; exit 1; fi
+                touch "${f%.*}.failed"
+              fi
+            done""",
             "compile",
             "-O" + args.opt,
+            str(args.sdata),
+            str(args.depth),
+            args.exceptions,
+            args.propagation,
+            "yes" if survey else "no",
+            args.intrinsics,
         ],
         check=True,
     )
@@ -86,32 +150,75 @@ def rows(path):
         return list(csv.DictReader(f, delimiter="\t"))
 
 
-def link(stage, unit, layout):
+def data_sections(tables):
+    """One output section per compilation unit and kind, in object file order."""
+    for row in tables:
+        kind = row["section"]
+        unit = row["unit"]
+        yield f".{kind}.{unit} {row['address']} : {{ {unit}.o(.{kind}) }}"
+
+
+def section_bytes(stage, elf, section):
+    dest = elf + section + ".bin"
+    subprocess.run(
+        [PREFIX + "objcopy", "-O", "binary", "-j", section, elf, dest],
+        cwd=stage,
+        check=True,
+    )
+    return (stage / dest).read_bytes()
+
+
+def table_bytes(stage, elf, tables):
+    if not tables:
+        return
+    dump = subprocess.check_output(
+        [PREFIX + "objdump", "-h", elf], cwd=stage, text=True
+    )
+    locations = {}
+    for line in dump.splitlines():
+        fields = line.split()
+        if fields and fields[0].isdigit():
+            locations[fields[1]] = int(fields[3], 16)
+    for row in tables:
+        section = f".{row['section']}.{row['unit']}"
+        yield (
+            row["symbol"],
+            (
+                locations.get(section, 0),
+                section_bytes(stage, elf, section) if section in locations else b"",
+            ),
+        )
+
+
+def link(stage, unit, layout, tables, *, survey=False):
     group = [r for r in layout if r["unit"] == unit]
-    base = int(group[0]["address"], 0)
+    data = [r for r in tables if r["unit"] == unit]
+    base = int(group[0]["address"], 0) if group else 0
     # Link each translation unit independently so oversized candidates cannot
     # overwrite neighbouring code. Cross-unit calls use the original addresses.
     script = (HERE / "symbols.ld").read_text()
     for r in layout:
         if r["unit"] != unit:
             script += f"{r['symbol']} = {r['address']};\n"
-    script += f"SECTIONS {{ .text {base:#x} : {{ *(.text) }} }}\n"
+    if unit != "dispatch":
+        script += "menu_handlers = 0x4a0970;\nviewer_input = 0x4a09b0;\n"
+    script += f"SECTIONS {{ .text {base:#x} : {{ *(.text) }}\n"
+    script += "\n".join(data_sections(data)) + "\n}\n"
     (stage / f"{unit}.ld").write_text(script)
     elf = unit + ".elf"
     subprocess.run(
         [PREFIX + "ld", "-EL", "-T", unit + ".ld", unit + ".o", "-o", elf],
         cwd=stage,
+        stderr=subprocess.PIPE if survey else None,
         check=True,
     )
     symbols = text_symbols(stage, elf)
     if symbols.keys() != {r["symbol"] for r in group}:
         raise ValueError(f"unexpected symbols in {unit}: {symbols}")
-    subprocess.run(
-        [PREFIX + "objcopy", "-O", "binary", "-j", ".text", elf, unit + ".bin"],
-        cwd=stage,
-        check=True,
-    )
-    code = (stage / (unit + ".bin")).read_bytes()
+    yield from table_bytes(stage, elf, data)
+    if not group:
+        return
+    code = section_bytes(stage, elf, ".text")
     for name, (addr, size) in symbols.items():
         start = addr - base
         if start < 0 or not size or start + size > len(code):
@@ -145,7 +252,64 @@ def spans(layout):
     return groups
 
 
-def verify_joined(stage, layout, text):
+def elf_sections(data):
+    """Read an ELF32 LE section table, including unnamed sections in the SP file."""
+    if len(data) < 52 or data[:6] != b"\x7fELF\x01\x01":
+        raise ValueError("expected ELF32 LE")
+    offset = struct.unpack_from("<I", data, 32)[0]
+    stride, count, names = struct.unpack_from("<HHH", data, 46)
+    if stride < 40 or not 0 < names < count or offset + count * stride > len(data):
+        raise ValueError("invalid ELF section table")
+    records = [
+        struct.unpack_from("<10I", data, offset + stride * i) for i in range(count)
+    ]
+
+    def extract(pos, size):
+        if pos + size > len(data):
+            raise ValueError("truncated section")
+        return data[pos : pos + size]
+
+    strings = extract(*records[names][4:6])
+    for i, kind, flags, addr, pos, size, *_ in records:
+        if i >= len(strings) or b"\0" not in strings[i:]:
+            raise ValueError("invalid section name")
+        name = strings[i:].split(b"\0", 1)[0].decode()
+        yield name, kind, flags, addr, pos, size
+
+
+def joined_ranges(image, text, layout, tables):
+    """Inspect each allocated section separately. Never fill holes from the reference."""
+    expected = {}
+    for group in spans(layout):
+        start = int(group[0]["address"], 0)
+        end = int(group[-1]["address"], 0) + int(group[-1]["size"])
+        expected[f".text.{start:x}"] = (start, end - start)
+    for t in tables:
+        key = f".{t['section']}.{t['unit']}"
+        if key in expected:
+            raise ValueError(f"duplicate output section {key}")
+        expected[key] = (int(t["address"], 0), int(t["size"]))
+    result = {}
+    for name, kind, flags, addr, pos, size in elf_sections(image):
+        if not flags & 2 or size == 0:
+            continue
+        if name not in expected or kind != 1 or addr in result:
+            raise ValueError(f"unexpected allocated section {name}")
+        start, length = expected.pop(name)
+        original = text[start - 0x100000 : start - 0x100000 + length]
+        generated = image[pos : pos + size]
+        if len(original) != length or len(generated) != size:
+            raise ValueError(f"truncated {name}")
+        status, where = compare(start, original, addr, generated)
+        if status != "MATCH":
+            raise ValueError(f"joined {name} {status} {where}")
+        result[start] = generated
+    if expected:
+        raise ValueError(f"missing joined sections {sorted(expected)}")
+    return result
+
+
+def verify_joined(stage, layout, text, tables):
     """Resolve calls between units from real definitions and check padding too."""
     script = [(HERE / "symbols.ld").read_text(), "SECTIONS {"]
     ranges = []
@@ -159,6 +323,11 @@ def verify_joined(stage, layout, text):
             objects.append(unit + ".o")
             script.append(f"  {unit}.o(.text)")
         script.append("}")
+    script.extend(data_sections(tables))
+    for row in tables:
+        obj = row["unit"] + ".o"
+        if obj not in objects:
+            objects.append(obj)
     script.append("}")
     (stage / "joined.ld").write_text("\n".join(script) + "\n")
     subprocess.run(
@@ -169,34 +338,13 @@ def verify_joined(stage, layout, text):
     expected = {r["symbol"]: (int(r["address"], 0), int(r["size"])) for r in layout}
     if text_symbols(stage, "joined.elf") != expected:
         raise ValueError("joined function addresses or sizes differ")
-    subprocess.run(
-        [
-            PREFIX + "objcopy",
-            "-O",
-            "binary",
-            "-j",
-            ".text.*",
-            "joined.elf",
-            "joined.bin",
-        ],
-        cwd=stage,
-        check=True,
-    )
-    code = (stage / "joined.bin").read_bytes()
-    base = ranges[0][0]
-    for start, end in ranges:
-        status, diff = compare(
-            start,
-            text[start - 0x100000 : end - 0x100000],
-            start,
-            code[start - base : end - base],
-        )
-        if status != "MATCH":
-            raise ValueError(f"joined span {start:#x} {status} {diff}")
+    joined_ranges((stage / "joined.elf").read_bytes(), text, layout, tables)
     print(
         f"Joined {len(objects)} objects, {len(ranges)} spans,",
         sum(end - start for start, end in ranges),
-        "bytes including alignment: MATCH",
+        "bytes including alignment,",
+        sum(int(t["size"]) for t in tables),
+        "data bytes: MATCH",
     )
 
 
@@ -211,6 +359,47 @@ def compare(addr, original, actual_addr, generated):
     return "MATCH", "-"
 
 
+def report(layout, built, text):
+    end = 0
+    result = []
+    for r in layout:
+        addr, size = int(r["address"], 0), int(r["size"])
+        start = addr - 0x100000
+        if (
+            addr < end
+            or start < 0
+            or size <= 0
+            or start + size > len(text)
+            or addr & 3
+            or ("section" not in r and size & 3)
+        ):
+            raise ValueError(r)
+        end = addr + size
+        original = text[start : start + size]
+        actual, code = built.pop(r["symbol"])
+        status, diff = compare(addr, original, actual, code)
+        result.append(
+            dict(
+                **r,
+                compiled=len(code),
+                status=status,
+                first_difference=diff,
+                original_sha256=hashlib.sha256(original).hexdigest(),
+                compiled_sha256=hashlib.sha256(code).hexdigest(),
+            )
+        )
+    return result
+
+
+def write_report(path, result):
+    with path.open("w") as f:
+        writer = csv.DictWriter(
+            f, fieldnames=result[0].keys(), delimiter="\t", lineterminator="\n"
+        )
+        writer.writeheader()
+        writer.writerows(result)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     source = p.add_mutually_exclusive_group(required=True)
@@ -223,7 +412,34 @@ def main():
         choices=sorted({r["build"] for r in rows(HERE / "toolchains.tsv")}),
         default=DEFAULT_COMPILER,
     )
-    p.add_argument("--opt", choices=["2,p", "3", "3,s", "3,p", "4,p"], default="3,p")
+    p.add_argument("--depth", choices=["default", *map(str, range(1, 9))], default="5")
+    p.add_argument(
+        "--intrinsics",
+        choices=("default", "on", "off"),
+        default="default",
+        help="override the intrinsic expansion setting implied by -O",
+    )
+    p.add_argument(
+        "--propagation",
+        choices=("local", "default", "off"),
+        default="local",
+        help="clear_position only (local), MWCC default everywhere, or disabled globally",
+    )
+    p.add_argument("--exceptions", choices=("on", "off"), default="off")
+    p.add_argument("--sdata", type=int, choices=range(9), default=2)
+    p.add_argument(
+        "--opt", choices=["2,p", "3", "3,s", "3,p", "4", "4,s", "4,p"], default="4,p"
+    )
+    p.add_argument(
+        "--zero-based",
+        action="store_true",
+        help="rebase the four non-zero-minimum switches in temporary source copies",
+    )
+    p.add_argument(
+        "--with-focus",
+        action="store_true",
+        help="also link the three focus callback controls",
+    )
     p.add_argument(
         "--with-catalog",
         action="store_true",
@@ -238,54 +454,41 @@ def main():
     args = p.parse_args()
     text = reference(args)
     layout = rows(HERE / "layout.tsv")
+    _, edges = inspect_menu(text, layout)
     if args.with_catalog:
         layout.extend(rows(HERE / "controls/layout.tsv"))
+    if args.with_focus:
+        layout.extend(rows(HERE / "controls/focus.tsv"))
+    if args.with_catalog or args.with_focus:
         layout.sort(key=lambda r: int(r["address"], 0))
     args.out.mkdir(parents=True, exist_ok=True)
-    result = []
+    tables = rows(HERE / "tables.tsv")
     with tempfile.TemporaryDirectory(dir=ROOT / "work") as tmp:
         stage = Path(tmp)
         compile_sources(args, stage)
         built = {}
-        for unit in sorted({r["unit"] for r in layout}):
-            built.update(link(stage, unit, layout))
-        end = 0
-        for r in layout:
-            addr, size = int(r["address"], 0), int(r["size"])
-            start = addr - 0x100000
-            if (
-                addr < end
-                or start < 0
-                or size <= 0
-                or start + size > len(text)
-                or (addr | size) & 3
-            ):
-                raise ValueError(r)
-            end = addr + size
-            original = text[start : start + size]
-            actual, code = built.pop(r["symbol"])
-            status, diff = compare(addr, original, actual, code)
-            result.append(
-                dict(
-                    **r,
-                    compiled=len(code),
-                    status=status,
-                    first_difference=diff,
-                    original_sha256=hashlib.sha256(original).hexdigest(),
-                    compiled_sha256=hashlib.sha256(code).hexdigest(),
-                )
+        for unit in sorted({r["unit"] for r in layout + tables}):
+            built.update(link(stage, unit, layout, tables))
+        result = report(layout, built, text)
+        data = report(tables, built, text)
+        if built:
+            raise ValueError(f"unexpected symbols: {list(built)}")
+        for r in result + data:
+            print(
+                r["symbol"],
+                r["size"],
+                r["compiled"],
+                r["status"],
+                r["first_difference"],
             )
-            print(r["symbol"], size, len(code), status, diff)
-        if args.strict and all(r["status"] == "MATCH" for r in result):
-            verify_joined(stage, layout, text)
+        if args.strict and all(r["status"] == "MATCH" for r in result + data):
+            verify_joined(stage, layout, text, tables)
         for elf in stage.glob("*.elf"):
             shutil.copyfile(elf, args.out / elf.name)
-    with (args.out / "report.tsv").open("w") as f:
-        writer = csv.DictWriter(
-            f, fieldnames=result[0].keys(), delimiter="\t", lineterminator="\n"
-        )
-        writer.writeheader()
-        writer.writerows(result)
+    write_report(args.out / "menu-calls.tsv", edges)
+    write_report(args.out / "report.tsv", result)
+    write_report(args.out / "tables.tsv", data)
+    print(f"{sum(r['status'] == 'MATCH' for r in data)}/{len(data)} data sections")
     matched = {r["symbol"] for r in result if r["status"] == "MATCH"}
     print(
         f"{len(matched)}/{len(result)} functions,",
@@ -294,8 +497,9 @@ def main():
         sum(int(r["size"]) for r in result),
         "bytes",
     )
-    current = {r["symbol"]: r for r in result}
-    for old in rows(HERE / "baseline.tsv"):
+    print("Menu: 16 dispatch entries, 277 direct calls to 110 registered functions")
+    current = {r["symbol"]: r for r in result + data}
+    for old in rows(HERE / "baseline.tsv") + rows(HERE / "data-baseline.tsv"):
         new = current.get(old["symbol"])
         if not new or any(
             new[k] != old[k] for k in ("address", "size", "original_sha256")
@@ -303,7 +507,7 @@ def main():
             sys.exit(f"reference range changed: {old['symbol']}")
         if old["status"] == "MATCH" and new["status"] != "MATCH":
             sys.exit(f"regression: {old['symbol']}")
-    return int(args.strict and len(matched) != len(result))
+    return int(args.strict and any(r["status"] != "MATCH" for r in result + data))
 
 
 if __name__ == "__main__":
