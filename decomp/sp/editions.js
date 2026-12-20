@@ -2,13 +2,13 @@
 
 function initEditions(data,rows,ui){
   const {$,el,link,fmt,hex,sum,bodyLink,names,stageMap,sceneText,sceneNames,description}=ui;
-  const {editions:d,animation,commands,platform}=data;
-  const {versions,items,shared,spOnly,runs}=d;
+  const {editions:d,animation,commands,platform,setup}=data;
+  const {spOnly,runs}=d;
+  const items=[...d.items,...setup.items];
+  const shared=Object.fromEntries(Object.keys(d.shared).map(k=>[k,d.shared[k]+setup.shared[k]]));
   const labels={original:"初版",best:"The Best",sp:"SP"};
   const keys=Object.keys(labels);
-  const {info}=animation;
-  const builds={...versions,sp:{...info,...animation,member:"SLPS_259.20",data:animation.tablebytes,
-    mutations:sum(Object.values(info.mutations))}};
+  const builds=setup.versions;
   const states={all:"全部",identical:"字节相同",relocated:"仅重定位",changed:"另有差异",single:"SP 单列"};
   const total=key=>sum(runs.map(r=>r[key]));
   const textBlock=(tag,cls,...parts)=>{
@@ -31,10 +31,11 @@ function initEditions(data,rows,ui){
     }
   }
   const focus={
+    ...setupDescriptions,
     battle_drive:["战斗动画驱动","初版和 The Best 将准备、播放和收尾放在同一函数。SP 的入口缩到 84 字节，按阶段调用等待、准备或播放函数。普通战斗准备完毕后，每次播放更新都会进入 battle_tick。"],
     open_animation:["打开战斗动画","初版和 The Best 写入阶段号 0。SP 设置回调，普通战斗进入准备阶段，另一条路径先等待读取。"],
     init_battle_info:["初始化战斗数据","正篇的上下文为 4,256 字节，SP 为 4,296 字节。两版行动计数分别位于上下文偏移 4,240 和 4,256。"],
-    select_animation_mode:["选择播放模式","初版和 The Best 的模式表有 7 项，模式 6 走另一条播放路径。SP 的模式表有 5 项。关卡反击记录使用模式 0。"],
+    select_animation_mode:["选择播放模式","初版和 The Best 的模式表有 7 项，模式 6 走另一条播放路径。SP 的模式表有 5 项。所测关卡反击中，正篇使用模式 0，SP 使用模式 1。"],
     request_demo:["请求演出资源","初版和 The Best 分别加载索引与数据，绑定第 18 号纹理槽。SP 从上下文选取一条资源记录。"],
     phase_wait:["等待文件读入","SP 读完文件后设置两个资源地址，按条件绑定纹理，下一次调用进入准备。"],
     phase_prepare:["准备播放","SP 的独立准备阶段。初版和 The Best 将相应准备工作放在 battle_drive 内部。"],
@@ -56,7 +57,8 @@ function initEditions(data,rows,ui){
     load_index:["加载资源索引"],close_animation:["关闭战斗动画"],destroy_world:["清理战斗世界"]
   };
   const comparisons=new Map(items.map(f=>[f.name,f]));
-  const spRows=[...rows,...animation.helpers].sort((a,b)=>Number(a.pc)-Number(b.pc));
+  const inputs=setup.items.map(f=>({name:f.name,pc:f.spPC,size:f.spSize,src:f.src,setup:true,area:{title:"战斗准备"}}));
+  const spRows=[...rows,...animation.helpers,...inputs].sort((a,b)=>Number(a.pc)-Number(b.pc));
   const worldNames=new Map(Array.from(stageMap,([op,s])=>[s.entry,names[op]]));
   const all=spRows.map(sp=>{
     const f=comparisons.get(sp.name)||{name:sp.name,state:"single",hashes:[null,null,spOnly[sp.name]]};
@@ -77,21 +79,23 @@ function initEditions(data,rows,ui){
   const fnLink=(f,title=f.name)=>link(title,f.href);
   const opLink=(op)=>fnLink(bySp.get(stageMap.get(op).entry),op+" · "+names[op][0]);
   const cmdLink=op=>fnLink(bySp.get(commands[op].entry),op+" · "+sceneNames[op]);
-  const versionLink=(key,caption)=>link(caption,key==="sp"?"#animation":"#editions-proof");
+  const renderSetup=initSetup(setup,{...ui,labels,choose,textBlock,small,p,fnLink,byName,table,tr,makeLinks});
 
-  $("step").textContent=d.step;
-  $("added").textContent="初版与 The Best · 各 "+fmt(items.length)+" 个函数已匹配";
+  $("step").textContent=setup.step;
+  $("added").textContent="战斗准备 · 新增 "+setup.items.length+" 个函数，"+setup.runs.length+" 组实战复算";
   $("latest").onclick=()=>{
-    if(location.hash===defaultItem.href)route(defaultItem.href);
-    else location.hash=defaultItem.href;
+    const target="#editions-setup-guard";
+    if(location.hash===target)route(target);
+    else location.hash=target;
   };
   for(const key of keys){
     const b=builds[key], n=b.mw.functions;
     const unit=el("div");
     unit.append(textBlock("div","ed-title",el("b",labels[key]),el("span",b.member,"mono")),
-      textBlock("div","ed-number",el("strong",fmt(n)),el("span"," / "+fmt(n)+" 个函数")),
+      textBlock("div","ed-number",el("strong",fmt(n)),el("span","个函数已匹配")),
+      textBlock("div","ed-scope",link("准备 "+setup.items.length,"#editions-setup")," · 播放 "+fmt(n-setup.items.length)),
       textBlock("div","ed-caption",el("span","函数体 "+fmt(b.body)+" B"),
-        versionLink(key,"共核对 "+fmt(b.mw.checked_bytes)+" B")));
+        link("共核对 "+fmt(b.mw.checked_bytes)+" B","#editions-proof")));
     $("edition-summary").append(unit);
   }
 
@@ -141,7 +145,8 @@ function initEditions(data,rows,ui){
       (f.state==="changed"?"与 SP 首个额外差异在 +"+f.first+"。":
       f.state==="relocated"?"与 SP 的差别均可由重定位解释。":"初版与 SP 字节相同。");
     panel.append(small(info));
-    const inspect=link("SP 调用关系",sp.core?bodyLink(sp.pc):"#animation-"+sp.pc.slice(2));
+    const inspect=sp.setup?link("实战调用次数","#editions-setup-guard"):
+      link("SP 调用关系",sp.core?bodyLink(sp.pc):"#animation-"+sp.pc.slice(2));
     const extra=makeLinks(inspect);
     if(platform[sp.pc])extra.append(link(platform[sp.pc]+" 辅助代码 ↗","matching/battle/ee_math.h"));
     if(f.name==="battle_drive")for(const n of ["phase_wait","phase_prepare","phase_play"])extra.append(fnLink(byName.get(n)));
@@ -150,7 +155,20 @@ function initEditions(data,rows,ui){
     const raw=el("details");
     raw.append(el("summary","核对 SHA-256"));
     for(const [i,h] of f.hashes.entries())if(h)raw.append(textBlock("div","ed-hash",labels[keys[i]],el("code",h)));
-    panel.append(extra,raw);
+    panel.append(extra);
+    if(sp.setup||["select_animation_mode","init_battle_info"].includes(f.name)){
+      for(const [label,field,to] of [["准备阶段调用方","symbol","owner"],["调用","owner","symbol"]]){
+        const targets=new Set(setup.calls.filter(r=>r[field]===f.name).map(r=>r[to]));
+        if(!targets.size)continue;
+        const links=makeLinks(el("span",label));
+        for(const n of targets){
+          if(byName.has(n))links.append(fnLink(byName.get(n)));
+          else links.append(el("span",n+"（外部）","mono"));
+        }
+        panel.append(links);
+      }
+    }
+    panel.append(raw);
   }
   function renderList(updateUrl=false){
     for(const b of $("ed-filters").children)b.setAttribute("aria-pressed",String(b.dataset.id===filter));
@@ -189,9 +207,9 @@ function initEditions(data,rows,ui){
   };
   const shortcuts=$("ed-shortcuts");
   shortcuts.append(el("span","重点函数"));
-  for(const n of ["battle_drive","battle_tick","read_playback","tick_fade","draw_node","target_reaction","tick_child"])
+  for(const n of ["prepare_animation","build_teams","build_action","battle_drive","battle_tick","tick_fade","tick_child"])
     shortcuts.append(fnLink(byName.get(n),focus[n][0]));
-  shortcuts.append(link("地址清单 ↗","../z/matching/layout.tsv"));
+  shortcuts.append(link("播放地址 ↗","../z/matching/layout.tsv"),link("准备地址 ↗","../battle/setup/layout.tsv"));
   const cases={
     normal:["完整播放","普通播放先完成脚本的 15 步淡出，进入世界阶段 48 后结束。"],
     circle:["按住 ○ 快进","第 606 帧起按住 ○ 共 240 帧。快进期间解除交替计时锁，仍按脚本完成淡出。"],
@@ -299,7 +317,7 @@ function initEditions(data,rows,ui){
     const {queues,changes}=d;
     const words=sum(Object.values(changes))-changes.r32;
     const q=queues.scene+queues.world;
-    const note="初版与 The Best 共用 "+d.objects+" 个目标文件。"+fmt(words)+" 个变化的代码字和 "+
+    const note="初版与 The Best 共用 "+builds.original.objects+" 个目标文件。播放部分 "+fmt(words)+" 个代码字、准备部分 "+fmt(sum(setup.items.map(f=>f.words)))+" 个代码字和 "+
       changes.r32+" 个跳转表项都能由重定位解释。三版的 "+queues.callers+" 个函数共有 "+q+
       " 处静态入队，世界 "+queues.world+" 处，场景 "+queues.scene+" 处，指令号和参数长度逐项相同。";
     const backends=f=>platform[f.sp.pc];
@@ -322,10 +340,12 @@ function initEditions(data,rows,ui){
       small("地址区间不含右端。每个函数、对齐段和数据表均在副本中改动一个字节，核验程序全部定位到预期位置。"),
       p(note),p("SP 的额外差异也包括结构偏移、诊断行号、寄存器分配和函数拆分。单列函数在正篇可能有内联实现。"),
       p("CodeWarrior PS2 b50 与 b52 在 GNU ld、MWLDPS2 下都复现了加载范围。正篇产物仅有一个非加载的局部符号名不同，原盘没有保留该符号，仍无法区分编译器小版本。"),
-      makeLinks(...files.map(([title,path])=>link(title+" ↗",base+path)),link("编译器 ↗","matching/COMPILER.md"),link("SP 独立构建","#animation")));
+      makeLinks(el("b","准备与播放"),...["README.md","build.json","baseline.tsv","calls.tsv"].map((f,i)=>
+        link(["范围","三版链接","新增函数","新增调用"][i]+" ↗","../battle/setup/"+f)),link("编译器 ↗","matching/COMPILER.md")),
+      makeLinks(el("b","播放部分"),...files.map(([title,path])=>link(title+" ↗",base+path)),link("SP 独立构建","#animation")));
   }
   function tab(id){
-    const tabs={"ed-functions":"ed-compare","ed-runtime":"ed-runs","ed-checks":"ed-proof"};
+    const tabs={"ed-functions":"ed-compare","ed-inputs":"ed-setup","ed-runtime":"ed-runs","ed-checks":"ed-proof"};
     activeTab=id;
     choose($("ed-functions").parentNode,id);
     for(const [k,pane] of Object.entries(tabs))$(pane).hidden=k!==id;
@@ -334,8 +354,12 @@ function initEditions(data,rows,ui){
     const key=hash.toLowerCase();
     if(!key.startsWith("#editions"))return;
     const run=key.match(/^#editions-run(?:-([a-z]+)(?:-(\d+))?)?$/);
+    const input=key.match(/^#editions-setup(?:-([a-z]+))?$/);
     const wasFunctions=activeTab==="ed-functions";
-    if(run){
+    if(input){
+      tab("ed-inputs");
+      renderSetup(input[1]);
+    }else if(run){
       tab("ed-runtime");
       renderRuns(run[1],Number(run[2]));
     }else if(key==="#editions-proof"){

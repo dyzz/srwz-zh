@@ -9,6 +9,7 @@
 .ed-number strong { font-size:36px; color:var(--hit); line-height:1.16; letter-spacing:-.035em }
 .ed-number span { font-size:16px }
 .ed-caption { flex-wrap:wrap; gap:2px 6px }
+.ed-scope { font-size:13px; margin-bottom:4px; color:var(--sub) }
 #editions { font-size:14px; overflow-wrap:anywhere; padding-top:8px }
 #editions p { line-height:1.7; color:var(--sub) }
 #editions .ed-fine { font-size:13px; margin-top:10px }
@@ -78,7 +79,33 @@
 .ed-domains { grid-template-columns:repeat(3,minmax(0,1fr)) }
 .ed-domains code { display:block; color:var(--green); margin:5px 0 }
 #ed-proof>p { margin-top:11px }
+#ed-battles,.ed-counts,.ed-variants { display:flex; flex-wrap:wrap; gap:5px }
+#ed-battles a,.ed-counts a { color:var(--green); text-decoration:none; background:var(--tint); padding:6px 10px; border-radius:7px; font-size:13px }
+#ed-battles a:hover,.ed-counts a:hover,.ed-variants a:hover { background:var(--mint) }
+#ed-battles a[aria-current] { background:var(--green); color:white }
+#ed-encounter .ed-detail-title,#ed-encounter>h3 { margin:20px 0 10px }
+#ed-encounter .ed-detail-title h3 { margin:0 }
+.ed-handoff,.ed-squads { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:12px 0 }
+.ed-handoff { grid-template-columns:repeat(5,minmax(0,1fr)); border-block:1px solid var(--line); padding:11px 0 }
+.ed-handoff div,.ed-variants a { display:flex; align-items:center; gap:9px }
+.ed-handoff div+div { border-left:1px solid var(--line); padding-left:18px }
+.ed-variants { margin:6px 0 14px }
+.ed-variants a { flex:1 1 auto; background:var(--tint); border-radius:7px; padding:9px 14px; border:1px solid transparent; text-decoration:none }
+.ed-variants a[aria-current] { border-color:var(--hit); background:var(--mint) }
+.ed-variants small { margin-left:auto; color:var(--sub) }
+.ed-variants b { font-size:16px; color:var(--ink) }
+.ed-slot { display:flex; flex-wrap:wrap; gap:2px 16px }
+.ed-slot span { white-space:nowrap }
+.ed-squads p { font-size:13px; margin-bottom:8px }
+.ed-squads .ed-live-title { margin-bottom:3px }
+.ed-squads .ed-live-title a { font-size:14px }
+.ed-squads tr:last-child td { border-bottom:none }
+.ed-counts b { margin-left:9px; font-family:var(--mono) }
+.ed-counts .ed-unused { color:var(--sub); background:#f6f7f6 }
+#ed-encounter details { font-size:13px; margin:10px 0; color:var(--sub) }
 @media(max-width:1040px){
+  .ed-handoff div { flex-wrap:wrap; gap:3px 7px }
+  .ed-handoff div+div { padding-left:9px }
   #edition-summary>div { padding:0 16px }
   .ed-pair { grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr); gap:16px }
   #ed-query { flex:1; min-width:210px }
@@ -99,7 +126,10 @@
   .ed-nav { align-items:start; flex-direction:column; gap:0 }
   .ed-nav nav { width:100%; border-bottom:1px solid var(--line); gap:22px }
   #ed-status { margin:8px 0; text-align:left; font-size:12px }
-  #ed-state,.ed-domains { grid-template-columns:1fr }
+  #ed-state,.ed-domains,.ed-squads { grid-template-columns:1fr }
+  .ed-handoff { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .ed-handoff div:nth-child(odd) { padding-left:0; border:none }
+  .ed-variants a { flex:1 1 100% }
   #ed-proof table { display:block; overflow:auto }
   #ed-proof table :is(th,td) { white-space:nowrap }
 }
@@ -120,6 +150,17 @@
   #editions.box { padding-top:4px }
   .ed-nav nav { justify-content:space-between; gap:3px }
   .ed-nav a { font-size:15px }
+  #ed-battles a,.ed-counts a { padding:5px 7px; font-size:12px }
+  #ed-encounter .ed-detail-title { align-items:flex-start; flex-direction:column; gap:5px }
+  .ed-scope { font-size:11px }
+  .ed-handoff { font-size:12px; gap:7px }
+  .ed-handoff div { gap:5px }
+  .ed-handoff div+div { padding-left:7px }
+  .ed-slot span { white-space:normal }
+  #ed-encounter>table { table-layout:fixed }
+  #ed-encounter>table th:first-child { width:17% }
+  #ed-encounter>table th:nth-child(2) { width:12% }
+  #ed-encounter>table th:nth-child(3) { width:28% }
   #ed-filters button,#ed-cases a { font-size:12px; padding:6px 8px }
   #ed-filters span { margin-left:4px; font-size:11px }
   #ed-query { font-size:16px }

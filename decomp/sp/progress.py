@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
 import animation_record  # noqa: E402
 import edition_report  # noqa: E402
+import setup_report  # noqa: E402
 import match  # noqa: E402
 import track_report  # noqa: E402
 from core_graph import CORE, CORE_SHA256, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
@@ -1109,6 +1110,7 @@ def report():
         build=info,
         animation=animation,
         editions=edition_report.report(csvrows, sp),
+        setup=setup_report.report(csvrows, sp),
         boundary=battle_window(inventory_rows, info, spans, mutants),
         tracks=track_report.report(csvrows, inventory_rows),
         load=LOAD_SIZE,

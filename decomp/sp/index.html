@@ -12,6 +12,7 @@
 <script defer src="meters.js"></script>
 <script defer src="tracks.js"></script>
 <script defer src="animation.js"></script>
+<script defer src="setup.js"></script>
 <script defer src="editions.js"></script>
 <script defer src="progress.js"></script>
 </head>
@@ -21,7 +22,7 @@
     <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
     <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
   </svg><b>SRW Z</b><span>DECOMP</span></a>
-  <nav><a href="#editions">三版对照</a><a href="#editions-run">返回地图</a><a href="#sp-core">SP 核心</a><a href="#functions">函数</a><a href="#editions-proof">复核</a></nav>
+  <nav><a href="#editions">三版对照</a><a href="#editions-setup">战斗准备</a><a href="#editions-run">返回地图</a><a href="#functions">函数</a><a href="#sp-core">SP 核心</a></nav>
   <span class="branch">experiment/battle-wide</span>
 </div></header>
 <main class="wrap">
@@ -30,15 +31,16 @@
     <div><div class="kicker">SUPER ROBOT WARS Z　 /　 PLAYSTATION 2</div>
       <h1>战斗动画反编译进度</h1>
     </div>
-    <button class="checkpoint" id="latest" title="对照战斗动画驱动函数"><strong id="step"></strong><span id="added"></span></button>
+    <button class="checkpoint" id="latest" title="查看实战输入和 C 复算"><strong id="step"></strong><span id="added"></span></button>
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="edition-summary" class="box" aria-label="三版战斗动画独立构建"></section>
-  <p class="note">按各版独立链接并与原盘逐字节核对的函数计。三版共享大量实现，数字不相加。鉴赏菜单、脚本素材和武器实测另计。<a href="#editions-proof">核验范围</a></p>
+  <p class="note">只统计战斗动画准备和播放代码，按各版独立链接后与原盘逐字节匹配的函数计。三版共享大量实现，数字不相加。鉴赏菜单、脚本素材和武器实测另计。<a href="#editions-proof">核验范围</a></p>
   <section id="editions" class="box" aria-label="战斗动画版本对照">
     <div class="ed-nav">
       <nav aria-label="选择对照内容">
         <a href="#editions" id="ed-functions">函数对照</a>
+        <a href="#editions-setup" id="ed-inputs">战斗准备</a>
         <a href="#editions-run" id="ed-runtime">返回地图</a>
         <a href="#editions-proof" id="ed-checks">构建核验</a>
       </nav>
@@ -54,6 +56,12 @@
         <div id="ed-selected" aria-live="polite"></div>
       </div>
       <div id="ed-shortcuts" class="links"></div>
+    </div>
+    <div id="ed-setup" hidden>
+      <div id="ed-battles" aria-label="选择实战记录"></div>
+      <div id="ed-encounter" aria-live="polite"></div>
+      <p class="ed-fine">ARMSX2 原盘实战，每组独立起档两次。用原机输入和外部调用返回值运行恢复的 C，按字节检查初始化、准备完成和打开动画时的数据。只覆盖这些执行路径。</p>
+      <div class="links"><a href="../../docs/battle-wide-re1/RE1-V.md">实测方法 ↗</a><a href="../../docs/battle-wide-re1/map-setup.csv">输入输出摘要 ↗</a><a href="../../docs/battle-wide-re1/check_map_setup.py">复算与检查 ↗</a><a href="../battle/setup/map_setup.h">数据结构 ↗</a></div>
     </div>
     <div id="ed-runs" hidden>
       <div id="ed-cases" aria-label="切换实测路径"></div>
@@ -75,7 +83,7 @@
   <div id="sp-core">
     <div class="kicker">SLPS_259.20　 /　 SPECIAL DISC</div>
     <h2>SP 战斗动画核心</h2>
-    <p class="note">这里单列连续核心区。上方的 SP 独立构建还包括 8 个关联函数。<a href="#animation">核对这 8 个函数</a>　<a href="#flow">调用路径</a>　<a href="#world">世界阶段</a>　<a href="#scene">场景命令</a></p>
+    <p class="note">这里单列 496 个播放核心函数。三版对照中的 SP 还包括 <a href="#animation">8 个关联函数</a> 和 <a href="#editions-setup">18 个准备函数</a>。<a href="#flow">调用路径</a>　<a href="#world">世界阶段</a>　<a href="#scene">场景命令</a></p>
   </div>
   <section id="metrics" aria-label="SP 核心重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
@@ -84,7 +92,7 @@
     <summary>战斗动画独立构建<span id="animation-total"></span></summary>
     <div id="animation-proof"></div>
     <p id="animation-checks"></p>
-    <p>扫描日版 SP 主程序中的直接跳转，找到 8 个仅由核心区直接引用的函数。间接调用可能还有其他来源。这 8 个函数单独列出，保留上方 496 个核心函数的统计范围。</p>
+    <p>这里保留播放部分的独立构建。496 个核心函数与 8 个从核心区直接调用的辅助函数共 504 个。上方的三版对照还包括 <a href="#editions-setup">18 个战斗准备函数</a>。</p>
     <div class="helper-grid">
       <div id="helper-list" aria-label="选择核心区外的函数"></div>
       <div id="helper-panel" aria-live="polite"></div>
