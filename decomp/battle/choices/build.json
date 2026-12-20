@@ -1,0 +1,729 @@
+{
+  "step": "RE1-W",
+  "compilers": [
+    "mwcps2-3.0b50-030527",
+    "mwcps2-3.0b52-030722"
+  ],
+  "editions": {
+    "original": {
+      "reference_sha256": "6c4c81c4e5aa3db1f52d70b8183ce11c01fc6b265ae4d53fa4d6a657c5019b50",
+      "source_sha256": "4aacf9cc0c743a7f8742dbf67812fe9a5d96046480badf966fdab216920d95d1",
+      "objects": 219,
+      "window": {
+        "start": "0x2e2dc0",
+        "end": "0x30ab80",
+        "size": 163264,
+        "functions": 499,
+        "body": 160252,
+        "padding": 3012,
+        "gaps": 369,
+        "sha256": "64652013c87f2ce7c1273cc8e1222261af7214eddfd3c24185952fc504176b10",
+        "setup": {
+          "start": "0x308cf0",
+          "end": "0x30ab80",
+          "size": 7824,
+          "body": 7708,
+          "padding": 116,
+          "functions": 18,
+          "calls": 64,
+          "internal": 36,
+          "map_sites": [
+            "0x2589ec",
+            "0x2589f4"
+          ],
+          "sha256": "ebba77f487c602309023634f43f887c3441c17fb010bde979bb46ca53cdfae33"
+        }
+      },
+      "mw": {
+        "functions": 507,
+        "regions": 32,
+        "checked_bytes": 169460,
+        "r32": 145,
+        "r26": 1583,
+        "hi16": 1081,
+        "lo16": 1081,
+        "gprel16": 7,
+        "internal_r26": 1347,
+        "menu_sites": 0,
+        "gp": "0x4537f0",
+        "same_comment": true,
+        "result": "MATCH"
+      },
+      "calls_sha256": "eb8c5ed9e3cf953b86e6c55159ed9948457a0dfe0d556a98488310e8e29d76f6",
+      "imports_sha256": "0e4fe327b96a2211c02a4d1e15b1e823548e1b3544d6633c946b81db509249f7",
+      "edition": "original",
+      "mutations": {
+        "code": 507,
+        "padding": 370,
+        "data": 24
+      },
+      "products": {
+        "mwcps2-3.0b50-030527": {
+          "objects": "26d18c633072cee99e75b622407c0c03e9a3f32fc0f5be5fc8e6bdf92c00ecfb",
+          "gnu": "000920b92d182b128507e08cee33214a9a713caa4c47fcdb6f8882c7040036f5",
+          "mw": "57e1bf51435c1a45540ec178a430bfefbfe365fd3d3bf07956ff89bbd70c5698"
+        },
+        "mwcps2-3.0b52-030722": {
+          "objects": "38d397aa86c3e50260b604c49439921d2eb4880fe3fdbe3ecaade076dea8c919",
+          "gnu": "c74d16ea52360e9185992037e5fe90964a7c7772096467fdc4d4ce7acfce53ba",
+          "mw": "119bbe18f5d2b5037cdc5b48bff3bce84602445dc0c256a66ac9bcd40bb8bef6"
+        }
+      },
+      "parent_calls": "434a08a455c4fc7430056eb934aa51341818f2f9fa93976dbcfba51517f70223",
+      "choices": {
+        "helpers": {
+          "link_slot": {
+            "site": "0x30a580",
+            "owner": "collect_sources"
+          },
+          "list_variants": {
+            "site": "0x309a4c",
+            "owner": "attack_kind"
+          },
+          "choose_form": {
+            "site": "0x30a14c",
+            "owner": "collect_split_sources"
+          }
+        },
+        "indirect": [],
+        "phases": {}
+      },
+      "models": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          0,
+          6,
+          15
+        ],
+        [
+          1,
+          7,
+          17
+        ],
+        [
+          0,
+          6,
+          14
+        ],
+        [
+          1,
+          7,
+          16
+        ],
+        [
+          15,
+          20
+        ],
+        [
+          14,
+          20
+        ],
+        [
+          17,
+          20
+        ],
+        [
+          16,
+          20
+        ],
+        [
+          15,
+          21
+        ],
+        [
+          14,
+          21
+        ],
+        [
+          17,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          15,
+          23
+        ],
+        [
+          14,
+          23
+        ],
+        [
+          17,
+          23
+        ],
+        [
+          16,
+          23
+        ],
+        [
+          1,
+          7,
+          17,
+          39
+        ],
+        [
+          1,
+          7,
+          16,
+          39
+        ],
+        [
+          103,
+          127
+        ],
+        [
+          134,
+          138
+        ],
+        [
+          281,
+          280,
+          280
+        ],
+        [
+          382,
+          386
+        ],
+        [
+          383,
+          387
+        ],
+        [
+          385,
+          389
+        ],
+        [
+          384,
+          388
+        ],
+        [
+          385,
+          389
+        ],
+        [
+          476,
+          507
+        ],
+        [
+          478,
+          507
+        ],
+        [
+          476,
+          507
+        ],
+        [
+          478,
+          507
+        ],
+        [
+          102,
+          125
+        ],
+        [
+          103,
+          125
+        ],
+        [
+          604,
+          606
+        ]
+      ]
+    },
+    "best": {
+      "reference_sha256": "3a3dcd48565d826de04718b227b59184db28f0cd969f594c77dfd2f12492f5bb",
+      "source_sha256": "4aacf9cc0c743a7f8742dbf67812fe9a5d96046480badf966fdab216920d95d1",
+      "objects": 219,
+      "window": {
+        "start": "0x2e3190",
+        "end": "0x30af50",
+        "size": 163264,
+        "functions": 499,
+        "body": 160252,
+        "padding": 3012,
+        "gaps": 369,
+        "sha256": "e03e246f7b74027c98e554279c09da657561ef8a02831f2b85b57d4d7a5ecbe7",
+        "setup": {
+          "start": "0x3090c0",
+          "end": "0x30af50",
+          "size": 7824,
+          "body": 7708,
+          "padding": 116,
+          "functions": 18,
+          "calls": 64,
+          "internal": 36,
+          "map_sites": [
+            "0x258dac",
+            "0x258db4"
+          ],
+          "sha256": "950c811ff2e3550e217560f35c813e2dd01dcb9ccc1668e36bf1849306ae1404"
+        }
+      },
+      "mw": {
+        "functions": 507,
+        "regions": 32,
+        "checked_bytes": 169460,
+        "r32": 145,
+        "r26": 1583,
+        "hi16": 1081,
+        "lo16": 1081,
+        "gprel16": 7,
+        "internal_r26": 1347,
+        "menu_sites": 0,
+        "gp": "0x453ff0",
+        "same_comment": true,
+        "result": "MATCH"
+      },
+      "calls_sha256": "0c49d673337cdc0c662fd06bbb69451145e0b6e65418b838aba16ec58d25d445",
+      "imports_sha256": "251583e98ce060145887f66ffd71fef4e5eb3d05e4797ead98b271e4ab9acea2",
+      "edition": "best",
+      "mutations": {
+        "code": 507,
+        "padding": 370,
+        "data": 24
+      },
+      "products": {
+        "mwcps2-3.0b50-030527": {
+          "objects": "26d18c633072cee99e75b622407c0c03e9a3f32fc0f5be5fc8e6bdf92c00ecfb",
+          "gnu": "9def53f8e0d7424c62f87d39f7d6d8d0ae1ef9ad048669105d0406f9d5baee51",
+          "mw": "580277eee6290df8172b99c5ad6d3960bd1ad55c1710fef522786bf759e104b1"
+        },
+        "mwcps2-3.0b52-030722": {
+          "objects": "38d397aa86c3e50260b604c49439921d2eb4880fe3fdbe3ecaade076dea8c919",
+          "gnu": "8bac134c699b18584622b8031de5f71546110aec0cff4f569a46f5a38b04f4df",
+          "mw": "8acc706c763a3046d90be794dc4d5b88f23099d822a0ba9dbea2b510fcb9680f"
+        }
+      },
+      "parent_calls": "95a5f64328f374a842d7bc14ab71fc200791a5f3c5f4503c4c04d6609232cd42",
+      "choices": {
+        "helpers": {
+          "link_slot": {
+            "site": "0x30a950",
+            "owner": "collect_sources"
+          },
+          "list_variants": {
+            "site": "0x309e1c",
+            "owner": "attack_kind"
+          },
+          "choose_form": {
+            "site": "0x30a51c",
+            "owner": "collect_split_sources"
+          }
+        },
+        "indirect": [],
+        "phases": {}
+      },
+      "models": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          0,
+          6,
+          15
+        ],
+        [
+          1,
+          7,
+          17
+        ],
+        [
+          0,
+          6,
+          14
+        ],
+        [
+          1,
+          7,
+          16
+        ],
+        [
+          15,
+          20
+        ],
+        [
+          14,
+          20
+        ],
+        [
+          17,
+          20
+        ],
+        [
+          16,
+          20
+        ],
+        [
+          15,
+          21
+        ],
+        [
+          14,
+          21
+        ],
+        [
+          17,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          15,
+          23
+        ],
+        [
+          14,
+          23
+        ],
+        [
+          17,
+          23
+        ],
+        [
+          16,
+          23
+        ],
+        [
+          1,
+          7,
+          17,
+          39
+        ],
+        [
+          1,
+          7,
+          16,
+          39
+        ],
+        [
+          103,
+          127
+        ],
+        [
+          134,
+          138
+        ],
+        [
+          281,
+          280,
+          280
+        ],
+        [
+          382,
+          386
+        ],
+        [
+          383,
+          387
+        ],
+        [
+          385,
+          389
+        ],
+        [
+          384,
+          388
+        ],
+        [
+          385,
+          389
+        ],
+        [
+          476,
+          507
+        ],
+        [
+          478,
+          507
+        ],
+        [
+          476,
+          507
+        ],
+        [
+          478,
+          507
+        ],
+        [
+          102,
+          125
+        ],
+        [
+          103,
+          125
+        ],
+        [
+          604,
+          606
+        ]
+      ]
+    },
+    "sp": {
+      "reference_sha256": "9c345c4a19e7abd791b00af707fe1f44086da6b1b21b8a4344a5872b307c5101",
+      "source_sha256": "d66850d90414401fd8dbba3780dd195b3178d9f8d392d574bf841759b2c4c2a6",
+      "objects": 225,
+      "window": {
+        "start": "0x2e89c0",
+        "end": "0x3110d0",
+        "size": 165648,
+        "functions": 517,
+        "body": 162484,
+        "padding": 3164,
+        "gaps": 382,
+        "sha256": "53bf89e2ae510bedf4a2e576584f2860f2c05f98bdcf2fa0c50d7ebef54c03f8",
+        "setup": {
+          "start": "0x30f1f0",
+          "end": "0x3110d0",
+          "size": 7904,
+          "body": 7788,
+          "padding": 116,
+          "functions": 18,
+          "calls": 64,
+          "internal": 36,
+          "map_sites": [
+            "0x25ebfc",
+            "0x25ec04"
+          ],
+          "sha256": "d50f0e977ba7b945fc1db72a8982836c6c66043373456f20d65e11708e9e8733"
+        }
+      },
+      "mw": {
+        "functions": 525,
+        "regions": 32,
+        "checked_bytes": 171844,
+        "r32": 138,
+        "r26": 1610,
+        "hi16": 1113,
+        "lo16": 1113,
+        "gprel16": 18,
+        "internal_r26": 1379,
+        "menu_sites": 0,
+        "gp": "0x4d2870",
+        "same_comment": true,
+        "result": "MATCH"
+      },
+      "calls_sha256": "3b951b09c2e107aa55c0bf73a6cd4875f8ba871128c3773198c9c298b58af0d2",
+      "imports_sha256": "c2da3c78f4c518576c41e3b3225fce37e93b592dc7f6bd8033b201f4736516c6",
+      "edition": "sp",
+      "mutations": {
+        "code": 525,
+        "padding": 383,
+        "data": 24
+      },
+      "products": {
+        "mwcps2-3.0b50-030527": {
+          "objects": "6505ec438cb680b86258fe49c4b0f015f226fd702e125df5ad94ab2f74903699",
+          "gnu": "ad10169f178c82a2bea5fc295c61bad0a9706e408e8fbc1c2385887c9422e331",
+          "mw": "67868f5251a5b8b99cbcfd4361d5c285269e42425641ce70596fdc1a4c10ac9b"
+        },
+        "mwcps2-3.0b52-030722": {
+          "objects": "6505ec438cb680b86258fe49c4b0f015f226fd702e125df5ad94ab2f74903699",
+          "gnu": "ad10169f178c82a2bea5fc295c61bad0a9706e408e8fbc1c2385887c9422e331",
+          "mw": "67868f5251a5b8b99cbcfd4361d5c285269e42425641ce70596fdc1a4c10ac9b"
+        }
+      },
+      "parent_calls": "8f7f2ba75d63a3538b73b5c030de1280efba9498ac88b1658ecda5117c4e6009",
+      "choices": {
+        "helpers": {
+          "link_slot": {
+            "site": "0x310ac0",
+            "owner": "collect_sources"
+          },
+          "list_variants": {
+            "site": "0x30ff6c",
+            "owner": "attack_kind"
+          },
+          "choose_form": {
+            "site": "0x31068c",
+            "owner": "collect_split_sources"
+          }
+        },
+        "indirect": [
+          "0x2e9efc"
+        ],
+        "phases": {
+          "phase_prepare": 4,
+          "phase_play": 1,
+          "phase_wait": 1
+        }
+      },
+      "models": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          0,
+          6,
+          15
+        ],
+        [
+          1,
+          7,
+          17
+        ],
+        [
+          0,
+          6,
+          14
+        ],
+        [
+          1,
+          7,
+          16
+        ],
+        [
+          15,
+          21
+        ],
+        [
+          14,
+          21
+        ],
+        [
+          17,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          15,
+          22
+        ],
+        [
+          14,
+          22
+        ],
+        [
+          17,
+          22
+        ],
+        [
+          16,
+          22
+        ],
+        [
+          15,
+          24
+        ],
+        [
+          14,
+          24
+        ],
+        [
+          17,
+          24
+        ],
+        [
+          16,
+          24
+        ],
+        [
+          1,
+          7,
+          17,
+          40
+        ],
+        [
+          1,
+          7,
+          16,
+          40
+        ],
+        [
+          105,
+          130
+        ],
+        [
+          137,
+          141
+        ],
+        [
+          300,
+          299,
+          299
+        ],
+        [
+          405,
+          410
+        ],
+        [
+          406,
+          411
+        ],
+        [
+          408,
+          413
+        ],
+        [
+          407,
+          412
+        ],
+        [
+          408,
+          413
+        ],
+        [
+          512,
+          544
+        ],
+        [
+          514,
+          544
+        ],
+        [
+          512,
+          544
+        ],
+        [
+          514,
+          544
+        ],
+        [
+          104,
+          128
+        ],
+        [
+          105,
+          128
+        ],
+        [
+          648,
+          650
+        ],
+        [
+          409,
+          414
+        ]
+      ]
+    }
+  },
+  "ledgers": {
+    "calls.tsv": "2797d85e94fbcf5c8198164af9895fa8d22889f1340fb18617dbb495830786d6",
+    "services.tsv": "84c1e0ab9b8e5a025ce646302cb2fc0d68ce954053b0edf821bc710e28dc70e5",
+    "baseline.tsv": "daa3ceb663bf185f960e0734645d3632a8392bc34093bce1b85ef05d21dbdf69"
+  }
+}

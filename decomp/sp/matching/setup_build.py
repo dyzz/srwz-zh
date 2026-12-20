@@ -216,7 +216,15 @@ def verify_window(text, layout, ranges, *, key):
     return proof
 
 
-def build(args):
+def build(
+    args,
+    *,
+    specs=settings,
+    fingerprint=source_digest,
+    dependencies=imports_for,
+    verify=verify_window,
+    extra_roots=(),
+):
     options = SimpleNamespace(
         **asdict(Profile(ab.BUILDS[args.compiler])),
         tools=args.tools,
@@ -228,14 +236,18 @@ def build(args):
     args.out.mkdir(parents=True, exist_ok=True)
     for tag, editions in GROUPS.items():
         key = editions[0]
-        layout, tables = settings(key)
+        layout, tables = specs(key)
         units = {r["unit"] for r in layout}
-        source = source_digest(key)
+        source = fingerprint(key)
         roots = z.ROOTS if tag == "z" else ab.ROOTS
         with tempfile.TemporaryDirectory(dir=match.ROOT / "work") as tmp:
             stage = Path(tmp)
             match.compile_sources(
-                options, stage, roots=(*roots, V), units=units, mainline=tag == "z"
+                options,
+                stage,
+                roots=(*roots, V, *extra_roots),
+                units=units,
+                mainline=tag == "z",
             )
             objs = sorted(stage.glob("*.o"))
             if {p.stem for p in objs} != units:
@@ -247,8 +259,8 @@ def build(args):
                 shutil.copyfile(p, store / p.name)
             for edition in editions:
                 original, text = reference(args.elf_dir, edition)
-                layout, tables = settings(edition)
-                imports = imports_for(edition, objs, layout, tables)
+                layout, tables = specs(edition)
+                imports = dependencies(edition, objs, layout, tables)
                 result = ab.link_objects(
                     stage,
                     options,
@@ -259,9 +271,9 @@ def build(args):
                     objs,
                     imports,
                     source,
-                    partial(verify_window, key=edition),
+                    partial(verify, key=edition),
                 )
-                if source != source_digest(edition) or z.object_hash(objs) != obj_hash:
+                if source != fingerprint(edition) or z.object_hash(objs) != obj_hash:
                     raise ValueError("setup inputs changed during the build")
                 result.update(edition=edition, object_sha256=obj_hash)
                 out = args.out / edition
@@ -272,11 +284,15 @@ def build(args):
                 print(edition, result["window"]["setup"], result["mw"], flush=True)
 
 
-if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
+def options(description):
+    p = argparse.ArgumentParser(description=description)
     p.add_argument("--elf-dir", type=Path, required=True)
     p.add_argument("--tools", type=Path, default=match.ROOT / "work/re1/match")
     p.add_argument("--image", default="sdg-mwcc-qemu")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--compiler", choices=ab.BUILDS, required=True)
-    build(p.parse_args())
+    return p.parse_args()
+
+
+if __name__ == "__main__":
+    build(options(__doc__))

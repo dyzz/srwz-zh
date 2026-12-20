@@ -35,25 +35,27 @@ def parent(key):
     return mr.report()["versions"][key]
 
 
-def object_files(folder, key):
+def object_files(folder, key, project=sb):
     tag = "sp" if key == "sp" else "z"
     objs = sorted((folder / (tag + "-objects")).glob("*.o"))
-    if {p.stem for p in objs} != {r["unit"] for r in sb.settings(key)[0]}:
+    if {p.stem for p in objs} != {r["unit"] for r in project.settings(key)[0]}:
         raise ValueError("different object set")
     return objs
 
 
-def compare_objects(left, right):
+def compare_objects(left, right, project=sb):
     for key in ("original", "sp"):
-        for a, b in zip(object_files(left, key), object_files(right, key)):
+        for a, b in zip(
+            object_files(left, key, project), object_files(right, key, project)
+        ):
             if a.name == "z_target_meters.o":
                 mr.check_meter_label(a.read_bytes(), b.read_bytes(), 0)
             elif a.read_bytes() != b.read_bytes():
                 raise ValueError("compiler difference: " + a.name)
 
 
-def edition(root, key, ref):
-    layout, tables = sb.settings(key)
+def checked_build(root, key, ref, project):
+    layout, tables = project.settings(key)
     first, second = root
     left, right = first / key, second / key
     for f in (
@@ -79,21 +81,21 @@ def edition(root, key, ref):
     products = {}
     for folder, compiler in zip(root, ab.BUILDS.values()):
         build = folder / key
-        obj = object_files(folder, key)
+        obj = object_files(folder, key, project)
         receipt = json.loads((build / "receipt.json").read_text())
         if (
             receipt.pop("compiler") != compiler
             or receipt["edition"] != key
-            or receipt["source_sha256"] != sb.source_digest(key)
+            or receipt["source_sha256"] != project.source_digest(key)
             or receipt["object_sha256"] != z.object_hash(obj)
             or (build / "imports.ld").read_text()
-            != sb.imports_for(key, obj, layout, tables)
+            != project.imports_for(key, obj, layout, tables)
         ):
             raise ValueError("stale inputs: " + key)
         ranges, parts, calls = mr.inspect_build(
             build, obj, ref, layout, tables, receipt
         )
-        if receipt["window"] != sb.verify_window(ref[1], layout, ranges, key=key):
+        if receipt["window"] != project.verify_window(ref[1], layout, ranges, key=key):
             raise ValueError("different map-to-animation paths")
         products[compiler] = dict(
             objects=receipt.pop("object_sha256"),
@@ -113,6 +115,12 @@ def edition(root, key, ref):
         ar.cases(layout, tables),
     )
     info.update(mutations=dict(Counter(p["role"] for p in probes)), products=products)
+    return info, parts, calls
+
+
+def edition(root, key, ref):
+    info, parts, calls = checked_build(root, key, ref, sb)
+    layout, _ = sb.settings(key)
     names = {r["address"]: r["symbol"] for r in layout if r["unit"] == sb.UNIT}
     info["parent_calls"] = digest(
         pack_calls([r for r in calls if r["owner"] not in names])
@@ -163,9 +171,9 @@ def calls_by_site(edges):
     return result
 
 
-def compare_parts(parts):
+def compare_parts(parts, rows=None):
     summary = []
-    for r in unit_files():
+    for r in unit_files() if rows is None else rows:
         name = r["symbol"]
         a, b, s = [parts[k][name] for k in ED]
         diffs = list(mr.changes(a, b))

@@ -1,0 +1,6 @@
+owner	op	symbol	scope	original	best	sp
+list_variants	j	member_variants	external	0x272978	0x272d38	0x279328
+choose_form	jal	weapon_available	external	0x27f404	0x27f7c4	0x285f94
+attack_kind	jal	list_variants	local	0x309a4c	0x309e1c	0x30ff6c
+collect_split_sources	jal	choose_form	local	0x30a14c	0x30a51c	0x31068c
+collect_sources	jal	link_slot	local	0x30a580	0x30a950	0x310ac0
