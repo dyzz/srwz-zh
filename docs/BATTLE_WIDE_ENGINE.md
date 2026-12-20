@@ -6,7 +6,9 @@
 
 ## RE1 · SP 鉴赏和战斗主循环
 
-[RE1-A 原盘重编](../decomp/sp/matching/README.md) 的首批 30 个函数已全部匹配，共 2,176 字节。联合链接另核对了 84 字节对齐填充。采用 CodeWarrior PS2 3.0 build 22 和 `-O3,p`，详见[编译器对照](../decomp/sp/matching/toolchains.tsv)。战斗帧分派和鉴赏菜单主循环暂未进入这批匹配清单。
+[RE1-B 原盘重编](../decomp/sp/matching/README.md) 已覆盖 183 个函数，含鉴赏主循环、16 个处理函数、完整校验和位置清除。GNU ld 和 MWLDPS2 各自联合链接，含对齐和 9 个数据区间共 37,085 字节一致。[编译器对照](../decomp/sp/matching/COMPILER.md)支持 CodeWarrior PS2 3.0 build 50 或 52 的 `-O4,p`，版本仍有歧义。战斗内部帧分派 `0x30E7B0` 仍为行为模型。
+
+[普通鉴赏实测](battle-wide-re1/RE1-B.md) 用 headless ARMSX2 核对原盘 74 条、v4 对照 11 条路径。日版普通模式实际命中 180 / 183 个函数入口和 273 / 277 个菜单直接调用点。位置清除的四个调用点全部命中，7 场清除后开战均完整返回。
 
 [可编译的 C 还原、自动选择和 7 项完整回放](battle-wide-re1/README.md) · [源码](../decomp/sp/re1/) · [候选槽表](battle-wide-re1/selection.csv)
 
