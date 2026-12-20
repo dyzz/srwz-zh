@@ -131,7 +131,8 @@ void queue_targets(Battle *b) {
   }
   queue_op(p, 47, 0);
   next = &line->turns[line->index + 1];
-  if (next->kind == 3 || (next->kind == 2 && next->action->kind == 2)) {
+  if (next->kind == 3 ||
+      (next->kind == 2 && next->action->sources[0].mode == 2)) {
     v = queue_op(p, 24, 8);
     v[0] = 0;
     v[1] = 128;

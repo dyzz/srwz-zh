@@ -6,7 +6,7 @@ void set_target_info(ActorInfo **src, TargetInfo **slots, Target *h, int i) {
   dst->voice = (*src)->voice;
   {
     int a, b, c;
-    a = (*src)->profile.value;
+    a = (*src)->profile.max_hp;
     c = h->values[1];
     b = h->values[0];
     dst->a[0] = a;
@@ -15,7 +15,7 @@ void set_target_info(ActorInfo **src, TargetInfo **slots, Target *h, int i) {
   }
   {
     int a, b, c;
-    a = (*src)->profile.variant;
+    a = (*src)->profile.max_en;
     b = h->values[2];
     c = h->values[3];
     dst->b[0] = a;

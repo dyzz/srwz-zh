@@ -10,6 +10,14 @@
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
 
+## RE1-N
+
+新增 7 个战斗函数、4,616 字节。累计 442 / 496 个、100,964 / 153,776 字节，按字节为 65.66%。其中纯 C/C++ 438 个、97,748 字节。联合链接涵盖 608 个函数和 15 组表，含对齐共 139,785 字节。两次独立构建及两版 MW 编译器均通过，80 个单字节反例全部检出。
+
+- [回合表生成](build_timeline.c) 从战斗资料 +3344 的三条行动槽读取 +4256 指定的条数。0x75DC00 的表最多六项，开场占第一项，接着按行动生成可选的分屏回合和普通回合，最后包含一个结束标记。索引清零。每项 468 字节，表末 +2808 是长度，+2812 是当前索引。
+- [行动与受击数值](turn_values.c)、[分屏](build_split.c)、[多目标](build_targets.c)、[单目标](build_target.c) 在生成过程中共用两队的临时 HP、EN。分屏与普通回合共用的一次性消耗按成员号扣除。战斗资料 +4272 控制反应编号的来源。
+- [9 份 ARMSX2 全表对照](../../../../docs/battle-wide-re1/RE1-N.md) 与 [主机测试](../test_turns.py) 分开统计。网页可切换样本查看分屏与单层路径。
+
 ## RE1-M
 
 新增 6 个战斗函数、9,660 字节。累计 435 / 496 个、96,348 / 153,776 字节，按字节为 62.65%。其中纯 C/C++ 431 个、93,132 字节。世界分派表的 50 个处理函数和断言分支已全部匹配。旧的 11 条 ARMSX2 普通鉴赏路径覆盖其中 44 个阶段。本批只新增静态证据。两次独立构建及两版 MW 工具链均通过。联合链接核验 601 个函数、15 组表和对齐，共 135,129 字节。70 个单字节反例全部检出。
@@ -132,11 +140,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1m-check
+R=work/re1/re1n-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-M --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-N --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

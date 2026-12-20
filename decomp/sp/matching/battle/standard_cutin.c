@@ -5,13 +5,13 @@ void standard_cutin(Battle *b) {
   u8 *packet;
   Program *p;
   int i;
-  HitInfo *current;
+  AttackInfo *current;
   Profile *profile;
   SceneLayer *l;
   Turn *t;
   Shot *shot;
   u8 *v;
-  HitInfo *info;
+  AttackInfo *info;
   u16 code;
   l = LAYER(b, *params(b));
   code = l->script.op[l->script.current].code;

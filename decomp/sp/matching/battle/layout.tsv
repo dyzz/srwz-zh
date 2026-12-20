@@ -64,7 +64,13 @@ panel	reset_panel	0x2ee900	12
 panel	init_panel	0x2ee910	84
 panel	step_panel	0x2ee970	96
 panel	start_panel	0x2ee9d0	16
+turn_values	source_cost	0x2eed30	108
+turn_values	target_cost	0x2eeda0	140
+turn_values	target_reaction	0x2eee30	280
 tag_binding	update_tags	0x2eef50	160
+build_split	build_split	0x2eeff0	948
+build_targets	build_targets	0x2ef3b0	604
+build_target	build_target	0x2ef610	328
 valid_tag	valid_tag	0x2ef760	64
 is_pair	is_pair	0x2ef7a0	44
 cue_masks	cue_unit_differs	0x2ef7d0	20
@@ -414,6 +420,7 @@ queue_followup	queue_followup	0x30c620	620
 queue_targets	queue_targets	0x30c890	1796
 drop_layers	drop_layers	0x30cfa0	236
 prepare_targets	prepare_targets	0x30d090	2144
+build_timeline	build_timeline	0x30d8f0	2208
 start_battle	start_battle	0x30e190	1560
 world	battle_tick	0x30e7b0	2108
 destroy_world	destroy_world	0x30eff0	392

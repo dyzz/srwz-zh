@@ -193,12 +193,23 @@ typedef struct {
   Panel panel;
   TargetPanel targets;
 } SceneLayer;
+/* Source records are 16 bytes. The 32-byte target records share
+ * these offsets but add result data, including +20 and +26. */
 typedef struct {
-  u8 member, mode, pad[2], state, extra, mark, form;
+  u8 member, mode;
+  u16 cost;
+  u8 state, extra, mark, form;
   u16 id, bank;
-  u8 variant, show, number, alternate, pad2, flag, pad3[2];
+  u8 variant, show, number, alternate;
+} AttackInfo;
+typedef struct {
+  u8 member, mode;
+  u16 cost;
+  u8 state, extra, mark, form;
+  u16 id, bank;
+  u8 variant, show, number, alternate, expense, flag, pad3[2];
   u32 amount;
-  u8 kind, special;
+  u8 kind, special, reaction, rest[5];
 } HitInfo;
 /* Two shots per turn. Each shot contains four source slots, a
  * selected index, a source count and up to three targets. */
@@ -215,8 +226,8 @@ typedef struct {
 } Hits;
 typedef struct {
   int index, member;
-  u8 pad[16];
-  HitInfo *info;
+  int values[4];
+  AttackInfo *info;
 } Source;
 typedef struct {
   Source sources[4];
@@ -224,12 +235,19 @@ typedef struct {
   u32 count;
   Hits hits;
 } Shot;
+/* Context +3344, 304-byte stride. The split sources at +160 and
+ * their hits at +192 are separate from the regular group. */
 typedef struct {
-  u8 first, kind, pad[262];
-  u32 count;
-  u8 gap[8];
+  AttackInfo sources[4];
+  HitInfo hits[3];
+  AttackInfo split_sources[2];
+  HitInfo split_hits[2];
+  int selected;
+  u32 skip, count, targets, layers;
   int side, mode;
-  u8 pad1, triple, wide, paired, intro;
+  u8 split, triple, wide, paired, intro;
+  s8 charged_member;
+  u8 charge, rest[13];
 } ActionInfo;
 typedef struct {
   ActionInfo *action;
@@ -307,9 +325,9 @@ typedef struct {
 } Pilot;
 typedef struct {
   Pilot pilots[7];
-  int value;
-  u8 gap[4];
-  u16 variant, tail;
+  u32 max_hp;
+  int hp;
+  u16 max_en, en;
 } Profile;
 struct ActorInfo {
   s16 asset;
@@ -322,7 +340,7 @@ struct ActorInfo {
 };
 struct TeamInfo {
   CueMask traits;
-  u8 pad[1600];
+  ActorInfo members[8];
   u32 flags;
   int background;
   int key;
@@ -421,6 +439,8 @@ typedef struct {
   Node fade;
   SceneLayer layers[2];
   u32 layerCount;
+  u8 rest1[32];
+  int sequence, sequence_mode;
 } Battle;
 typedef struct {
   s8 delta;
@@ -567,13 +587,13 @@ typedef struct {
   u8 rest[0xcc490 - 5328 - 1024 * sizeof(Bin)];
   Shadow shadows[9];
   Part parts[32];
-  u8 rest1[0xcf3c4 - 0xcc490 - 9 * sizeof(Shadow) - 32 * sizeof(Part)];
+  u8 rest1[132];
   Files files;
   u8 pad_file[4];
   Notice notices[3];
   LayerInfo scenes[2];
   Timeline timeline;
-  u8 rest3[0xd3170 - 0xd2640 - sizeof(Timeline)];
+  u8 rest3[48];
   u32 reverse, pad, direction;
 } Renderer;
 extern Renderer renderer;
@@ -717,12 +737,12 @@ typedef struct {
   u8 rest0[16];
   struct FileIndex bundles;
   TeamInfo teams[2];
-  u8 more[3540 - 2 * sizeof(TeamInfo)];
-  int first_side;
-  u8 gap0[636];
-  u8 side, gap[12], show_targets, show_gate, show_panel, show_bands, pad1,
-      show_portrait, pad2, enabled, rest[8], alternate, show_alt, rest1[2],
-      extra;
+  u8 more[8];
+  ActionInfo actions[3];
+  u32 action_count;
+  u8 side, gap[11], recompute, show_targets, show_gate, show_panel, show_bands,
+      pad1, show_portrait, pad2, enabled, cue_d, force_color, rest[5],
+      sequence_mode, alternate, show_alt, cue_a, cue_b, extra;
 } Context;
 extern Context *context;
 /* Twelve source portraits feed four slots. Each upload below transfers
@@ -1492,5 +1512,77 @@ extern void bind_scene(Actor *, LayerInfo *, u8);
 extern Actor *init_actor(Actor *, Parent *, Transform *, Actor *);
 extern SceneLayer *construct_layer(SceneLayer *, void *, Transform *, int);
 extern int acquire_index(SceneLayer *, Turn *, int);
+
+typedef struct {
+  int hp, en, other, pad;
+} Status;
+typedef struct {
+  Status members[8];
+} Values;
+extern void source_cost(Source *, Values *),
+    target_cost(Target *, Values *, int),
+    target_reaction(Target *, ActorInfo *, int);
+extern u8 build_split(Turn *, Values *, int, int *);
+extern void build_targets(Turn *, Values *, int *),
+    build_target(Turn *, Values *, int, int, int *);
+extern void setup_hud(Hud *, int), reset_sequence_state(void),
+    init_scene_data(SceneLayer *), cue_params(u8, u8, u8, u8);
+extern void build_timeline(Battle *);
+
+static inline void set_source_group(Shot *q, u32 count, int selected) {
+  q->count = count;
+  q->selected = selected;
+  q->sources[0].index = -1;
+  q->sources[1].index = -1;
+  q->sources[2].index = -1;
+  q->sources[3].index = -1;
+}
+static inline void set_target_group(Shot *q, u32 count, int selected) {
+  q->hits.count = count;
+  q->hits.skip = selected;
+  q->hits.targets[0].index = -1;
+  q->hits.targets[1].index = -1;
+  q->hits.targets[2].index = -1;
+}
+/* The extra cost belongs to at most one hit across both parts of
+ * an action. The optional reaction code is supplied by the caller. */
+static inline void resolve_hit(Turn *t, Target *p, HitInfo *info, Actors *other,
+                               Values *data, int *charged) {
+  int supplied;
+  if (*charged > -1 && *charged == p->member) {
+    target_cost(p, &data[(u8)!t->side], t->action->charge);
+    *charged = -1;
+  } else
+    target_cost(p, &data[(u8)!t->side], 0);
+  supplied = !context->recompute;
+  if (supplied)
+    p->flag = info->reaction;
+  else
+    target_reaction(p, other->members[p->member], t->side ^ 1);
+}
+
+static inline void clear_node_tags(u8 *tags, u8 *state, u8 *type) {
+  tags[1] = 0;
+  tags[4] = 0;
+  tags[2] = 0;
+  tags[3] = 0;
+  tags[0] = 0;
+  tags[6] = 0;
+  *state = 0;
+  *type = 0;
+}
+static inline Turn *new_turn(Timeline *line, u8 kind) {
+  Turn *entry = line->turns + line->size;
+  entry->kind = kind;
+  line->size++;
+  return &line->turns[line->size - 1];
+}
+
+/* Keep the running byte displacement separate from the field offset. */
+#if defined(__MWERKS__)
+#define AK_OFFSET(type, member) ((u32) & ((type *)0)->member)
+#else
+#define AK_OFFSET(type, member) __builtin_offsetof(type, member)
+#endif
 
 #endif

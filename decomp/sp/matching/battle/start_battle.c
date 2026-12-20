@@ -113,7 +113,7 @@ Battle *start_battle(Battle *b, void *parent, Transform *owner) {
   v[2] = 15;
   v[3] = 0;
   queue_op(p, 25, 0);
-  if (context->side != context->first_side) {
+  if (context->side != context->actions[0].side) {
     first_reversal = 1;
     queue_op(p, 22, 0);
     v = queue_op(p, 26, 8);

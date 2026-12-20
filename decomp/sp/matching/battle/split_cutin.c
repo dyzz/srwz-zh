@@ -2,7 +2,7 @@
 
 /* 0030B160 */
 void split_cutin(Battle *b) {
-  HitInfo *info;
+  AttackInfo *info;
   Program *p;
   u8 *v;
   u8 *key;

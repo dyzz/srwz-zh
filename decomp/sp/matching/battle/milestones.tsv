@@ -64,7 +64,13 @@ reset_panel	RE1-G
 init_panel	RE1-G
 step_panel	RE1-G
 start_panel	RE1-G
+source_cost	RE1-N
+target_cost	RE1-N
+target_reaction	RE1-N
 update_tags	RE1-E
+build_split	RE1-N
+build_targets	RE1-N
+build_target	RE1-N
 valid_tag	RE1-H
 is_pair	RE1-G
 cue_unit_differs	RE1-H
@@ -414,6 +420,7 @@ queue_followup	RE1-D
 queue_targets	RE1-M
 drop_layers	RE1-D
 prepare_targets	RE1-M
+build_timeline	RE1-N
 start_battle	RE1-M
 battle_tick	RE1-C
 destroy_world	RE1-E

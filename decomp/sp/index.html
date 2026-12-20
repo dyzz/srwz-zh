@@ -58,6 +58,19 @@
     <div class="row strip-caption"><b>战斗核心地址分布</b><span id="spread"></span></div>
     <div class="map" id="map" role="img" aria-label="按原盘地址标出已匹配区间，三角形是当前选择"></div>
     <div class="row maplabels" id="addresses"></div>
+    <details id="turns">
+      <summary>战斗资料如何生成回合表<span id="turn-count"></span></summary>
+      <p><a href="#fn-30d8f0">回合表生成函数</a>从战斗上下文 +3344 开始逐条读取行动，每条 304 字节。先保存开场数据，再按条件加入分屏，随后写普通回合。表中每项 468 字节，计数包含结束标记。</p>
+      <div class="q-select">
+        <select aria-label="选择回合表样本" id="turn-case"></select>
+        <span class="mono" id="turn-match"></span>
+      </div>
+      <div id="turn-flow" aria-label="生成的回合序列"></div>
+      <p id="turn-note" aria-live="polite"></p>
+      <p id="turn-stats"></p>
+      <p>ARMSX2 使用普通鉴赏即时档，采集到首次进入战斗主循环。主机分别以两档优化编译还原的 C 函数，从 4,296 字节上下文和生成前的表重算，逐字节比到表尾。这里只核对回合资料，未检查画面。</p>
+      <p class="links"><a href="#queues-owner-30e190">查看开场指令</a><a href="#fn-2eee30">HP 反应条件</a><a href="../../docs/battle-wide-re1/RE1-N.md">测试方法 ↗</a><a href="../../docs/battle-wide-re1/turns.csv">输入与输出摘要 ↗</a></p>
+    </details>
     <details id="queues">
       <summary>哪些函数排入了这些指令<span id="queue-summary"></span></summary>
       <p>世界队列控制整场演出，场景队列控制单个图层。两者都调用<a href="#fn-2f2280">同一个入队函数</a>。下表按调用地址排列，条件分支和循环决定实机执行顺序。追踪筛选只影响上方的命中次数。</p>

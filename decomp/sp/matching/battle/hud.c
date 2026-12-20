@@ -1,7 +1,7 @@
 #include "ak.h"
 
 /* 003078B0 */
-void setup_hud(Hud *h) {
+void setup_hud(Hud *h, int mode) {
   s16 x, y;
   init_lower_band(&h->lower);
   init_upper_band(&h->upper);

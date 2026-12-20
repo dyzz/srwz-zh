@@ -151,6 +151,13 @@ code,.mono{font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
 .queue-call a.scene{color:#355e86;text-decoration-color:#9ebdd3}
 .queue-links{margin-top:10px}
 #queues,#positions{border-top:1px solid var(--line);padding-top:14px}
+#turns{border-top:1px solid var(--line);padding-top:14px}
+#turn-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:6px}
+#turn-flow>div{padding:12px 14px;border-radius:6px;background:var(--tint);font-size:14px;font-weight:600}
+#turn-flow .turn-1{color:#284876;background:#e4ecfa}
+#turn-flow .turn-2{background:var(--mint);color:var(--green)}
+#turn-flow small{display:block;font:12px var(--mono);margin-top:4px}
+#turn-stats{font-weight:550;color:var(--green)}
 #queue-list{max-height:460px;overflow:auto}
 @media(max-width:790px){
  .queue-call{grid-template-columns:1fr auto;font-size:13px}

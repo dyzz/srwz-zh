@@ -544,6 +544,27 @@
   $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
   $("method").append(el("p","纯 C / C++ 与调用 EE 块传送或 VU0 向量辅助函数的源码分开统计。后者保留主机标量实现，字节核验只用 EE 构建。原盘 VU0 筛选按 COP2、LQC2、SQC2 指令识别，包含未匹配函数，与前两项有重叠。"));
   const byPc=new Map(rows.map(f=>[f.pc,f]));
+  const plans=SP_PROGRESS.turnPlans;
+  $("turn-count").textContent="ARMSX2 · "+plans.length+" 份即时档";
+  for(const r of plans)$("turn-case").add(new Option(r.case==="jp"?"日版 SP 原盘":titleOf(r),r.case));
+  function showPlan() {
+    const r=plans.find(x=>x.case===$("turn-case").value);
+    const types=["开场","分屏","普通","结束"];
+    $("turn-match").textContent=fmt(r.size)+" B 一致 · "+fmt(r.changed)+" B 有更新";
+    $("turn-flow").replaceChildren(...r.kinds.map((kind,i)=>{
+      const card=el("div",undefined,"turn-"+kind);
+      card.append(el("span",zn(i)+" · "+types[kind]),el("small",hex(0x75dc00+i*468)));
+      return card;
+    }));
+    $("turn-note").textContent=r.actions+" 条输入行动，生成 "+r.kinds.length+" 项。按下启动键后第 "+r.planned+" 帧写完，第 "+r.first+" 帧进入主循环。"+
+      "共记录 "+r.sources+" 次行动方消耗计算和 "+r.targets+" 次目标结算。"+
+      (r.retained==="-"?"":"分屏结束后，普通回合取目标索引 "+r.retained+"。");
+    $("turn-stats").textContent="RE1-N 共比较 "+fmt(sum(plans.map(x=>x.size)))+" 字节。"+
+      "其中 "+plans.filter(x=>x.splits).length+" 份含分屏，均走目标索引 1。改取索引 0 的分支有主机边界测试覆盖。"+
+      (r.disc==="jp"?"原盘已核代码与联合构建一致。":"v4 已核代码与日版有 "+r.differences+" 处已知差异。");
+  }
+  $("turn-case").onchange=showPlan;
+  showPlan();
   const owners=[...new Set(queues.map(r=>r.owner))];
   const queuesWorld=queues.filter(r=>r.queue==="world").length;
   $("queue-summary").textContent=owners.length+" 个函数 · 世界 "+queuesWorld+" 处 · 场景 "+(queues.length-queuesWorld)+" 处";
@@ -668,6 +689,13 @@
     "0x2ea0b0":"提示标签从左侧移入，停在 X = −312，再移出。三段时长分别为 10、40、10 个计时步。",
     "0x30e7b0":"执行世界程序的当前阶段，再更新场景、机体、信息框和屏幕节点。编号 4 走断言。",
     "0x30e190":"初始化两侧各四个机体槽、两个场景层和屏幕节点。排入资源、队形、雾层、淡入及条件提示，最后进入阶段 10。",
+    "0x30d8f0":"将双方八个成员的 HP 和 EN 复制到临时表。每条输入行动按条件追加分屏，然后总会追加普通回合，最后写入种类 3。",
+    "0x2eed30":"记录行动前后两组 HP、EN 数值，将扣除消耗后的 EN 写回临时表。",
+    "0x2eeda0":"扣减目标的 HP 和 EN，最低为零。调用方会在命中指定成员后清除该行动的一次性额外消耗。",
+    "0x2eee30":"剩余 HP 为零时反应码为 0。伤害大于 50 时，HP 低于 25% 取 1，达到 25% 且低于 75% 取 2。其余取 3。",
+    "0x2eeff0":"分屏中每层有独立的来源和命中资料。交换时复用普通攻击的目标成员号。任一目标反应为 0 就返回 1。",
+    "0x2ef3b0":"先结算第一位目标，再更新其余命中对象，共享行动的额外消耗标记。",
+    "0x2ef610":"目标槽和输入资料索引分开传入。上下文 +4272 非零时重算反应，否则取命中资料 +26。",
     "0x309610":"更新回合索引与方向后，先复用已有槽，再分配空槽。类型 1 的两组若共用目标，第二组会继承第一组的目标槽号。",
     "0x2f2280":"向指定的世界或场景队列写入编号。附加参数按 8 字节为单位分配，最后递增指令数，返回参数区指针。",
     "0x306650":"分派 34 种场景命令，按层号绘制机体，并更新场景部件、提示和对话。",
@@ -750,6 +778,7 @@
       $("queues").scrollIntoView({block:"start"});
     }
     if(location.hash==="#positions")$("positions").open=true;
+    if(location.hash==="#turns")$("turns").open=true;
     if(location.hash==="#cutins")$("cutins").open=true;
     if(location.hash==="#range")$("range").open=true;
     if(location.hash==="#routes-box")$("routes-box").open=true;

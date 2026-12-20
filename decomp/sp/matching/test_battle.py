@@ -325,6 +325,14 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-K"], (568, 109764, 75268))
         self.assertEqual(history["RE1-L"], (595, 121184, 86688))
         self.assertEqual(history["RE1-M"], (601, 130844, 96348))
+        self.assertEqual(history["RE1-N"], (608, 135460, 100964))
+        plans = data["turnPlans"]
+        self.assertEqual(len(plans), 9)
+        self.assertEqual(sum(p["size"] for p in plans), 25344)
+        self.assertEqual(sum(p["changed"] for p in plans), 2429)
+        self.assertEqual(sum(p["actions"] for p in plans), 21)
+        self.assertEqual(sum(p["targets"] for p in plans), 39)
+        self.assertEqual(sum(p["retained"] == "1" for p in plans), 3)
         self.assertEqual(sum(bool(s["symbol"]) for s in data["stages"]), 50)
         for low, high, totals in (
             (0x301E10, 0x303240, (21, 5028)),

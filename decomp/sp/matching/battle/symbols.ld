@@ -36,6 +36,7 @@ end_cue = 0x18b100;
 bank_pending = 0x18b110;
 load_bank = 0x18c520;
 notify_hit = 0x18f930;
+reset_sequence_state = 0x18f9a0;
 texture_picture = 0x19b8a0;
 texture_address = 0x19b990;
 texture_palette = 0x19ba70;

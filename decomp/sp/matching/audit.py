@@ -130,6 +130,21 @@ def negative_tests(elf, text, layout, tables):
                 0x30E778: "turn builder queued after the opening",
             }
         )
+    if any(r["symbol"] == "build_timeline" for r in layout):
+        mutations.update(
+            {
+                0x2EED70: "source EN cost",
+                0x2EEE04: "target extra EN cost",
+                0x2EEEC0: "quarter HP boundary",
+                0x2EEF04: "three quarters HP boundary",
+                0x2EF190: "second target cost in a split",
+                0x2EF490: "reaction source selector",
+                0x2EF6C0: "consume the charge once",
+                0x30DB14: "actor mark reset",
+                0x30DF30: "second target index in the branch delay slot",
+                0x30DF60: "first target index after destruction",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

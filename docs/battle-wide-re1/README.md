@@ -2,7 +2,7 @@
 
 [引擎总览](../BATTLE_WIDE_ENGINE.md) · [C 源码](../../decomp/sp/re1/) · [普通模式结果](results.csv) · [边界复播](boundaries.csv) · [菜单对照](controls.csv) · [全部映射](selection.csv)
 
-[逐字节重编进度](../../decomp/sp/index.html) · [RE1-C 世界分派](RE1-C.md) · [RE1-D 输入与对象](RE1-D.md)
+[逐字节重编进度](../../decomp/sp/index.html) · [RE1-C 世界分派](RE1-C.md) · [RE1-D 输入与对象](RE1-D.md) · [RE1-N 回合表](RE1-N.md)
 
 **[RE1-B 普通鉴赏回归](RE1-B.md)** 已扩展到原盘和 v4 的 85 条路径。菜单主函数、16 个处理函数、完整校验及位置清除已纳入 [183 个函数的逐字节重编](../../decomp/sp/matching/README.md)。下文保留早期 RE1 行为模型及 RE1-A 回卷记录。
 

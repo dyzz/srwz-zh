@@ -340,6 +340,76 @@ def runtime(cases, stages):
     ]
 
 
+def turn_runs(cases, plans):
+    # Each distinct state is run once. Key variants use the same input.
+    seeds = {r["seed"] for r in cases}
+    require(
+        len(plans) == len(seeds) and {r["seed"] for r in plans} == seeds,
+        "turn input set",
+    )
+    lookup = {r["case"]: r for r in cases}
+    out = []
+    for r in plans:
+        case = lookup[r["case"]]
+        require((r["seed"], r["disc"]) == (case["seed"], case["disc"]), "turn identity")
+        require(
+            r["actual"] == r["native"]
+            and r["actual"] != r["before"]
+            and all(
+                re.fullmatch(r"[0-9a-f]{64}", r[k])
+                for k in ("context", "before", "actual", "joined")
+            ),
+            "different turn image",
+        )
+        kinds = list(map(int, r["kinds"].split("/")))
+        values = {
+            k: int(r[k])
+            for k in (
+                "actions",
+                "splits",
+                "sources",
+                "targets",
+                "reactions",
+                "planned",
+                "first",
+                "size",
+                "changed",
+                "checked",
+                "differences",
+            )
+        }
+        require(
+            kinds[0] == 0
+            and kinds[-1] == 3
+            and 2 <= len(kinds) <= 6
+            and all(k in (1, 2) for k in kinds[1:-1])
+            and kinds.count(2) == values["actions"]
+            and kinds.count(1) == values["splits"]
+            and values["size"] == 2816
+            and 0 < values["changed"] <= values["size"]
+            and 0 < values["planned"] < values["first"] < int(case["returned"])
+            and 0 <= values["reactions"] <= values["targets"]
+            and values["differences"] == (0 if case["disc"] == "jp" else 8),
+            "turn route " + r["case"],
+        )
+        require(
+            r["joined"]
+            == "0ac63432f8f62147f87e21bd875f225f486808b9afa9eccc678de351e0a15b9c"
+            and values["checked"] == 139785,
+            "wrong RE1-N joint build",
+        )
+        out.append(
+            dict(
+                case=r["case"],
+                disc=r["disc"],
+                kinds=kinds,
+                retained=r["retained"],
+                **values,
+            )
+        )
+    return out
+
+
 def node_runs(cases, objects):
     # Keep these controls separate. Three cases repeat the RE1-C playback,
     # and must not be counted as additional dispatch coverage.
@@ -590,6 +660,7 @@ def report():
         functions=functions,
         history=history,
         routes=routes,
+        turnPlans=turn_runs(runs, csvrows("turns.csv")),
         nodes=node_runs(runs, csvrows("nodes.csv")),
     )
 
