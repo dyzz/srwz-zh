@@ -17,12 +17,6 @@ function initAnimation(data,core,{$,el,link,fmt,hex,sum,bodyLink}){
   const path=pc=>"#animation-"+pc.slice(2);
   const helperLink=pc=>link(lookup.get(pc).name,path(pc));
   const first=items[0].pc;
-  $("step").textContent=info.step;
-  $("added").textContent="新增 "+helpers.length+" 个区间外函数 · "+fmt(sum(helpers.map(r=>r.size)))+" 字节";
-  $("latest").onclick=()=>{
-    if(location.hash===path(first))route(location.hash);
-    else location.hash=path(first);
-  };
   $("animation-total").textContent=mw.functions+" 个函数　·　"+fmt(mw.checked_bytes)+" 字节一致";
   const segments=[
     ["核心区",core.functions+" 个函数",fmt(core.size)+" B，含对齐"],

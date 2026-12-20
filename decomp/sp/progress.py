@@ -1,4 +1,4 @@
-"""Build an offline SP decomp report from checked receipts. No game or emulator required."""
+"""Build an offline battle animation report. No game or emulator required."""
 
 import argparse
 from collections import Counter
@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "matching"))
 import animation_record  # noqa: E402
+import edition_report  # noqa: E402
 import match  # noqa: E402
 import track_report  # noqa: E402
 from core_graph import CORE, CORE_SHA256, VIEW_CORNERS, VIEW_ROWS  # noqa: E402
@@ -1100,11 +1101,14 @@ def report():
         csvrows("cutins.csv"),
         csvrows("scene-commands.csv"),
     )
+    animation = animation_data()
+    sp = [f for f in functions if f["core"]] + animation["helpers"]
     return dict(
         windows=WINDOWS,
         sizes=sizes,
         build=info,
-        animation=animation_data(),
+        animation=animation,
+        editions=edition_report.report(csvrows, sp),
         boundary=battle_window(inventory_rows, info, spans, mutants),
         tracks=track_report.report(csvrows, inventory_rows),
         load=LOAD_SIZE,
@@ -1162,4 +1166,4 @@ if __name__ == "__main__":
         require(PAGE_DATA.read_text() == result, "progress-data.js is stale")
     else:
         PAGE_DATA.write_text(result)
-    print("SP decomp dashboard verified:", PAGE_DATA)
+    print("Battle decomp dashboard verified:", PAGE_DATA)

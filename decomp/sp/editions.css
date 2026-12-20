@@ -1,0 +1,144 @@
+#edition-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:20px 0 }
+#edition-summary + .note a { white-space:nowrap }
+#edition-summary>div { min-width:0; padding:0 25px }
+#edition-summary>div+div { border-left:1px solid var(--line) }
+.ed-title,.ed-caption,.ed-toolbar,.ed-nav,.ed-detail-title,.ed-live-title,.ed-pair-field { display:flex; gap:9px; align-items:center; justify-content:space-between }
+.ed-title b { font-size:17px; letter-spacing:-.015em }
+.ed-title span,.ed-caption,.ed-number span,#ed-status,#ed-shortcuts span,.ed-pair-field>span,.ed-bits span { color:var(--sub); font-size:13px }
+.ed-number { margin:6px 0; display:flex; gap:7px; align-items:baseline }
+.ed-number strong { font-size:36px; color:var(--hit); line-height:1.16; letter-spacing:-.035em }
+.ed-number span { font-size:16px }
+.ed-caption { flex-wrap:wrap; gap:2px 6px }
+#editions { font-size:14px; overflow-wrap:anywhere; padding-top:8px }
+#editions p { line-height:1.7; color:var(--sub) }
+#editions .ed-fine { font-size:13px; margin-top:10px }
+.ed-nav { margin-bottom:16px; border-bottom:1px solid var(--line) }
+.ed-nav nav { display:flex; gap:28px }
+.ed-nav a { padding:12px 0; text-decoration:none; color:var(--sub); font-weight:600; font-size:16px; border-bottom:3px solid transparent; margin-bottom:-1px }
+.ed-nav a[aria-current],.ed-nav a:hover { border-color:var(--hit); color:var(--hit) }
+#ed-status { text-align:right }
+.ed-toolbar { margin-bottom:15px; flex-wrap:wrap }
+#ed-query { width:238px }
+#ed-filters,#ed-cases,#ed-seeks { display:flex; flex-wrap:wrap; gap:5px }
+#ed-filters button,#ed-cases a,#ed-seeks button { padding:7px 10px; border-radius:7px; background:var(--tint); color:var(--green); font-size:13px; text-decoration:none }
+#ed-filters span { margin-left:7px; font-size:12px; font-family:var(--mono) }
+#ed-filters button:hover,#ed-cases a:hover,#ed-seeks button:hover { background:var(--mint) }
+#ed-filters button[aria-pressed=true],#ed-cases a[aria-current],#ed-seeks button[aria-pressed=true] { background:var(--green); color:white }
+.ed-pair { display:grid; grid-template-columns:minmax(0, .82fr) minmax(0,1.18fr); gap:24px }
+#ed-list { height:362px; overflow:auto; border:1px solid var(--line); border-radius:10px; scrollbar-color:#9dbbb0 #f7faf8; scrollbar-width:thin }
+#ed-list a { display:flex; gap:11px; align-items:center; padding:9px 13px; background:#fafbf9; color:var(--ink); text-decoration:none; border-left:3px solid transparent }
+#ed-list a+a { border-top:1px solid var(--line) }
+#ed-list a:hover { background:var(--tint) }
+#ed-list a[aria-current] { background:var(--mint); border-left-color:var(--hit) }
+#ed-list a:focus-visible { outline-offset:-3px }
+#ed-list a div { flex:1; line-height:1.35 }
+#ed-list .ed-fine { padding:10px }
+#ed-list span,#ed-list small { display:block; color:var(--sub); font-size:12px }
+#ed-list small { white-space:nowrap }
+#ed-list b { font-weight:600 }
+#ed-list i { width:7px; height:7px; border-radius:50%; background:currentColor; flex-shrink:0 }
+#editions .identical { color:#087864 }
+#editions .relocated { color:#486888 }
+#editions .changed { color:#a04e1d }
+#editions .single { color:#745584 }
+.ed-tag { display:block; flex:none; font-weight:500; border:1px solid; border-radius:6px; padding:2px 8px; font-size:12px }
+#ed-selected { padding:3px 0 }
+.ed-detail-title b { font-size:20px; font-weight:600 }
+#ed-selected h3 { font-size:14px; margin:6px 0 3px }
+#ed-selected table,#ed-route table { margin-top:12px }
+#editions th,#editions td { padding:6px 10px; font-size:13px }
+#editions th { font-size:12px }
+#ed-selected :is(th,td):not(:last-child) { white-space:nowrap }
+#ed-selected button { color:var(--green); margin-top:13px; text-decoration:underline }
+#ed-selected .links { margin-top:9px }
+#ed-selected details { margin-top:10px; font-size:12px; color:var(--sub) }
+.ed-hash { margin-top:6px }
+.ed-hash code { display:block; font-size:12px }
+#ed-shortcuts { padding-top:13px; border-top:1px solid var(--line); margin-top:15px }
+#sp-core { margin:35px 0 18px; scroll-margin-top:20px }
+#sp-core .note { margin:6px 0 0 }
+#ed-finding { margin-top:15px; color:var(--ink) }
+#ed-route :is(th,td):not(:first-child) { text-align:right }
+.ed-timebar { display:grid; align-items:center; grid-template-columns:auto minmax(0,1fr) auto auto; gap:12px; margin:14px 0 7px }
+.ed-timebar button { color:var(--green); border:1px solid #bcd4c9; border-radius:8px; width:34px; height:32px; font-size:17px }
+#ed-time { width:100%; margin:0; padding:0; height:30px; accent-color:var(--hit); cursor:pointer }
+#ed-frame { font:600 14px var(--mono); color:var(--green); min-width:92px; text-align:center }
+#ed-seeks button { padding:4px 9px; font-size:12px }
+#ed-state,.ed-domains { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:16px 0 10px }
+.ed-live,.ed-domains>div { padding:14px 18px; border-radius:10px; background:var(--tint) }
+.ed-live-title { margin-bottom:10px; font-size:16px }
+.ed-live-title span { color:var(--green); font-size:13px }
+.ed-pair-field { padding-top:4px }
+.ed-bits { display:grid; grid-template-columns:repeat(4,1fr) 1.35fr; margin:10px 0; padding:8px 0; border-block:1px solid #cddbd5 }
+.ed-bits span,.ed-bits b { display:block; font-size:12px }
+.ed-bits b { font-size:14px }
+.ed-value { display:flex; flex:1; justify-content:flex-end; align-items:center; gap:12px; font-family:var(--mono); font-size:13px }
+.ed-alpha { height:8px; background:#ccdcd5; flex:1; max-width:65%; border-radius:4px; overflow:hidden }
+.ed-alpha span { display:block; background:var(--ink); height:100% }
+.ed-domains { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.ed-domains code { display:block; color:var(--green); margin:5px 0 }
+#ed-proof>p { margin-top:11px }
+@media(max-width:1040px){
+  #edition-summary>div { padding:0 16px }
+  .ed-pair { grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr); gap:16px }
+  #ed-query { flex:1; min-width:210px }
+  #ed-list a { padding:8px; gap:7px }
+  #ed-list small { font-size:11px }
+}
+@media(max-width:850px){
+  #edition-summary.box { padding:15px 0 }
+  .ed-pair { grid-template-columns:1fr }
+  #ed-list { height:178px }
+  #ed-query { flex-basis:100% }
+  .ed-title { flex-direction:column; align-items:start; gap:1px }
+  .ed-title span { font-size:11px }
+  .ed-number strong { font-size:30px }
+  .ed-number span { font-size:13px }
+  .ed-caption { display:block }
+  .ed-caption a { display:block }
+  .ed-nav { align-items:start; flex-direction:column; gap:0 }
+  .ed-nav nav { width:100%; border-bottom:1px solid var(--line); gap:22px }
+  #ed-status { margin:8px 0; text-align:left; font-size:12px }
+  #ed-state,.ed-domains { grid-template-columns:1fr }
+  #ed-proof table { display:block; overflow:auto }
+  #ed-proof table :is(th,td) { white-space:nowrap }
+}
+@media(max-width:610px){
+  .bar nav { gap:10px; font-size:12px }
+  .bar nav a:nth-child(4) { display:none }
+  #edition-summary.box { padding:13px 14px }
+  #edition-summary>div { padding:0 9px; display:flex; flex-direction:column }
+  #edition-summary>div:first-child { padding-left:0 }
+  #edition-summary>div:last-child { padding-right:0 }
+  .ed-title b { font-size:14px }
+  .ed-title span { font-size:10px }
+  .ed-number { display:block; margin:5px 0 }
+  .ed-number strong { font-size:26px }
+  .ed-number span { font-size:10px }
+  .ed-caption { margin-top:auto; font-size:11px }
+  .ed-caption span { display:none }
+  #editions.box { padding-top:4px }
+  .ed-nav nav { justify-content:space-between; gap:3px }
+  .ed-nav a { font-size:15px }
+  #ed-filters button,#ed-cases a { font-size:12px; padding:6px 8px }
+  #ed-filters span { margin-left:4px; font-size:11px }
+  #ed-query { font-size:16px }
+  #ed-selected table { table-layout:fixed }
+  #editions th,#editions td,#editions code { font-size:11px; padding:6px 3px }
+  #editions code { padding:0 }
+  #ed-selected th:first-child { width:18% }
+  #ed-selected th:nth-child(2) { width:23% }
+  #ed-selected th:nth-child(3) { width:19% }
+  #ed-route table { table-layout:fixed }
+  #ed-route th,#ed-route td { white-space:normal; padding:6px 2px }
+  #ed-route th:first-child { width:19% }
+  .ed-detail-title b { font-size:17px }
+  .ed-timebar { gap:6px }
+  #ed-frame { font-size:12px; min-width:72px }
+  .ed-live { padding:12px }
+}
+@media(max-width:420px){
+  .ed-number span { display:block; font-size:11px }
+  .ed-caption a { font-size:10px }
+  #ed-list .mono { font-size:11px }
+}

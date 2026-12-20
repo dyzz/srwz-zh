@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>战斗动画反编译进度 · 超级机器人大战 Z SP</title>
+<title>战斗动画反编译进度 · 超级机器人大战 Z</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="editions.css">
 <script defer src="progress-data.js"></script>
 <script defer src="meters.js"></script>
 <script defer src="tracks.js"></script>
 <script defer src="animation.js"></script>
+<script defer src="editions.js"></script>
 <script defer src="progress.js"></script>
 </head>
 <body>
@@ -19,19 +21,63 @@
     <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
     <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
   </svg><b>SRW Z</b><span>DECOMP</span></a>
-  <nav><a href="#flow">调用路径</a><a href="#world">世界阶段</a><a href="#scene">场景命令</a><a href="#functions">函数</a><a href="#evidence">复核</a></nav>
+  <nav><a href="#editions">三版对照</a><a href="#editions-run">返回地图</a><a href="#sp-core">SP 核心</a><a href="#functions">函数</a><a href="#editions-proof">复核</a></nav>
   <span class="branch">experiment/battle-wide</span>
 </div></header>
 <main class="wrap">
   <div id="error" role="alert" hidden></div>
   <div class="intro row">
-    <div><div class="kicker">PLAYSTATION 2　 /　 SLPS_259.20</div>
+    <div><div class="kicker">SUPER ROBOT WARS Z　 /　 PLAYSTATION 2</div>
       <h1>战斗动画反编译进度</h1>
     </div>
-    <button class="checkpoint" id="latest" title="查看动画独立构建"><strong id="step"></strong><span id="added"></span></button>
+    <button class="checkpoint" id="latest" title="对照战斗动画驱动函数"><strong id="step"></strong><span id="added"></span></button>
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
-  <section id="metrics" aria-label="正式重编进度"></section>
+  <section id="edition-summary" class="box" aria-label="三版战斗动画独立构建"></section>
+  <p class="note">按各版独立链接并与原盘逐字节核对的函数计。三版共享大量实现，数字不相加。鉴赏菜单、脚本素材和武器实测另计。<a href="#editions-proof">核验范围</a></p>
+  <section id="editions" class="box" aria-label="战斗动画版本对照">
+    <div class="ed-nav">
+      <nav aria-label="选择对照内容">
+        <a href="#editions" id="ed-functions">函数对照</a>
+        <a href="#editions-run" id="ed-runtime">返回地图</a>
+        <a href="#editions-proof" id="ed-checks">构建核验</a>
+      </nav>
+      <span id="ed-status"></span>
+    </div>
+    <div id="ed-compare">
+      <div class="ed-toolbar">
+        <div id="ed-filters" aria-label="相对 SP 的变化"></div>
+        <input id="ed-query" type="search" placeholder="搜索地址、函数或用途" aria-label="搜索三版地址、函数或用途" title="地址可加版本，如 best 308680、初版 2e37f0 或 sp 308680" autocomplete="off">
+      </div>
+      <div class="ed-pair">
+        <div id="ed-list" aria-label="按 SP 地址排序的战斗动画函数"></div>
+        <div id="ed-selected" aria-live="polite"></div>
+      </div>
+      <div id="ed-shortcuts" class="links"></div>
+    </div>
+    <div id="ed-runs" hidden>
+      <div id="ed-cases" aria-label="切换实测路径"></div>
+      <p id="ed-finding"></p>
+      <div id="ed-route"></div>
+      <div class="ed-timebar">
+        <button id="ed-prev" aria-label="前一帧">−</button>
+        <input id="ed-time" aria-label="确认反击后的帧数" type="range" min="0" max="1" step="1">
+        <button id="ed-next" aria-label="后一帧">＋</button>
+        <output for="ed-time" id="ed-frame"></output>
+      </div>
+      <div id="ed-seeks"></div>
+      <div id="ed-state" aria-live="polite"></div>
+      <p class="ed-fine">帧号从确认反击起算。遮罩列记录该次更新实际提交的透明度，128 表示全黑。计时在退出判断后读取。同帧可能先绘制再推进计时，外层最终合成画面未在这里检验。</p>
+      <div class="links"><a href="../../docs/battle-wide-re1/RE1-U.md">ARMSX2 实测方法 ↗</a><a href="../../docs/battle-wide-re1/mainline.csv">完整时间序列 ↗</a><a href="../../docs/battle-wide-re1/check_mainline.py">C 复算与检查 ↗</a></div>
+    </div>
+    <div id="ed-proof" hidden></div>
+  </section>
+  <div id="sp-core">
+    <div class="kicker">SLPS_259.20　 /　 SPECIAL DISC</div>
+    <h2>SP 战斗动画核心</h2>
+    <p class="note">这里单列连续核心区。上方的 SP 独立构建还包括 8 个关联函数。<a href="#animation">核对这 8 个函数</a>　<a href="#flow">调用路径</a>　<a href="#world">世界阶段</a>　<a href="#scene">场景命令</a></p>
+  </div>
+  <section id="metrics" aria-label="SP 核心重编进度"></section>
   <div id="backends" aria-label="按重编方式筛选"></div>
   <p class="note">日版 SP 战斗动画核心。按原盘函数体计数，鉴赏菜单、脚本和素材另计。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a>　<a href="#sprites">图元绘制</a></p>
   <details class="box" id="animation">
@@ -429,6 +475,6 @@
   </div>
   <p class="call-foot">仅列战斗区间内的直接调用和尾跳转。点函数继续追踪，展开位置可查看指令地址。位置数与运行次数分开统计。</p>
 </dialog>
-<footer class="wrap row"><span>SUPER ROBOT WARS Z　 /　 SPECIAL DISC</span><a href="#top">回到顶部 ↑</a></footer>
+<footer class="wrap row"><span>SUPER ROBOT WARS Z　 /　 BATTLE ANIMATION</span><a href="#top">回到顶部 ↑</a></footer>
 </body>
 </html>

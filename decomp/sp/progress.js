@@ -1048,6 +1048,7 @@
     "0x2f20b0":"头像编号非负时更新头像，先提交姓名，再换行提交正文。",
     "0x2fd9a0":"按行列和字格尺寸计算文字位置。提交前横坐标减 320，纵坐标减 112。"
   };
+  const editions=initEditions(SP_PROGRESS,rows,{$,el,link,fmt,hex,sum,bodyLink,names,stageMap,sceneNames,sceneText,description});
   function functionTitle(f){
     if(f.name!=="待还原")return f.name;
     return f.area.title+" · "+hex(f.pc);
@@ -1084,6 +1085,7 @@
     meta.replaceChildren(el("strong",fmt(f.size)+" B"),el("span",f.step?"已匹配 · "+f.step:"待还原","badge"+(f.step?"":" pending")));
     if(f.src)meta.append(link(f.src.split("/").pop()+" ↗",f.src));
     meta.append(link("从入口追踪","#flow-"+f.pc.slice(2)));
+    meta.append(editions.link(f.pc));
     for(const pc of new Set(imports.filter(r=>r.entry===f.pc&&animation.has(r.target)).map(r=>r.target))){
       meta.append(animation.link(pc));
     }
@@ -1117,6 +1119,7 @@
     if(f){openFunction(f);return;}
     if(modal.open)modal.close();
     previousSection=location.hash;
+    editions.route(location.hash);
     animation.route(location.hash);
     trackRoute(location.hash);
     const flowRoute=location.hash.match(/^#flow(?:-([\da-f]{6}))?$/i);
