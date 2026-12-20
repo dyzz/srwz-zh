@@ -92,6 +92,28 @@ def symbols(blob, *, unit=None, tables=None):
         yield name, addr, size, info & 15, index
 
 
+def pair_halves(records):
+    """These MWCC objects emit one HI16 immediately followed by its LO16 in REL
+    order. Instruction scheduling can place unrelated words between the two PCs.
+    Reject other pairing schemes instead of guessing the addend.
+    """
+    pending = None
+    for pc, kind, symbol, raw in records:
+        if pending is not None:
+            if kind != 6 or pending[2] != symbol:
+                raise ValueError(f"unpaired HI16 at {pending[0]:#x}")
+            yield (*pending, raw & 0xFFFF)
+            pending = None
+        elif kind == 6:
+            raise ValueError(f"unpaired LO16 at {pc:#x}")
+        if kind == 5:
+            pending = (pc, kind, symbol, raw)
+        else:
+            yield pc, kind, symbol, raw, 0
+    if pending is not None:
+        raise ValueError(f"unpaired HI16 at {pending[0]:#x}")
+
+
 def input_relocs(obj, final, *, unit):
     """Locate input REL entries by section index, including repeated .rodata."""
     sections = list(match.elf_sections(obj))
@@ -111,14 +133,16 @@ def input_relocs(obj, final, *, unit):
         _, _, flags, _, start, extent = sections[index]
         if not flags & 2:  # MW debug categories are not loaded.
             continue
+        records = []
         for pos, info in struct.iter_unpack("<II", obj[offset : offset + size]):
             if pos & 3 or pos + 4 > extent:
                 raise ValueError(f"invalid {name} offset {pos:#x}")
             raw = struct.unpack_from("<I", obj, start + pos)[0]
-            yield bases[index] + pos, info & 255, syms[info >> 8][0], raw
+            records.append((bases[index] + pos, info & 255, syms[info >> 8][0], raw))
+        yield from pair_halves(records)
 
 
-def relocated(kind, raw, target, gp):
+def relocated(kind, raw, target, gp, low=0):
     """Expected linked word for the five encodings in this sample, including REL addends."""
     if kind == 2:  # R_MIPS_32, including offsets into functions for switch cases
         return (target + raw) & 0xFFFFFFFF
@@ -126,10 +150,12 @@ def relocated(kind, raw, target, gp):
         if raw >> 26 not in (2, 3) or target & 3 or target >= 0x10000000:
             raise ValueError("unexpected J/JAL relocation")
         return raw + (target >> 2)
-    # None of the field offsets in this sample changes the high half carry.
-    # Check the high half against both the input LUI and the actual linked word.
     if kind == 5 and raw >> 26 == 15:  # R_MIPS_HI16
-        return raw + ((target + 0x8000) >> 16)
+        # The signed low addend can move a field past the 0x8000 boundary.
+        # For example, active_battle + 0x34c8 needs 0x69 instead of 0x68.
+        addend = ((raw & 0xFFFF) << 16) + (low & 0x7FFF) - (low & 0x8000)
+        high = ((target + addend + 0x8000) >> 16) & 0xFFFF
+        return (raw & 0xFFFF0000) | high
     if kind == 6:  # R_MIPS_LO16
         return (raw & 0xFFFF0000) | ((raw + target) & 0xFFFF)
     if kind == 7:  # R_MIPS_GPREL16
@@ -241,11 +267,13 @@ def audit(blob, objects, layout, ranges, original):
                     raise ValueError(f"wrong switch relocation at {pc:#x}")
     counts = collections.Counter()
     for obj in objects:
-        for pc, kind, name, raw in input_relocs(obj.read_bytes(), final, unit=obj.stem):
+        for pc, kind, name, raw, low in input_relocs(
+            obj.read_bytes(), final, unit=obj.stem
+        ):
             if out.pop(pc, None) != (kind, name):
                 raise ValueError(f"MW relocation record mismatch at {pc:#x}")
             word = struct.unpack_from("<I", data, pc - BASE)[0]
-            if relocated(kind, raw, final[name], gp) != word:
+            if relocated(kind, raw, final[name], gp, low) != word:
                 raise ValueError(f"MW relocation result mismatch at {pc:#x}")
             counts[kind] += 1
             if kind == 4 and name in funcs:

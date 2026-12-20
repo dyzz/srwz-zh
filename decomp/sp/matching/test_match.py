@@ -157,6 +157,20 @@ class MatchingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 relocated(kind, word, target, gp)
 
+    def test_low_addend_crosses_high_half(self):
+        from mwlink import pair_halves, relocated
+
+        hi = (0x2ED158, 5, "active_battle", 0x3C050000)
+        lo = (0x2ED160, 6, "active_battle", 0x24A534C8)
+        self.assertEqual(list(pair_halves([hi, lo])), [(*hi, 0x34C8), (*lo, 0)])
+        self.assertEqual(relocated(5, hi[3], 0x685870, 0, 0x34C8), 0x3C050069)
+        self.assertEqual(relocated(6, lo[3], 0x685870, 0), 0x24A58D38)
+        self.assertEqual(relocated(5, hi[3], 0x688000, 0, 0xFFFF), 0x3C050068)
+        self.assertEqual(relocated(5, hi[3] + 1, 0x688000, 0, 0x8000), 0x3C050069)
+        for records in ([lo], [hi], [hi, hi], [hi, (lo[0], 6, "other", lo[3])]):
+            with self.assertRaises(ValueError):
+                list(pair_halves(records))
+
     def test_native_layout(self):
         from mwlink import script
 
