@@ -142,6 +142,7 @@ decode_key	RE1-J
 start_keys	RE1-J
 accept_key	RE1-J
 advance_key	RE1-J
+blend_key	RE1-K
 clear_catalog	RE1-J
 resource_at	RE1-D
 import_resource	RE1-D
@@ -155,10 +156,12 @@ init_surface	RE1-J
 init_strip	RE1-J
 init_gate_icon	RE1-G
 reset_transform	RE1-J
+apply_color	RE1-K
 sprite_transform	RE1-J
 facing_transform	RE1-J
 inverse_scale_transform	RE1-J
 inverse_view_transform	RE1-J
+combine_matrix	RE1-K
 append_transform	RE1-J
 reset_texture_state	RE1-J
 remove_actor	RE1-J
@@ -179,6 +182,7 @@ add_vector	RE1-J
 rotate_xy	RE1-J
 translate_basis	RE1-J
 scale_basis	RE1-J
+transform_point	RE1-K
 prepend_matrix	RE1-J
 reset_playback	RE1-D
 read_normal_keys	RE1-D

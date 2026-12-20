@@ -90,6 +90,17 @@ def negative_tests(elf, text, layout, tables):
                 0x2FD1D4: "scene scissor packet",
             }
         )
+    if any(r["symbol"] == "combine_matrix" for r in layout):
+        mutations.update(
+            {
+                0x2F3384: "copy current key into interpolation destination",
+                0x2F33EC: "key interpolation mask",
+                0x2F47F8: "color reciprocal",
+                0x2F4D20: "second rotated matrix column",
+                0x2F4E08: "parent matrix vector",
+                0x2FD660: "point vector store in return delay slot",
+            }
+        )
     for addr, kind in mutations.items():
         (offset,) = [
             pos + addr - va

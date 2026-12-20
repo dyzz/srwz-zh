@@ -29,7 +29,8 @@
   </div>
   <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
   <section id="metrics" aria-label="正式重编进度"></section>
-  <p class="note">日版 SP 战斗引擎。只计入 C / C++ 重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">查看统计范围</a></p>
+  <div id="backends" aria-label="按重编方式筛选"></div>
+  <p class="note">日版 SP 战斗引擎。只计入重编并联合链接后逐字节一致的函数。分母为原盘推定函数体，剔除对齐填充和鉴赏菜单。<a href="#range">查看统计范围</a></p>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
       <div class="source">按函数数与字节数统计，点击查看对应清单</div>
@@ -112,7 +113,7 @@
       <div><div class="kicker">MATCHING　/　C &amp; C++</div><h2>战斗函数清单 <span id="count"></span></h2></div>
       <div class="filters">
         <input type="search" id="q" placeholder="地址、函数名或文件" aria-label="查找函数" spellcheck="false">
-        <select id="group" aria-label="筛选范围"><option value="all">全部战斗函数</option><option value="handler">世界阶段函数</option><option value="scene">场景命令函数</option></select>
+        <select id="group" aria-label="筛选范围"><option value="all">全部战斗函数</option><option value="handler">世界阶段函数</option><option value="scene">场景命令函数</option><option value="portable">纯 C / C++</option><option value="platform">含 EE / VU0 辅助代码</option><option value="vector">原盘含 VU0 指令</option></select>
         <select id="release" aria-label="筛选状态或批次"><option value="all">全部状态</option><option value="matched" selected>已匹配</option><option value="pending">待还原</option></select>
       </div>
     </div>

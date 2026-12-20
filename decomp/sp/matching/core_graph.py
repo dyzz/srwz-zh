@@ -37,6 +37,20 @@ def word(text, pc):
     return unpack_from("<I", text, pc - BASE)[0]
 
 
+def vector_counts(text, entries):
+    """Count COP2, LQC2 and SQC2 words per function, including delay slots."""
+    counts = {}
+    for entry in entries:
+        pc = int(entry["address"], 0)
+        n = sum(
+            word(text, addr) >> 26 in (0x12, 0x36, 0x3E)
+            for addr in range(pc, pc + int(entry["size"]), 4)
+        )
+        if n:
+            counts[hex(pc)] = n
+    return counts
+
+
 def view_layouts(text):
     """Read the layout parameters and the pre-transform corner sets separately.
 

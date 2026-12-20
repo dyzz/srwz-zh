@@ -48,6 +48,7 @@
   }
   const {functions, inventory, groups, history, windows, sizes, stages, build, routes} = SP_PROGRESS;
   const registry = new Map(functions.filter(f=>f.core).map(r => [r.pc,r]));
+  const {platform}=SP_PROGRESS;
   const opIndex = new Map(stages.map(s => [s.entry,s.op]));
   const regions = groups.map((item,i)=>({...item, end:groups[i+1]?.start || windows.core[1]}));
   const rows=inventory.map(item=>{
@@ -121,6 +122,24 @@
   metric("已匹配战斗函数",registry.size+" / "+rows.length,pct(registry.size,rows.length)+"　余 "+(rows.length-registry.size)+" 个",track(registry.size,rows.length,"已匹配战斗函数"));
   metric("世界阶段函数",stageTotal+" / "+stages.length,"编号 4 为断言分支",track(stageTotal,stages.length,"已匹配的阶段函数"));
   metric("场景命令函数",sceneTotal+" / "+sceneRows.length,"34 个命令，3 个共用入口",track(sceneTotal,sceneRows.length,"场景命令函数"));
+  for(const [key,label,test] of [
+    ["portable","纯 C / C++",f=>f.step&&!platform[f.pc]],
+    ["platform","含 EE / VU0 辅助代码",f=>platform[f.pc]],
+    ["vector","原盘含 VU0 指令",f=>build.vu[f.pc]]
+  ]){
+    const subset=rows.filter(test), done=subset.filter(f=>f.step);
+    const hint=key==="vector"?done.length+" / "+subset.length+" 个已匹配":done.length+" 个 · "+fmt(sum(done.map(f=>f.size)))+" B";
+    const button=el("button",label+"　"+hint);
+    button.onclick=()=>{
+      $("group").value=key;
+      $("release").value=key==="vector"?"all":"matched";
+      $("q").value="";
+      state.page=0;
+      renderRows();
+      location.hash="functions";
+    };
+    $("backends").append(button);
+  }
   for(const area of [...regions].reverse()){
     const subset=rows.filter(f=>f.area===area), ok=subset.filter(f=>f.step);
     const extent=sum(subset.map(r=>r.size)), covered=sum(ok.map(r=>r.size));
@@ -148,6 +167,7 @@
   const pos = addr => 100*(Number(addr)-lo)/(hi-lo)+"%";
   for (const f of registry.values()) {
     const seg = el("i");
+    if(platform[f.pc])seg.className="platform";
     seg.style.left=pos(f.pc);
     seg.style.width=(100*f.size/(hi-lo))+"%";
     seg.title=f.name+" · "+hex(f.pc)+" · "+fmt(f.size)+" B";
@@ -390,6 +410,9 @@
       if(step==="pending"?f.step:step==="matched"?!f.step:step!=="all"&&f.step!==step)return false;
       if(group==="handler"&&!opIndex.has(f.pc))return false;
       if(group==="scene"&&!f.scene.length)return false;
+      if(group==="portable"&&(!f.step||platform[f.pc]))return false;
+      if(group==="platform"&&!platform[f.pc])return false;
+      if(group==="vector"&&!build.vu[f.pc])return false;
       if(Number(group)&&f.area.start!==Number(group))return false;
       const op=opIndex.get(f.pc);
       const search=[f.name,hex(f.pc),f.src.split("/").pop(),f.step,f.area.title,names[op]?.[0],op!==undefined?"op "+zn(op):"",...f.scene.map(k=>"scene "+zn(k)+" "+sceneNames[k])];
@@ -407,6 +430,7 @@
         const a=link(f.name,f.src);
         a.className="mono";
         title.append(a);
+        if(platform[f.pc])title.append(el("span",platform[f.pc],"kind"));
         file.append(link(f.src.split("/").pop(),f.src));
       }else{
         title.textContent=f.name==="待还原"?"—":f.name;
@@ -470,6 +494,7 @@
     "影子初始化中，"+totals("actorShadows")+" 次挂在机体上，"+totals("otherShadows")+" 次挂在其他对象上。";
   $("method").append(el("p","战斗引擎按 "+hex(lo)+" 至 "+hex(hi)+" 统计，右端不含。剔除 "+fmt(hi-lo-totalBytes)+" 字节填充后得到 "+fmt(totalBytes)+" 字节。以返回指令或尾调用及其延迟槽划定函数末尾，逐一核对直接跳转或回调入口。"));
   $("method").append(el("p","联合构建中的 "+functions.length+" 个函数包含 "+(functions.length-registry.size)+" 个范围外函数。已核对 "+build.objects+" 个目标文件、"+SP_PROGRESS.spans+" 段连续代码和 "+SP_PROGRESS.tables+" 段表数据。"));
+  $("method").append(el("p","纯 C / C++ 与调用 EE 块传送或 VU0 向量辅助函数的源码分开统计。后者保留主机标量实现，字节核验只用 EE 构建。原盘 VU0 筛选按 COP2、LQC2、SQC2 指令识别，包含未匹配函数，与前两项有重叠。"));
   const byPc=new Map(rows.map(f=>[f.pc,f]));
   const incoming=new Map(rows.map(f=>[f.pc,new Map()]));
   const outgoing=new Map(rows.map(f=>[f.pc,new Map()]));
@@ -488,6 +513,10 @@
   const pairCount=sum([...outgoing.values()].map(m=>m.size));
   $("call-note").append("在战斗代码内识别到 "+fmt(siteCount)+" 处直接调用或尾跳转，合计 "+fmt(pairCount)+" 对函数。间接调用与区间外代码单独处理。",link("查看指令位置 ↗","matching/battle/calls.tsv"));
   const description={
+    "0x2f3360":"按关键帧标志分别插值姿态、中心偏移、纹理范围、颜色和材质参数。插值路径写回 64 字节，相邻或逆序时刻复制全部 80 字节。",
+    "0x2f47b0":"将四个无符号颜色分量转为浮点，每个分量乘以 1/128。值 128 对应倍率 1。",
+    "0x2f4c20":"用缩放、旋转和平移建立子矩阵。若有父节点，计算父矩阵乘子矩阵，再合成颜色倍率和标志。图元、机体和影子都使用此入口。",
+    "0x2fd630":"把输入的 W 设为 1，按列变换四维点。先读取全部分量，再原地写回。",
     "0x2f23b0":"按布局选择四角坐标，逐点乘以摄像机矩阵，求出最小和最大 X、Y。结果截断到 16 位并存入场景对象 +2140 至 +2146。",
     "0x2f26e0":"先应用布局的 Y 偏移，再分别生成视图和机体姿态。场景缩放只用于机体姿态。按行动侧调整朝向，另为特写生成深度副本。",
     "0x2f2bc0":"按时间接收并推进镜头关键帧，计算变换的逆缩放和逆朝向，再与机体姿态合成。",
@@ -553,6 +582,8 @@
     const meta=$("call-meta");
     meta.replaceChildren(el("strong",fmt(f.size)+" B"),el("span",f.step?"已匹配 · "+f.step:"待还原","badge"+(f.step?"":" pending")));
     if(f.src)meta.append(link(f.src.split("/").pop()+" ↗",f.src));
+    if(platform[f.pc])meta.append(link("平台辅助代码 ↗","matching/battle/ee_math.h"));
+    if(build.vu[f.pc])meta.append(el("span","原盘含 "+build.vu[f.pc]+" 条 VU0 指令"));
     if(f.phase)meta.append(el("span","启动阶段的间接回调"));
     if(f.outside)meta.append(el("span","另有 "+f.outside+" 处区间外引用"));
     const stage=names[opIndex.get(f.pc)];

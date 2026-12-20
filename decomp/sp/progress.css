@@ -43,6 +43,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .track i{height:100%;display:block;background:var(--hit);border-radius:3px}
 .metric:nth-child(2) i{background:#506d78}
 .metric em{font:500 12px var(--mono);color:var(--green)}
+#backends{display:flex;align-items:center;gap:5px 22px;flex-wrap:wrap;margin-top:13px}
+#backends button{display:flex;align-items:center;gap:6px;text-align:left;font-size:13px;color:var(--green)}
+#backends button:hover{text-decoration:underline;text-underline-offset:4px}
+#backends button:before{content:"";width:8px;height:8px;border-radius:2px;background:var(--hit)}
+#backends button:nth-child(2):before,.map i.platform{background:#506d98}
+#backends button:last-child:before{background:transparent;border:1px solid var(--dim);width:6px;height:6px}
+.kind{font:600 11px var(--mono);color:#415e8a;padding-left:7px}
 .note{font-size:13px;color:var(--sub);line-height:1.75;margin:12px 0 22px}
 .box{padding:24px 26px}
 #areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 24px}

@@ -2,13 +2,21 @@
 
 [进度页](../../index.html) · [本目录函数](layout.tsv) · [逐函数结果](baseline.tsv) · [数据](data-baseline.tsv) · [双链接器](mwlink.tsv) · [外部符号](symbols.ld) · [普通鉴赏追踪](../../../../docs/battle-wide-re1/RE1-C.md)
 
-本目录是 [RE1-B 的 183 个函数](../README.md) 之上的增量。保留 RE1-B 的输入和默认命令，传入 `--battle` 才合并战斗代码。每个新增函数从 C 或 C++ 编译，对照日版 SP `SLPS_259.20` 的地址、长度、完整机器码和 SHA-256。编译单元间依赖由实际目标文件解析，尚未还原的函数和全局变量放在 `symbols.ld`。所有输出只用于核验。不能把它们当作完整游戏启动。
+本目录是 [RE1-B 的 183 个函数](../README.md) 之上的增量。保留 RE1-B 的输入和默认命令，传入 `--battle` 才合并战斗代码。每个新增函数从源码编译，对照日版 SP `SLPS_259.20` 的地址、长度、完整机器码和 SHA-256。进度页分别列出纯 C/C++ 与调用 [EE/VU0 内联汇编](ee_math.h) 的函数。编译单元间依赖由实际目标文件解析，尚未还原的函数和全局变量放在 `symbols.ld`。所有输出只用于核验。不能把它们当作完整游戏启动。
 
 ## 战斗动画的统计口径
 
 [进度页](../../index.html) 只统计日版 SP 战斗引擎。范围从 `AK_taglist` 首个函数 0x2E8CF0 到战斗清理的末尾 0x30F180，右端不含。按地址分组方便导航，组名和文件边界是推断。鉴赏菜单沿用历史链接基线，166 个区间外函数不计入战斗进度。脚本和武器数据、图像资源、区间外的共用库以及画面验收也不计入。
 
 [入口和长度表](core.tsv) 由 [原盘扫描器](../core_graph.py) 生成。在此窗口内，按 `jr ra` 或直接尾跳转与一个延迟槽划分函数，检查条件分支不跨边界、16 字节自然对齐部分为零。再独立从主代码扫描 `J` 和 `JAL` 的目标，得到 493 个入口。剩下 0x2E95D0、0x2E9670、0x2E9C10 由地址构造与存储指令写入 `phase`（0x685840），[battle_drive](../battle.c) 通过寄存器调用。两套结果逐项相符。496 个推定函数体共 153,776 字节，另有 3,040 字节对齐。每批重做边界检查，要求每个已还原的函数同时匹配入口、大小和原始摘要。此推断只适用于这段原盘代码。
+
+## RE1-K
+
+新增 4 个战斗函数、3,216 字节。累计 402 / 496 个、75,268 / 153,776 字节，按字节为 48.95%。其中纯 C/C++ 398 个、72,052 字节，含 EE/VU0 内联汇编 4 个、3,216 字节。两个版本的编译器分别核验 568 个函数和 13 组表，含对齐共 113,689 字节，51 个单字节反例全部检出。此次没有增加运行采样。
+
+- [稀疏关键帧插值](blend_key.c) 在下一时刻大于当前时刻加 1 时，用当前帧初始化两份 64 字节的暂存区。按标志位 2、4、5、3、7 分别插值位置与缩放旋转、中心与宽度、纹理坐标、颜色与附加量、另四个字节。只回写前 64 字节。时间相邻、重合或倒退时直接复制当前帧全部 80 字节。这里 EE 的 128 位读写负责暂存，分支和插值由 C 编译。
+- [合成矩阵](combine_matrix.c) 先缩放局部轴并做平面旋转，把平移向量的第四分量设为 1。若有父变换，局部缩放相乘、平移相加，世界矩阵左乘父矩阵，颜色倍率逐通道相乘，标志只合并高 64 位。[颜色](apply_color.c) 将整数 RGBA 除以 128，[点变换](transform_point.c) 在乘矩阵前把第四分量改成 1。原盘按 COP2、LQC2、SQC2 操作码检出 4 个函数，其中上述 3 个已匹配，另一个是 0x2F5810。
+- [主机标量测试](../tests/ee_math.c) 在两档优化下分别检查 605 组父子变换、256 种标志的 4,352 个插值点和三种直接复制条件，覆盖就地写回和尾部保留。只检查正常有限值范围内的计算语义，未模拟 VU 的舍入、饱和和非正规数。原盘比对使用 MWCC 生成的 EE 代码，主机版测试结果不参与字节统计。颜色和插值函数局部关闭传播优化。b50 和 b52 仍均可复现。
 
 ## RE1-J
 
@@ -103,11 +111,11 @@ python3 -m unittest discover -s decomp/sp/matching
 M=decomp/sp/matching
 ISO="../srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 ELF=work/re1/sp.elf
-R=work/re1/re1j-check
+R=work/re1/re1k-check
 python3 "$M/match.py" --battle --strict --iso "$ISO" --out "$R/iso"
 python3 "$M/match.py" --battle --strict --elf "$ELF" --out "$R/elf"
 python3 "$M/mwlink.py" --battle --paired --elf "$ELF" --out "$R/mw"
-python3 "$M/record.py" --step RE1-J --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
+python3 "$M/record.py" --step RE1-K --elf "$ELF" --build "$R/iso" --repeat "$R/elf" --mw "$R/mw"
 python3 decomp/sp/progress.py
 python3 decomp/sp/progress.py --check
 ~~~

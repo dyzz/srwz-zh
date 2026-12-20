@@ -70,6 +70,26 @@ def source(row, extra):
     return paths[0].relative_to(ROOT).as_posix()
 
 
+def platform_functions(functions, inventory, counts):
+    """Classify functions using the explicit EE/VU helper header separately."""
+    sizes = {r["pc"]: r["size"] for r in inventory}
+    for pc, count in counts.items():
+        require(pc in sizes and 0 < count <= sizes[pc] // 4, "invalid COP2 count")
+    kinds = {}
+    seen = {}
+    for fn in functions:
+        if not fn["core"]:
+            continue
+        pc, path = fn["pc"], fn["src"]
+        if path not in seen:
+            code = (ROOT / path).read_text()
+            seen[path] = '#include "ee_math.h"' in code
+        if seen[path]:
+            kinds[pc] = "VU0" if pc in counts else "EE"
+        require(pc not in counts or pc in kinds, "unclassified COP2 code " + pc)
+    return kinds
+
+
 def battle_inventory(code, stages, info):
     path = B / "core.tsv"
     require(
@@ -452,6 +472,7 @@ def report():
         stages=stages,
         inventory=inventory_rows,
         actors=actor_dispatch(inventory_rows, info),
+        platform=platform_functions(functions, inventory_rows, info["vu"]),
         views=view_layouts(info),
         commands=commands,
         cutins=cutins,

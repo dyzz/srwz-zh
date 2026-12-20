@@ -157,6 +157,7 @@ def record(args):
         bytes=sum(map(len, ranges.values())),
         regions=len(ranges),
         objects=len({r["unit"] for r in layout + tables}),
+        vu=core_graph.vector_counts(text, verified["core.tsv"]),
     )
     if max(r["first"] for r in verified["milestones.tsv"]) != args.step:
         raise ValueError("milestone must correspond to the last new functions")

@@ -41,6 +41,12 @@ address	role	result	diagnostic
 0x2f251c	projected minimum X	detected	joined .text.2ef760 DIFF 0x2f251c 5c->5d
 0x2f2844	actor scene scale	detected	joined .text.2ef760 DIFF 0x2f2844 dc->dd
 0x2f305c	key frame scale	detected	joined .text.2ef760 DIFF 0x2f305c 00->01
-0x2f55d4	depth bin limit	detected	joined .text.2f4f10 DIFF 0x2f55d4 00->01
+0x2f55d4	depth bin limit	detected	joined .text.2ef760 DIFF 0x2f55d4 00->01
 0x2fd0cc	sprite dispatch	detected	joined .text.2fd040 DIFF 0x2fd0cc 04->05
 0x2fd1d4	scene scissor packet	detected	joined .text.2fd040 DIFF 0x2fd1d4 00->01
+0x2f3384	copy current key into interpolation destination	detected	joined .text.2ef760 DIFF 0x2f3384 00->01
+0x2f33ec	key interpolation mask	detected	joined .text.2ef760 DIFF 0x2f33ec 1c->1d
+0x2f47f8	color reciprocal	detected	joined .text.2ef760 DIFF 0x2f47f8 bc->bd
+0x2f4d20	second rotated matrix column	detected	joined .text.2ef760 DIFF 0x2f4d20 10->11
+0x2f4e08	parent matrix vector	detected	joined .text.2ef760 DIFF 0x2f4e08 00->01
+0x2fd660	point vector store in return delay slot	detected	joined .text.2fd040 DIFF 0x2fd660 00->01

@@ -1,33 +1,6 @@
 #ifndef SRWZ_AK_H
 #define SRWZ_AK_H
-#include "sp.h"
-
-/* Partial EE types. Unknown ranges retain the offsets used by the original.
- * MWCC's 128-bit type gives the transform the required 16-byte alignment. */
-typedef __int128 Quad;
-typedef unsigned long long u64;
-typedef struct {
-  Quad col[4];
-} Matrix;
-typedef union {
-  Quad q;
-  float v[4];
-  u64 half[2];
-  int i[4];
-} Vector;
-typedef struct {
-  Matrix m;
-  Vector scale, translation;
-} Pose;
-/* +96 holds a composed matrix, then the multiplicative color and flags. */
-typedef struct {
-  Matrix m;
-  Vector rgba, flags;
-} Composite;
-typedef struct {
-  Pose local;
-  Composite world;
-} Transform;
+#include "frame_types.h"
 typedef struct {
   u16 code, pad;
   u8 *args;
@@ -37,25 +10,6 @@ typedef struct {
   u8 arena[320];
   u8 count, used, current, pad;
 } Program;
-typedef union {
-  Sprite image;
-  Image effect;
-  Quad q[5];
-} Frame;
-typedef struct {
-  u16 time;
-  u8 commands, pad;
-} Key;
-typedef struct {
-  u16 pad, count;
-} KeyHeader;
-typedef struct {
-  Frame current, next, output;
-  KeyHeader *header;
-  Key *base, *cursor;
-  u16 index, from, to;
-  s8 commands;
-} Keys;
 /* The HUD view (+16) and actor pose (+208) share translation but
  * only the latter uses scene_scale. At +400 is the camera key track.
  * +672/+864 are inverse transforms, +1056/+1248 side-specific copies.
@@ -1049,10 +1003,6 @@ extern const float target_depth;
 extern const u16 target_uv[][2];
 extern int front_side;
 
-typedef struct {
-  u8 pair : 2, bit2 : 1, bit3 : 1, bit4 : 1, bit5 : 1, bit6 : 1, high : 1;
-} IconBits;
-
 extern Dialogue *current_line(CueTrack *);
 extern CueEntry *choose_weighted_line(CuePool *);
 extern u8 cue_unit_differs(ActorInfo *, CueRule *),
@@ -1175,11 +1125,6 @@ typedef struct {
 
 extern const s16 actor_uv[][2], screen_uv[][2], details_uv[][2];
 
-typedef struct {
-  Vector zero, one;
-  Matrix identity;
-} Basis;
-extern const Basis basis;
 extern void init_notice_base(Icon *, int, int),
     init_notice_center(Icon *, int, int), init_notice_end(Icon *, int, int);
 extern void reset_transform(Transform *), apply_color(Transform *, Sprite *);
@@ -1294,14 +1239,5 @@ extern float scene_shift(LayerInfo *), scene_scale(LayerInfo *),
 extern void project_vector(Vector *, Matrix *, Vector *);
 extern const Vector single_corners[], paired_corners[], split_corners[];
 extern u8 view_enabled[];
-
-typedef union {
-  Quad q[4];
-  Sprite image;
-} SpriteBlock;
-typedef struct {
-  SpriteBlock from, to;
-  float fraction;
-} KeyScratch;
 
 #endif

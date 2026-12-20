@@ -15,6 +15,7 @@ from core_graph import (
     extents,
     local_switch,
     scenes,
+    vector_counts,
     view_layouts,
 )
 from record import checked_rows
@@ -250,6 +251,7 @@ class BattleTests(unittest.TestCase):
         self.assertEqual(history["RE1-H"], (466, 86900, 52404))
         self.assertEqual(history["RE1-I"], (509, 96740, 62244))
         self.assertEqual(history["RE1-J"], (564, 106548, 72052))
+        self.assertEqual(history["RE1-K"], (568, 109764, 75268))
         for low, high, totals in (
             (0x301E10, 0x303240, (21, 5028)),
             (0x306C60, 0x307D10, (19, 4124)),
@@ -290,6 +292,29 @@ class BattleTests(unittest.TestCase):
         )
         self.assertTrue(
             all((match.HERE.parent / r["src"]).is_file() for r in data["functions"])
+        )
+
+    def test_platform_code_and_delay_slot(self):
+        data = report()
+        self.assertEqual(
+            data["build"]["vu"],
+            {
+                "0x2f47b0": 7,
+                "0x2f4c20": 60,
+                "0x2f5810": 30,
+                "0x2fd630": 10,
+            },
+        )
+        selected = [
+            f
+            for f in data["functions"]
+            if f["core"] and f["step"] <= "RE1-K" and f["pc"] in data["platform"]
+        ]
+        self.assertEqual((len(selected), sum(f["size"] for f in selected)), (4, 3216))
+        self.assertEqual(data["platform"]["0x2f3360"], "EE")
+        sample = struct.pack("<4I", 0x36 << 26, 0x12 << 26, 0x03E00008, 0x3E << 26)
+        self.assertEqual(
+            vector_counts(sample, [dict(address=hex(BASE), size=16)]), {hex(BASE): 3}
         )
 
     def test_view_layout_parser_rejects_invalid_geometry(self):

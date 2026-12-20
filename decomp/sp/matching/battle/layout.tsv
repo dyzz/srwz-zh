@@ -142,6 +142,7 @@ key_reader	decode_key	0x2f3030	504
 key_reader	start_keys	0x2f3230	92
 key_reader	accept_key	0x2f3290	88
 key_reader	advance_key	0x2f32f0	108
+blend_key	blend_key	0x2f3360	2320
 clear_catalog	clear_catalog	0x2f3eb0	120
 resource_bank	resource_at	0x2f3f30	104
 resource_bank	import_resource	0x2f3fa0	164
@@ -155,10 +156,12 @@ notice_icons	init_surface	0x2f4510	176
 notice_icons	init_strip	0x2f45c0	248
 gate_icon	init_gate_icon	0x2f46c0	132
 basis	reset_transform	0x2f4750	84
+apply_color	apply_color	0x2f47b0	96
 sprite_pose	sprite_transform	0x2f4810	236
 sprite_pose	facing_transform	0x2f4900	256
 sprite_pose	inverse_scale_transform	0x2f4a00	264
 sprite_pose	inverse_view_transform	0x2f4b10	272
+combine_matrix	combine_matrix	0x2f4c20	748
 append_pose	append_transform	0x2f4f10	204
 release_textures	reset_texture_state	0x2f4fe0	176
 release_textures	remove_actor	0x2f5090	240
@@ -179,6 +182,7 @@ rotate	add_vector	0x2fd3a0	40
 rotate	rotate_xy	0x2fd3d0	444
 rotate	translate_basis	0x2fd590	24
 rotate	scale_basis	0x2fd5b0	124
+transform_point	transform_point	0x2fd630	52
 matrix_append	prepend_matrix	0x2fd670	160
 playback	reset_playback	0x2fd710	48
 playback	read_normal_keys	0x2fd740	128
