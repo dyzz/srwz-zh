@@ -111,7 +111,7 @@ python3 tools/zh_hant/build_dual.py
 | 存档（`save_test.py`） | 先切换语言再存档，卡上游戏文件和简体构建盘做同样操作的结果逐字节相同；`icon.sys` 除标题外和游戏存档写的一致。 |
 | 音乐（`install_music.py` / `bgm_check.py`） | 重写的安装脚本装出的盘和原有的 `zh-hant-m3a-music-original.iso` 逐字节相同。两种语言下 97 号曲由播放器播放，数值同前。 |
 
-v6 播放器载荷目录也一起被删了，已从网站上线的文件（`srwz-patch-web/public/player/`）恢复，哈希和发布记录一致。音乐回归原来用的供体盘 `gravion-v6up-original.iso` 也被清理了，现在从已有的音乐测试盘里取容器。
+v6 播放器载荷目录也一起被删了，已从网站上线的文件（`srwz-community-web/patch-site/public/player/`）恢复，哈希和发布记录一致。音乐回归原来用的供体盘 `gravion-v6up-original.iso` 也被清理了，现在从已有的音乐测试盘里取容器。
 
 ## 9. B 步：线性区码位（2026-11-17）
 
