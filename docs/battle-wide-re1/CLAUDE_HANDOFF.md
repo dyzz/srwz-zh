@@ -43,6 +43,8 @@ git log -4 --oneline
 | 战斗循环和地图交接 | [正篇播放](RE1-U.md)、[开战准备](RE1-V.md)、[准备源码](../../decomp/battle/setup/README.md)、[阵形和武器](RE1-W.md) |
 | 三版联合链接和函数边界 | [RE1-W 源码、证据与重建步骤](../../decomp/battle/choices/README.md)、[SP 动画](../../decomp/sp/matching/animation)、[正篇](../../decomp/z/matching/README.md) |
 | 宽屏投影、局部坐标与父矩阵切换 | [RE1-X](RE1-X.md)、[三版地址](wide-sites.csv)、[坐标切换记录](wide-transitions.csv) |
+| 全库静态扫描：哪些图层在 16:9 露出切口，哪些镜头越过背景 | [RE1-Z](RE1-Z.md)、[按动画汇总](wide-scan-summary.csv)、[背景汇总](wide-backgrounds.csv) |
+| 16:9 的游戏内代码和离线生成器 | [decomp/sp/wide](../../decomp/sp/wide/README.md)、[背景主机测试](../../decomp/sp/matching/test_mesh_wide.py) |
 | v21 实验修补、旧截图和呈现问题 | [v21 说明](../battle-wide-sp-v21/README.md)、[补丁源码](../battle-wide-sp-v21/sp.S)、[同档回放](../battle-wide-sp-v21/replay.py) |
 | 离线渲染与问题筛查 | [入口](../../decomp/battle/offline/run.py)、[构建](../../decomp/battle/offline/build.py)、[主机适配](../../decomp/battle/offline/sim.cpp)、[本地操作](../battle-wide-offline/README.md) |
 
@@ -76,6 +78,10 @@ P=/opt/homebrew/bin/python3
 
 ## Claude 接手后优先做什么
 
-先从 [TWP0199](../../work/widesim/site/index.html#case=new-199-999&v=21) 的 7 到 13 两个原始关键帧之间入手，用插值公式解出背景行末端落在两种画幅上界之间的时钟区间。用 8、9 和 10 复核临界变化。优先在源码层设计只影响普通单画面的方案，检查 4:3、反向及分屏不变。再看 0251 与 0068 共用的旋转首列问题。不要按武器编号写补丁。0316 要单独判断离场节奏，不能直接当成提前入画。
+16:9 绘制已用匹配源码写成 C 并在 SP 上跑过，说明和实测见 [v23](../battle-wide-sp-v23/README.md)，规则见 [decomp/sp/wide](../../decomp/sp/wide/README.md)，静态依据见 [RE1-Z](RE1-Z.md)。4:3 仍走原函数，逐像素不变。Codex 定稿（本机 `work/codex-handoff/final/decisions.csv`）里的取景、七处图层处理和背景 80 的天空都已写好。补丁 5,440 字节（2026-12-25 重构后），可用 61,980。
 
-仅当一个具体接口挡住判断时再继续反编译共享函数。现有结果仍是 v21 的分析，未发布新补丁。保留本地数据和实验分支，不推送、不合并、不触碰发行目录。若只有源码，可先用进度检查、[结果表](wide-geometry.csv)和[旧图测量](wide-pixels.csv)。独立校验需要私有 ELF 和构建产物，脚本读取需要日版 SP，旧存档读取使用支持 Zstandard 的 Python 3.15。不要为缺少本机材料而自动启动采集。
+接下来由用户决定要不要进镜像。需要定代码位置、开关来源，并移植正篇两版：先按 [wide-sites.csv](wide-sites.csv) 的方法核对地址。
+
+不要按武器编号写补丁。
+
+仅当一个具体接口挡住判断时再继续反编译共享函数。v22、v23 都是 SP 的 RAM 实验，没有进入任何镜像或补丁包。保留本地数据和实验分支，不推送、不合并、不触碰发行目录。若只有源码，可先用进度检查、[结果表](wide-geometry.csv)和[旧图测量](wide-pixels.csv)。独立校验需要私有 ELF 和构建产物，脚本读取需要日版 SP，旧存档读取使用支持 Zstandard 的 Python 3.15。不要为缺少本机材料而自动启动采集。

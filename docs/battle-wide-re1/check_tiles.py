@@ -6,22 +6,19 @@ compare only the captured display lists, excluding DMA texture uploads.
 
 import argparse
 from collections import Counter
-from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
 import struct
 import tempfile
 
-from capture_menu import JP, member_map, scan_iso9660
 from capture_tiles import CASES, SAMPLES, SPANS, STATE
 from check_demos import assets, groups, u32
 from check_world import eq, field, image, joined_ranges, mem, records, specs_at, write
-from srwz.codec import decode_production
-from srwz.tim2 import parse_tim2
+from script_assets import Archive
+from tbg import ENTRY, background
 from test_tiles import TileReplay, fixture, oracle
 
-EMPTY = {88, 117, 139}
 MAPS = 0x688D38
 SCANS = {
     "whole": ((-8192, 8192, -8192, 8192), False, (0, 0)),
@@ -29,155 +26,12 @@ SCANS = {
     "wide": ((-214, 214, -112, 112), False, (0, 0)),
     "turned": ((-224, 224, -192, 192), True, (-17, 33)),
 }
-HEADER = struct.Struct("<hhffffH6B4B4x")
-ENTRY = struct.Struct("<HH4B")
-
-
-@dataclass
-class Layer:
-    x: int
-    y: int
-    rate: float
-    dx: float
-    dy: float
-    w: int
-    h: int
-    nx: int
-    ny: int
-    blend: int
-    mask: int
-    rgba: tuple
-    grid: tuple
-    tiles: dict
-    table: int
-    mapping: int
-    count: int
-
-
-@dataclass
-class Background:
-    block: bytes
-    headers: bytes
-    layers: list
-    alias: int
-
-    @property
-    def capacity(self):
-        return sum((m.nx + 1) * (m.ny + 1) for m in self.layers)
-
-
-def background(data, index):
-    """Interpret the same two chunks that load_background passes to read_maps."""
-    eq(struct.unpack_from("<4I", data), (2, 32, 0, 16), "TBG directory")
-    eq(u32(data, 24) + 32, len(data), "outer length")
-    eq(u32(data, 20) + 48, len(data), "inner length")
-    a, b, c = struct.unpack_from("<3I", data, 32)
-    flags = u32(data, 48)
-    eq((a, b), (0, 16), "map start")
-    block = data[48 + b : 48 + c]
-    if index in EMPTY:
-        eq((flags, c + 48, any(block)), (1, len(data), False), "empty background")
-        # 88 has no map header at all. Do not read a count past the end.
-        eq(len(block), 0 if index == 88 else 16, "empty map size")
-        return Background(block, b"", [], 0)
-    eq(flags, 0x101, "single TIM2 bank")
-    end = 48 + u32(data, 44)
-    mt = parse_tim2(data, offset=48 + c, limit=end)
-    eq((mt.end, end), (len(data), len(data)), "end of textures")
-    if not 1 <= len(mt.pictures) <= 8 or not 1 <= block[1] <= 64:
-        raise ValueError("texture or layer capacity")
-    headers = b"".join(data[p.offset : p.offset + 32] for p in mt.pictures)
-    palettes = (mt.pictures[0].clut_color_count + 255) // 256
-    if not 1 <= palettes <= 8:
-        raise ValueError("palette capacity")
-    for p in mt.pictures:
-        eq((p.image_type, p.width, p.height), (5, 512, 256), "image page size")
-    at = 4
-    layers = []
-    alias = 0
-    for i in range(block[1]):
-        x, y, rate, _, dx, dy, n, w, h, nx, ny, blend, mask, *color = (
-            HEADER.unpack_from(block, at)
-        )
-        at += HEADER.size
-        if min(nx, ny, w, h, n) <= 0 or max(nx * w, ny * h) > 8192:
-            raise ValueError("unsafe layer size")
-        if (
-            min(x, y) < -4096
-            or max(x + nx * w, y + ny * h) > 4096
-            or mask & 15 not in (1, 2, 4, 8)
-        ):
-            raise ValueError("unexpected tile extent or pass")
-        grid_at = at + n * ENTRY.size
-        grid = struct.unpack_from(f"<{nx * ny}H", block, grid_at)
-        tiles = {}
-        for ident, uses in Counter(grid).items():
-            if ident >= n:
-                eq(
-                    (index in (37, 38), i, n, ident, uses),
-                    (True, 0, 3, 3, 8),
-                    "descriptor overlap",
-                )
-                eq(grid[24:], (3,) * 8, "last map row")
-                eq(
-                    block[grid_at : grid_at + 8],
-                    bytes(8),
-                    "overlap with first grid cells",
-                )
-                alias += uses
-            tile = ENTRY.unpack_from(block, at + ident * ENTRY.size)
-            u, v, group, picture, palette, extra = tile
-            if group or extra or picture >= len(mt.pictures) or palette >= palettes:
-                raise ValueError("unknown texture reference")
-            p = mt.pictures[picture]
-            if u + w > p.width or v + h > p.height:
-                raise ValueError("UV outside texture")
-            tiles[ident] = tile
-        layers.append(
-            Layer(
-                x,
-                y,
-                rate,
-                dx,
-                dy,
-                w,
-                h,
-                nx,
-                ny,
-                blend,
-                mask,
-                tuple(color),
-                grid,
-                tiles,
-                at,
-                grid_at,
-                n,
-            )
-        )
-        at = grid_at + ((nx * ny + 1) // 2) * 4
-    if not 0 <= len(block) - at < 16:
-        raise ValueError("map padding")
-    eq(alias, 8 if index in (37, 38) else 0, "overlap count")
-    return Background(block, headers.ljust(256, b"\0"), layers, alias)
 
 
 def load():
-    members = member_map(scan_iso9660(JP))
-    seg, blob = (members["BTL/TBG." + kind] for kind in ("SEG", "BIN"))
-    with JP.open("rb") as f:
-        f.seek(seg.extent_lba * 2048)
-        offsets = [v for (v,) in struct.iter_unpack("<I", f.read(seg.size))]
-        eq(
-            (len(offsets), offsets[0], offsets[-1]),
-            (156, 0, blob.size),
-            "TBG directory",
-        )
-        for i, (a, b) in enumerate(zip(offsets, offsets[1:])):
-            if not a < b or (a | b) & 15:
-                raise ValueError("TBG offset order")
-            f.seek(blob.extent_lba * 2048 + a)
-            decoded = decode_production(f.read(b - a)).output
-            yield i, background(decoded, i)
+    tbg = Archive("TBG")
+    for i in range(155):
+        yield i, background(tbg.read(i), i)
 
 
 def spans(origin, step, count, offset, lo, hi):

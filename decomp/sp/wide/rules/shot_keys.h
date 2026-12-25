@@ -1,0 +1,73 @@
+/* Written by docs/battle-wide-re1/write_wide_shots.py from shots.txt. */
+
+/* Pictures whose face or machine ends at a 4:3 border, and FIGURE_FADES_* of
+ * each. */
+#define FIGURES 218
+static const u32 figure_keys[FIGURES] = {
+    0x01c0e78e, 0x01dfd831, 0x02e937c9, 0x034c41b5, 0x03eea6f7, 0x04997e11,
+    0x0590e11a, 0x05c341f3, 0x077602d7, 0x08688e27, 0x0d4e6795, 0x0fa4ce40,
+    0x11e18bb2, 0x12872edc, 0x12b53984, 0x1390a609, 0x15317e54, 0x158b59d3,
+    0x15de6183, 0x1704ecb7, 0x1712df4e, 0x18ec9096, 0x1b002e20, 0x1b00fbe1,
+    0x1bafcd21, 0x1c99570d, 0x1d16a8ee, 0x1e9b6986, 0x203509b9, 0x2050ce58,
+    0x2064d4a9, 0x2176754b, 0x2211670b, 0x24ff8956, 0x25ada7cd, 0x2880c622,
+    0x28d38e25, 0x2ccb6301, 0x2f127f4c, 0x30491754, 0x33bde09e, 0x356ef95b,
+    0x3593994e, 0x35e88ec2, 0x35eb6421, 0x37be6707, 0x385cb971, 0x394c1154,
+    0x3a6fb14f, 0x3ac6e33b, 0x3b3bb423, 0x3dd90e28, 0x3e8a1385, 0x40eb8b6f,
+    0x43765cc5, 0x442ec6a3, 0x444bb87e, 0x45426289, 0x4615c589, 0x4635b75c,
+    0x46a11edf, 0x495a9ec5, 0x49e31d7d, 0x4a62d976, 0x4c2527bf, 0x4cebd77f,
+    0x4f0eee6d, 0x4fa5a869, 0x4fce0d38, 0x5363e614, 0x5498cde9, 0x55241855,
+    0x566a06af, 0x5aaa3f91, 0x5c07feb1, 0x5ed3123c, 0x5eecf01d, 0x6028caf8,
+    0x60660d4c, 0x606ca510, 0x60ff0013, 0x65a2686a, 0x67147e75, 0x679a3a48,
+    0x6853eb34, 0x689fadb3, 0x698e31fc, 0x6c5720d1, 0x6cc6c37e, 0x6e7859d0,
+    0x716a48ce, 0x7208e5ec, 0x728b6970, 0x73a2ae43, 0x73fb737d, 0x740cc057,
+    0x75281cb8, 0x760f0373, 0x76d4f2d6, 0x784e03f6, 0x7992b567, 0x7aea2af3,
+    0x7c8c5f0f, 0x7cfdbd4b, 0x7df54d6a, 0x7e9cc479, 0x7f5a2dae, 0x80ab5fb4,
+    0x82684872, 0x8278917b, 0x88958183, 0x8a193add, 0x8bbc777a, 0x8c23b2a4,
+    0x8eac2c2d, 0x8fdb9822, 0x900ccb0a, 0x9324e8e0, 0x962dc664, 0x97c96464,
+    0x99eda2f8, 0x9aa4d834, 0x9bc3e3aa, 0x9c5f6a54, 0x9ca12022, 0x9e147f0e,
+    0x9e57fb93, 0x9e5e2f18, 0x9ebbf454, 0x9f0615bd, 0x9f4de00c, 0xa0f1fbdc,
+    0xa10a22d2, 0xa428174e, 0xa68c8d88, 0xa76a48ce, 0xa8b67fe3, 0xa95e534c,
+    0xa989b805, 0xa98a4840, 0xaa122146, 0xaa6171ba, 0xaa8a306f, 0xaaf854d8,
+    0xab03b9c5, 0xab37c45e, 0xab5b9ba6, 0xabc21a9e, 0xac908994, 0xaea421fe,
+    0xb055d25b, 0xb1345d77, 0xb2b65edd, 0xb50a613f, 0xb7ef516f, 0xb8540073,
+    0xb871e1e6, 0xb9fea53b, 0xbb63f637, 0xbc5a0919, 0xbe85f783, 0xc1d6c000,
+    0xc25bef59, 0xc2c0c483, 0xc2d3c727, 0xc62b1457, 0xc6c2be1d, 0xc8039fc4,
+    0xc9b2dfdf, 0xcabfd85b, 0xcb94a6fc, 0xcbc3e288, 0xcc1e59ae, 0xce02ff8e,
+    0xd1092319, 0xd156cac9, 0xd179bce5, 0xd25793d1, 0xd25f4ec8, 0xd48b0af4,
+    0xd60cb6d8, 0xd65209ac, 0xd722e30e, 0xd753ee55, 0xd7c9dbaa, 0xd852b57b,
+    0xda5da490, 0xdb537bb5, 0xdc083cc6, 0xde1415b8, 0xdea53a33, 0xdeecb083,
+    0xdef86a06, 0xe00cc1ac, 0xe111b39f, 0xe28135f2, 0xe4190d0d, 0xe6fb9638,
+    0xe92936d4, 0xe99ef332, 0xea1bc995, 0xec4ba87b, 0xecdef849, 0xf2780cfe,
+    0xf2914540, 0xf4c29b94, 0xf55c13e3, 0xf5a123f7, 0xf68d1994, 0xf77ef77d,
+    0xf8aa4153, 0xfa4c5579, 0xfc20659e, 0xfc714510, 0xfd7b14ba, 0xfd84a10f,
+    0xfe73efa3, 0xff74f35b};
+static const u8 figure_fades[FIGURES] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0,
+    2, 2, 3, 0, 0, 2, 0, 1, 0, 0, 0, 0, 0, 3, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 2, 0, 0, 0, 1, 0, 3, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 2, 0, 0, 3, 0,
+    2, 2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 1, 0, 3, 1, 0, 1, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 0, 2,
+    0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 3, 1, 1, 0, 0, 0, 0, 0, 0, 3, 0, 0,
+    1, 0, 1, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0,
+    0, 0};
+
+/* Pictures whose eyes or mouth say which rows an enlarged shot shows: the
+ * highest and lowest row to keep, in fours of the picture's rows; or
+ * FOCUS_FIXED + 60 (zoom - 1) and the shot's first row in halves. At no
+ * enlargement: 0 to move this picture right, 1 to stretch the backdrops. */
+#define FOCUSES 30
+static const u32 focus_keys[FOCUSES] = {
+    0x19615557, 0x1b002e20, 0x2050ce58, 0x21a3a978, 0x2880c622, 0x2f127f4c,
+    0x3f86385f, 0x444bb87e, 0x4fa5a869, 0x4fce0d38, 0x72506105, 0x7c8c5f0f,
+    0x7cfdbd4b, 0x828aba22, 0x9324e8e0, 0xade0b32a, 0xaea421fe, 0xbaf73cb5,
+    0xc2c0c483, 0xc2d3c727, 0xc3c7ab56, 0xc8039fc4, 0xc9b2dfdf, 0xd5d98f7b,
+    0xdb537bb5, 0xe05390eb, 0xe111b39f, 0xecdef849, 0xf2914540, 0xff74f35b};
+#define FOCUS_FIXED -128
+static const s8 focus_rows[FOCUSES][2] = {
+    {-108, 68}, {-128, 1}, {-108, 28}, {23, 47}, {-108, 92}, {-108, 92},
+    {-108, 0}, {-128, 0}, {-108, 92}, {-108, 64}, {127, 30}, {-125, 17},
+    {-116, 39}, {127, 45}, {-108, 90}, {14, 52}, {-108, 84}, {127, 38},
+    {17, 50}, {-108, 64}, {18, 50}, {-108, 92}, {13, 34}, {127, 62},
+    {127, 45}, {-108, 68}, {-108, 88}, {-108, 60}, {-108, 88}, {14, 62}};

@@ -9,12 +9,9 @@ import struct
 from pathlib import Path
 
 from replay import Armsx2Session, ROOT
+from script_assets import JP
 from srwz.iso9660 import member_map, scan_iso9660
 
-JP = (
-    ROOT.parent
-    / "srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
-)
 V4 = ROOT / "build/iso/test/battle-wide-v4-sp.iso"
 CARD = ROOT.parent / "work/sp-bgm-fixed/attacks-card/save/Mcd001.ps2"
 DISCS = {

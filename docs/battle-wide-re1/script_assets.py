@@ -1,15 +1,29 @@
 """Walk SP animation archives via the same tables as asset_chunk and parse_resource."""
 
+from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 import struct
+import sys
 
-from capture_menu import JP, member_map, scan_iso9660
-from srwz.codec import decode_production
+DOC = Path(__file__).resolve().parent
+ROOT = DOC.parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "decomp/sp/matching")]
+from srwz.codec import decode_production  # noqa: E402
+from srwz.iso9660 import member_map, scan_iso9660  # noqa: E402
+from test_key_streams import stream  # noqa: E402
+
+JP = ROOT.parent / "srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
 
 
 def require(ok, where):
     if not ok:
         raise ValueError(where)
+
+
+def fmt(data, offset, layout):
+    return struct.unpack_from("<" + layout, data, offset)
 
 
 def words(data, at, n):
@@ -18,15 +32,18 @@ def words(data, at, n):
     return struct.unpack_from(f"<{n}I", data, at)
 
 
-ARCHIVES = {"TWP": 1263, "TRB": 338, "TCI": 171, "TICI": 229, "TBA": 11, "TRICMN": 5}
+ARCHIVES = {"TWP": 1263, "TRB": 338, "TCI": 171, "TICI": 229, "TBA": 11, "TRICMN": 5, "TBG": 155}
+
+
+@lru_cache(None)
+def members():
+    return member_map(scan_iso9660(JP))
 
 
 class Archive:
     def __init__(self, name):
         self.name = name
-        members = member_map(scan_iso9660(JP))
-        directory = members["BTL/" + name + ".SEG"]
-        blob = members["BTL/" + name + ".BIN"]
+        directory, blob = (members()[f"BTL/{name}.{k}"] for k in ("SEG", "BIN"))
         with JP.open("rb") as fp:
             fp.seek(directory.extent_lba * 2048)
             self.offsets = words(fp.read(directory.size), 0, ARCHIVES[name] + 1)
@@ -53,6 +70,11 @@ class Archive:
             raw = fp.read(end - start)
         require(len(raw) == end - start, "short archive read")
         return raw if self.name == "TRICMN" else decode_production(raw).output
+
+    def file(self, index):
+        """(decoded member, its script blocks); none in an empty one."""
+        data = self.read(index)
+        return data, list(self.resources(index, data))
 
     def resources(self, index, data):
         if self.name == "TRICMN":
@@ -135,22 +157,84 @@ def resource(data, start, end):
     return Resource(start, end, g, pairs, table)
 
 
+def high(word):
+    """What wide_tracks.py keeps in the two bits of a track offset that
+    the game shifts out: hundreds of 256 of the track count in the first
+    track's, of the parent's number in any other's. The disc has none."""
+    return word >> 30 << 8
+
+
 def tracks(data, seq, stop):
     """Return the camera at -1, root at 0, and children in allocation order."""
     require(seq + 8 <= stop <= len(data), "sequence size")
-    n, camera = data[seq : seq + 2]
-    offsets = words(data, seq + 4, n + 1)
+    n, camera = data[seq], data[seq + 1]
+    n += high(words(data, seq + 4, 1)[0])
+    offsets = tuple(q & 0x3FFFFFFF for q in words(data, seq + 4, n + 1))
     base = seq + 8 + 4 * n
-    require(
-        n
-        and camera <= 1
-        and bool(camera) == bool(offsets[0])
-        and base + offsets[-1] * 4 == stop,
-        "track offsets",
-    )
+    require(n and camera <= 1 and base + offsets[-1] * 4 == stop, "track offsets")
+    if any(a >= b for a, b in zip(offsets, offsets[1:])) or bool(camera) != bool(offsets[0]):
+        # Some lie in other sequences: wide_files.share.
+        if camera:
+            yield -1, base, track_end(data, base, -1)
+        for j, a in enumerate(offsets[:-1]):
+            p = base + 4 * (a - (a >> 29 << 30))
+            require(not j or parent(data, seq, j, p) < j, "track parent order")
+            yield j, p, track_end(data, p, j)
+        return
     if camera:
         yield -1, base, base + 4 * offsets[0]
     for j, (a, b) in enumerate(zip(offsets, offsets[1:])):
         p = base + 4 * a
-        require(a < b and (not j or data[p] < j), "track parent order")
+        require(a < b and (not j or parent(data, seq, j, p) < j), "track parent order")
         yield j, p, base + 4 * b
+
+
+def parent(data, seq, j, p):
+    """The parent of track j at p, for j > 0."""
+    return data[p] + high(words(data, seq + 4 + 4 * j, 1)[0])
+
+
+# Bytes a child has between its count and its first key, by kind.
+HEAD = {128: 4, 129: 8, 130: 4, 131: 4}
+
+
+def first_key(data, j, p):
+    return p + 4 + (HEAD.get(data[p + 1], 0) if j > 0 else 0)
+
+
+def walk(data, j, p):
+    """[(clock, [(place, bytes) of each command])] of the keys of track j at p,
+    in the order accept_key takes them, and where they end."""
+    n, out = int.from_bytes(data[p + 2:p + 4], "little"), []
+    p = first_key(data, j, p)
+    for _ in range(n):
+        clock, count, _, mask = struct.unpack_from("<HBBI", data, p)
+        p += 8 + 4 * (mask & 0xFDF).bit_count()
+        told = []
+        for _ in range(count):
+            size = 4 + 4 * data[p + 1]
+            told.append((p, bytes(data[p:p + size])))
+            p += size
+        out.append((clock, told))
+    return out, p
+
+
+def track_end(data, p, j):
+    """Where the keys of track j at p end."""
+    return walk(data, j, p)[1]
+
+
+def commands(data, j, p, end):
+    """[(clock, [command bytes])] of the keys of track j."""
+    keys, stop = walk(data, j, p)
+    require(stop == end, "command walk")
+    return [(t, [q for _, q in told]) for t, told in keys]
+
+
+def decode(d, idx, p, end):
+    _, k, n = fmt(d, p, "BBH")
+    start = first_key(d, idx, p)
+    packed = bytearray()
+    stream(d, start, end, packed, Counter())
+    require(n and len(packed) == 60 * n, "key count")
+    return struct.pack("<III", p, start, end), bytes(packed)

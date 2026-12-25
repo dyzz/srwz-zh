@@ -20,7 +20,15 @@ static Vector corners[4];
 #define single_corners corners
 #include "view_bounds.c"
 #undef single_corners
-const Vector paired_corners[4] = {0}, split_corners[4] = {0};
+/* As on the disc (SP 0x487910 and 0x487950). */
+const Vector paired_corners[4] = {{.v = {-200, -100, 0, 1}},
+                                  {.v = {200, -100, 0, 1}},
+                                  {.v = {-200, 80, 0, 1}},
+                                  {.v = {200, 80, 0, 1}}},
+             split_corners[4] = {{.v = {-200, -85, 0, 1}},
+                                 {.v = {200, -85, 0, 1}},
+                                 {.v = {-200, 65, 0, 1}},
+                                 {.v = {200, 65, 0, 1}}};
 Playback playback;
 #define ONE ((Quad)0x3f800000)
 const Basis basis = {

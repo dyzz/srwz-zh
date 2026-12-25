@@ -5,7 +5,6 @@ VM frames. Decisions are made before looking at the saved PNGs.
 """
 
 import argparse
-from collections import Counter
 import csv
 import ctypes as ct
 from dataclasses import dataclass
@@ -18,11 +17,11 @@ import sys
 from tempfile import TemporaryDirectory
 
 from check_wide_independent import DOC, ROOT, require
-from script_assets import Archive, resource, tracks
+from script_assets import Archive, decode, fmt, resource, tracks
 
 sys.path.insert(0, str(ROOT / "decomp/sp/matching"))
 from test_bindings import native_adapter  # noqa: E402
-from test_key_streams import KeyReplay, stream  # noqa: E402
+from test_key_streams import KeyReplay  # noqa: E402
 
 WIDE = 640 / 3
 CROP = (0, 48, 96, 144, 192, 240, 288, 336, 356)
@@ -40,10 +39,6 @@ def record(data, path, write):
             w.writeheader()
             w.writerows(data)
     require(rows(path) == [{k: str(v) for k, v in q.items()} for q in data], path.name)
-
-
-def fmt(data, offset, layout):
-    return struct.unpack_from("<" + layout, data, offset)
 
 
 class Scripts:
@@ -71,15 +66,6 @@ class Scripts:
             h.update(d[s:e])
         require(h.hexdigest() == self.source[n], f"TWP{n:04d} script bytes")
         return d, blocks
-
-
-def decode(d, idx, p, end):
-    _, k, n = fmt(d, p, "BBH")
-    start = p + 4 + ({128: 4, 129: 8, 130: 4, 131: 4}.get(k, 0) if idx > 0 else 0)
-    packed = bytearray()
-    stream(d, start, end, packed, Counter())
-    require(n and len(packed) == 60 * n, "key count")
-    return struct.pack("<III", p, start, end), bytes(packed)
 
 
 @dataclass
