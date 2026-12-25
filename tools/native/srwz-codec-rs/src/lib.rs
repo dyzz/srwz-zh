@@ -6,6 +6,9 @@
 use std::cmp::min;
 use std::fmt;
 
+mod splice;
+pub use splice::{copied_ranges, splice_stream};
+
 const NONE: u32 = u32::MAX;
 const MAX_MATCH_LENGTH: usize = 0x00ff_ffff;
 const MEDIUM_CHAIN_LIMIT: usize = 4096;
@@ -1313,8 +1316,7 @@ mod tests {
             "lazy bias must be between zero and eight"
         );
     }
-    #[test]
-    fn patch_stream_keeps_tokens_and_decodes_to_the_edit() {
+    fn sample_text() -> Vec<u8> {
         let words: [&[u8]; 12] = [
             b"plain ", b"forest ", b"mountain ", b"sea ", b"city ", b"base ",
             b"desert ", b"space ", b"river ", b"road ", b"bridge ", b"ruins ",
@@ -1328,6 +1330,46 @@ mod tests {
                 data.extend_from_slice(&state.to_le_bytes());
             }
         }
+        data
+    }
+
+    fn decoded(stream: &[u8]) -> Vec<u8> {
+        let result = decode_stream(stream, 256 * 1024 * 1024, 10, 10_000_000).unwrap();
+        assert_eq!(result.consumed, stream.len());
+        result.output
+    }
+
+    #[test]
+    fn splice_stream_keeps_tokens_around_added_bytes() {
+        let data = sample_text();
+        let flags = flags_for_size(data.len());
+        let native = encode_stream(&data, flags, None, 0, 6, 2, None).unwrap();
+        let new = [&data[..70_000], &b"a new track, "[..], &data[1000..3000], &data[70_000..]].concat();
+        let kept = splice_stream(&native, &new, None, 2, 64).unwrap();
+        assert_eq!(decoded(&kept), new);
+        assert!(kept.len() < native.len() + 200, "{} of {}", kept.len(), native.len());
+        // In the native allocation: some stretches are packed anew.
+        let tight = splice_stream(&native, &new, Some(native.len()), 2, 64).unwrap();
+        assert!(tight.len() <= native.len());
+        assert_eq!(decoded(&tight), new);
+        assert_eq!(splice_stream(&native, &data, None, 2, 64).unwrap(), native);
+        assert_eq!(decoded(&splice_stream(&native, &data[5..200_001], None, 2, 64).unwrap()), data[5..200_001]);
+        assert!(splice_stream(&native, &new, Some(100), 2, 64).is_err());
+        // Unchanged data in less room.
+        let less = splice_stream(&native, &data, Some(native.len() - 1000), 2, 64).unwrap();
+        assert!(less.len() <= native.len() - 1000);
+        assert_eq!(decoded(&less), data);
+        let mut end = 0;
+        for [at, from, length] in copied_ranges(&data, &new) {
+            assert!(at >= end && new[at..at + length] == data[from..from + length]);
+            end = at + length;
+        }
+        assert_eq!(end, new.len());
+    }
+
+    #[test]
+    fn patch_stream_keeps_tokens_and_decodes_to_the_edit() {
+        let data = sample_text();
         let flags = flags_for_size(data.len());
         let stream = encode_stream(&data, flags, None, 0, 3, 64, None).unwrap();
         let mut modified = data.clone();

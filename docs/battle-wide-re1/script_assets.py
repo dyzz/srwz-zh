@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
+import os
 from pathlib import Path
 import struct
 import sys
@@ -15,6 +16,8 @@ from srwz.iso9660 import member_map, scan_iso9660  # noqa: E402
 from test_key_streams import stream  # noqa: E402
 
 JP = ROOT.parent / "srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
+# The disc the archives are read from; a Chinese one where it has other members.
+DISC = Path(os.environ.get("SRWZ_SP_DISC", JP))
 
 
 def require(ok, where):
@@ -37,14 +40,14 @@ ARCHIVES = {"TWP": 1263, "TRB": 338, "TCI": 171, "TICI": 229, "TBA": 11, "TRICMN
 
 @lru_cache(None)
 def members():
-    return member_map(scan_iso9660(JP))
+    return member_map(scan_iso9660(DISC))
 
 
 class Archive:
     def __init__(self, name):
         self.name = name
         directory, blob = (members()[f"BTL/{name}.{k}"] for k in ("SEG", "BIN"))
-        with JP.open("rb") as fp:
+        with DISC.open("rb") as fp:
             fp.seek(directory.extent_lba * 2048)
             self.offsets = words(fp.read(directory.size), 0, ARCHIVES[name] + 1)
         require(
@@ -65,7 +68,7 @@ class Archive:
     def read(self, index):
         require(0 <= index < len(self.offsets) - 1, "archive index")
         start, end = self.offsets[index : index + 2]
-        with JP.open("rb") as fp:
+        with DISC.open("rb") as fp:
             fp.seek(self.base + start)
             raw = fp.read(end - start)
         require(len(raw) == end - start, "short archive read")

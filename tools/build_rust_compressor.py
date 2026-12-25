@@ -71,6 +71,7 @@ def main() -> int:
         CRATE_ROOT / "Cargo.lock",
         CRATE_ROOT / "src/lib.rs",
         CRATE_ROOT / "src/main.rs",
+        CRATE_ROOT / "src/splice.rs",
     ]
     document = {
         "schema_version": 1,

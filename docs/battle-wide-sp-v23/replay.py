@@ -1,88 +1,28 @@
-"""Compile the 16:9 battle C with the original compiler, link it for a RAM
-patch over the SP v4 wide test image, and replay one existing state.
+"""Link the 16:9 battle code (tools/widescreen/battle_code.py) for a RAM patch
+over the SP v4 wide test image, and replay one existing state.
 
 One state per call, a few frames. This is not a sweep.
 """
 import argparse
 import hashlib
 import json
-import shutil
 import struct
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-MATCHING, WIDE = ROOT / "decomp/sp/matching", ROOT / "decomp/sp/wide"
-UNITS = ("emit_mesh_wide", "submit_wide", "wide_units")
+sys.path.insert(0, str(ROOT / "tools/widescreen"))
+from battle_code import FINAL, LAYER, NATIVE, hooks, link  # noqa: E402
+
 ENTRY = 0x8CAA00      # after the v16 experiment's RAM, inside the zeroed run
 SWITCH = 0x81DA50     # wide_enabled of the v4 image
-LAYER = 0x30EC30      # battle_tick, per layer: jal battle_layer (v4)
-FINAL = 0x30EFBC      # battle_tick, last pass: jal submit_bins
 TICK = 0x30E7B0       # battle_tick
 FIELD = 294912000 / 59.94  # EE cycles
-TEXT = 0x2FDA40       # cue_text: jal set_draw_offset
-SUBMIT = 0x2FD040
 RENDERER, BATTLE = 0x68B5C0, 0x685870
 MAPS = BATTLE + 13512           # active_battle.background.maps
 STATE = BATTLE + 13280          # and its state: 1 loaded, 4 loading
 BACKGROUND = 0x75E840           # background_base: the decoded TBG member
-
-
-def docker(source, unit):
-    match = ROOT / "work/re1/match"
-    command = ("qemu-i386 /wibo /cc/mwccps2.exe -nostdinc -sdatathreshold 2 "
-               f"-O4,p -I. -c {unit}.c -o {unit}.o")
-    done = subprocess.run(
-        ["docker", "run", "--rm", "--network", "none", "--cap-drop=ALL",
-         "--security-opt", "no-new-privileges", "--tmpfs", "/tmp", "-e", "HOME=/tmp",
-         "-v", f"{match}/mwcps2-3.0b50-030527:/cc:ro", "-v", f"{match}/wibo-i686:/wibo:ro",
-         "-v", f"{source}:/src", "-w", "/src", "sdg-mwcc-qemu", "sh", "-c", command],
-        capture_output=True, text=True)
-    if done.returncode or not (Path(source) / f"{unit}.o").exists():
-        raise RuntimeError(done.stdout + done.stderr)
-
-
-def build(keep=None):
-    """Return (code, symbols) for ENTRY."""
-    with tempfile.TemporaryDirectory(dir=ROOT / "work") as directory:
-        directory = Path(directory)
-        for pattern in (MATCHING / "battle").glob("*.[ch]"), MATCHING.glob("*.h"), WIDE.glob("*.[chS]"):
-            for path in pattern:
-                shutil.copy(path, directory)
-        for unit in UNITS:
-            docker(directory, unit)
-
-        def run(tool, *args):
-            return subprocess.check_output(["mipsel-linux-gnu-" + tool, *map(str, args)], cwd=directory)
-        run("as", "-march=5900", "-mabi=eabi", "-mgp64", "-EL", "-o", "entry.o", "wide_entry.S")
-        run("as", "-march=5900", "-mabi=eabi", "-mgp64", "-EL", "-o", "long.o", "long_sequence.S")
-        (directory / "wide.ld").write_text(
-            (MATCHING / "battle/symbols.ld").read_text()
-            + f"\nwide_enabled = {SWITCH:#x};\n"
-            + "\n".join(f"{name} = {address:#x};" for name, address in matched().items())
-            + "\nSECTIONS { . = %#x; .code : { *(.text*) *(.rodata*) . = ALIGN(16); wide_data = .; *(.data*) *(.sdata*) *(.sbss*) *(.bss*) *(COMMON) }"
-              " /DISCARD/ : { *(.comment) *(.mwcats*) *(.reginfo) *(.pdr) *(.MIPS*) *(.gnu*) } }\n" % ENTRY)
-        run("ld", "-EL", "-T", "wide.ld", "--no-warn-mismatch", "entry.o", "long.o",
-            *(f"{u}.o" for u in UNITS), "-o", "wide.elf")
-        run("objcopy", "-O", "binary", "-j", ".code", "wide.elf", "wide.bin")
-        code = (directory / "wide.bin").read_bytes()
-        code += bytes(-len(code) % 16)
-        symbols = {r.split()[2]: int(r.split()[0], 16)
-                   for r in run("nm", "wide.elf").decode().splitlines() if len(r.split()) == 3}
-        if keep:
-            shutil.copy(directory / "wide.elf", keep)
-    return code, symbols
-
-
-def matched():
-    """Addresses of the matched functions and tables."""
-    return {r[1]: int(r[2], 16)
-            for name in ("layout.tsv", "tables.tsv")
-            for r in (line.split("\t") for line in
-                      (MATCHING / "battle" / name).read_text().splitlines()[1:])}
 
 
 def word(value):
@@ -93,10 +33,6 @@ def words(*values):
     return struct.pack(f"<{len(values)}I", *values)
 
 
-def jump(target, link=False):
-    return word((0x0C000000 if link else 0x08000000) | target >> 2)
-
-
 def install(vm, built):
     code, symbols = built
 
@@ -104,41 +40,24 @@ def install(vm, built):
         if vm.read_ram(address, len(expected)) != expected:
             raise RuntimeError(f"Unexpected SP memory at {address:#x}")
 
-    battle_layer = (struct.unpack("<I", vm.read_ram(LAYER, 4))[0] & 0x3FFFFFF) << 2
-    hooks = {
-        # battle_layer's 16:9 path; its 4:3 path still jumps to submit_bins.
-        battle_layer + 0x14: (jump(SUBMIT), jump(symbols["wide_layer_entry"])),
-        FINAL: (jump(SUBMIT, True), jump(symbols["wide_final_entry"], True)),
-        TEXT: (jump(0x2FD890, True), jump(symbols["set_draw_offset_wide"], True)),
-        # emit_mesh is the game's own again: v4 had hooked its bounds.
-        0x2FC270: (words(0x0823231A), words(0x90E70016)),
-        0x2FC388: (words(0x0823230D), words(0x8527021C)),
-        # Sequences of more than 255 tracks, 4:3 as well: long_sequence.S.
-        0x2FFCA0: (words(0x27BDFFE0, 0x00061080), jump(symbols["long_bind"]) + bytes(4)),
-        0x2F2CB0: (words(0x90A20000, 0x24840190, 0x00021080),
-                   words(0x24840190) + jump(symbols["long_bind_view"]) + words(0x0000102D)),
-        0x2FEEFC: (jump(0x2E8D20, True), jump(symbols["long_count"], True)),
-        0x2FF040: (jump(0x2E8EB0, True), jump(symbols["long_parent"], True)),
-        0x2FF594: (words(0x92930036), words(0x96930036)),  # tick_part: lbu -> lhu
-        0x2FF610: (words(0x327200FF), words(0x3272FFFF)),  # its loop: andi 0xff -> 0xffff
-        # render_actor and tick_child: where a unit stands (wide_units.c).
-        0x30285C: (jump(0x2F4C20, True), jump(symbols["place_unit"], True)),
-        0x302930: (jump(0x2F4C20, True), jump(symbols["place_unit"], True)),
-        0x300C04: (words(0x7A4200D0, 0x7E020290), jump(symbols["wide_mounted_entry"], True) + words(0x7A4200D0)),
-    }
+    def target(address):
+        return (struct.unpack("<I", vm.read_ram(address, 4))[0] & 0x3FFFFFF) << 2
+    sites = hooks(symbols, target(LAYER))
+    for address, native in NATIVE.items():  # v4 had hooked the bounds of emit_mesh
+        sites[address] = vm.read_ram(address, 4), native
     require(ENTRY, bytes(len(code)))
-    for address, (before, _) in hooks.items():
+    for address, (before, _) in sites.items():
         require(address, before)
     for i in range(0, len(code), 128):
         vm.cmd(f"poke {ENTRY+i:x} {code[i:i+128].hex()}")
-    for address, (_, after) in hooks.items():
+    for address, (_, after) in sites.items():
         vm.cmd(f"poke {address:x} {after.hex()}")
 
     fixed = symbols["wide_data"] - ENTRY
 
     def verify():
         require(ENTRY, code[:fixed])
-        for address, (_, after) in hooks.items():
+        for address, (_, after) in sites.items():
             require(address, after)
     verify()
     return verify
@@ -237,7 +156,7 @@ def main():
     parser.add_argument("--budget", action="store_true", help="report packet arena use")
     parser.add_argument("--elf", type=Path, help="keep the linked ELF")
     args = parser.parse_args()
-    built = None if args.native else build(args.elf)
+    built = None if args.native else link(ENTRY, SWITCH, args.elf)
     if built:
         print("SP v25", len(built[0]), hashlib.sha256(built[0]).hexdigest())
     if not args.state:

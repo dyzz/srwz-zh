@@ -4,7 +4,7 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use srwz_compress::{decode_stream, encode_payload, encode_stream, flags_for_size, patch_stream, EncodeOptions};
+use srwz_compress::{decode_stream, encode_payload, encode_stream, flags_for_size, patch_stream, splice_stream, copied_ranges, EncodeOptions};
 
 #[derive(Debug)]
 struct Arguments {
@@ -247,6 +247,22 @@ fn run_worker() -> Result<(), String> {
                 let limit = (field(3) != 0).then_some(field(3) as usize);
                 patch_stream(stream, modified, limit, field(4) as usize, field(5) as usize)
                     .map_err(|error| error.to_string())
+            }
+            // The same frame; the edit may have another size.
+            3 if field(2) as usize <= data.len() => {
+                let (stream, new) = data.split_at(field(2) as usize);
+                let limit = (field(3) != 0).then_some(field(3) as usize);
+                splice_stream(stream, new, limit, field(4) as usize, field(5) as usize)
+                    .map_err(|error| error.to_string())
+            }
+            // Old and new bytes, split by field 2: what the new ones take over.
+            4 if field(2) as usize <= data.len() => {
+                let (old, new) = data.split_at(field(2) as usize);
+                Ok(copied_ranges(old, new)
+                    .into_iter()
+                    .flatten()
+                    .flat_map(|value| (value as u64).to_le_bytes())
+                    .collect())
             }
             _ => Err("invalid worker operation or lazy bias".to_owned()),
         };

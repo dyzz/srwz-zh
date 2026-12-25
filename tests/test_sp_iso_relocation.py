@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from special_disc.iso_relocation import merge_spans, verify_untouched
+from special_disc.iso_relocation import append_members, merge_spans, verify_untouched
+from srwz.iso9660 import IsoMember
 from special_disc.writeback.build_text_candidate import verify_iso_ranges
 import hashlib
 import tempfile
@@ -49,6 +50,21 @@ class UntouchedByteTests(unittest.TestCase):
             verify_untouched(self.base, self.final, [(1000, 1010)])
         with self.assertRaisesRegex(ValueError, 'unowned ISO range changed'):
             verify_iso_ranges(self.base, self.final, [(5000, 5004)])
+
+
+class PlacedMemberTests(unittest.TestCase):
+    def test_a_member_is_only_placed_in_room_that_moved_members_leave(self):
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / 'image.iso'
+            image.write_bytes(bytes(2048 * 40))
+            before = {'A': IsoMember('A', 30, 4096, 0), 'B': IsoMember('B', 32, 2048, 64), 'C': IsoMember('C', 33, 2048, 128)}
+            kept = image.read_bytes()
+            for members, place in (({'A': bytes(4096)}, {'A': 31}),                    # runs into B
+                                   ({'A': bytes(6144), 'B': bytes(2048)}, {'A': 31}),  # B's room is free, C's is not
+                                   ({'C': bytes(2048)}, {'C': 40})):                   # past the image
+                with self.assertRaisesRegex(ValueError, 'no room|runs past'):
+                    append_members(image, before, members, place=place)
+            self.assertEqual(image.read_bytes(), kept)
 
 
 if __name__ == '__main__':

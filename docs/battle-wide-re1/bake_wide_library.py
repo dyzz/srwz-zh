@@ -3,8 +3,9 @@ comes out: one row per member of TWP, TCI, TICI and TRICMN with its decoded
 sizes and the hash of the new bytes. note: "full screen only" where what paired
 and split turns need besides did not fit. One that is too large fails the run.
 
-usage: bake_wide_library.py OUT.csv [--files DIR] [--workers 4]
+usage: bake_wide_library.py OUT.csv [--files DIR] [--workers 4] [--only TWP:630 TRICMN]
        (DIR gets the changed members, decoded; game data, keep in work/)
+SRWZ_SP_DISC=ISO bakes the members of another disc, for those it has changed.
 """
 import argparse
 import csv
@@ -36,11 +37,11 @@ def bake(b, name, n):
 
 
 def work(args):
-    part, workers, files = args
+    entries, files = args
     rows = []
     with TemporaryDirectory() as tmp:
         b = Baker(tmp)
-        for name, entry in list(members())[part::workers]:
+        for name, entry in entries:
             for n, old, (new, stats) in bake(b, name, entry):
                 note = "too large" if stats.get("too large") else "full screen only" if stats.get("full screen only") else ""
                 rows.append((name, n, len(old), len(new), int(new != old), sha256(new).hexdigest(), note))
@@ -54,11 +55,15 @@ def main():
     p.add_argument("out", type=Path)
     p.add_argument("--files", type=Path)
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--only", nargs="+", metavar="ARCHIVE:N")
     args = p.parse_args()
+    entries = [e for e in members() if not args.only or (e[0] if e[1] is None else f"{e[0]}:{e[1]}") in args.only]
+    if args.only and len(entries) != len(args.only):
+        p.error("no such member")
     if args.files:
         args.files.mkdir(parents=True, exist_ok=True)
     with multiprocessing.get_context("spawn").Pool(args.workers) as pool:
-        parts = pool.map(work, [(k, args.workers, args.files) for k in range(args.workers)], 1)
+        parts = pool.map(work, [(entries[k::args.workers], args.files) for k in range(args.workers)], 1)
     rows = sorted((r for part in parts for r in part), key=lambda r: (list(ARCHIVES).index(r[0]), r[1]))
     with args.out.open("w") as f:
         w = csv.writer(f, lineterminator="\n")

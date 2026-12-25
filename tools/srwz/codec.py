@@ -998,6 +998,35 @@ def _rust_patch_or_fit(
     )
 
 
+def splice_stream(original_stream: BytesLike, new_output: BytesLike, *,
+                  max_output_size: Optional[int] = None) -> bytes:
+    """Encode ``new_output``, an edit of the stream's data that may add or move
+    bytes, in the original's tokens wherever they still apply. A binary patch
+    of the two streams then holds little more than the edit. Over
+    ``max_output_size`` the stretches that gain most are packed anew, as few as
+    necessary; raises CodecWorkerError if that is not enough."""
+    source = memoryview(original_stream).cast("B").tobytes()
+    data = memoryview(new_output).cast("B").tobytes()
+    if max_output_size is not None and max_output_size < 1:
+        raise ValueError("max_output_size must be positive")
+    stream = _worker_request(
+        _rust_compressor_path(), 3, source + data, window_size=len(source),
+        prefix_size=max_output_size or 0, min_match_length=2, search_chain=64)
+    reread = decode_production(stream)
+    if reread.output != data or reread.consumed != len(stream):
+        raise ValueError("Rust splice failed its decoded round-trip")
+    return stream
+
+
+def copied_ranges(old: BytesLike, new: BytesLike) -> list[tuple[int, int, int]]:
+    """(position in new, position in old, length) of every stretch of ``new``
+    that is found in ``old``, in order and without overlap."""
+    before = memoryview(old).cast("B").tobytes()
+    after = memoryview(new).cast("B").tobytes()
+    reply = _worker_request(_rust_compressor_path(), 4, before + after, window_size=len(before))
+    return list(struct.iter_unpack("<3Q", reply))
+
+
 def reencode_changed_suffix(
     original_stream: BytesLike,
     modified_output: BytesLike,
