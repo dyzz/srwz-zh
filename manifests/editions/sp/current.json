@@ -2,8 +2,8 @@
   "adapter": "sp-full-text-v1",
   "base_output": {
     "path": "build/iso/special-disc/sp-current.iso",
-    "sha256": "24a7bbb07ad9834a4267c7fee80ee2e9ebba30f5ff94f90e57dee6a065336f61",
-    "size": 3918860288
+    "sha256": "d4a24d9cc6abe07796756b4e2506c109305a0531acac91c183ba7922c08b359a",
+    "size": 3918714880
   },
   "battle_square_skip": {
     "all_replacements_exact": true,
@@ -70,7 +70,7 @@
   "edition_id": "sp",
   "event_gallery": {
     "caption_count": 37,
-    "elf_sha256": "ffb0ddd9ab73448ffcb7c1e6d6c9bec436680ecda74c9ec794c1d462263bb532",
+    "elf_sha256": "738d62cdc69767a440b0936688ff73ef230ecde4690b3e0376fef5b6bfbe1d26",
     "scene_count": 22
   },
   "gunleon_sprite": {
@@ -87,42 +87,42 @@
     "member": "BTL/TWP.BIN",
     "packed_bytes": 592711,
     "verification": {
-      "after_sha256": "c5466cec2beff0351afc94f126b20ab2e9a05526631aaaedca95363de71db9cb",
-      "bytes": 3918158912,
-      "sha256": "20e9c0b85c47d79ae9ab647821526d77d9d48b2d6fd794c087a107e5a0f13917"
+      "after_sha256": "0c9d67e9e51fb74f67e08bbbb758fb6ba300af52741e97210807b9cadd3f5a20",
+      "bytes": 3918013504,
+      "sha256": "0b8662f0279af9b882e8280b25e97e655df5fc7f09d92bebc6df1119a5f870a1"
     }
   },
-  "input_digest": "3587e0b7f6855d5bfac26abd9076d9ff424ec978e9d043a06b7c28c712c3d58c",
+  "input_digest": "fe757e5cb1ad3a0da0d3b7e8312377eacd48d4884fa43e30065d2250ae655cbf",
   "output": {
     "path": "build/iso/special-disc/sp-current.iso",
-    "sha256": "c5466cec2beff0351afc94f126b20ab2e9a05526631aaaedca95363de71db9cb",
-    "size": 3918860288
+    "sha256": "0c9d67e9e51fb74f67e08bbbb758fb6ba300af52741e97210807b9cadd3f5a20",
+    "size": 3918714880
   },
   "readback": {
-    "path": "build/editions/zh-release-sp/ae2f1a3455e33b65f6b1470efc99d98160bcd09b9191dce462d5cb8f5d226b4e/project/build/iso/special-disc/sp-current.json",
-    "sha256": "4a124d977cbc99baa814c0e7ebe0208a8113f533b4e493483a1565ed9440cbf0"
+    "path": "build/editions/zh-release-sp/2f5bbcff67867fc5108c0209d2a765e7c31c8560b16fa9d263f78c676911561e/project/build/iso/special-disc/sp-current.json",
+    "sha256": "914984d39f14576aa6cfd302b1fb79a5a46d2a47cdffa2c4f9601573747d6649"
   },
   "runtime": "not_tested",
   "schema_version": 1,
   "skip_enabled": true,
-  "source_head": "7614c94b343458e19651a184a52833c1f950a80e",
+  "source_head": "8412d913699e65ea968e48b85c462f7d9d8b3196",
   "source_iso_sha256": "c3bd8c1af4e411e5ab2ae2d4be877170b6ab1ea9b51fa62bc0b91a51ba1a2952",
   "status": "edition_iso_static_validated_runtime_pending",
   "typography": {
     "input": {
       "path": "build/iso/special-disc/sp-current.iso",
-      "sha256": "24a7bbb07ad9834a4267c7fee80ee2e9ebba30f5ff94f90e57dee6a065336f61",
-      "size": 3918860288
+      "sha256": "d4a24d9cc6abe07796756b4e2506c109305a0531acac91c183ba7922c08b359a",
+      "size": 3918714880
     },
     "verification": {
       "edition": "sp",
-      "executable_sha256": "bb7a0539207c6555e60ce534726bdec4589fb642ad457b420f60e2b921569eee",
+      "executable_sha256": "12739c4c7b05f30a187e12e211cf14f5711f1a75e12fc8a904ade45052e5f5ff",
       "member": "SLPS_259.20",
       "member_lba": 1851456,
-      "member_size": 4141568,
+      "member_size": 4141840,
       "metrics_sha256": "4b31858d9e09bd78a4285ed47f942fc09f5f9b2af4bb9faa2d7a9298fcaba0ed",
-      "output_sha256": "1c57acd3ac32cd3c11dcda96e84c0063a5d7790b6f7e20687c67af5ada48496e",
-      "outside_executable_bytes_compared": 3914718720,
+      "output_sha256": "fac15fdd90203281b2b075abb779e4df67c1cbd53c18e7581229135a4a104c83",
+      "outside_executable_bytes_compared": 3914573040,
       "payload": {
         "base": 8512000,
         "battle_select_titles": {
@@ -192,7 +192,7 @@
           }
         ],
         "payloadBytes": 6400,
-        "payloadSha256": "747d8ccbe8cfbda7a5296a088ff76e0920d6a6620ad3cc495a1f903c6dec41c2",
+        "payloadSha256": "0926ae2deb0dc575a3163a23a709f5d0f897019b122f4dd4121824f27a7d8c54",
         "reservation": {
           "base": 8512000,
           "capacity": 6400,
@@ -203,11 +203,11 @@
           "heapUnchanged": true,
           "nonloadedSectionMetadataRemoved": true,
           "payloadBytes": 6400,
-          "resultSha256": "e23a811c4a124905f603942664b67dda512432b04d94c25fa9ff9829d0c783a8",
+          "resultSha256": "d851df2449a0fbb0b76c418acb91637d18a7f2592678d323a05ab22f61a4910c",
           "runtimeVerified": false,
-          "sourceSha256": "a561119205476ffdea57a8095121880bca55da3d16840d34dfc03bf91101620b"
+          "sourceSha256": "883c3b52f9b3eaa65d1e9c3e8af8b5fa4669574741f0adb2e98092d87d238024"
         },
-        "resultSha256": "bb7a0539207c6555e60ce534726bdec4589fb642ad457b420f60e2b921569eee",
+        "resultSha256": "12739c4c7b05f30a187e12e211cf14f5711f1a75e12fc8a904ade45052e5f5ff",
         "routes": [
           {
             "name": "story",
@@ -472,10 +472,10 @@
       },
       "runtime": "not_tested",
       "schema_version": 1,
-      "size": 3918860288,
-      "source_sha256": "24a7bbb07ad9834a4267c7fee80ee2e9ebba30f5ff94f90e57dee6a065336f61"
+      "size": 3918714880,
+      "source_sha256": "d4a24d9cc6abe07796756b4e2506c109305a0531acac91c183ba7922c08b359a"
     }
   },
-  "version": "v0.5.1+20261120",
-  "workspace": "build/editions/zh-release-sp/ae2f1a3455e33b65f6b1470efc99d98160bcd09b9191dce462d5cb8f5d226b4e/project"
+  "version": "v0.5.3-rc",
+  "workspace": "build/editions/zh-release-sp/2f5bbcff67867fc5108c0209d2a765e7c31c8560b16fa9d263f78c676911561e/project"
 }
