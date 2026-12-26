@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from script_assets import DOC, EDITION, sp_numbers
 from wide_player import HALF169
 
+HOLD, MIRROR = 0, 1  # what goes on: the last line drawn out, or the picture turned over
+
 # How one picture goes on.
 LEAVE = "leave"      # not at all: it ends in the frame
 SURE = "sure"        # it is cut in a few frames and whole in most: in those few
@@ -23,6 +25,16 @@ Again = namedtuple("Again", "whole parts")  # by parts of itself, where it shows
 Aside = namedtuple("Aside", "x")  # 16:9 has it this many scene units further right
 Longer = namedtuple("Longer", "by")  # a ray that ends in a brush stroke at its left: this much longer from its right end
 
+# {side as drawn (0 left, 1 right, 2 top, 3 bottom): (HOLD, MIRROR or None, lines)}: whatever the rules say it goes on so
+# (None: it ends) from this many lines before its end, for the last are darker, half clear or empty. cut: 16:9 does not
+# show those lines of the picture itself either.
+Ends = namedtuple("Ends", "sides cut", defaults=(True,))
+# Light from a point on the 4:3 border, drawn on one side of it only: once more, mirrored about the line x scene units
+# from the middle, on the side the point is on.
+Fold = namedtuple("Fold", "x")
+
+WRAPS = "wraps"      # for a few clocks it is too large for the GS's range and comes in again from the other side, past the
+#                      4:3 border: 16:9 has none of it there, like 4:3. Not a rule: at 0.8 those clocks go without it
 MASKED = "masked"    # drawn by the alpha already there, which it sets, and cut by a mask: what goes on may not lie
 #                      over its last lines
 
@@ -30,6 +42,8 @@ MASKED = "masked"    # drawn by the alpha already there, which it sets, and cut 
 @dataclass(frozen=True)
 class Case:
     tracks: dict = field(default_factory=dict)  # {(bank, sequence, track): how}
+    trim: bool = False    # half clear pictures whose last lines are darker or brighter: 16:9 shows them without.
+    #                       Not a rule: a copy of each such picture is more than some files have room for
     low: bool = False     # slanted light whose lower edge 4:3 has behind the message window; in 16:9 it comes
     #                       out above it in the lower right corner
     split: tuple = ()     # one sequence in several scenes, cut in some and whole in others: the scene and the
@@ -47,17 +61,35 @@ def each(how, bank, sequence, *tracks):
 
 COUNTER = Case(each(OVER, 7, 0, 10, 110, 127, 132, 135), longer=True)
 CASES = {
+    ("TWP", 52): Case(each(Fold(320), 2, 0, *range(75, 82))),
+    ("TWP", 76): Case(trim=True),
+    ("TWP", 87): Case(each(Ends({0: (MIRROR, 1)}), 2, 3, 2) | each(Ends({0: (MIRROR, 1)}), 2, 4, 2)),
+    ("TWP", 110): Case(trim=True),
+    ("TWP", 68): Case(each(WRAPS, 3, 10, 26) | each(WRAPS, 3, 12, 26)),
+    ("TWP", 116): Case(each(Ends({2: (MIRROR, 4)}, False), 2, 3, 3)),
+    ("TWP", 158): Case({(2, sq, track): Ends({1: (HOLD, 14)})
+                        for sq in range(1, 13) for track in ((58, 65, 66) if sq < 5 else (12, 19, 20))}),
+    ("TWP", 226): Case(each(Ends({0: (MIRROR, 9), 1: (MIRROR, 9)}), 2, 8, 75), trim=True),
+    ("TWP", 481): Case(each(Ends({0: (HOLD, 3), 1: (HOLD, 3)}), 2, 5, 7)),
+    ("TWP", 524): Case(each(Ends({1: (MIRROR, 3)}), 2, 0, 157)),
+    ("TWP", 663): Case(trim=True),
+    ("TWP", 679): Case(each(Ends({0: (MIRROR, 5), 1: (MIRROR, 5)}), 2, 1, 205), trim=True),
+    ("TWP", 680): Case(each(Ends({0: (None, 0), 1: (None, 3), 2: (None, 0), 3: (None, 0)}), 2, 3, 17)),
     ("TWP", 160): Case(each(LEAVE, 3, 0, 44)),  # the arm of the black machine
     ("TWP", 161): Case(each(SURE, 2, 3, 67, 68)),
     ("TWP", 194): Case(each(LEAVE, 3, 0, 44)),
     ("TWP", 201): Case(each(MASKED, 2, 1, 6) | each(MASKED, 2, 7, 6)),
     ("TWP", 232): Case(split=(((2, 9), (3, 3)),)),
-    ("TWP", 277): Case(split=(((3, 1), (4, 3)),)),
+    ("TWP", 246): Case(each(WRAPS, 2, 2, 104, 105)),
+    ("TWP", 277): Case(each(WRAPS, 2, 1, 23) | each(WRAPS, 2, 2, 18) | each(WRAPS, 2, 3, 22), split=(((3, 1), (4, 3)),)),
     ("TWP", 278): Case(each(VEIL, 3, 10, *(k + i for k in (15, 37, 58, 89, 110, 131) for i in range(3)))),
     ("TWP", 347): Case(low=True),
+    ("TWP", 482): Case(each(Ends({1: (HOLD, 45)}), 2, 2, 13)),
+    ("TWP", 1242): Case(each(Ends({1: (HOLD, 64)}, False), 3, 6, 3)),
     ("TWP", 466): Case({(2, sq, 5): FAN for sq in (1, 2, 7, 8)}),
     ("TWP", 449): Case(each(MASKED, 2, 10, 42, 58, 66)),
     ("TWP", 528): Case(each(Longer(1.6), 3, 2, *range(2, 44))),
+    ("TWP", 572): Case({(2, sq, 15): WRAPS for sq in range(1, 6)}),
     ("TWP", 632): Case(low=True),
     ("TWP", 713): Case(each(SURE, 2, 4, 67) | each(SURE, 2, 8, 69)),
     ("TWP", 717): Case(each(SURE, 2, 4, 67) | each(SURE, 2, 8, 69)),
@@ -78,6 +110,9 @@ CASES = {
     ("TCI", 149): Case(each(LEAVE, 7, 0, 19, 20, 21, 22, 24, 30, 31, 33, 34, 35, 36, 37)),  # a counter on a panel
     ("TCI", 151): COUNTER,
 }
+# Units with the same weapon: the same pictures in the same tracks.
+CASES.update({("TWP", twin): CASES["TWP", n]
+              for twin, n in ((105, 87), (193, 158), (250, 246), (575, 572), (670, 663), (688, 679), (689, 680), (1245, 1242))})
 
 # (enlargement, right, down) of a cut-in. At a side it moves out as far as the
 # 16:9 border is from the 4:3 one; enlarged it is about row -56.

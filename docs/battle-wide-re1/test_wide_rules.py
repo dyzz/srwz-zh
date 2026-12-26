@@ -2,17 +2,20 @@
 clang and the SP disc; no emulator."""
 
 import ctypes as ct
+from dataclasses import replace
 import random
 import shutil
 import statistics
 from tempfile import TemporaryDirectory
 import unittest
+from unittest import mock
 
 import numpy as np
 
 from bake_wide_pieces import ASKED, DRAW, HOLD, MIRROR, PLAIN, WANT, Baker, beyond, scanner
 from script_assets import DOC, JP
-from wide_player import HALF169, frame_at, instances, library, media
+from wide_cases import CASES
+from wide_player import HALF169, Timeline, archive, frame_at, instances, library, media, shot
 from wide_textures import Textures
 from wide_tracks import SPRITE
 
@@ -223,6 +226,11 @@ class WideRules(unittest.TestCase):
                 both = np.concatenate([recs, recs])  # and once as in 4:3
                 both["view"][1] = PLAIN
                 self.assertEqual(beyond(s, both), {0: (0, 0, 0, 0)})
+        # From -368 so far to the right that it comes in again at the left.
+        s["cx"], s["u"] = 0, 420
+        recs["m"], recs["view"] = (5.92, 0, 0, 1.6, -368, 0), PLAIN
+        self.assertEqual(beyond(s, recs), {})
+        self.assertEqual(beyond(s, recs, True), {0: (420, 0, 0, 0)})
 
     def test_strips(self):
         # 161's ground comes in two halves (rule 1), 176's row of tiles spans
@@ -237,6 +245,48 @@ class WideRules(unittest.TestCase):
             frame = self.frame(n, seq, clock)
             count = self.sc.c.strip_frame(*instances(frame), 1.0, got, 100)
             self.assertEqual([got[8 * i + 1] for i in range(count)], want, n)
+
+    def test_named_edges(self):
+        # Ends and WRAPS of wide_cases: no straight edge from top to bottom is
+        # left beside the 4:3 border. Fold: 52's rays go on past their light.
+        def rows(picture):
+            sides = [*range(54), *range(371, 424)]  # two scene units a column
+            return max(int((np.abs(picture[:, x + 2] - picture[:, x]).max(1) > 14).sum()) for x in sides)
+
+        with TemporaryDirectory() as tmp:
+            b = Baker(tmp)
+            for n, seq, clock in ((110, (2, 3), 0), (226, (2, 8), 136), (246, (2, 2), 88), (481, (2, 5), 40),
+                                  (663, (2, 1), 88), (679, (2, 1), 80), (52, (2, 0), 256)):
+                seen = []
+                for d in media("TWP", n)[0], b.bake("TWP", n)[0]:
+                    b.start("TWP", n)
+                    b.look()
+                    lib = b.library(d, list(archive("TWP").resources(n, d)))
+                    frame = next(f for at, f in Timeline(lib).play(lib.seq(*seq)) if at == clock)
+                    seen.append(shot(b.sc, frame, True, width=427, height=112)[:76])
+                if n == 52:
+                    self.assertGreater(seen[1][:, 380:].mean(), seen[0][:, 380:].mean() + 5)
+                else:
+                    self.assertGreater(rows(seen[0]), 70, n)
+                    self.assertLess(rows(seen[1]), 50, n)
+
+    def test_trim(self):
+        # The last line of 663's streaks is dark, and they are half clear: no
+        # thin upright line is left at either end of what the disc has.
+        def thin(picture):
+            a = picture.mean(2)
+            return max(np.minimum(a[:, x - 4] - a[:, x], a[:, x + 4] - a[:, x]).mean() for x in range(371, 423))
+
+        with TemporaryDirectory() as tmp:
+            b = Baker(tmp)
+            for trim, least, most in (True, -99, 3), (False, 9, 99):
+                with mock.patch.dict(CASES, {("TWP", 663): replace(CASES["TWP", 663], trim=trim)}):
+                    d = b.bake("TWP", 663)[0]
+                b.look()
+                lib = b.library(d, list(archive("TWP").resources(663, d)))
+                frame = next(f for at, f in Timeline(lib).play(lib.seq(2, 2)) if at == 44)
+                found = thin(shot(b.sc, frame, True, width=427, height=112)[:76].astype(float))
+                self.assertTrue(least < found < most, (trim, found))
 
     def test_continued_or_not(self):
         # How the sides (left, right, top, bottom) of a layer (texture page, x
