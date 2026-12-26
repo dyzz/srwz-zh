@@ -193,16 +193,22 @@
     {
       "id": "place/green-noa",
       "source_terms": [
-        "グリーンノア"
+        "グリーンノア",
+        "グリーン・ノア"
       ],
-      "translation": "格林諾亞",
+      "translation": "青之諾亞",
       "category": "place",
-      "status": "researched",
+      "status": "approved",
       "domains": [
-        "story"
+        "story",
+        "library"
       ],
       "enforce": true,
-      "notes": "《机动战士Z高达》殖民卫星 Green Noa；简中资料同时存在“绿色诺亚”，本项目采用音译“格林诺亚”并列为统一性复核项。"
+      "notes": "《機動戰士Z高達》中的太空殖民地 Green Noa。",
+      "deprecated_translations": [
+        "格林諾亞",
+        "綠色諾亞"
+      ]
     },
     {
       "id": "people/char-aznable-full",
@@ -357,7 +363,7 @@
     }
   ],
   "zh_hant_meta": {
-    "zh_hans_sha256": "82b8317f3f9f06362be5b904954bb35e6348d8af31078712ada004734de8ced7",
+    "zh_hans_sha256": "fcf9115703ed6deb6f2d2de9e71a8a94cd205ab58cec070f5776b166f82733ba",
     "zh_hant_status": "edited"
   }
 }

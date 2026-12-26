@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('vocal_container',ROOT/'tools/special_disc/vocal_bgm/container.py');c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 class VocalContainerTests(unittest.TestCase):
  def test_browser_bytes_match(self):
-  js=ROOT.parent/'srwz-patch-web/public/js/vocal-container.mjs'
+  js=ROOT.parent/'srwz-community-web/patch-site/public/js/vocal-container.mjs'
   if not js.exists():self.skipTest('companion web checkout absent')
   for body,frames in [(None,0),(b'OggS'+bytes(range(256))*9,10606551)]:
    code=f"import {{buildPrefix}} from {json.dumps(js.as_uri())};process.stdout.write(buildPrefix({('new Uint8Array('+json.dumps(list(body))+')') if body else 'null'},{frames}));"
