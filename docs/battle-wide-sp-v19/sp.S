@@ -1,0 +1,1026 @@
+.set noreorder
+.set noat
+.text
+# SP, ordinary quad producer, before its caller consumes the write cursor.
+# Original call frame still live. Only use caller saved registers.
+entry:
+ li $t0,0x68b5c0
+ bne $s5,$t0,done
+ lui $t0,0x82
+ lw $t0,-0x25b0($t0)
+ beqz $t0,done
+ lw $t0,24($s4)
+ bnez $t0,done
+ nop
+ b screen19
+ lw $t0,5132($s5)
+old19:
+ lbu $t0,29($s4)
+ andi $t0,$t0,0x40
+ beqz $t0,texture
+ lw $t0,5132($s5)
+ # Require an aligned end in the first 256 KiB of the 512 KiB SP arena.
+ li $t1,0x305199c0
+ subu $t1,$t0,$t1
+ srl $t2,$t1,18
+ andi $t1,$t1,15
+ or $t1,$t1,$t2
+ bnez $t1,done
+ ld $t1,-104($t0)
+ li $t2,0x441441
+ beq $t1,$t2,ramp
+ addiu $t3,$t0,-112
+ ld $t1,-88($t0)
+ li $t2,0x44441
+ bne $t1,$t2,done
+ addiu $t3,$t0,-96
+ dli $t1,0x50a2400000008001
+ b shape
+ nop
+ramp:
+ dli $t1,0x60a6400000008001
+shape:
+ ld $t2,0($t3)
+ bne $t1,$t2,done
+ lw $t1,40($t3)
+ lui $t2,8
+ subu $t1,$t1,$t2
+ sltiu $t1,$t1,0x1c21
+ beqz $t1,done
+ lw $t4,32($t3)
+ # t4,t5 = original endpoints. t6,t7 = extended endpoints.
+ sltiu $t1,$t4,0x6c01
+ beqz $t1,done
+ lw $t5,-16($t0)
+ ori $t1,$zero,0x9400
+ sltu $t1,$t5,$t1
+ bnez $t1,done
+ srl $t1,$t5,16
+ bnez $t1,done
+ lw $a0,36($t3)
+ sltiu $t1,$a0,0x7b81
+ beqz $t1,done
+ lw $a1,-12($t0)
+ ori $t1,$zero,0x8440
+ sltu $t1,$a1,$t1
+ bnez $t1,done
+ li $t6,0x6500
+ ori $t7,$zero,0x9b00
+ sltu $t1,$t4,$t6
+ movn $t6,$t4,$t1
+ sltu $t2,$t7,$t5
+ movn $t7,$t5,$t2
+ and $t1,$t1,$t2
+ bnez $t1,done
+ lw $a2,48($t3)
+ lw $a3,-32($t0)
+ lw $t8,52($t3)
+ lw $t9,-28($t0)
+ beq $a2,$t4,columns
+ nop
+ # Two rows, both horizontal sides constant along X.
+ bne $a2,$t5,done
+ nop
+ bne $a3,$t4,done
+ nop
+ bne $t8,$a0,done
+ nop
+ bne $t9,$a1,done
+ nop
+ sw $t6,32($t3)
+ sw $t7,48($t3)
+ sw $t6,-32($t0)
+ b done
+ sw $t7,-16($t0)
+columns:
+ bne $a3,$t5,done
+ subu $t1,$t0,$t3
+ bne $t8,$a1,done
+ addiu $t1,$t1,-112
+ bne $t9,$a0,done
+ nop
+ bnez $t1,done
+ nop
+ # Avoid replacing native coverage already handled by V16. For large
+ # world-plane strips the old path preserves tall opaque gradients.
+ lw $t1,40($t3)
+ lui $t2,8
+ bne $t1,$t2,upper
+ subu $t2,$a1,$a0
+ sltiu $t2,$t2,7168
+ bnez $t2,extend
+ lbu $t1,28($t3)
+ lbu $t2,76($t3)
+ or $t1,$t1,$t2
+ sltiu $t1,$t1,128
+ beqz $t1,done
+ nop
+ b extend
+ nop
+upper:
+ # Preserve previously stretched upper-plane strips within both margins.
+ sltiu $t1,$t4,0x6500
+ bnez $t1,extend
+ ori $t1,$zero,0x9b00
+ sltu $t1,$t1,$t5
+ bnez $t1,extend
+ sltiu $t1,$a0,0x7a01
+ bnez $t1,done
+ nop
+extend:
+ # Horizontal ramp: preserve both stops and duplicate each at the
+ # corresponding outer edge. 4 columns, one triangle strip, same EOP.
+ lq $a0,64($t3)
+ lq $a1,80($t3)
+ lq $a2,96($t3)
+ sq $a0,112($t3)
+ sq $a1,128($t3)
+ sq $a2,144($t3)
+ sq $a0,160($t3)
+ sq $a1,176($t3)
+ sq $a2,192($t3)
+ lq $a0,16($t3)
+ lq $a1,32($t3)
+ lq $a2,48($t3)
+ sq $a0,64($t3)
+ sq $a1,80($t3)
+ sq $a2,96($t3)
+ sw $t6,32($t3)
+ sw $t6,48($t3)
+ sw $t7,176($t3)
+ sw $t7,192($t3)
+ li $t1,0xc0a64000
+ sw $t1,4($t3)
+ dli $t1,0x441441441441
+ sd $t1,8($t3)
+ addiu $t0,$t0,96
+ sw $t0,5132($s5)
+done:
+ ld $ra,144($sp)
+ j 0x2fb988
+ lq $fp,128($sp)
+
+# Background rows. Rephase projected start and U together when reserve on
+# the right can cover a left deficit. Do not alter tile count or UV period.
+row:
+ lui $t0,0x82
+ lw $t0,-0x25b0($t0)
+ beqz $t0,original
+ lui $t0,7
+ ori $t0,$t0,0xe0c0
+ bne $s0,$t0,original
+ lw $t0,804($sp)
+ lw $t1,784($sp)
+ or $t0,$t0,$t1
+ sll $t0,$t0,1
+ bnez $t0,original
+ lw $t0,0($fp)
+ lbu $t1,22($t0)
+ xori $t1,$t1,128
+ bnez $t1,original
+ lbu $t1,24($t0)
+ sltiu $t1,$t1,8
+ bnez $t1,original
+ lh $t1,624($sp)
+ slti $t2,$t1,-544
+ bnez $t2,original
+ slti $t2,$t1,-479
+ beqz $t2,original
+ # Limit to positive scale >= 107 pixels / tile.
+ lw $t1,800($sp)
+ lui $t0,0x42d6
+ subu $t1,$t1,$t0
+ li $t0,0x01000000
+ sltu $t1,$t1,$t0
+ beqz $t1,original
+ lw $t1,832($sp)
+ li $t0,0x44ca8000
+ subu $t1,$t1,$t0
+ li $t2,0x000e0000
+ sltu $t1,$t1,$t2
+ beqz $t1,original
+ # projected X - 1620.0, rounded up to whole source pixels
+ mtc1 $t0,$f0
+ lwc1 $f1,832($sp)
+ sub.s $f0,$f1,$f0
+ lui $t0,0x4300
+ mtc1 $t0,$f1
+ lwc1 $f2,800($sp)
+ mul.s $f0,$f0,$f1
+ div.s $f0,$f0,$f2
+ trunc.w.s $f0,$f0
+ mfc1 $t1,$f0
+ nop
+ addiu $t1,$t1,1
+ sltiu $t2,$t1,129
+ beqz $t2,original
+ subu $t0,$v1,$t1
+ slti $t2,$t0,-32768
+ bnez $t2,original
+ mtc1 $t1,$f0
+ cvt.s.w $f0,$f0
+ div.s $f0,$f0,$f1
+ mul.s $f0,$f0,$f2
+ lwc1 $f1,832($sp)
+ sub.s $f1,$f1,$f0
+ move $v1,$t0
+ swc1 $f1,832($sp)
+ swc1 $f1,864($sp)
+original:
+ # 2fc1a8 is also the inner-loop branch target. Leave it intact.
+ j 0x2fc1a8
+ sh $v1,496($sp)
+
+# One fixed cut-in rig. Recognize the hidden pivot from its script layout
+# and the first two key positions. Translate it before child composition.
+portrait:
+ lui $t0,0x82
+ lw $t0,-0x25b0($t0)
+ beqz $t0,resume
+ lw $t0,480($s2)
+ lw $t1,428($s2)
+ li $t2,0x130bc
+ bne $t1,$t2,resume
+ lw $t1,432($s2)
+ li $t2,0x80008
+ bne $t1,$t2,resume
+ nop
+ lw $t1,0($t0)
+ li $t2,0x000e0200
+ bne $t1,$t2,resume
+ nop
+ lw $t1,24($t0)
+ li $t2,0x00c70158
+ bne $t1,$t2,resume
+ nop
+ lw $t1,72($t0)
+ li $t2,0x004900a3
+ bne $t1,$t2,resume
+ lh $t0,400($s2)
+ addiu $t0,$t0,-112
+ blez $t0,resume
+ slti $t1,$t0,142
+ li $t2,141
+ movz $t0,$t2,$t1
+ mtc1 $t0,$f0
+ li $t1,0x3ec1aa10
+ mtc1 $t1,$f1
+ cvt.s.w $f0,$f0
+ lwc1 $f2,112($s2)
+ mul.s $f0,$f0,$f1
+ add.s $f2,$f2,$f0
+ swc1 $f2,112($s2)
+resume:
+ b pivot19
+ nop
+resume19:
+ lbu $v0,430($s2)
+ j 0x3016d8
+ dsll32 $v0,$v0,25
+texture:
+ # SP material flag family observed on composited effects.
+ lbu $t1,28($s4)
+ andi $t1,$t1,0xfc
+ xori $t1,$t1,0xbc
+ bnez $t1,done
+ nop
+ li $t1,0x30519a00
+ subu $t1,$t0,$t1
+ srl $t2,$t1,18
+ andi $t1,$t1,15
+ or $t1,$t1,$t2
+ bnez $t1,done
+ ld $t1,-96($t0)
+ dli $t2,0x50ab400000008001
+ beq $t1,$t2,sprite
+ addiu $t3,$t0,-96
+ ld $t1,-176($t0)
+ dli $t2,0xa0ae400000008001
+ bne $t1,$t2,done
+ addiu $t3,$t0,-176
+ ld $t1,8($t3)
+ dli $t2,0x4343143431
+ bne $t1,$t2,done
+ nop
+ li $a2,1
+ b bounds
+ nop
+sprite:
+ ld $t1,8($t3)
+ li $t2,0x43431
+ bne $t1,$t2,done
+ move $a2,$zero
+bounds:
+ lhu $t1,32($s4)
+ sltiu $t2,$t1,64
+ bnez $t2,done
+ lw $t1,56($t3)
+ lui $t2,8
+ bne $t1,$t2,depth
+ lbu $t2,30($s4)
+ bnez $a2,depth
+ andi $t2,$t2,0x40
+ bnez $t2,done
+ lhu $t2,32($s4)
+ sltiu $t2,$t2,168
+ bnez $t2,done
+ nop
+ # World sprites may already be zoomed in v16. Exclude opaque artwork,
+ # tinted backgrounds, and wide source cells except for zero masks.
+ # Leave the V16 280 x 176 clear mask and its UV mapping alone.
+ lw $t2,32($s4)
+ li $t8,0x00b00118
+ beq $t2,$t8,done
+ lw $t2,28($t3)
+ bnez $t2,lit
+ lw $t8,16($t3)
+ bnez $t8,done
+ lw $t8,20($t3)
+ bnez $t8,done
+ lw $t8,24($t3)
+ bnez $t8,done
+ nop
+ b depth
+ nop
+lit:
+ sltiu $t2,$t2,65
+ beqz $t2,done
+ lw $t2,20($t3)
+ bne $t8,$t2,done
+ lw $t2,24($t3)
+ bne $t8,$t2,done
+ lhu $t8,32($s4)
+ lhu $t2,34($s4)
+ sltu $t2,$t8,$t2
+ beqz $t2,done
+ nop
+depth:
+ li $t2,0x7e000
+ subu $t1,$t1,$t2
+ sltiu $t1,$t1,0x3c21
+ beqz $t1,done
+ lw $t4,48($t3)
+ lw $t5,-16($t0)
+ sltiu $t1,$t4,0x6c01
+ beqz $t1,done
+ ori $t1,$zero,0x9400
+ sltu $t1,$t5,$t1
+ beqz $t1,full
+ lw $t1,56($t3)
+ # Translucent left-half overlay ending near the field center.
+ lui $t2,8
+ bne $t1,$t2,done
+ addiu $t1,$t5,-32768
+ addiu $t1,$t1,320
+ sltiu $t1,$t1,641
+ beqz $t1,done
+ lw $t1,28($t3)
+ sltiu $t1,$t1,65
+ beqz $t1,done
+ lw $t1,52($t3)
+ sltiu $t1,$t1,0x7901
+ beqz $t1,done
+ ori $t1,$zero,0x8700
+ lw $t2,-12($t0)
+ sltu $t1,$t2,$t1
+ bnez $t1,done
+ nop
+full:
+ ori $t1,$zero,0xa800
+ sltu $t1,$t5,$t1
+ beqz $t1,done
+ sltiu $t1,$t4,0x5200
+ bnez $t1,done
+ lw $a0,52($t3)
+ sltiu $t1,$a0,0x7f01
+ beqz $t1,done
+ lw $a1,-12($t0)
+ ori $t1,$zero,0x8000
+ sltu $t1,$a1,$t1
+ bnez $t1,done
+ li $t6,0x6500
+ ori $t7,$zero,0x9b00
+ ori $t1,$zero,0x9400
+ sltu $t1,$t5,$t1
+ movn $t7,$t5,$t1
+ sltu $t1,$t4,$t6
+ movn $t6,$t4,$t1
+ sltu $t2,$t7,$t5
+ movn $t7,$t5,$t2
+ and $t1,$t1,$t2
+ bnez $t1,done
+ # Skip v16 covers on the overlay plane.
+ lw $t1,56($t3)
+ li $t2,0x81980
+ bne $t1,$t2,accept
+ sltiu $t1,$t4,0x6500
+ bnez $t1,accept
+ ori $t1,$zero,0x9b00
+ sltu $t1,$t1,$t5
+ bnez $t1,accept
+ sltiu $t1,$a0,0x7a01
+ beqz $t1,accept
+ ori $t1,$zero,0x8440
+ sltu $t1,$a1,$t1
+ beqz $t1,done
+ nop
+accept:
+ lw $v0,32($t3)
+ lw $v1,-32($t0)
+ beq $v1,$v0,done
+ nop
+ beqz $a2,spr
+ lw $t8,80($t3)
+ lw $t9,128($t3)
+ beq $t4,$t8,col
+ lw $a3,84($t3)
+ bne $t5,$t8,done
+ nop
+ bne $t4,$t9,done
+ nop
+ bne $a0,$a3,done
+ lw $a3,132($t3)
+ bne $a1,$a3,done
+ nop
+ b rows
+ nop
+col:
+ bne $t5,$t9,done
+ nop
+ bne $a1,$a3,done
+ lw $a3,132($t3)
+ bne $a0,$a3,done
+ nop
+ b texcols
+ nop
+# A clear mask may grow in place. Keep visible sprites unchanged
+# and emit up to two narrow strips with reflected U at each edge.
+spr:
+ lw $t1,56($t3)
+ lui $t2,8
+ bne $t1,$t2,masktest
+ lbu $t1,30($s4)
+ andi $t1,$t1,0x20
+ bnez $t1,copy
+ nop
+masktest:
+ lw $t1,28($t3)
+ bnez $t1,copy
+ nop
+ sw $t6,48($t3)
+ b done
+ sw $t7,-16($t0)
+copy:
+ subu $a3,$v1,$v0
+ sra $a3,$a3,5
+ beq $t4,$t6,spr0
+ nop
+ lq $a0,0($t3)
+ sq $a0,0($t0)
+ lq $a0,16($t3)
+ sq $a0,16($t0)
+ lq $a0,32($t3)
+ sq $a0,32($t0)
+ lq $a0,48($t3)
+ sq $a0,48($t0)
+ lq $a0,64($t3)
+ sq $a0,64($t0)
+ lq $a0,80($t3)
+ sq $a0,80($t0)
+ addu $a1,$v0,$a3
+ sw $a1,32($t0)
+ sw $t6,48($t0)
+ sw $v0,64($t0)
+ sw $t4,80($t0)
+ addiu $t0,$t0,96
+spr0:
+ beq $t5,$t7,spr1
+ nop
+ lq $a0,0($t3)
+ sq $a0,0($t0)
+ lq $a0,16($t3)
+ sq $a0,16($t0)
+ lq $a0,32($t3)
+ sq $a0,32($t0)
+ lq $a0,48($t3)
+ sq $a0,48($t0)
+ lq $a0,64($t3)
+ sq $a0,64($t0)
+ lq $a0,80($t3)
+ sq $a0,80($t0)
+ subu $a1,$v1,$a3
+ sw $v1,32($t0)
+ sw $t5,48($t0)
+ sw $a1,64($t0)
+ sw $t7,80($t0)
+ addiu $t0,$t0,96
+spr1:
+ b done
+ sw $t0,5132($s5)
+# Two horizontal rows. Keep V and both row colors.
+rows:
+ subu $a3,$v1,$v0
+ sra $a3,$a3,5
+ beq $t4,$t6,rows0
+ nop
+ lq $a0,0($t3)
+ sq $a0,0($t0)
+ lq $a0,16($t3)
+ sq $a0,16($t0)
+ lq $a0,32($t3)
+ sq $a0,32($t0)
+ lq $a0,48($t3)
+ sq $a0,48($t0)
+ lq $a0,64($t3)
+ sq $a0,64($t0)
+ lq $a0,80($t3)
+ sq $a0,80($t0)
+ lq $a0,96($t3)
+ sq $a0,96($t0)
+ lq $a0,112($t3)
+ sq $a0,112($t0)
+ lq $a0,128($t3)
+ sq $a0,128($t0)
+ lq $a0,144($t3)
+ sq $a0,144($t0)
+ lq $a0,160($t3)
+ sq $a0,160($t0)
+ addu $a1,$v0,$a3
+ sw $a1,32($t0)
+ sw $t6,48($t0)
+ sw $v0,64($t0)
+ sw $t4,80($t0)
+ sw $a1,112($t0)
+ sw $t6,128($t0)
+ sw $v0,144($t0)
+ sw $t4,160($t0)
+ addiu $t0,$t0,176
+rows0:
+ beq $t5,$t7,rows1
+ nop
+ lq $a0,0($t3)
+ sq $a0,0($t0)
+ lq $a0,16($t3)
+ sq $a0,16($t0)
+ lq $a0,32($t3)
+ sq $a0,32($t0)
+ lq $a0,48($t3)
+ sq $a0,48($t0)
+ lq $a0,64($t3)
+ sq $a0,64($t0)
+ lq $a0,80($t3)
+ sq $a0,80($t0)
+ lq $a0,96($t3)
+ sq $a0,96($t0)
+ lq $a0,112($t3)
+ sq $a0,112($t0)
+ lq $a0,128($t3)
+ sq $a0,128($t0)
+ lq $a0,144($t3)
+ sq $a0,144($t0)
+ lq $a0,160($t3)
+ sq $a0,160($t0)
+ subu $a1,$v1,$a3
+ sw $v1,32($t0)
+ sw $t5,48($t0)
+ sw $a1,64($t0)
+ sw $t7,80($t0)
+ sw $v1,112($t0)
+ sw $t5,128($t0)
+ sw $a1,144($t0)
+ sw $t7,160($t0)
+ addiu $t0,$t0,176
+rows1:
+ b done
+ sw $t0,5132($s5)
+# Two vertical columns. Duplicate the color of the adjacent column.
+texcols:
+ subu $a3,$v1,$v0
+ sra $a3,$a3,5
+ beq $t4,$t6,texcols0
+ nop
+ lq $a0,0($t3)
+ sq $a0,0($t0)
+ lq $a0,16($t3)
+ sq $a0,16($t0)
+ lq $a0,32($t3)
+ sq $a0,32($t0)
+ lq $a0,48($t3)
+ sq $a0,48($t0)
+ lq $a0,64($t3)
+ sq $a0,64($t0)
+ lq $a0,80($t3)
+ sq $a0,80($t0)
+ lq $a0,16($t3)
+ sq $a0,96($t0)
+ lq $a0,112($t3)
+ sq $a0,112($t0)
+ lq $a0,128($t3)
+ sq $a0,128($t0)
+ lq $a0,144($t3)
+ sq $a0,144($t0)
+ lq $a0,160($t3)
+ sq $a0,160($t0)
+ addu $a1,$v0,$a3
+ sw $a1,32($t0)
+ sw $t6,48($t0)
+ sw $a1,64($t0)
+ sw $t6,80($t0)
+ sw $v0,112($t0)
+ sw $t4,128($t0)
+ sw $v0,144($t0)
+ sw $t4,160($t0)
+ addiu $t0,$t0,176
+texcols0:
+ beq $t5,$t7,texcols1
+ nop
+ lq $a0,0($t3)
+ sq $a0,0($t0)
+ lq $a0,96($t3)
+ sq $a0,16($t0)
+ lq $a0,32($t3)
+ sq $a0,32($t0)
+ lq $a0,48($t3)
+ sq $a0,48($t0)
+ lq $a0,64($t3)
+ sq $a0,64($t0)
+ lq $a0,80($t3)
+ sq $a0,80($t0)
+ lq $a0,96($t3)
+ sq $a0,96($t0)
+ lq $a0,112($t3)
+ sq $a0,112($t0)
+ lq $a0,128($t3)
+ sq $a0,128($t0)
+ lq $a0,144($t3)
+ sq $a0,144($t0)
+ lq $a0,160($t3)
+ sq $a0,160($t0)
+ subu $a1,$v1,$a3
+ sw $v1,32($t0)
+ sw $t5,48($t0)
+ sw $v1,64($t0)
+ sw $t5,80($t0)
+ sw $a1,112($t0)
+ sw $t7,128($t0)
+ sw $a1,144($t0)
+ sw $t7,160($t0)
+ addiu $t0,$t0,176
+texcols1:
+ b done
+ sw $t0,5132($s5)
+# Before parent composition. Match centered image nodes by shape and pivot.
+pivot19:
+ lui $t0,0x82
+ lw $t0,-0x25b0($t0)
+ beqz $t0,resume19
+ lw $t1,428($s2)
+ # Preserve the world-space centers of the sky and horizon layers.
+ li $t2,0x800130bc
+ beq $t1,$t2,bust19
+ nop
+ li $t2,0x2130bc
+ beq $t1,$t2,land19
+ nop
+ li $t2,0x3120bc
+ beq $t1,$t2,slope19
+ nop
+ li $t2,0x13000
+ beq $t1,$t2,plate19
+ ori $t2,$t2,0xbc
+ bne $t1,$t2,resume19
+ lw $t1,432($s2)
+ nop
+ li $t2,0x01000100
+ bne $t1,$t2,resume19
+ lw $t1,400($s2)
+ li $t2,0xffe80000
+ bne $t1,$t2,resume19
+ lw $t1,408($s2)
+ li $t2,0x45a66000
+ bne $t1,$t2,resume19
+ lw $t1,412($s2)
+ li $t2,0x454cc000
+ bne $t1,$t2,resume19
+ lui $t0,0x3fa8
+ b zoom19
+ nop
+plate19:
+ lw $t1,432($s2)
+ li $t2,0xc00100
+ bne $t1,$t2,resume19
+ lw $t1,436($s2)
+ li $t2,-257
+ and $t1,$t1,$t2
+ bnez $t1,resume19
+ lw $t1,400($s2)
+ bnez $t1,resume19
+ lw $t1,408($s2)
+ li $t2,0x45b33000
+ bne $t1,$t2,resume19
+ lw $t0,4($s2)
+ beqz $t0,resume19
+ nop
+ lwc1 $f0,96($t0)
+ lui $t0,0x3fe4
+ mtc1 $t0,$f1
+ sub.s $f0,$f0,$f1
+ mtc1 $zero,$f1
+ max.s $f0,$f0,$f1
+ lui $t0,0x3fa0
+ mtc1 $t0,$f1
+ mul.s $f0,$f0,$f1
+ lui $t0,0x3f80
+ mtc1 $t0,$f1
+ add.s $f0,$f0,$f1
+ mfc1 $t0,$f0
+ nop
+zoom19:
+ mtc1 $t0,$f2
+ lwc1 $f0,96($s2)
+ lwc1 $f1,100($s2)
+ mul.s $f0,$f0,$f2
+ mul.s $f1,$f1,$f2
+ swc1 $f0,96($s2)
+ b resume19
+ swc1 $f1,100($s2)
+
+screen19:
+ li $t1,0x30519a00
+ subu $t1,$t0,$t1
+ srl $t2,$t1,18
+ andi $t1,$t1,15
+ or $t1,$t1,$t2
+ bnez $t1,old19
+ lw $t1,28($s4)
+ li $t2,0x13a3c
+ beq $t1,$t2,streak19
+ nop
+ li $t2,0x1303c
+ beq $t1,$t2,outer19
+ nop
+ li $t2,0x130bc
+ beq $t1,$t2,outer19
+ nop
+ li $t2,0x120bc
+ beq $t1,$t2,arm19
+ nop
+
+ li $t2,0x41300c
+ beq $t1,$t2,back19
+ nop
+ li $t2,0x13abc
+ beq $t1,$t2,streak19
+ nop
+ li $t2,0x4160bc
+ beq $t1,$t2,bar19
+ nop
+ li $t2,0x1300c
+ beq $t1,$t2,sky19
+ lw $t1,-72($t0)
+ li $t2,0x81a40
+ bne $t1,$t2,old19
+ ld $t1,-104($t0)
+ li $t2,0x441441
+ bne $t1,$t2,old19
+ lh $t1,2($s4)
+ addiu $t1,$t1,64
+ bnez $t1,old19
+ lh $t1,0($s4)
+ subu $t2,$zero,$t1
+ slt $t3,$t1,$zero
+ movn $t1,$t2,$t3
+ xori $t1,$t1,192
+ bnez $t1,old19
+ lhu $t1,32($s4)
+ xori $t1,$t1,420
+ bnez $t1,old19
+ # Release the extra width as the diagonal panels contract.
+ lwc1 $f0,8($s4)
+ trunc.w.s $f0,$f0
+ mfc1 $t6,$f0
+ nop
+ addiu $t6,$t6,-2560
+ blez $t6,old19
+ slti $t5,$t6,512
+ li $t7,512
+ movz $t6,$t7,$t5
+ addiu $t1,$t0,-80
+ li $t2,4
+ramp19:
+ lw $t3,0($t1)
+ addiu $t3,$t3,-32768
+ mult $t4,$t3,$t6
+ sra $t4,$t4,10
+ addu $t4,$t4,$t3
+ ori $t5,$zero,0x8000
+ addu $t4,$t4,$t5
+ sw $t4,0($t1)
+ addiu $t2,$t2,-1
+ xori $t3,$t2,2
+ beqzl $t3,ramp19
+ addiu $t1,$t1,32
+ bnez $t2,ramp19
+ addiu $t1,$t1,16
+ b done
+ nop
+sky19:
+ lw $t1,-40($t0)
+ li $t2,0x7ff60
+ bne $t1,$t2,old19
+ ld $t1,-88($t0)
+ li $t2,0x43431
+ bne $t1,$t2,old19
+ lw $t1,32($s4)
+ li $t2,0x1000100
+ bne $t1,$t2,old19
+ lw $t1,-48($t0)
+ sltiu $t2,$t1,0x6501
+ bnez $t2,old19
+ li $t1,0x6500
+ b done
+ sw $t1,-48($t0)
+back19:
+ lw $t1,-40($t0)
+ li $t2,0x81a40
+ bne $t1,$t2,old19
+ ld $t1,-88($t0)
+ li $t2,0x43431
+ bne $t1,$t2,old19
+ lw $t1,32($s4)
+ li $t2,0x1000180
+ bne $t1,$t2,old19
+ nop
+copy19:
+ addiu $t3,$t0,-96
+ lw $t4,48($t3)
+ lw $t5,80($t3)
+ sltiu $t1,$t4,0x6c01
+ beqz $t1,old19
+ ori $t1,$zero,0x9400
+ sltu $t1,$t5,$t1
+ bnez $t1,old19
+ li $t6,0x6500
+ ori $t7,$zero,0x9b00
+ sltu $t1,$t4,$t6
+ movn $t6,$t4,$t1
+ sltu $t1,$t7,$t5
+ movn $t7,$t5,$t1
+ lw $v0,32($t3)
+ b copy
+ lw $v1,64($t3)
+outer19:
+ lw $t1,32($s4)
+ li $t2,0x1000020
+ bne $t1,$t2,old19
+ nop
+ b sleeve19
+ nop
+arm19:
+ lw $t1,32($s4)
+ li $t2,0x1880068
+ bne $t1,$t2,reverse19
+ nop
+sleeve19:
+ ld $t1,-88($t0)
+ li $t2,0x43431
+ bne $t1,$t2,old19
+ lw $t1,-40($t0)
+ li $t2,0x81ec0
+ bne $t1,$t2,old19
+ lw $t1,-16($t0)
+ ori $t2,$zero,0x9400
+ sltu $t2,$t1,$t2
+ bnez $t2,old19
+ ori $t2,$zero,0x9b00
+ sltu $t3,$t1,$t2
+ beqz $t3,old19
+ nop
+ b done
+ sw $t2,-16($t0)
+reverse19:
+ lw $t1,-40($t0)
+ li $t2,0x81980
+ bne $t1,$t2,old19
+ ld $t1,-88($t0)
+ li $t2,0x43431
+ bne $t1,$t2,old19
+ lw $t1,32($s4)
+ li $t2,0x1000100
+ bne $t1,$t2,old19
+ lw $t1,-48($t0)
+ lw $t2,-16($t0)
+ subu $t3,$t1,$t2
+ slti $t3,$t3,10240
+ bnez $t3,old19
+ ori $t4,$zero,0x9b00
+ li $t5,0x6500
+ sltu $t3,$t1,$t4
+ movn $t1,$t4,$t3
+ sltu $t3,$t5,$t2
+ movn $t2,$t5,$t3
+ sw $t1,-48($t0)
+ b done
+ sw $t2,-16($t0)
+streak19:
+ lw $t1,-120($t0)
+ li $t2,0x81ea0
+ bne $t1,$t2,old19
+ ld $t1,-168($t0)
+ dli $t2,0x4343143431
+ bne $t1,$t2,old19
+ lw $t1,-128($t0)
+ lw $t2,-96($t0)
+ subu $t3,$t1,$t2
+ slti $t3,$t3,9600
+ bnez $t3,old19
+ ori $t4,$zero,0x9b00
+ li $t5,0x6500
+ sw $t4,-128($t0)
+ sw $t4,-48($t0)
+ sw $t5,-96($t0)
+ b done
+ sw $t5,-16($t0)
+bar19:
+ lw $t1,-56($t0)
+ li $t2,0x81980
+ bne $t1,$t2,old19
+ ld $t1,-88($t0)
+ li $t2,0x44441
+ bne $t1,$t2,old19
+ lw $t1,-80($t0)
+ sltiu $t1,$t1,8
+ beqz $t1,old19
+ lw $t1,-64($t0)
+ lw $t2,-48($t0)
+ subu $t3,$t2,$t1
+ slti $t3,$t3,10240
+ bnez $t3,old19
+ ori $t4,$zero,0x9b00
+ li $t5,0x6500
+ sw $t5,-64($t0)
+ sw $t4,-48($t0)
+ sw $t5,-32($t0)
+ b done
+ sw $t4,-16($t0)
+
+land19:
+ lw $t1,432($s2)
+ li $t2,0x1000100
+ beq $t1,$t2,cloud19
+ nop
+ li $t2,0x500100
+ bne $t1,$t2,resume19
+ lw $t1,436($s2)
+ li $t2,0xb00100
+ bne $t1,$t2,resume19
+ nop
+ b landzoom19
+ nop
+cloud19:
+ lw $t1,400($s2)
+ li $t2,0xffe60000
+ bne $t1,$t2,resume19
+ nop
+ b landzoom19
+ nop
+slope19:
+ lw $t1,432($s2)
+ li $t2,0x2800b8
+ bne $t1,$t2,resume19
+ lw $t1,436($s2)
+ li $t2,0xd80148
+ bne $t1,$t2,resume19
+ nop
+landzoom19:
+ lui $t1,0x3fae
+ mtc1 $t1,$f1
+ lwc1 $f0,96($s2)
+ mul.s $f0,$f0,$f1
+ b resume19
+ swc1 $f0,96($s2)
+
+# One mirrored pilot rig. Its unit-scale pivot owns head, torso and sleeve.
+# Shift in local space to preserve joints through the fade and sprite change.
+bust19:
+ lw $t1,432($s2)
+ bnez $t1,resume19
+ lw $t0,480($s2)
+ lw $t1,0($t0)
+ li $t2,0x50202
+ bne $t1,$t2,resume19
+ lw $t1,24($t0)
+ ori $t2,$zero,0xffe6
+ bne $t1,$t2,resume19
+ lw $t1,56($t0)
+ xori $t1,$t1,27
+ bnez $t1,resume19
+ lw $t1,64($t0)
+ xori $t1,$t1,35
+ bnez $t1,resume19
+ lui $t0,0x4240
+ mtc1 $t0,$f1
+ lwc1 $f0,112($s2)
+ sub.s $f0,$f0,$f1
+ b resume19
+ swc1 $f0,112($s2)

@@ -1,0 +1,267 @@
+# The pictures (picture_key) that say how a shot of the battle animations goes
+# into 16:9. write_wide_shots.py makes rules/shot_keys.h of it.
+#
+# figure          its face, machine or prop ends at a 4:3 border: a shot that
+#                 shows it is enlarged to fill 16:9. With "in" or "out" it
+#                 appears or goes in the middle of a shot, not on a cut, and the
+#                 enlargement comes or goes gradually. After the #: where it was
+#                 judged (TWP:sequence:clock).
+# Which rows of an enlarged shot to show:
+# rows HIGH LOW   rows of the picture to keep in view, its highest (an eye;
+#                 "-": none) and lowest (a mouth). They follow its pose.
+# top ROW         a fixed first row, of 4:3's 224
+# zoom Z ROW      the same with another enlargement than 4/3
+# stretch         no enlargement: the pictures that span 4:3 are drawn as wide
+#                 as 16:9, at their own height; lights stay as they are
+# right           no enlargement: this picture, cut at the right border only,
+#                 moves out to the right side of the screen
+
+0d4e6795 figure         # 72:603004:12
+1704ecb7 figure         # 72:603004:84
+7c8c5f0f figure         # 124:116872:0
+8bbc777a figure in      # 158:264:100
+c25bef59 figure         # 158:264:120
+5eecf01d figure         # 158:264:150
+5498cde9 figure         # 158:264:150
+e6fb9638 figure in out  # 161:623364:188
+18ec9096 figure in      # 161:640932:186
+12b53984 figure         # 177:10452:66
+ab5b9ba6 figure         # 177:10452:66
+5c07feb1 figure out     # 177:10452:76
+9ebbf454 figure         # 177:61060:0
+5aaa3f91 figure         # 177:61060:0
+04997e11 figure         # 177:61060:4
+67147e75 figure         # 177:61060:8
+cbc3e288 figure         # 177:61060:12
+a10a22d2 figure         # 177:61060:56
+1390a609 figure         # 177:61060:60
+203509b9 figure         # 177:61060:64
+7208e5ec figure out     # 187:10452:76
+566a06af figure         # 187:61060:0
+1c99570d figure out     # 199:18776:60
+7e9cc479 figure         # 200:77232:0
+c62b1457 figure         # 200:77232:12
+ecdef849 figure         # 200:77232:30
+dea53a33 figure         # 200:77232:42
+02e937c9 figure         # 200:77232:48
+6e7859d0 figure in      # 201:136616:156
+a98a4840 figure         # 201:136616:168
+e99ef332 figure         # 201:136616:188
+b9fea53b figure out     # 245:42588:138
+dc083cc6 figure         # 245:64940:164
+bb63f637 figure         # 245:64940:164
+442ec6a3 figure         # 245:64940:164
+fc714510 figure         # 245:64940:164
+28d38e25 figure         # 245:64940:180
+3e8a1385 figure         # 249:64940:164
+da5da490 figure         # 249:64940:164
+be85f783 figure         # 249:64940:180
+7f5a2dae figure         # 250:385452:112
+b055d25b figure in      # 250:385452:114
+9e147f0e figure         # 250:385452:120
+25ada7cd figure         # 250:385452:136
+356ef95b figure         # 250:385452:138
+82684872 figure in      # 251:492:138
+ab37c45e figure         # 251:492:180
+15317e54 figure         # 252:55384:108
+33bde09e figure         # 252:110844:0
+4f0eee6d figure         # 252:110844:12
+e00cc1ac figure         # 252:110844:12
+c9b2dfdf figure         # 252:110844:20
+b50a613f figure         # 252:110844:20
+97c96464 figure         # 252:110844:36
+99eda2f8 figure         # 252:110844:36
+a76a48ce figure         # 252:110844:36
+716a48ce figure         # 252:110844:36
+d156cac9 figure         # 262:48416:224
+ab03b9c5 figure         # 262:48416:228
+c1d6c000 figure         # 262:48416:228
+fd7b14ba figure         # 262:48416:228
+c2d3c727 figure         # 277:220:180
+4635b75c figure         # 277:220:192
+b1345d77 figure         # 277:220:204
+2211670b figure         # 277:220:210
+740cc057 figure         # 277:220:210
+05c341f3 figure         # 277:220:210
+e4190d0d figure         # 277:220:216
+9e57fb93 figure         # 277:220:228
+7992b567 figure         # 277:220:240
+f55c13e3 figure         # 278:236:244
+9f0615bd figure         # 278:236:246
+9aa4d834 figure         # 278:236:312
+9bc3e3aa figure         # 278:236:312
+784e03f6 figure         # 278:236:312
+728b6970 figure         # 278:236:312
+8fdb9822 figure in      # 305:232:228
+d852b57b figure         # 305:232:336
+03eea6f7 figure         # 305:232:344
+fc20659e figure         # 305:3812:78
+f4c29b94 figure         # 305:3812:78
+a428174e figure         # 305:3812:84
+679a3a48 figure in      # 305:3812:90
+4615c589 figure         # 305:3812:90
+9e5e2f18 figure         # 305:3812:96
+9ca12022 figure         # 305:3812:102
+15de6183 figure         # 305:3812:120
+75281cb8 figure out     # 305:3812:132
+e92936d4 figure         # 347:236:108
+b2b65edd figure in      # 365:264:336
+962dc664 figure         # 365:264:352
+4cebd77f figure         # 365:264:572
+2f127f4c figure         # 371:244:366
+4c2527bf figure         # 371:244:378
+f2780cfe figure         # 371:244:384
+8278917b figure out     # 371:244:388
+d48b0af4 figure         # 387:415716:572
+ff74f35b figure         # 469:288:162
+077602d7 figure         # 469:288:176
+24ff8956 figure         # 469:288:176
+0590e11a figure         # 469:288:176
+d25f4ec8 figure         # 469:288:176
+aaf854d8 figure out     # 469:580228:210
+11e18bb2 figure         # 472:196096:132
+8eac2c2d figure in out  # 474:152180:66
+db537bb5 figure         # 474:504216:120
+65a2686a figure         # 474:504216:132
+1b002e20 figure         # 476:32804:0
+444bb87e figure in      # 477:424:48
+fe73efa3 figure         # 477:28048:18
+2064d4a9 figure         # 477:149640:0
+900ccb0a figure         # 477:149640:54
+c8039fc4 figure         # 482:368:108
+2880c622 figure         # 482:368:124
+4fce0d38 figure         # 482:368:126
+35e88ec2 figure         # 482:368:138
+37be6707 figure         # 482:368:140
+c2c0c483 figure         # 482:368:144
+3dd90e28 figure         # 483:304:0
+aea421fe figure         # 483:304:36
+760f0373 figure out     # 483:304:44
+abc21a9e figure         # 483:304:44
+fa4c5579 figure out     # 483:304:48
+f8aa4153 figure in      # 483:304:48
+d60cb6d8 figure in out  # 483:304:52
+01dfd831 figure         # 483:304:52
+495a9ec5 figure in out  # 483:304:56
+43765cc5 figure         # 483:304:56
+1712df4e figure         # 485:42448:18
+c6c2be1d figure         # 485:137164:42
+80ab5fb4 figure         # 485:228044:0
+a0f1fbdc figure in      # 485:228044:8
+a8b67fe3 figure in out  # 485:228044:40
+f2914540 figure         # 486:109880:66
+385cb971 figure         # 486:180908:12
+e28135f2 figure         # 486:180908:24
+a95e534c figure         # 486:180908:30
+034c41b5 figure         # 486:180908:78
+f77ef77d figure         # 486:228488:0
+b871e1e6 figure         # 486:228488:36
+deecb083 figure         # 486:228488:36
+ce02ff8e figure in      # 486:271552:48
+cb94a6fc figure         # 491:499020:126
+bc5a0919 figure         # 494:79908:36
+8a193add figure         # 494:84356:132
+5ed3123c figure         # 494:84356:138
+1bafcd21 figure out     # 494:133444:156
+01c0e78e figure         # 516:52908:0
+7cfdbd4b figure         # 517:113408:144
+def86a06 figure in      # 524:205604:8
+ac908994 figure         # 524:205604:20
+f5a123f7 figure         # 524:205604:42
+08688e27 figure         # 524:205604:52
+73a2ae43 figure         # 524:205604:64
+88958183 figure         # 524:205604:68
+5363e614 figure         # 532:252:12
+4a62d976 figure         # 532:252:32
+35eb6421 figure         # 532:252:66
+9324e8e0 figure in      # 537:250820:264
+2050ce58 figure out     # 537:250820:268
+76d4f2d6 figure         # 537:250820:276
+e111b39f figure in      # 582:228:174
+f68d1994 figure         # 631:352:196
+aa6171ba figure in      # 631:352:204
+40eb8b6f figure         # 632:236:380
+d753ee55 figure         # 632:236:384
+b8540073 figure out     # 632:236:396
+fd84a10f figure         # 632:236:400
+cabfd85b figure in      # 632:236:432
+aa8a306f figure         # 663:328:72
+3593994e figure         # 663:328:72
+1d16a8ee figure in out  # 664:74304:234
+d65209ac figure in      # 679:101876:308
+d25793d1 figure         # 679:101876:308
+d7c9dbaa figure         # 679:101876:308
+60660d4c figure in      # 688:87396:308
+8c23b2a4 figure         # 688:87396:308
+49e31d7d figure         # 688:87396:308
+7aea2af3 figure in      # 713:252:162
+689fadb3 figure in      # 717:252:162
+0fa4ce40 figure         # 720:252:138
+12872edc figure in out  # 720:252:140
+7df54d6a figure         # 720:252:140
+698e31fc figure         # 720:252:156
+9c5f6a54 figure         # 725:252:200
+6c5720d1 figure         # 725:270288:204
+1e9b6986 figure         # 825:34060:282
+30491754 figure out     # 853:1888:180
+6cc6c37e figure         # 877:224:270
+aa122146 figure         # 877:224:294
+b7ef516f figure         # 886:284:258
+73fb737d figure in out  # 919:264:56
+d179bce5 figure         # 919:264:150
+1b00fbe1 figure         # 919:62760:156
+3b3bb423 figure in      # 925:264:52
+606ca510 figure         # 925:39788:52
+6028caf8 figure         # 925:39788:168
+55241855 figure         # 925:77716:246
+3ac6e33b figure         # 942:248:90
+d1092319 figure         # 953:244:54
+394c1154 figure         # 953:244:108
+ea1bc995 figure         # 953:244:108
+cc1e59ae figure         # 1003:248:120
+6853eb34 figure         # 1078:248:120
+d722e30e figure in      # 1115:272:54
+60ff0013 figure in out  # 1146:280:174
+158b59d3 figure         # 81:7156:6
+4fa5a869 figure         # 825:34060:246
+3a6fb14f figure         # 450:376:12
+45426289 figure         # 127:50376:120
+46a11edf figure         # 347:358772:84
+ec4ba87b figure         # 347:358772:84
+a68c8d88 figure         # 860:351396:30
+2176754b figure in      # 198:21148:150
+de1415b8 figure in out  # 1089:12168:156
+2ccb6301 figure in out  # 483:304:54
+a989b805 figure         # 483:304:54
+9f4de00c figure in out  # 484:21040:36
+
+c3c7ab56 rows 70 201      # 161 seq 623364
+db537bb5 rows - 181       # 474 seq 504216
+ecdef849 top 30           # 200 seq 77232
+c9b2dfdf rows 52 134      # 252 seq 110844
+c2d3c727 top 32           # 277 seq 220
+2f127f4c top 46           # 371 seq 244
+ff74f35b rows 58 249      # 469 seq 288
+c8039fc4 top 46           # 482 seq 368
+2880c622 top 46
+4fce0d38 top 32
+c2c0c483 rows 67 198
+aea421fe top 42           # 483 seq 304
+f2914540 top 44           # 486 seq 109880
+9324e8e0 top 45           # 537 seq 250820
+2050ce58 top 14           # the drawing after it, eyes at the top
+e111b39f top 44           # 582 seq 228
+4fa5a869 top 46           # 825 seq 34060
+7cfdbd4b zoom 1.2 19.5    # 517 seq 113408
+7c8c5f0f zoom 1.05 8.5    # 124 seq 116872
+ade0b32a rows 57 210      # cut-in 22
+baf73cb5 rows - 152       # cut-in 116
+d5d98f7b rows - 249       # cut-in 154
+828aba22 rows - 179       # cut-in 155
+e05390eb top 34           # cut-in 6
+3f86385f top 0            # cut-in 25
+72506105 rows - 119       # cut-in 32
+21a3a978 rows 91 187      # cut-in 76
+19615557 top 34           # cut-ins 27, 151
+1b002e20 stretch          # 476 seq 32804, the frame of a radar screen
+444bb87e right            # 477 seq 424

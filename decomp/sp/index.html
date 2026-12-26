@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>战斗动画反编译进度 · 超级机器人大战 Z</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="editions.css">
+<link rel="stylesheet" href="completion.css">
+<link rel="stylesheet" href="wide.css">
+<script defer src="progress-data.js"></script>
+<script defer src="meters.js"></script>
+<script defer src="tracks.js"></script>
+<script defer src="animation.js"></script>
+<script defer src="setup.js"></script>
+<script defer src="services.js"></script>
+<script defer src="completion.js"></script>
+<script defer src="wide.js"></script>
+<script defer src="editions.js"></script>
+<script defer src="progress.js"></script>
+</head>
+<body>
+<header class="bar" id="top"><div class="wrap row">
+  <a class="brand" href="#top"><svg viewBox="0 0 38 38" width="35" height="35" aria-hidden="true">
+    <path d="M1 9 9 1H37V29L29 37H1Z" fill="#6fe2bf"/>
+    <path d="M8 9H30L17 24H29L25 29H7L20 14H8Z" fill="#172b2c"/>
+  </svg><b>SRW Z</b><span>DECOMP</span></a>
+  <nav><a href="#completion">完成度</a><a href="#editions-wide">16:9 分析</a><a href="#editions">三版对照</a><a href="#editions-run">返回地图</a><a href="#sp-core">SP 核心</a></nav>
+  <span class="branch">main</span>
+</div></header>
+<main class="wrap">
+  <div id="error" role="alert" hidden></div>
+  <div class="intro row">
+    <div><div class="kicker">SUPER ROBOT WARS Z　 /　 PLAYSTATION 2</div>
+      <h1>战斗动画反编译进度</h1>
+    </div>
+    <button class="checkpoint" id="latest" title="查看 16:9 坐标与脚本核对"><strong id="step"></strong><span id="added"></span></button>
+  </div>
+  <noscript>请启用 JavaScript 读取随附的本地核验记录。</noscript>
+  <section id="completion" class="box" aria-labelledby="cp-title">
+    <div class="cp-head">
+      <h2 id="cp-title">反编译完成度</h2>
+      <div id="cp-scope" class="cp-options" role="group" aria-label="统计范围"></div>
+      <div id="cp-unit" class="cp-options" role="group" aria-label="统计单位"></div>
+    </div>
+    <table id="cp-overview" aria-label="三版战斗动画反编译完成度">
+      <thead><tr><th>版本</th><th id="cp-total">函数总数</th><th class="cp-match">字节匹配</th><th class="cp-equivalent">等价</th><th class="cp-pending">未完成</th><th>完成度</th></tr></thead>
+      <tbody id="cp-rows"></tbody>
+    </table>
+    <div class="cp-legend">
+      <span>完成度 =（字节匹配 + 等价）÷ 总数</span>
+      <span>点击数字查看函数明细</span>
+    </div>
+    <p id="cp-context" role="status"></p>
+    <div id="cp-detail" hidden>
+      <div class="cp-tools">
+        <h3 id="cp-selection"></h3>
+        <button id="cp-close">收起明细</button>
+      </div>
+      <div class="cp-tools">
+        <select id="cp-group" aria-label="按模块筛选"></select>
+        <input id="cp-search" type="search" placeholder="搜索函数、地址或用途" aria-label="搜索明细" autocomplete="off">
+        <span id="cp-found" role="status"></span>
+        <a id="cp-export" download>导出清单 ↓</a>
+      </div>
+      <div id="cp-results" tabindex="0" aria-label="函数明细"></div>
+    </div>
+    <details id="cp-rules">
+      <summary>统计口径<span id="cp-note"></span></summary>
+      <ul>
+        <li><b>字节匹配</b>　按本版原盘地址，重编并链接后的整个函数体逐字节一致。使用 EE／VU0 辅助指令并通过核验的函数也计入。</li>
+        <li><b>等价</b>　已有完整实现和独立的行为等价核验记录，机器码尚未匹配。已字节匹配的函数只计入上一栏。</li>
+        <li><b>未完成</b>　尚缺上述证据。仅有调用追踪、局部分支复算或画面抽样的函数仍在此列。</li>
+      </ul>
+      <p>本体覆盖战斗准备、武器选择与动画播放。共享依赖仅计本体直接跳转或调用、在其他系统也有调用者的函数。按版本和入口地址去重。字节数只计函数体，排除对齐填充与数据表。各版独立核算，鉴赏菜单、武器脚本与美术素材不计入。</p>
+      <div class="links"><a href="#editions-proof">本体构建核验</a><a href="#editions-service">共享调用</a><a href="../battle/progress/README.md">统计方法 ↗</a><a href="../battle/progress/shared.tsv">共享函数边界 ↗</a><a href="../battle/progress/equivalent.tsv">等价记录 ↗</a></div>
+    </details>
+  </section>
+  <section id="editions" class="box" aria-label="战斗动画版本对照">
+    <div class="ed-nav">
+      <nav aria-label="选择对照内容">
+        <a href="#editions" id="ed-functions">函数对照</a>
+        <a href="#editions-wide" id="ed-width">16:9 分析</a>
+        <a href="#editions-setup" id="ed-inputs">战斗准备</a>
+        <a href="#editions-run" id="ed-runtime">返回地图</a>
+        <a href="#editions-service" id="ed-shared">共享调用</a>
+        <a href="#editions-proof" id="ed-checks">构建核验</a>
+      </nav>
+      <span id="ed-status"></span>
+    </div>
+    <div id="ed-wide" hidden>
+      <div id="wx-scope"></div>
+      <div class="wx-nav">
+        <h3>机体和影子的坐标基准</h3>
+        <label><span>切换脚本</span><select id="wx-script" aria-label="切换坐标基准的武器脚本"></select></label>
+      </div>
+      <div id="wx-runs" aria-label="四组即时档实测"></div>
+      <div id="wx-detail" aria-live="polite"></div>
+      <details id="wx-coverage">
+        <summary>武器脚本里的五类轨道<span id="wx-population"></span></summary>
+        <div id="wx-census"></div>
+      </details>
+      <details id="wx-addresses">
+        <summary>三版宽屏修改位置与源码<span>10 处战斗逻辑，2 处外层输出</span></summary>
+        <div id="wx-hooks"></div>
+      </details>
+      <div class="links"><a href="../../docs/battle-wide-re1/RE1-X.md">分析和复现 ↗</a><a href="../../docs/battle-wide-re1/wide-switches.csv">切换清单 ↗</a><a href="../../docs/battle-wide-re1/wide-transitions.csv">实测坐标 ↗</a><a href="../../docs/battle-wide-re1/wide-sites.csv">地址与原指令 ↗</a><a href="../../docs/battle-wide-sp-v21/README.md">v21 画面样本 ↗</a></div>
+    </div>
+    <div id="ed-compare">
+      <p class="ed-fine">以下标签比较初版与 SP 原盘的代码差异。各版重编结果与本版原盘的比对见<a href="#completion">反编译完成度</a>。</p>
+      <div class="ed-toolbar">
+        <div id="ed-filters" aria-label="相对 SP 的变化"></div>
+        <input id="ed-query" type="search" placeholder="搜索地址、函数或用途" aria-label="搜索三版地址、函数或用途" title="地址可加版本，如 best 308680、初版 2e37f0 或 sp 308680" autocomplete="off">
+      </div>
+      <div class="ed-pair">
+        <div id="ed-list" aria-label="按 SP 地址排序的战斗动画函数"></div>
+        <div id="ed-selected" aria-live="polite"></div>
+      </div>
+      <div id="ed-shortcuts" class="links"></div>
+    </div>
+    <div id="ed-setup" hidden>
+      <div id="ed-battles" aria-label="选择实战记录"></div>
+      <div id="ed-encounter" aria-live="polite"></div>
+      <p class="ed-fine">ARMSX2 原盘实战，每组独立起档两次。用原机输入和外部调用返回值运行恢复的 C，按字节检查初始化、准备完成和打开动画时的数据。只覆盖这些执行路径。</p>
+      <div class="links"><a href="../../docs/battle-wide-re1/RE1-W.md">武器选择与阵形 ↗</a><a href="../../docs/battle-wide-re1/RE1-V.md">准备阶段 ↗</a><a href="../../docs/battle-wide-re1/choices.csv">输入输出摘要 ↗</a><a href="../../docs/battle-wide-re1/check_map_setup.py">复算与检查 ↗</a><a href="../battle/setup/map_setup.h">数据结构 ↗</a></div>
+    </div>
+    <div id="ed-runs" hidden>
+      <div id="ed-cases" aria-label="切换实测路径"></div>
+      <p id="ed-finding"></p>
+      <div id="ed-route"></div>
+      <div class="ed-timebar">
+        <button id="ed-prev" aria-label="前一帧">−</button>
+        <input id="ed-time" aria-label="确认反击后的帧数" type="range" min="0" max="1" step="1">
+        <button id="ed-next" aria-label="后一帧">＋</button>
+        <output for="ed-time" id="ed-frame"></output>
+      </div>
+      <div id="ed-seeks"></div>
+      <div id="ed-state" aria-live="polite"></div>
+      <p class="ed-fine">帧号从确认反击起算。遮罩列记录该次更新实际提交的透明度，128 表示全黑。计时在退出判断后读取。同帧可能先绘制再推进计时，外层最终合成画面未在这里检验。</p>
+      <div class="links"><a href="../../docs/battle-wide-re1/RE1-U.md">ARMSX2 实测方法 ↗</a><a href="../../docs/battle-wide-re1/mainline.csv">完整时间序列 ↗</a><a href="../../docs/battle-wide-re1/check_mainline.py">C 复算与检查 ↗</a></div>
+    </div>
+    <div id="ed-services" hidden>
+      <p>共享依赖在动画本体外也有调用者。下表按主程序的直接 J / JAL 指令位置计数。首页的完成度按函数计数，同一入口只计一次。</p>
+      <div id="ed-service-filters" aria-label="按用途筛选共享函数"></div>
+      <div class="ed-pair">
+        <div>
+          <input type="search" id="ed-service-query" placeholder="搜索函数、调用方或地址" aria-label="搜索共享调用" autocomplete="off">
+          <div id="ed-service-list" aria-label="选择共享函数"></div>
+        </div>
+        <div id="ed-service-panel" aria-live="polite"></div>
+      </div>
+      <div class="links"><a href="../battle/choices/services.tsv">全部调用目标 ↗</a><a href="../battle/choices/README.md">统计边界 ↗</a><a href="matching/choice_build.py">扫描程序 ↗</a></div>
+    </div>
+    <div id="ed-proof" hidden></div>
+  </section>
+  <div id="sp-core">
+    <div class="kicker">SLPS_259.20　 /　 SPECIAL DISC</div>
+    <h2>SP 战斗动画核心</h2>
+    <p class="note">这里单列 496 个播放核心函数。三版对照中的 SP 还包括 <a href="#animation">8 个关联函数</a> 和 <a href="#editions-setup">21 个准备函数</a>。<a href="#flow">调用路径</a>　<a href="#world">世界阶段</a>　<a href="#scene">场景命令</a></p>
+  </div>
+  <section id="metrics" aria-label="SP 核心重编进度"></section>
+  <div id="backends" aria-label="按重编方式筛选"></div>
+  <p class="note">日版 SP 战斗动画核心。按原盘函数体计数，鉴赏菜单、脚本和素材另计。<a href="#range">统计范围</a>　<a href="#phases">播放入口与剧场列表</a>　<a href="#meters">受击面板时序</a>　<a href="#tiles">背景绘制</a>　<a href="#sprites">图元绘制</a></p>
+  <details class="box" id="animation">
+    <summary>战斗动画独立构建<span id="animation-total"></span></summary>
+    <div id="animation-proof"></div>
+    <p id="animation-checks"></p>
+    <p>这里保留播放部分的独立构建。496 个核心函数与 8 个从核心区直接调用的辅助函数共 504 个。上方的三版对照还包括 <a href="#editions-setup">21 个战斗准备函数</a>。</p>
+    <div class="helper-grid">
+      <div id="helper-list" aria-label="选择核心区外的函数"></div>
+      <div id="helper-panel" aria-live="polite"></div>
+    </div>
+    <div id="helper-runtime"></div>
+    <p class="links"><a href="matching/animation/README.md">复现方法 ↗</a><a href="matching/animation/build.json">独立链接摘要 ↗</a><a href="matching/animation/baseline.tsv">新增函数摘要 ↗</a><a href="matching/animation/calls.tsv">新增调用点 ↗</a><a href="#flow">核心调用路径</a></p>
+  </details>
+  <details class="box" id="flow">
+    <summary>整段字节核验与调用路径<span id="window-summary"></span></summary>
+    <p id="window-proof"></p>
+    <div id="window-hash" class="mono"></div>
+    <h3>从哪里进入战斗动画</h3>
+    <div id="flow-roots" aria-label="按入口查看静态可达函数"></div>
+    <p id="flow-note"></p>
+    <div class="q-select">
+      <label for="flow-target">追踪到</label><select id="flow-target"></select>
+      <span id="flow-count"></span>
+    </div>
+    <div id="flow-path" aria-live="polite"></div>
+    <div class="links" id="flow-links"></div>
+    <p>这里显示从入口到目标的一条最短路径，包括尾跳转和已确认的阶段回调。入口之间可以共用函数。各个条件能否在同一场战斗中成立还要看运行记录。</p>
+    <p class="links"><a href="#flow-2feea0">子节点创建</a><a href="#flow-3057b0">对白排队</a><a href="#flow-2fe1a0">显存选页</a><a href="matching/battle/boundary.tsv">区间内外的调用位置 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
+  </details>
+  <details class="box" id="scripts">
+    <summary>逐个查看动画脚本<span id="script-total"></span></summary>
+    <p>按引擎的加载顺序解析 6 类资源。每个资源可包含多张序列表，一张表里也可以有多条轨道。下面的关键帧是轨道上的数据记录，与视频帧数分开统计。</p>
+    <div id="archive-tabs" class="archive-tabs" aria-label="资源类型"></div>
+    <div class="script-grid">
+      <div>
+        <h3 id="archive-title"></h3>
+        <div id="archive-metrics"></div>
+        <p id="archive-note"></p>
+      </div>
+      <div>
+        <div class="q-select">
+          <select aria-label="按节点类型筛选资源" id="script-filter"></select>
+          <select aria-label="选择资源编号" id="script-id"></select>
+          <span id="script-amount"></span>
+        </div>
+        <div id="script-inspect" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="links" id="script-picks"></div>
+    <h3>日版战斗剧场实测</h3>
+    <div class="q-select"><select aria-label="剧场片段" id="theatre-id"></select><span id="theatre-label"></span></div>
+    <div id="theatre-path" aria-live="polite"></div>
+    <p id="theatre-note"></p>
+    <p>离线复算用两档 Clang 构建逐条比对时间、命令数、读完命令的位置和 52 字节图元参数。ARMSX2 另选 6 段日版剧场核对资源编号、轨道地址、首帧和对象绑定。这里没有运行所有武器或检查画面。</p>
+    <p class="links"><a href="#fn-2fe500">资源表</a><a href="#fn-2f3df0">绑定序列</a><a href="#fn-2f3030">解码关键帧</a><a href="#fn-2feea0">创建子节点</a><a href="../../docs/battle-wide-re1/key-streams.csv">资源清单 ↗</a><a href="../../docs/battle-wide-re1/key-cases.csv">剧场记录 ↗</a><a href="../../docs/battle-wide-re1/key-arguments.csv">原盘参数 ↗</a></p>
+  </details>
+  <details class="box" id="bindings">
+    <summary>普通鉴赏中的机体、影子与台词<span id="binding-total"></span></summary>
+    <div class="q-select">
+      <label for="binding-case">即时档</label><select id="binding-case"></select>
+      <label for="binding-turn">行动</label><select id="binding-turn"></select>
+      <span id="binding-note"></span>
+    </div>
+    <div class="binding-grid">
+      <div><h3>部件里的机体和影子</h3>
+        <p>在同一部件内按 8 字节标记分组。编号是节点在该部件里的下标，括号内是父节点。相同标记可以挂在不同父节点上。</p>
+        <div id="binding-list" aria-live="polite"></div>
+      </div>
+      <div><h3>场景命令 24 的台词请求</h3>
+        <p id="binding-cue-note"></p>
+        <div id="binding-cues"></div>
+      </div>
+    </div>
+    <p id="binding-proof"></p>
+    <p>主机复算台词顺序时沿用每次选词函数返回的状态和台词类型。实测覆盖了普通及三机组合攻击。角色指针、请求参数、首帧和影子对象分别核对。</p>
+    <p class="links"><a href="#fn-2eef50">解析机体标记</a><a href="#fn-306c60">影子初始化</a><a href="#fn-3057b0">标准台词</a><a href="#fn-2f1bf0">选词与入队</a><a href="../../docs/battle-wide-re1/RE1-S.md">验证方法 ↗</a><a href="../../docs/battle-wide-re1/bindings.csv">普通鉴赏记录 ↗</a><a href="../../docs/battle-wide-re1/attachments.csv">父子关系 ↗</a><a href="../../docs/battle-wide-re1/cue-requests.csv">台词请求 ↗</a></p>
+  </details>
+  <section id="subsystems" class="box">
+    <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
+      <div class="source">按函数数与字节数统计，点击查看对应清单</div>
+    </div>
+    <div id="areas"></div>
+  </section>
+  <section id="world" class="box">
+    <div class="row section-title"><div><div class="kicker">WORLD　/　0x30E7B0</div><h2>战斗阶段分派</h2></div>
+      <label class="source">ARMSX2 追踪<select id="scope" aria-label="选择实测路径">
+        <option value="all">全部普通鉴赏记录</option><option value="jp">日版原盘</option><option value="v4">v4 测试盘</option>
+      </select></label>
+    </div>
+    <div class="world-grid">
+      <div class="left">
+        <div class="stage-summary" id="stage-summary"></div>
+        <div id="stages" aria-label="按编号查看阶段函数"></div>
+        <div class="legend">
+          <span><i class="yes"></i>字节匹配</span>
+          <span><i class="assertion"></i>断言</span><span><i class="dot"></i>追踪命中</span>
+        </div>
+        <div id="hot"></div>
+      </div>
+      <aside id="detail" aria-label="选中阶段" aria-live="polite"></aside>
+    </div>
+    <div class="row strip-caption"><b>战斗核心地址分布</b><span id="spread"></span></div>
+    <div class="map" id="map" role="img" aria-label="按原盘地址标出已匹配区间，三角形是当前选择"></div>
+    <div class="row maplabels" id="addresses"></div>
+    <details id="phases">
+      <summary>从战斗入口到播放结束<span id="phase-count"></span></summary>
+      <p>原盘的<a href="#fn-2eced0">模式选择函数</a>从 0x4B3C20 读取五种配置。切换模式可查看启动顺序和回调。每轮由 <a href="#fn-2e9ee0">battle_drive</a> 调用 0x685840 中保存的函数。这里的追踪独立于上方的阶段统计。</p>
+      <div id="phase-tabs" aria-label="选择战斗输入模式"></div>
+      <div class="q-select" id="demo-picker"><label for="demo-list">选择列表</label><select id="demo-list"></select><span id="demo-id" class="mono"></span></div>
+      <div id="phase-path" aria-label="启动与回调顺序"></div>
+      <div id="phase-notes" aria-live="polite">
+        <div><h3 id="phase-name"></h3><div id="phase-flags"></div><p id="phase-source"></p></div>
+        <div><h3 id="phase-badge"></h3><p id="phase-actual"></p><p id="phase-exit"></p></div>
+      </div>
+      <p id="demo-total"></p>
+      <p>两个边界样本可直接跳转到<a href="#phases-st9">来源数为 0 的行动</a>和<a href="#phases-st21">第四目标覆盖计数</a>。所有记录使用从 1 开始的序号，内存索引从 0 开始。</p>
+      <p class="links"><a href="#turns">普通鉴赏回合表</a><a href="../../docs/battle-wide-re1/RE1-O.md">核验方式 ↗</a><a href="../../docs/battle-wide-re1/demo-lists.csv">31 组离线结果 ↗</a><a href="../../docs/battle-wide-re1/phase-routes.csv">回调实测 ↗</a></p>
+    </details>
+    <details id="turns">
+      <summary>战斗资料如何生成回合表<span id="turn-count"></span></summary>
+      <p><a href="#fn-30d8f0">回合表生成函数</a>从战斗上下文 +3344 开始逐条读取行动，每条 304 字节。先保存开场数据，再按条件加入分屏，随后写普通回合。表中每项 468 字节，计数包含结束标记。</p>
+      <div class="q-select">
+        <select aria-label="选择回合表样本" id="turn-case"></select>
+        <span class="mono" id="turn-match"></span>
+      </div>
+      <div id="turn-flow" aria-label="生成的回合序列"></div>
+      <p id="turn-note" aria-live="polite"></p>
+      <p id="turn-stats"></p>
+      <p>ARMSX2 使用普通鉴赏即时档，采集到首次进入战斗主循环。主机分别以两档优化编译还原的 C 函数，从 4,296 字节上下文和生成前的表重算，逐字节比到表尾。这里只核对回合资料，未检查画面。</p>
+      <p class="links"><a href="#queues-owner-30e190">查看开场指令</a><a href="#fn-2eee30">HP 反应条件</a><a href="../../docs/battle-wide-re1/RE1-N.md">测试方法 ↗</a><a href="../../docs/battle-wide-re1/turns.csv">输入与输出摘要 ↗</a></p>
+    </details>
+    <details id="queues">
+      <summary>哪些函数排入了这些指令<span id="queue-summary"></span></summary>
+      <p>世界队列控制整场演出，场景队列控制单个图层。两者都调用<a href="#fn-2f2280">同一个入队函数</a>。下表按调用地址排列，条件分支和循环决定实机执行顺序。追踪筛选只影响上方的命中次数。</p>
+      <div class="q-select">
+        <select aria-label="查找入队位置的方式" id="queue-mode">
+          <option value="owner">按写入函数查</option>
+          <option value="world">按世界阶段查</option>
+          <option value="scene">按场景命令查</option>
+        </select>
+        <select id="queue-item" aria-label="选择函数或指令"></select>
+        <span class="mono" id="queue-count" aria-live="polite"></span>
+      </div>
+      <p class="links"><a href="#queues-owner-30e190">开场</a><a href="#queues-owner-30a1c0">换回合</a><a href="#queues-world-41">目标交接</a><a href="#queues-scene-7">标准特写</a><a href="#queues-scene-18">分屏特写</a><a href="matching/battle/queues.tsv">全部调用与参数地址 ↗</a></p>
+      <div id="queue-list"></div>
+      <p>每处调用都从原盘和重编结果分别追溯队列指针、编号和参数长度。长度为 0 时没有附加参数。世界阶段 37 和 50 在分派表中有入口，尚未发现直接入队点。</p>
+    </details>
+  </section>
+  <section id="scene" class="box">
+    <div class="row section-title">
+      <div><div class="kicker">SCENE　/　0x306650</div><h2>场景命令分派</h2></div>
+      <label class="source">ARMSX2 追踪<select id="scene-scope" aria-label="选择场景实测路径"></select></label>
+    </div>
+    <div class="world-grid">
+      <div class="left">
+        <div class="stage-summary" id="scene-summary"></div>
+        <div id="commands" aria-label="按编号查看场景命令"></div>
+        <div class="legend">
+          <span><i class="yes"></i>字节匹配</span><span><i class="dot"></i>追踪命中</span>
+          <span>15、30、31 共用一个入口</span>
+        </div>
+        <div id="cutin-note"></div>
+      </div>
+      <aside id="command-detail" aria-live="polite" aria-label="选中场景命令"></aside>
+    </div>
+    <p class="links"><a href="matching/battle/scene_tick.c">场景主循环 ↗</a><a href="#cutins">特写实测记录 ↗</a><a href="../../docs/battle-wide-re1/scene-commands.csv">各命令命中 ↗</a></p>
+    <details id="sprites">
+      <summary>机体和特效如何提交顶点<span>0x2F5810 · 6,248 条指令</span></summary>
+      <p><a href="#fn-2fd040">绘制队列</a>按深度依次取出可见图元。类型 0 进入<a href="#fn-2f5810">图元绘制函数</a>，先算四个角，再按纹理、渐变和形状选择写入方式。下表的数字是原版运行记录中各分支的调用次数。点击格子查看顶点顺序。</p>
+      <div class="sprite-tools">
+        <select aria-label="选择图元实测组" id="sprite-scope"></select>
+        <span id="sprite-totals"></span>
+      </div>
+      <div class="sprite-layout">
+        <div>
+          <div id="sprite-cells" role="group" aria-label="选择图元绘制分支"></div>
+          <p class="note">“仅离线”表示本组记录中没有走到。“—”表示该模式没有独立的矩形分支。</p>
+        </div>
+        <aside id="sprite-info" aria-live="polite">
+          <div class="row"><code id="sprite-pc"></code><span id="sprite-vu"></span></div>
+          <h3 id="sprite-kind"></h3>
+          <svg id="sprite-diagram" viewBox="0 0 280 138" role="img" aria-label="局部四角与提交顺序">
+            <defs>
+              <linearGradient id="color-x"><stop stop-color="#077a69"/><stop offset="1" stop-color="#94d9bd"/></linearGradient>
+              <linearGradient id="color-y" x2="0" y2="1"><stop stop-color="#077a69"/><stop offset="1" stop-color="#94d9bd"/></linearGradient>
+            </defs>
+            <rect x="53" y="22" width="174" height="94" stroke="#8ba59a" fill="none" stroke-dasharray="4 4"/>
+            <path id="sprite-fill" stroke="#087864" stroke-width="1.5"/>
+            <polyline id="sprite-line" fill="none" stroke="#063e36" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <g id="sprite-dots"></g>
+          </svg>
+          <div class="sprite-order" id="sprite-order"></div>
+          <p id="sprite-note"></p>
+          <div id="sprite-matches"></div>
+        </aside>
+      </div>
+      <h3>一个浮点数末位能改变绘制分支</h3>
+      <p>普通贴图的形状选择值为 0 时，引擎在 <code>0x2FAD28</code> 直接比较左上与左下的 X。两者完全相等才走两点矩形。下方两列使用《超重神》同一次绘制的输入。</p>
+      <div class="sprite-tools">
+        <select id="sprite-frame" aria-label="选择舍入对照帧"></select>
+        <span id="sprite-address"></span>
+      </div>
+      <div class="tile-compare rounding"><div id="nearest"></div><div id="toward-zero"></div></div>
+      <p>六组共 22,742 次绘制。按最接近值舍入时，166 次绘制指令不同，其中 8 次切换了分支。改为向零舍入后，两档主机编译都复现了原版四角坐标、页表和 5,915,552 字节绘制指令。未比较最终像素。</p>
+      <p class="links"><a href="matching/battle/emit_sprite.c">重编源码 ↗</a><a href="matching/battle/sprite-branches.tsv">原盘分支 ↗</a><a href="../../docs/battle-wide-re1/RE1-R.md">核验方法 ↗</a><a href="../../docs/battle-wide-re1/sprite-writers.csv">离线组合 ↗</a><a href="../../docs/battle-wide-re1/sprite-routes.csv">实测组 ↗</a><a href="../../docs/battle-wide-re1/sprite-rounding.csv">舍入对照 ↗</a></p>
+    </details>
+    <details id="tiles">
+      <summary>背景从地图索引到绘制指令<span>155 个区段 · 4,343 层</span></summary>
+      <p><a href="#fn-2ff920">装入背景</a>后，<a href="#fn-2fe570">地图解析</a>为每一层建立图块表和索引网格。<a href="#fn-2fbba0">绘制循环</a>按掩码选层，滚动偏移按本层宽高取模。仅剔除完全位于镜头外的块，接触边界时仍提交。滚动改变取样起点，整层范围保持不变。</p>
+      <div class="map-choose">
+        <select id="map-filter" aria-label="筛选背景">
+          <option value="all">全部区段</option><option value="more">放宽边界后增加图块</option>
+          <option value="same">放宽后图块数相同</option><option value="alias">越过图块表</option><option value="empty">无地图</option>
+        </select>
+        <div><button id="map-prev" aria-label="上一个背景">←</button><select id="map-picker" aria-label="背景编号"></select><button id="map-next" aria-label="下一个背景">→</button></div>
+        <span id="map-total"></span>
+      </div>
+      <div class="tile-compare">
+        <div>
+          <div class="kicker">原盘数据　/　离线复算</div>
+          <h3 id="map-title"></h3>
+          <div id="map-checks"></div>
+          <p id="map-widths"></p>
+        </div>
+        <div aria-live="polite">
+          <div class="kicker">ARMSX2　/　原盘指令</div>
+          <h3 id="map-live-heading"></h3>
+          <div id="map-live"></div>
+        </div>
+      </div>
+      <p>离线取景固定 Y 为 ±112。X 从 ±160 增至 ±214 后，41 个背景合计多提交 480 块。旋转组另用 90°、平移取样 (−17, 33) 和独立边界。四组共对照 183,610 个图块，计数只表示提交量，无法判断最终可见像素。</p>
+      <p>原盘<a href="#tiles-37">背景 37</a>、<a href="#tiles-38">背景 38</a> 的首层各有 8 格引用了编号 3。图块表只有 0 至 2 三项。实测中每次有 4 格进入镜头，原版把网格前 8 个零字节当作第四项，实际提交了第 0 张图的左上角。这发生在原版 4∶3，不能直接归因于宽屏。</p>
+      <p class="links"><a href="#views">镜头边界</a><a href="#fn-2fe1a0">显存页选择</a><a href="#tiles-39">新增 46 块的样本</a><a href="#tiles-88">空区段</a><a href="../../docs/battle-wide-re1/RE1-Q.md">核验方法 ↗</a><a href="../../docs/battle-wide-re1/backgrounds.csv">区段数据 ↗</a><a href="../../docs/battle-wide-re1/tile-routes.csv">原盘实测 ↗</a></p>
+    </details>
+    <details id="views">
+      <summary>镜头范围与分屏裁剪<span>原盘布局表 · 0x487830</span></summary>
+      <p><a href="#fn-309ed0">世界阶段 9</a> 选择布局 0 至 3。五行的横向裁剪都是 0 至 639，纵向上下限都包含在内。下表将<a href="#fn-2fd160">裁剪行</a>、<a href="#fn-2f26e0">机体变换</a>和<a href="#fn-2f23b0">四角测量</a>分开列出。</p>
+      <table aria-label="原盘镜头布局">
+        <thead><tr><th>布局</th><th>裁剪行</th><th>Y 偏移</th><th>机体缩放</th><th>测量 X</th><th>测量 Y</th></tr></thead>
+        <tbody id="view-rows"></tbody>
+      </table>
+      <p>测量列是变换前的局部坐标。引擎先变换四角，再将最小和最大坐标写回场景对象。布局 4 与 0 共用一组参数值，测量时却进入默认分支，使用与 2、3 相同的四角。<a href="#fn-30c890">世界阶段 41</a> 在回合类型不等于 1 时将第二层设为布局 4。设置该布局后，是否绘出该层还取决于隐藏标志和场景命令。<a href="matching/battle/view-layouts.tsv">原盘读数 ↗</a></p>
+    </details>
+  </section>
+  <section id="actor" class="box">
+    <div class="row section-title">
+      <div><div class="kicker">ACTOR　/　0x303130</div><h2>机体状态与绘制</h2></div>
+      <div class="source">静态还原 · 选择状态查看处理逻辑</div>
+    </div>
+    <div class="world-grid">
+      <div class="left">
+        <div id="actor-states" aria-label="机体状态"></div>
+        <p class="note">每侧四个槽位。<a href="#fn-30e7b0">世界主循环</a>逐个分派<a href="#fn-303130">机体状态</a>。状态 1、4 共用入口。<a href="#fn-306650">场景主循环</a>按层号调用<a href="#fn-302460">机体绘制</a>，推进姿态、动画部件和影子。</p>
+        <div class="links"><a href="#fn-3022d0">移动参数</a><a href="#fn-301ea0">姿态插值</a><a href="#fn-306d20">影子透明度</a><a href="matching/battle/actor-states.tsv">跳转表 ↗</a></div>
+      </div>
+      <aside id="actor-detail" aria-live="polite" aria-label="选中机体状态"></aside>
+    </div>
+    <details id="positions">
+      <summary>机体的 X 坐标来自哪里<span>装入、待机与回位</span></summary>
+      <p><a href="#fn-302b70">装入机体</a>时将资源头 +7 的无符号字节乘 8，写入机体 +1248。调整示例值可比较各路径。这里只计算局部坐标，默认平移取零，未应用相机、图元尺寸和裁剪。</p>
+      <div class="q-select">
+        <select id="attacker" aria-label="行动方"><option value="0">行动方 0</option><option value="1">行动方 1</option></select>
+        <label for="actor-byte">资源头 +7</label>
+        <input id="actor-byte" type="range" min="0" max="255" value="28">
+        <output id="actor-distance" for="actor-byte" class="mono"></output>
+      </div>
+      <div id="position-paths" aria-live="polite"></div>
+      <p>¹ 阶段 42 此分支还要求图层锁定、首个来源的模式不等于 2。阶段 43、44、46 的两项标志分别是目标 +28 和目标资料 +17，表内仅列出已找到机体且进入回位分支时的计算。</p>
+      <p><a href="#fn-30b470">阶段 40</a> 对侧四槽先按方向写入机体距离，下一条指令就把同一位置覆盖成表项 0 的 X。<a href="#fn-302460">状态 5</a> 用 +752 和 +944 读起点和终点，结束时把待机变换复制回当前变换。仅凭待机 X 无法判断该帧是否提前露出。</p>
+      <p><a href="#fn-30c140">阶段 46</a> 还有一条路径把子动画写在机体 +624 的合成 X 减 2048 再除以 2。<a href="#fn-300800">子节点</a>、<a href="#fn-301ea0">姿态插值</a>和<a href="#views">镜头布局</a>都影响最终位置。</p>
+      <details><summary>原盘站位参数<span>0x487AA0 起的 12 行</span></summary>
+        <table aria-label="原盘站位行"><thead><tr><th>序号</th><th>地址</th><th>X</th><th>Y</th><th>Z</th><th>缩放</th></tr></thead><tbody id="position-rows"></tbody></table>
+        <p>每行 16 字节。这里列出连续读取的参数，未据此推断索引上限或每行的实际使用次数。<a href="matching/battle/positions.tsv">浮点原值 ↗</a></p>
+      </details>
+    </details>
+    <details id="nodes">
+      <summary>子节点怎样选父变换<span>机体、影子与背景</span></summary>
+      <p><a href="#fn-2ff530">部件播放</a>先处理<a href="#fn-300580">根节点</a>，再按列表顺序处理<a href="#fn-300800">子节点</a>。节点按关键帧头的第 2 个字节分组。选择节点并切换图元标志，可查看原盘中实际发生矩阵合成的调用地址。</p>
+      <div class="world-grid">
+        <div class="left">
+          <div id="child-kinds" aria-label="子节点类型"></div>
+          <label id="child-switch"><input type="checkbox" id="child-bit"> 图元 +30 的位 6 置 1</label>
+        </div>
+        <aside id="child-detail" aria-live="polite" aria-label="选中节点的变换"></aside>
+      </div>
+      <p><a href="#fn-302460">屏外换姿态</a>　起步或收尾的 X 超出 ±160 时，换姿态会设置部件 +284。它可覆盖新根节点的标签 6。子节点类型 1 的命令 12、13 检查该标签以跳过声音。部件延迟在 +285，播放次数在 +286。</p>
+      <p><a href="#fn-2ffd00">机体子动画</a>　目标组 8 通过检查后，在节点 +226 写 1，向机体 +264 写入 30。<a href="#fn-306d20">影子</a>按这个倒计时计算透明度。<a href="matching/battle/child-routes.tsv">分派与合成地址 ↗</a></p>
+    </details>
+    <details id="meters">
+      <summary>受击面板怎样更新 HP 与 EN<span>离线复算 · 120 步</span></summary>
+      <p><a href="#fn-306650">场景主循环</a>依次提交底板和头像、附加标记、数值条，最后推进计时器。以下从 0 计步，假设目标面板开启、连续绘制、未暂停，且受击标记已置位。数值可改，示例使用主机 C 测试的输入。</p>
+      <div id="meter-phases" aria-label="跳到阶段起点"></div>
+      <div class="meter-slider">
+        <button id="meter-prev" aria-label="上一步">−</button>
+        <input type="range" id="meter-step" aria-label="受击面板步数" min="0" max="119" value="50">
+        <button id="meter-next" aria-label="下一步">＋</button>
+        <output id="meter-at" for="meter-step"></output>
+      </div>
+      <div class="meter-grid">
+        <div>
+          <div class="meter-fields"><b>数值</b><span>上限</span><span>受击前</span><span>受击后</span></div>
+          <div id="meter-inputs"></div>
+          <div id="meter-bars"></div>
+          <button id="meter-reset">还原示例</button>
+        </div>
+        <div>
+          <div class="meter-pose">
+            <label>目标 <select id="meter-slot"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
+            <label>偏移行 <select id="meter-offset"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+          </div>
+          <h3 id="meter-heading"></h3>
+          <p id="meter-transform"></p>
+          <p id="meter-shake"></p>
+          <p id="meter-state"></p>
+        </div>
+      </div>
+      <p>在第 <a href="#meters-35">35 步</a>写入抖动标志，头像从<a href="#meters-36">下一步</a>开始读取。第 <a href="#meters-65">65 步</a>先画头像再清除标志。显示色按截断后的整数判定，恰好 25% 为黄色，10% 为红色。色块表示数字颜色，长度按原版整数条宽折算。</p>
+      <p class="links"><a href="#fn-2ec7a0">底板与头像</a><a href="#fn-2ec2f0">附加标记</a><a href="#fn-2ec500">数值条</a><a href="#fn-2eae80">插值与阈值</a><a href="#fn-2ed830">伤害数字</a><a href="matching/tests/meter_cases.c">主机测试 ↗</a></p>
+    </details>
+    <details id="hud">
+      <summary>信息框、头像和台词各自何时显示<span>绘制条件</span></summary>
+      <p><a href="#fn-307a70">上下底图</a>　下框未隐藏且上下文 +4276 开启时提交下框。上框还要求自身未隐藏。两组图元都从 X = −320 开始，宽 640，高 96。</p>
+      <p><a href="#fn-306f40">头像</a>　下框未隐藏、上下文 +4278 开启且头像索引非负时，依次提交底层、头像、前景。这里没有检查底图开关。</p>
+      <p><a href="#fn-2f1f40">台词</a>　全局 0x688860 和场景层 +1879 都为零，且场景台词数据 +792 非负时，才提交<a href="#fn-2f20b0">姓名和正文</a>。两个语音通道先推进。</p>
+      <p><a href="#fn-2ea0b0">提示标签</a>　三个普通标签独立计时。播放锁会暂停计时，隐藏上下框不会。上下文 +4289 切到替代显示时，还由 +4290 决定是否提交替代图元。</p>
+    </details>
+  </section>
+  <section id="functions">
+    <div class="row section-title">
+      <div><div class="kicker">MATCHING　/　C &amp; C++</div><h2>战斗函数清单 <span id="count"></span></h2></div>
+      <div class="filters">
+        <input type="search" id="q" placeholder="地址、函数名或文件" aria-label="查找函数" spellcheck="false">
+        <select id="group" aria-label="筛选范围"><option value="all">全部战斗函数</option><option value="handler">世界阶段函数</option><option value="scene">场景命令函数</option><option value="portable">纯 C / C++</option><option value="platform">含 EE / VU0 辅助代码</option><option value="vector">原盘含 VU0 指令</option></select>
+        <select id="release" aria-label="筛选批次"><option value="all">全部批次</option></select>
+      </div>
+    </div>
+    <div class="call-intro">
+      <span>点击地址查看调用关系</span>
+      <a href="#fn-30e7b0">战斗主循环</a><a href="#fn-306650">场景主循环</a>
+      <a href="#fn-303810">机体槽位</a><a href="#fn-302460">机体绘制</a><a href="#fn-307a70">战斗信息框</a><a href="#fn-2f1bf0">台词入队</a><a href="#fn-2f20b0">对话绘制</a>
+    </div>
+    <div class="box registry">
+      <table><thead><tr>
+        <th><button data-sort="pc">EE 地址</button></th><th><button data-sort="name">函数名</button></th>
+        <th class="num"><button data-sort="size">字节</button></th><th class="unit">源文件或范围</th><th><button data-sort="step">批次</button></th>
+      </tr></thead><tbody id="rows"></tbody></table>
+      <div class="row pager"><span id="interval" role="status"></span><div><button id="prev" aria-label="上一页">←</button><button id="next" aria-label="下一页">→</button></div></div>
+    </div>
+  </section>
+  <section id="evidence">
+    <div class="section-title"><div class="kicker">VERIFICATION</div><h2>复核记录</h2></div>
+    <div class="columns">
+      <div class="box"><h3>战斗核心逐批累计</h3><p class="source">点击批次查看新增的核心函数。<a href="#animation">另看独立构建</a></p><div id="history"></div></div>
+      <div class="box"><h3>联合构建核验（含鉴赏入口）</h3><div id="checks"></div>
+        <p class="links"><a href="matching/battle/mwlink.tsv">链接记录 ↗</a><a href="matching/battle/negative.tsv">反例检查 ↗</a><a href="matching/battle/build.json">构建摘要 ↗</a></p>
+      </div>
+    </div>
+    <details class="box" id="routes-box"><summary>ARMSX2 普通鉴赏追踪 <span id="route-count"></span></summary>
+      <p class="note">读取原盘与 v4 各自加载的代码。重编产物仅用于字节核验。各列时间均从即时档按下启动键开始计算。</p>
+      <table class="routes"><thead><tr><th>路径</th><th>阶段</th><th>分派次数</th><th>结束帧</th><th>返回帧</th></tr></thead><tbody id="route-list"></tbody></table>
+      <p class="links"><a href="../../docs/battle-wide-re1/world-routes.csv">路径记录 ↗</a><a href="../../docs/battle-wide-re1/world-stages.csv">每阶段命中 ↗</a><a href="../../docs/battle-wide-re1/world-variant.csv">版本差异 ↗</a></p>
+    </details>
+    <details class="box" id="objects"><summary>RE1-D · 按键、机体与影子 <span id="node-count"></span></summary>
+      <p class="note">日版原盘同一即时档。追踪普通鉴赏按键和对象内存，三条对照路径与上表重复，单独统计。返回时间以按下启动键为第 0 帧。</p>
+      <table class="routes"><thead><tr><th>按键</th><th>输入检查</th><th>计时锁定</th><th>头像上传</th><th>返回帧</th></tr></thead><tbody id="node-list"></tbody></table>
+      <p id="node-note"></p>
+      <p class="links"><a href="../../docs/battle-wide-re1/RE1-D.md">核对方法 ↗</a><a href="../../docs/battle-wide-re1/nodes.csv">对象记录 ↗</a><a href="matching/battle/playback.c">按键源码 ↗</a><a href="matching/battle/scene_tail.c">影子初始化 ↗</a></p>
+    </details>
+    <details class="box" id="cutins"><summary>场景命令与特写挂接 <span id="cutin-count"></span></summary>
+      <p>与世界阶段相同的 11 条普通鉴赏路径。排入命令 7 或 18 后，只有资源装入并绑定到场景部件才计作挂接。此处核对了命令与对象内存，未做画面验收。</p>
+      <table class="routes"><thead><tr><th>路径</th><th>标准排队</th><th>标准跳过</th><th>标准挂接</th><th>分屏挂接</th></tr></thead><tbody id="cutin-list"></tbody></table>
+      <p class="links"><a href="../../docs/battle-wide-re1/RE1-F.md">核对方法 ↗</a><a href="../../docs/battle-wide-re1/cutins.csv">特写追踪 ↗</a><a href="matching/battle/cutin_actions.c">特写加载 ↗</a><a href="matching/battle/scene_assets.c">图层开关 ↗</a></p>
+    </details>
+    <details class="box" id="range"><summary>统计范围与复现方法</summary>
+      <div id="method"></div>
+      <p id="call-note"></p>
+      <p>分派器使用 51 项跳转表。编号 4 与越界输入共用断言分支，处理函数按 50 个计算。命中次数受等待时长影响，不能衡量工作量或分支覆盖率。</p>
+      <p>世界脚本调用场景层分派器。场景层的 34 个命令中，15、30、31 共用同一函数，按 32 个入口计数。两组分派均包含在战斗引擎内。</p>
+      <p>日版 SP 没有可用的原始函数符号表。函数名和模块划分根据行为推断。区间外的共享函数、武器脚本、图像资源和画面验收均不计入进度。</p>
+      <p class="links"><a href="matching/battle/core.tsv">原盘函数边界 ↗</a><a href="matching/battle/README.md">战斗核心 ↗</a><a href="matching/README.md">鉴赏入口历史 ↗</a><a href="matching/COMPILER.md">编译器实验 ↗</a><a href="../../docs/battle-wide-re1/RE1-C.md">运行记录 ↗</a></p>
+    </details>
+  </section>
+</main>
+<dialog id="call-view" aria-labelledby="call-name">
+  <div class="call-head">
+    <div class="row"><div class="kicker" id="call-address"></div><button id="close-calls" aria-label="关闭调用关系" autofocus>关闭 ×</button></div>
+    <h2 class="mono" id="call-name"></h2>
+    <div id="call-meta"></div>
+    <p id="call-desc"></p>
+  </div>
+  <div class="call-body">
+    <div class="call-block"><h3 id="from-title"></h3><div id="calls-from"></div></div>
+    <div class="call-block"><h3 id="to-title"></h3><div id="calls-to"></div></div>
+  </div>
+  <p class="call-foot">仅列战斗区间内的直接调用和尾跳转。点函数继续追踪，展开位置可查看指令地址。位置数与运行次数分开统计。</p>
+</dialog>
+<footer class="wrap row"><span>SUPER ROBOT WARS Z　 /　 BATTLE ANIMATION</span><a href="#top">回到顶部 ↑</a></footer>
+</body>
+</html>

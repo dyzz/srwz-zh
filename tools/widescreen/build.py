@@ -92,7 +92,14 @@ def graphics_layout(edition):
         "best": (0x1CDC50, 0x5A42D8),
         "sp": (0x1D0F70, 0x62DEF8),
     }[edition]
+    # Primary battle layer submission and horizontal tile rejection.
+    battle_call, battle_draw, cull = {
+        "original": (0x308730, 0x2F7060, 0x2F63A8),
+        "best": (0x308B00, 0x2F7430, 0x2F6778),
+        "sp": (0x30EC30, 0x2FD040, 0x2FC388),
+    }[edition]
     defs = dict(
+        BATTLE_DRAW=battle_draw, BATTLE_CULL=cull,
         HELP_STATE=help_state,
         MOVIE_PIXELS={"original": 0x59BF88, "best": 0x59C788, "sp": 0x624E88}[edition],
         COMPASS_VECTOR=compass_vector,
@@ -108,7 +115,14 @@ def graphics_layout(edition):
     hooks = {command: ("right_menu", True), unit_menu: ("right_menu", True),
              map_call: ("map_projection", True), hud_call: ("hud_submit", True),
              help_call: ("help_submit", True), display: ("display_output", False)}
+    hooks[battle_call] = ("battle_layer", True)
+    hooks[cull - 0x118] = ("battle_row", False)
     checks = {
+        cull - 0x118: 0x90E70016, cull - 0x114: 0x3144FFFF,
+        battle_call: branch(battle_draw),
+        cull: 0x8527021C, cull + 4: 0x0107382A,
+        cull + 8: 0x14E002A7, cull + 12: 0,
+        cull + 16: 0x8527021E, cull + 20: 0x00E3082A,
         help_call: branch(hud_submit),
         help_call - 0x614: 0x8C220000 | (help_state & 0xFFFF),  # lw v0,state(at)
         command: 0x0320F809,
@@ -173,6 +187,7 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     if elf.get(ed.cave[0], len(code)) != code:
         raise ValueError("language build differs from the input disc")
     defs, graphics_hooks, checks = graphics_layout(edition)
+    graphics_hooks[defs["BATTLE_CULL"]] = ("battle_cull", False)
     defs.update(caption_layout(elf, edition))
     pixels = Path(__file__).with_name("default-bezel.rgbx").read_bytes()
     if len(pixels) != 2 * 40 * 112 * 4:

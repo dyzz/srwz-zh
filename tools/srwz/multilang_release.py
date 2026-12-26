@@ -96,6 +96,7 @@ def freeze(root, version, directory, xdelta, *, check_only=False):
             copy_file(directory / f'multilang-{edition}-release.iso', target)
             require(assembly['output'] == wide['input'] == identity(file_lock(root, middle)),
                     'wide build does not derive from assembled disc')
+            require('battle' in wide, 'the 16:9 battles are not on this disc')
             require(wide['output'] == music['input'], 'music player build does not derive from widescreen disc')
             require(assembly['edition'] == wide['edition'] == music['edition'] == edition
                     and music['output'] == identity(file_lock(root, target)), 'final disc differs from music player receipt')

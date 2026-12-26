@@ -1,0 +1,74 @@
+/* MIPS and wasm32 need the same EE record layout. */
+#include "map_setup.h"
+
+#define SIZE(T, n) _Static_assert(sizeof(T) == n, #T)
+#define OFF(T, field, n) _Static_assert(AK_OFFSET(T, field) == n, #T "." #field)
+
+SIZE(void *, 4);
+SIZE(PilotEntry, AK_VERSION(176, 178));
+OFF(PilotEntry, text, 2);
+OFF(PilotEntry, special, 86);
+SIZE(MapUnit, 244);
+OFF(MapUnit, model, 168);
+OFF(MapUnit, pilots, 176);
+OFF(MapUnit, max_hp, 212);
+OFF(MapUnit, hp, 216);
+OFF(MapUnit, max_en, 240);
+OFF(MapUnit, en, 242);
+OFF(Squad, members, 8);
+OFF(Squad, key, 25);
+OFF(Squad, faction, 37);
+OFF(Squad, x, 108);
+OFF(Squad, y, 109);
+OFF(Squad, layer, 117);
+SIZE(Encounter, 4372);
+OFF(Encounter, source, 8);
+OFF(Encounter, kinds, 108);
+OFF(Encounter, target, 1244);
+OFF(Encounter, playback_id, 4368);
+OFF(Encounter, option, 4370);
+SIZE(SourceOrder, 40);
+OFF(SourceOrder, squad, 8);
+OFF(SourceOrder, weapon_info, 20);
+OFF(SourceOrder, partners, 24);
+OFF(SourceOrder, backup, 28);
+OFF(SourceOrder, combined, 36);
+SIZE(TargetOrder, 40);
+OFF(TargetOrder, squad, 8);
+OFF(TargetOrder, amount, 12);
+OFF(TargetOrder, response, 22);
+OFF(TargetOrder, barrier, 23);
+OFF(TargetOrder, payer, 24);
+OFF(TargetOrder, cover, 36);
+SIZE(Result, 12);
+SIZE(Resolutions, 10092);
+OFF(Resolutions, results, 240);
+OFF(Resolutions, active, 6960);
+OFF(Resolutions, actions, 10084);
+OFF(Resolutions, counter, 10088);
+SIZE(TurnWork, 68);
+OFF(TurnWork, guard, 48);
+OFF(TurnWork, payer, 60);
+SIZE(MapCell, 8);
+SIZE(Terrain, 28);
+OFF(Terrain, surface, 25);
+OFF(Terrain, upper, 26);
+OFF(Terrain, lower, 27);
+SIZE(ActionCodes, 80);
+SIZE(CombinedList, 84);
+SIZE(BackupList, 20);
+SIZE(PartnerList, 32);
+SIZE(WeaponBits, 28);
+OFF(WeaponBits, active, 10);
+OFF(WeaponBits, group, 27);
+SIZE(FormSlot, 8);
+OFF(MapUnit, weapons, 0);
+SIZE(MapInfo, 48);
+SIZE(ActorInfo, 200);
+OFF(ActorInfo, pilot_count, 195);
+OFF(TeamInfo, background, 1612);
+SIZE(ActionInfo, 304);
+SIZE(Context, AK_VERSION(4256, 4296));
+OFF(Context, teams, AK_VERSION(64, 80));
+OFF(Context, actions, AK_VERSION(3328, 3344));
+OFF(Context, action_count, AK_VERSION(4240, 4256));

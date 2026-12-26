@@ -50,6 +50,8 @@
 | [STAGE_TEXT_REPACK_INVENTORY.md](STAGE_TEXT_REPACK_INVENTORY.md) | STAGE 剧情文本重排清单 |
 | [WORK_DIRECTORY_LAYOUT.md](WORK_DIRECTORY_LAYOUT.md) | 本地 work 目录 |
 | [WRITEBACK_CONTRACT.md](WRITEBACK_CONTRACT.md) | 语料与二进制写回契约 |
+| [battle-wide-sp-v23/README.md](battle-wide-sp-v23/README.md) | 三版 16:9 战斗动画：做法、写进镜像、验证与已知缺口 |
+| [BATTLE_WIDE_ENGINE.md](BATTLE_WIDE_ENGINE.md) | 战斗引擎结构与 16:9 实验沿革（v4～v22） |
 
 ## 三语与简繁一张碟
 

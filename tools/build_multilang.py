@@ -11,6 +11,10 @@ frontend, a Traditional region does everything that does not read one and goes o
 announce their components. The three discs are laid out at the same time once every build has passed;
 nothing is published before that.
 
+A release goes on with the 16:9 display and battles: multilang-<edition>-wide.iso. The battles come out of
+packages made beforehand (build/battle-wide, tools/widescreen/battle_data.py). The built-in music player
+comes last: multilang-<edition>-release.iso.
+
 Usage: build_multilang.py [--editions original,best,sp] [--release-version 0.5.1]
 SP language tools need NumPy and Pillow: set SRWZ_LANGUAGE_PYTHON to an interpreter that has them when this one does not.
 Each language's text is static. For an editorial report run tools/zh_hant/preflight.py separately.
@@ -209,6 +213,42 @@ def assemble(edition: str, out: Path, force: bool) -> None:
     atomic_json(cache, proof())
 
 
+def battle_package(edition: str) -> Path:
+    return ROOT / f"build/battle-wide/{edition}.pack"
+
+
+def check_battle(editions: list[str]) -> None:
+    """What a release needs for its 16:9 battles, as far as it can be told before there is a disc."""
+    missing = [str(path) for path in map(battle_package, editions) if not path.is_file()]
+    if missing:
+        raise SystemExit(f"no 16:9 battle data: make {', '.join(missing)} with "
+                         "tools/widescreen/battle_data.py pack (its usage says from what)")
+    run("battle-code", [language_python(), str(ROOT / "tools/widescreen/battle_code.py"), "--check"])
+    for edition in editions:
+        profile = json.loads((ROOT / f"config/editions/{edition}/edition.json").read_text(encoding="utf-8"))
+        check_battle_data(edition, ROOT / profile["source_iso"]["path"], "--tables")
+
+
+def check_battle_data(edition: str, disc: Path, *options: str) -> None:
+    run(f"battle-check-{edition}", [language_python(), str(ROOT / "tools/widescreen/battle_data.py"), "check",
+                                    str(disc), str(battle_package(edition)), *options])
+
+
+def widescreen(edition: str, disc: Path, output: Path) -> None:
+    """Add the 16:9 display, then the battles; only the disc with both gets the name `output`."""
+    display = output.with_suffix(".partial.iso")
+    run(f"widescreen-{edition}", [
+        language_python(), str(ROOT / "tools/widescreen/build.py"), edition, str(disc), str(display),
+        str(ROOT / f"build/multilang/widescreen-{edition}"), "--replace",
+    ])
+    run(f"battle-{edition}", [
+        language_python(), str(ROOT / "tools/widescreen/battle.py"), edition, str(display), str(output),
+        str(battle_package(edition)), "--replace",
+    ])
+    display.unlink()
+    display.with_suffix(".receipt.json").unlink()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--editions", default="original,best,sp")
@@ -233,6 +273,8 @@ def main() -> None:
 
 def build_discs(args, editions: list[str], languages: list[str]) -> None:
     started = time.perf_counter()
+    if args.release_version:
+        check_battle(editions)
     run("corpus-coverage", [language_python(), str(ZH_HANT / "fill_corpora.py"), "--check"])
     run("check-intertitles", [language_python(), str(ZH_HANT / "author_intertitles.py"), "--check"])
     # One badge refresh before the parallel builds, so none of them rewrites a file another is capturing.
@@ -296,6 +338,9 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
     with ThreadPoolExecutor(max_workers=len(editions)) as pool:
         for job in [pool.submit(finish, edition) for edition in editions]:
             job.result()
+    if args.release_version:
+        for edition in editions:
+            check_battle_data(edition, args.out_dir / f"multilang-{edition}.iso")
     if args.release_version and "sp" in editions:
         # The resource compiler uses sparse views. Bind their logical images to independent,
         # single-language SP candidate readbacks before allowing a release freeze.
@@ -306,13 +351,10 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
                 job.result()
     if args.release_version:
         for edition in editions:
-            run(f"widescreen-{edition}", [
-                language_python(), str(ROOT / "tools/widescreen/build.py"), edition,
-                str(args.out_dir / f"multilang-{edition}.iso"),
-                str(args.out_dir / f"multilang-{edition}-wide.iso"),
-                str(ROOT / f"build/multilang/widescreen-{edition}"), "--replace",
-            ])
-            # Last: the music player's address depends on the widescreen segment. It does nothing without a music pack.
+            widescreen(edition, args.out_dir / f"multilang-{edition}.iso",
+                       args.out_dir / f"multilang-{edition}-wide.iso")
+            # Last: the music player lies behind the widescreen segment and the battle code.
+            # It does nothing without a music pack.
             run(f"music-player-{edition}", [
                 language_python(), str(ROOT / "tools/special_disc/vocal_bgm/builtin.py"), edition,
                 str(args.out_dir / f"multilang-{edition}-wide.iso"),

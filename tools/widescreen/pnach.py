@@ -150,6 +150,9 @@ def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
     writes.update(
         {addr: branch(sy[label], link) for addr, (label, link) in hooks.items()}
     )
+    # Boot-only PNACH has no classic toggle. Keep the 4 KiB HD prefix intact.
+    writes[defs["BATTLE_CULL"]] = 0x2407FDE0  # addiu a3,zero,-544
+    writes[defs["BATTLE_CULL"] + 16] = 0x24070220
     writes[display + 4] = 0
     lines.append("// Heap reservation and graphics hook sites.")
     for addr, word in sorted(writes.items()):

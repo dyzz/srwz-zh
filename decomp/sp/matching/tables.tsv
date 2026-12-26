@@ -1,0 +1,10 @@
+unit	symbol	address	size	section
+shortcuts	mode_map	0x49ff10	7	data
+dispatch	dispatch_table	0x4a0970	68	data
+member	member_cases	0x4c2470	28	rodata
+shortcuts	pilot_cases	0x4c24d0	28	rodata
+options_panel	option_cases	0x4c2650	64	rodata
+settings	settings_cases	0x4c3600	124	rodata
+actions	actions_cases	0x4c3680	32	rodata
+pop	pop_cases	0x4c36a0	60	rodata
+validate	validation_maps	0x4cacec	14	sdata

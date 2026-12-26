@@ -1,6 +1,55 @@
 .ifdef EXTERNAL_HUD
 .section .wide_hud,"awx",@progbits
 .endif
+# display_output consumes this marker every field, including on the way
+# back to the map. Keep the normal HUD transform for actors and dialogue.
+battle_layer:
+.ifndef PNACH
+        lw      $t0,wide_enabled
+        beqz    $t0,battle_native
+.endif
+        li      $t0,4
+        lui     $t1,%hi(map_drawn)
+        j       BATTLE_DRAW
+        sw      $t0,%lo(map_drawn)($t1)
+.ifndef PNACH
+battle_native:
+        j       BATTLE_DRAW
+        nop
+
+# The displaced slt in the jump delay slot only clobbers a3. Recompute it
+# from the original bounds in classic mode, or the panning bounds in wide.
+battle_cull:
+        lw      $a3,wide_enabled
+        beqz    $a3,battle_classic
+        slti    $a3,$t0,-544
+        bnez    $a3,battle_skip
+        li      $a3,544
+        j       BATTLE_CULL+20
+        nop
+battle_skip:
+        j       BATTLE_CULL+0xaa8
+        nop
+battle_classic:
+        lh      $a3,540($t1)
+        j       BATTLE_CULL+8
+        slt     $a3,$t0,$a3
+.endif
+# Panning can exhaust a 960-unit wrapping row at x=480. Let the last
+# tile finish, then wrap normally up to x=544. t2 stays the UV period.
+battle_row:
+.ifndef PNACH
+        lw      $at,wide_enabled
+        beqz    $at,battle_row_done
+.endif
+        xori    $at,$a0,960
+        bnez    $at,battle_row_done
+        li      $at,544
+        sw      $at,272($sp)
+        li      $a0,1120
+battle_row_done:
+        j       BATTLE_CULL-0x110
+        lbu     $a3,22($a3)
 # The native UI submits one contiguous GIF stream after the field's world pass.
 # Keep world matrices and texture coordinates intact. Map UI vertices and
 # horizontal clip intervals to the same centered 4:3 layout.
@@ -181,6 +230,7 @@ hud_quick_state:
         beql    $t5,$t6,hud_color_quad
         sw      $zero,28($sp)
 hud_quick_background:
+hud_keep_packed:
         # The backdrop uses packed GIF tags. Advance over the tag without
         # transforming its native vertices or scissor.
         bnez    $t2,hud_format
@@ -229,7 +279,6 @@ hud_standard:
         lwu     $t5,0($a1)
         li      $t6,0x79006c00
         bne     $t5,$t6,hud_test_scene
-        nop
         lw      $t5,-24($a1)           # preceding REGLIST PRIM/RGBAQ
         sll     $t6,$t5,8
         # Advance the ten-sprite fill before sharing the black-quad fade.
@@ -627,70 +676,55 @@ hud_text_visible:                       # deferred glyphs can follow an opaque w
 hud_scene_checked:
         # SP menus fade with a black sprite; battle animation uses a strip.
         bnez    $t2,hud_after_matte
+        # The battle compositor emits an opaque shutter and a separate
+        # gradient at the same depth. Keep them aligned through the wipe.
+        xori    $t5,$ra,4
+        bnez    $t5,hud_regular_matte
+        andi    $t5,$t1,255
+        xori    $t5,$t5,0x41
+        bnez    $t5,hud_after_matte
+        lw      $t5,24($a1)
+        li      $t6,0x81ff0
+        beq     $t5,$t6,hud_keep_packed
+        # Portrait dim (0x81e00) and split-squad hit flash (0x819a0).
+        # Keep the native vertical scissor for the two independent halves.
+        addiu   $t6,$t6,-0x1f0
+        beq     $t5,$t6,hud_keep_packed
+        addiu   $t6,$t6,-0x460
+        beq     $t5,$t6,hud_skip_packed
+        multu   $a2,$a3
+hud_regular_matte:
         li      $t5,0x441
         beq     $t1,$t5,hud_check_matte
         lui     $t5,4
         ori     $t5,$t5,0x4441
         bne     $t1,$t5,hud_after_matte
 hud_check_matte:
-        ld      $t5,0($a1)
-        bnez    $t5,hud_full_field      # colored: map-script tint, no fade weight
-        lwu     $t5,8($a1)
-        bnez    $t5,hud_full_field
-        lhu     $t5,20($a1)
-        li      $t6,0x7900
+        # Only fixed scenes need bezel opacity. Fields keep a verified
+        # full-screen rectangle in native coordinates regardless of tint.
+        ld      $t5,16($a1)
+        dli     $t6,0x790000006c00
         bne     $t5,$t6,hud_after_matte
-        lhu     $t5,16($a1)
-        lhu     $t6,32($a1)
-        li      $t8,0x6200             # horizontal shutter moving in from left
-        beq     $t5,$t8,hud_left_wipe
-        li      $t8,0x9e00
-        beq     $t5,$t8,hud_right_wipe
-        li      $t8,0x6c00
-        bne     $t5,$t8,hud_after_matte
-        li      $t8,0x9400
-        bne     $t6,$t8,hud_after_matte
-        li      $t6,10240
-        b       hud_wipe_alpha
-        lbu     $t5,12($a1)
-hud_right_wipe:
-        li      $t8,0x9400
-        b       hud_wipe_width
-        subu    $t6,$t8,$t6
-hud_left_wipe:
-        addiu   $t6,$t6,-0x6c00
-hud_wipe_width:
-        blez    $t6,hud_after_matte
-        lbu     $t5,12($a1)
-        sltiu   $t8,$t6,10240
-        beqzl   $t8,hud_wipe_alpha
-        li      $t6,10240
-hud_wipe_alpha:
-        multu   $t5,$t6
-        mflo    $t5
-        li      $t8,10240
-        divu    $zero,$t5,$t8
-        mflo    $t5
-        li      $t6,128
-        subu    $t6,$t6,$t5
-        bltzl   $t6,hud_store_matte          # saturate GS alpha above 0x80
-        move    $t6,$zero
-hud_store_matte:
-        sw      $t6,20($sp)
-        # A full-field black composite covers the widened tactical map.
-        # Its opacity also drives the bezel above. Keep smaller panels and
-        # partial shutters on the ordinary HUD path. Map scripts also tint the
-        # field (white flash, grey) with one colored sprite over the same rect.
-hud_full_field:
-        beqz    $ra,hud_after_matte
         xori    $t5,$a2,1
         bnez    $t5,hud_after_matte
-        li      $t6,0x7900
-        ld      $t5,16($a1)
-        dsll32  $t6,$t6,0
-        ori     $t6,$t6,0x6c00          # upper left
-        bne     $t5,$t6,hud_after_matte
         li      $t8,3
+        bnez    $ra,hud_full_field
+        ld      $t5,0($a1)
+        bnez    $t5,hud_after_matte
+        lwu     $t5,8($a1)
+        bnez    $t5,hud_after_matte
+        lhu     $t5,32($a1)
+        xori    $t5,$t5,0x9400
+        bnez    $t5,hud_after_matte
+        lbu     $t5,12($a1)
+        li      $t6,128
+        subu    $t6,$t6,$t5
+        bltzl   $t6,hud_store_matte
+        move    $t6,$zero
+hud_store_matte:
+        b       hud_after_matte
+        sw      $t6,20($sp)
+hud_full_field:
         addiu   $t7,$a1,32
         beq     $a3,$t8,hud_matte_bottom   # packed two-corner sprite
         li      $t8,0x8700

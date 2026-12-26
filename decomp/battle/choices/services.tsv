@@ -1,0 +1,242 @@
+edition	symbol	address	calls	outside	example	owners
+original	allocate_bytes	0x1003d0	2	91	0x1005f8	allocate_store init_portraits
+original	free_bytes	0x100440	10	112	0x100610	battle_drive release_indices clear_store release_portraits
+original	alloc_object	0x1005d0	11	759	0x100be8	open_animation request_background request_actor request_extra request_standard request_split request_scene await_scene request_member queue_turn start_battle
+original	__dl__FPv	0x100610	1	586	0x100bac	destroy_store
+original	finish_upload	0x10d258	2	32	0x138730	upload_portrait
+original	init_upload	0x10d570	2	25	0x1388b0	upload_portrait
+original	send_upload	0x10d898	2	20	0x138724	upload_portrait
+original	project_vector	0x10e978	4	33	0x13ffd8	measure_view
+original	matrix_product	0x10e9f8	2	43	0x10f9d0	scale_basis prepend_matrix
+original	vector_add	0x10ee88	1	7	0x146aa0	add_vector
+original	vector_product	0x10ef58	1	8	0x1add0c	multiply_vector
+original	vector_translate	0x10f028	1	20	0x10f7a4	translate_basis
+original	unit_matrix	0x10f2a0	10	31	0x10f754	append_transform clear_transform half_transform screen_transform scale_basis
+original	sync_transfer	0x11b2e0	4	95	0x1001f0	upload_portrait
+original	ease_value	0x12b3b0	2	9	0x137cf0	tick_shake
+original	gif_tag	0x135da0	4	23	0x18b080	draw_portrait draw_tile
+original	gif_ad	0x135e00	15	52	0x135e8c	draw_portrait draw_tile
+original	gif_rgba	0x135e60	2	29	0x1eb900	draw_portrait draw_tile
+original	gif_xyz	0x135ea0	4	39	0x1a6dc0	draw_portrait draw_tile
+original	gif_uv	0x135ed0	4	10	0x209030	draw_portrait draw_tile
+original	upload_block	0x136150	3	58	0x1558dc	upload_pixels upload_colors
+original	resolve_file	0x138c60	1	19	0x139338	animation_file_id
+original	read_index	0x1392c0	1	6	0x140d74	load_index
+original	loading	0x1395f0	12	36	0x1407b0	portrait_status load_background load_actor await_extra await_standard await_split await_scene await_triple await_member await_bundle load_world
+original	request_data	0x1397d0	10	20	0x180340	request_background request_actor request_extra request_standard request_split request_scene request_triple request_member request_bundle request_world
+original	release_data	0x139920	4	56	0x13a078	portrait_status reset_data
+original	draw_text_run	0x13a290	1	6	0x13a1ec	set_draw_offset
+original	mark_text_dirty	0x13ac90	1	68	0x142a48	finish
+original	draw_end	0x13aca0	1	4	0x13ac20	finish
+original	weapon_available	0x148660	1	26	0x1beea8	choose_form
+original	combined_cost	0x148c20	1	19	0x185514	collect_sources
+original	story_flag	0x14b3c0	2	24	0x177bf0	add_member
+original	squad_layer	0x15ba20	1	33	0x158e98	build_teams
+original	sincos_xy	0x15db50	1	11	0x13fd8c	rotate_xy
+original	load_unit_tile	0x172e20	1	1	0x173444	cache_unit_icon
+original	queue_unit_tile	0x173050	1	2	0x173304	cache_unit_icon
+original	portrait_request	0x180090	3	5	0x1d3a0c	begin_portraits portrait_status
+original	pilot_portrait	0x180910	1	5	0x18012c	add_member
+original	send_channel	0x180e80	5	9	0x1550bc	tick_child
+original	play_demo_sound	0x181350	1	31	0x1417ac	battle_drive
+original	start_channel	0x181830	2	4	0x1550a0	advance_line prepare_layer_data
+original	channel_pending	0x181a20	2	2	0x2092fc	prepare_layer_data render_cues
+original	stop_cues	0x181ef0	2	2	0x142c88	battle_drive release_cues
+original	stop_demo_sound	0x181f50	2	5	0x141eb8	battle_drive
+original	link_id	0x184db0	1	8	0x2571bc	collect_sources
+original	end_cue	0x189490	4	4	0x142b28	battle_drive restore_group restore_target relay_layer
+original	bank_pending	0x1894a0	5	62	0x1395f8	battle_drive await_bank
+original	wait_sound	0x189b70	2	2	0x140d14	battle_drive
+original	load_bank	0x18a890	2	3	0x154c10	battle_drive request_bank
+original	reset_sequence_state	0x18dd10	1	6	0x14073c	build_timeline
+original	texture_picture	0x197380	1	7	0x23c4ec	bind_texture
+original	texture_address	0x197470	1	1	0x23c528	bind_texture
+original	texture_palette	0x197550	1	7	0x23c5f8	bind_texture
+original	copy_data	0x19dd70	2	96	0x1040d4	setup_layers
+original	fill_bytes	0x19df28	2	36	0x10079c	init_cue_data
+original	script_error	0x19f0c8	26	50	0x1390d0	reserve_tags bin_at free_shadow append_cue render_cues resource_at free_children tick_background attach_actor_part attach_other_part tick_child tick_fade tick_overlay request_actor bind_actor tick_actor start_part queue_standard_cues tick_scene standard_cutin split_cutin battle_tick
+original	next_random	0x19fa70	3	25	0x1560b0	choose_weighted_line tick_shake request_triple
+original	format_path	0x1a07a8	2	225	0x138e08	animation_file_id load_index
+original	copy_string	0x1a0d88	5	323	0x104bb0	expand_line advance_line prepare_layer_data
+original	byte_length	0x1a0ea0	1	118	0x104b8c	cue_text
+original	copy_n	0x1a1190	1	93	0x124094	expand_line
+original	find_string	0x1a1350	1	5	0x19540c	expand_line
+original	asset_chunk	0x1c7160	14	51	0x143da8	load_background load_actor await_extra await_standard await_split await_scene await_member
+original	response_cost	0x259a60	1	8	0x1cbcc4	fill_target
+original	barrier_cost	0x259ab0	1	5	0x1cbd20	fill_target
+original	clear_costs	0x259cf0	1	5	0x1ccae4	prepare_animation
+original	use_response	0x259d30	1	3	0x1cbca8	fill_target
+original	use_barrier	0x259dc0	1	3	0x1cbd08	fill_target
+original	member_variants	0x272980	1	2	0x17dbe0	list_variants
+original	pilot_state_a	0x278190	1	10	0x18099c	add_member
+original	pilot_state_b	0x278230	1	2	0x278680	add_member
+original	secondary_form	0x27f4e0	1	2	0x1cb6f0	collect_sources
+original	unit_state_c	0x2897b0	1	4	0x1836b8	add_member
+original	unit_state_b	0x289800	1	3	0x25dad8	add_member
+original	unit_state_d	0x28bd80	1	3	0x2786b0	add_member
+original	unit_state_a	0x28c100	1	7	0x258ed4	add_member
+original	get_effect	0x28c560	1	10	0x1cbc6c	fill_target
+original	has_variants	0x28cf10	1	12	0x1ddac8	attack_kind
+original	redirect_squad	0x3a1710	1	3	0x355028	build_teams
+original	resolve_squad	0x3a1770	1	17	0x2e1ca8	build_teams
+best	allocate_bytes	0x1003d0	2	91	0x1005f8	allocate_store init_portraits
+best	free_bytes	0x100440	10	112	0x100610	battle_drive release_indices clear_store release_portraits
+best	alloc_object	0x1005d0	11	759	0x100be8	open_animation request_background request_actor request_extra request_standard request_split request_scene await_scene request_member queue_turn start_battle
+best	__dl__FPv	0x100610	1	586	0x100bac	destroy_store
+best	finish_upload	0x10d258	2	32	0x138730	upload_portrait
+best	init_upload	0x10d570	2	25	0x1388b0	upload_portrait
+best	send_upload	0x10d898	2	20	0x138724	upload_portrait
+best	project_vector	0x10e978	4	33	0x13ffd8	measure_view
+best	matrix_product	0x10e9f8	2	43	0x10f9d0	scale_basis prepend_matrix
+best	vector_add	0x10ee88	1	7	0x146aa0	add_vector
+best	vector_product	0x10ef58	1	8	0x1ae0cc	multiply_vector
+best	vector_translate	0x10f028	1	20	0x10f7a4	translate_basis
+best	unit_matrix	0x10f2a0	10	31	0x10f754	append_transform clear_transform half_transform screen_transform scale_basis
+best	sync_transfer	0x11b2e0	4	95	0x1001f0	upload_portrait
+best	ease_value	0x12b3b0	2	9	0x137cf0	tick_shake
+best	gif_tag	0x135da0	4	23	0x18b420	draw_portrait draw_tile
+best	gif_ad	0x135e00	15	52	0x135e8c	draw_portrait draw_tile
+best	gif_rgba	0x135e60	2	29	0x1ebcc0	draw_portrait draw_tile
+best	gif_xyz	0x135ea0	4	39	0x1a7180	draw_portrait draw_tile
+best	gif_uv	0x135ed0	4	10	0x2093f0	draw_portrait draw_tile
+best	upload_block	0x136150	3	58	0x155c7c	upload_pixels upload_colors
+best	resolve_file	0x138c60	1	19	0x139338	animation_file_id
+best	read_index	0x1392c0	1	6	0x140d74	load_index
+best	loading	0x1395f0	12	36	0x1407b0	portrait_status load_background load_actor await_extra await_standard await_split await_scene await_triple await_member await_bundle load_world
+best	request_data	0x1397d0	10	20	0x1806e0	request_background request_actor request_extra request_standard request_split request_scene request_triple request_member request_bundle request_world
+best	release_data	0x139920	4	56	0x13a078	portrait_status reset_data
+best	draw_text_run	0x13a290	1	6	0x13a1ec	set_draw_offset
+best	mark_text_dirty	0x13ac90	1	68	0x142a48	finish
+best	draw_end	0x13aca0	1	4	0x13ac20	finish
+best	weapon_available	0x148660	1	26	0x1bf268	choose_form
+best	combined_cost	0x148c20	1	19	0x1858b4	collect_sources
+best	story_flag	0x14b3c0	2	24	0x177f90	add_member
+best	squad_layer	0x15bdc0	1	33	0x159238	build_teams
+best	sincos_xy	0x15def0	1	11	0x13fd8c	rotate_xy
+best	load_unit_tile	0x1731c0	1	1	0x1737e4	cache_unit_icon
+best	queue_unit_tile	0x1733f0	1	2	0x1736a4	cache_unit_icon
+best	portrait_request	0x180430	3	5	0x1d3dcc	begin_portraits portrait_status
+best	pilot_portrait	0x180cb0	1	5	0x1804cc	add_member
+best	send_channel	0x181220	5	9	0x15545c	tick_child
+best	play_demo_sound	0x1816f0	1	31	0x1417ac	battle_drive
+best	start_channel	0x181bd0	2	4	0x155440	advance_line prepare_layer_data
+best	channel_pending	0x181dc0	2	2	0x2096bc	prepare_layer_data render_cues
+best	stop_cues	0x182290	2	2	0x142c88	battle_drive release_cues
+best	stop_demo_sound	0x1822f0	2	5	0x141eb8	battle_drive
+best	link_id	0x185150	1	8	0x25757c	collect_sources
+best	end_cue	0x189830	4	4	0x142b28	battle_drive restore_group restore_target relay_layer
+best	bank_pending	0x189840	5	62	0x1395f8	battle_drive await_bank
+best	wait_sound	0x189f10	2	2	0x140d14	battle_drive
+best	load_bank	0x18ac30	2	3	0x154fb0	battle_drive request_bank
+best	reset_sequence_state	0x18e0b0	1	6	0x14073c	build_timeline
+best	texture_picture	0x197720	1	7	0x23c8ac	bind_texture
+best	texture_address	0x197810	1	1	0x23c8e8	bind_texture
+best	texture_palette	0x1978f0	1	7	0x23c9b8	bind_texture
+best	copy_data	0x19e110	2	96	0x1040d4	setup_layers
+best	fill_bytes	0x19e2c8	2	36	0x10079c	init_cue_data
+best	script_error	0x19f468	26	50	0x1390d0	reserve_tags bin_at free_shadow append_cue render_cues resource_at free_children tick_background attach_actor_part attach_other_part tick_child tick_fade tick_overlay request_actor bind_actor tick_actor start_part queue_standard_cues tick_scene standard_cutin split_cutin battle_tick
+best	next_random	0x19fe10	3	25	0x156450	choose_weighted_line tick_shake request_triple
+best	format_path	0x1a0b48	2	225	0x138e08	animation_file_id load_index
+best	copy_string	0x1a1128	5	323	0x104bb0	expand_line advance_line prepare_layer_data
+best	byte_length	0x1a1240	1	118	0x104b8c	cue_text
+best	copy_n	0x1a1530	1	93	0x124094	expand_line
+best	find_string	0x1a16f0	1	5	0x1957ac	expand_line
+best	asset_chunk	0x1c7520	14	51	0x143da8	load_background load_actor await_extra await_standard await_split await_scene await_member
+best	response_cost	0x259e20	1	8	0x1cc084	fill_target
+best	barrier_cost	0x259e70	1	5	0x1cc0e0	fill_target
+best	clear_costs	0x25a0b0	1	5	0x1ccea4	prepare_animation
+best	use_response	0x25a0f0	1	3	0x1cc068	fill_target
+best	use_barrier	0x25a180	1	3	0x1cc0c8	fill_target
+best	member_variants	0x272d40	1	2	0x17df80	list_variants
+best	pilot_state_a	0x278550	1	10	0x180d3c	add_member
+best	pilot_state_b	0x2785f0	1	2	0x278a40	add_member
+best	secondary_form	0x27f8a0	1	2	0x1cbab0	collect_sources
+best	unit_state_c	0x289b70	1	4	0x183a58	add_member
+best	unit_state_b	0x289bc0	1	3	0x25de98	add_member
+best	unit_state_d	0x28c150	1	3	0x278a70	add_member
+best	unit_state_a	0x28c4d0	1	7	0x259294	add_member
+best	get_effect	0x28c930	1	10	0x1cc02c	fill_target
+best	has_variants	0x28d2e0	1	12	0x1dde88	attack_kind
+best	redirect_squad	0x3a1ee0	1	3	0x355628	build_teams
+best	resolve_squad	0x3a1f40	1	17	0x2e2078	build_teams
+sp	allocate_bytes	0x1003d0	2	166	0x100588	allocate_store init_portraits
+sp	free_bytes	0x100440	6	236	0x1005a0	release_indices clear_store release_portraits
+sp	alloc_object	0x100560	11	1031	0x100b78	open_animation request_background request_actor request_extra request_standard request_split request_scene await_scene request_member queue_turn start_battle
+sp	__dl__FPv	0x1005a0	1	669	0x100b3c	destroy_store
+sp	finish_upload	0x10d1e8	2	40	0x1390c0	upload_portrait
+sp	init_upload	0x10d500	2	30	0x139240	upload_portrait
+sp	send_upload	0x10d828	2	25	0x1390b4	upload_portrait
+sp	project_vector	0x10e908	4	33	0x140a88	measure_view
+sp	matrix_product	0x10e988	2	43	0x10f960	scale_basis prepend_matrix
+sp	vector_add	0x10ee18	1	7	0x147d80	add_vector
+sp	vector_product	0x10eee8	1	8	0x1b1a9c	multiply_vector
+sp	vector_translate	0x10efb8	1	23	0x10f734	translate_basis
+sp	unit_matrix	0x10f230	10	34	0x10f6e4	append_transform clear_transform half_transform screen_transform scale_basis
+sp	sync_transfer	0x11b260	4	105	0x1001f0	upload_portrait
+sp	ease_value	0x12bb30	2	9	0x138680	tick_shake
+sp	gif_tag	0x136530	4	24	0x18cd10	draw_portrait draw_tile
+sp	gif_ad	0x136590	15	52	0x13661c	draw_portrait draw_tile
+sp	gif_rgba	0x1365f0	2	33	0x1ef860	draw_portrait draw_tile
+sp	gif_xyz	0x136630	4	43	0x1aaab0	draw_portrait draw_tile
+sp	gif_uv	0x136660	4	10	0x20d930	draw_portrait draw_tile
+sp	upload_block	0x136ae0	3	85	0x1367a8	upload_pixels upload_colors
+sp	resolve_file	0x139680	1	20	0x139d60	animation_file_id
+sp	read_index	0x139ce0	1	6	0x141884	load_index
+sp	loading	0x13a010	13	38	0x1412a0	portrait_status phase_wait load_background load_actor await_extra await_standard await_split await_scene await_triple await_member await_bundle load_world
+sp	request_data	0x13a1f0	11	22	0x181d30	request_demo request_background request_actor request_extra request_standard request_split request_scene request_triple request_member request_bundle request_world
+sp	release_data	0x13a390	4	64	0x13ab18	portrait_status reset_data
+sp	draw_text_run	0x13ad30	1	6	0x13ac8c	set_draw_offset
+sp	mark_text_dirty	0x13b730	1	82	0x143868	finish
+sp	draw_end	0x13b740	1	4	0x13b6c0	finish
+sp	weapon_available	0x149950	1	26	0x1c22f8	choose_form
+sp	combined_cost	0x149f10	1	21	0x187164	collect_sources
+sp	story_flag	0x14c6b0	2	25	0x179520	add_member
+sp	squad_layer	0x15cbb0	1	33	0x15a028	build_teams
+sp	sincos_xy	0x15ece0	1	11	0x14083c	rotate_xy
+sp	load_unit_tile	0x174540	1	1	0x174b64	cache_unit_icon
+sp	queue_unit_tile	0x174770	1	2	0x174a24	cache_unit_icon
+sp	portrait_request	0x181a80	3	4	0x1d713c	begin_portraits portrait_status
+sp	pilot_portrait	0x182310	1	5	0x181b1c	add_member
+sp	send_channel	0x1828a0	1	9	0x1568ac	play_channel
+sp	play_demo_sound	0x182fc0	1	31	0x142314	phase_prepare
+sp	start_channel	0x1834b0	2	4	0x156828	advance_line prepare_layer_data
+sp	clear_channel	0x183620	2	6	0x1569c0	advance_line prepare_layer_data
+sp	channel_pending	0x1836a0	4	2	0x20dbfc	any_cue matching_cue prepare_layer_data render_cues
+sp	stop_cues	0x183bb0	2	2	0x143c20	phase_play release_cues
+sp	stop_demo_sound	0x183c10	2	5	0x142cd8	phase_play
+sp	link_id	0x186a00	1	8	0x25d3cc	collect_sources
+sp	end_cue	0x18b100	4	4	0x143a78	phase_play restore_group restore_target relay_layer
+sp	bank_pending	0x18b110	2	79	0x13a018	phase_prepare await_bank
+sp	wait_sound	0x18b7e0	1	2	0x141824	phase_prepare
+sp	load_bank	0x18c520	2	3	0x155a60	phase_prepare request_bank
+sp	reset_sequence_state	0x18f9a0	1	6	0x141220	build_timeline
+sp	texture_picture	0x19b8a0	1	8	0x2414c4	bind_texture
+sp	texture_address	0x19b990	1	1	0x241500	bind_texture
+sp	texture_palette	0x19ba70	1	8	0x2416d0	bind_texture
+sp	copy_data	0x1a2220	2	100	0x104064	setup_layers
+sp	fill_bytes	0x1a23d8	2	36	0x10072c	init_cue_data
+sp	script_error	0x1a3578	26	52	0x139af0	reserve_tags bin_at free_shadow append_cue render_cues resource_at free_children tick_background attach_actor_part attach_other_part tick_child tick_fade tick_overlay request_actor bind_actor tick_actor start_part queue_standard_cues tick_scene standard_cutin split_cutin battle_tick
+sp	next_random	0x1a3f20	4	35	0x142140	draw_notice_face choose_weighted_line tick_shake request_triple
+sp	format_path	0x1a4c58	2	237	0x139828	animation_file_id load_index
+sp	copy_string	0x1a5238	5	358	0x104b40	expand_line advance_line prepare_layer_data
+sp	byte_length	0x1a5350	1	141	0x104b1c	cue_text
+sp	copy_n	0x1a5640	1	111	0x124014	expand_line
+sp	find_string	0x1a5800	1	11	0x19993c	expand_line
+sp	asset_chunk	0x1ca650	14	51	0x1450a8	load_background load_actor await_extra await_standard await_split await_scene await_member
+sp	response_cost	0x25fdc0	1	8	0x1cf3a4	fill_target
+sp	barrier_cost	0x25fe10	1	5	0x1cf400	fill_target
+sp	clear_costs	0x260090	1	5	0x1d01c4	prepare_animation
+sp	use_response	0x2600e0	1	3	0x1cf388	fill_target
+sp	use_barrier	0x260170	1	3	0x1cf3e8	fill_target
+sp	member_variants	0x279330	1	2	0x17f540	list_variants
+sp	pilot_state_a	0x27ecb0	1	10	0x1823b4	add_member
+sp	pilot_state_b	0x27ed50	1	2	0x27f060	add_member
+sp	secondary_form	0x286070	1	2	0x1cedd0	collect_sources
+sp	unit_state_c	0x290240	1	4	0x1852f8	add_member
+sp	unit_state_b	0x290290	1	3	0x263f18	add_member
+sp	unit_state_d	0x292820	1	5	0x262ff8	add_member
+sp	unit_state_a	0x292ba0	1	10	0x25f08c	add_member
+sp	get_effect	0x2930b0	1	10	0x1cf34c	fill_target
+sp	has_variants	0x293a60	1	12	0x1e1b48	attack_kind
+sp	redirect_squad	0x3cca80	1	3	0x37a638	build_teams
+sp	resolve_squad	0x3ccae0	1	17	0x2e78bc	build_teams

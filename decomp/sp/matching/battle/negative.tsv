@@ -1,0 +1,953 @@
+address	role	result	diagnostic
+0x4117f0	branch displacement	detected	joined .text.411790 DIFF 0x4117f0 13->12
+0x411810	zero extension in branch delay slot	detected	joined .text.411790 DIFF 0x411810 ff->fe
+0x411834	default slot call	detected	joined .text.411790 DIFF 0x411834 70->71
+0x411838	call delay slot	detected	joined .text.411790 DIFF 0x411838 2d->2c
+0x41185c	function alignment	detected	joined .text.411790 DIFF 0x41185c 00->01
+0x432048	dispatch jalr	detected	joined .text.42e970 DIFF 0x432048 09->08
+0x49ff16	last byte of mode map	detected	joined .data.shortcuts DIFF 0x49ff16 06->07
+0x4a0970	handler pointer	detected	joined .data.dispatch DIFF 0x4a0970 20->21
+0x4a09b0	input pointer	detected	joined .data.dispatch DIFF 0x4a09b0 70->71
+0x4c363c	alignment between two switch tables	detected	joined .rodata.settings DIFF 0x4c363c 00->01
+0x4cacf9	last byte of small data	detected	joined .sdata.validate DIFF 0x4cacf9 ff->fe
+0x30177c	fade endpoint from f13	detected	joined .text.2e8cf0 DIFF 0x30177c 34->35
+0x301898	timing flag	detected	joined .text.2e8cf0 DIFF 0x301898 07->06
+0x30b91c	stage 17 layer gate	detected	joined .text.2e8cf0 DIFF 0x30b91c 1a->1b
+0x30c3f8	stage 46 actor projection	detected	joined .text.2e8cf0 DIFF 0x30c3f8 03->02
+0x30e8a8	world jump register	detected	joined .text.2e8cf0 DIFF 0x30e8a8 08->09
+0x30eb84	stage 46 call delay slot	detected	joined .text.2e8cf0 DIFF 0x30eb84 2d->2c
+0x30ec30	unpatched layer submission	detected	joined .text.2e8cf0 DIFF 0x30ec30 10->11
+0x30ef8c	world exit opacity	detected	joined .text.2e8cf0 DIFF 0x30ef8c 00->01
+0x4b4340	assertion slot	detected	joined .rodata.world DIFF 0x4b4340 d0->d1
+0x4b43fb	final byte of world switch	detected	joined .rodata.world DIFF 0x4b43fb 00->01
+0x304470	standard cut-in gate	detected	joined .text.2e8cf0 DIFF 0x304470 52->53
+0x304e10	triple attack clears gate	detected	joined .text.2e8cf0 DIFF 0x304e10 52->53
+0x306684	scene switch bound	detected	joined .text.2e8cf0 DIFF 0x306684 22->23
+0x3069e0	actor layer comparison	detected	joined .text.2e8cf0 DIFF 0x3069e0 3a->3b
+0x4b42d8	shared scene command 30	detected	joined .rodata.scene_tick DIFF 0x4b42d8 20->21
+0x4b42e7	final byte of scene switch	detected	joined .rodata.scene_tick DIFF 0x4b42e7 00->01
+0x2f0498	speaker rule switch bound	detected	joined .text.2e8cf0 DIFF 0x2f0498 0e->0f
+0x4b3d64	speaker rule 5 default label	detected	joined .rodata.cue_speaker DIFF 0x4b3d64 28->29
+0x4b3d87	last byte of speaker case table	detected	joined .rodata.cue_speaker DIFF 0x4b3d87 00->01
+0x2f1d50	dialogue fallback range	detected	joined .text.2e8cf0 DIFF 0x2f1d50 08->09
+0x2f20c0	dialogue resource guard	detected	joined .text.2e8cf0 DIFF 0x2f20c0 1b->1a
+0x302538	actor travel threshold	detected	joined .text.2e8cf0 DIFF 0x302538 20->21
+0x302cdc	actor header distance multiplier	detected	joined .text.2e8cf0 DIFF 0x302cdc c0->c1
+0x30313c	actor state bound	detected	joined .text.2e8cf0 DIFF 0x30313c 08->09
+0x306d48	shadow enable bit	detected	joined .text.2e8cf0 DIFF 0x306d48 01->00
+0x30716c	HUD strip width	detected	joined .text.2e8cf0 DIFF 0x30716c 80->81
+0x307a80	lower HUD visibility	detected	joined .text.2e8cf0 DIFF 0x307a80 60->61
+0x4b416f	final byte of actor switch	detected	joined .rodata.actor_state DIFF 0x4b416f 00->01
+0x2f251c	projected minimum X	detected	joined .text.2e8cf0 DIFF 0x2f251c 5c->5d
+0x2f2844	actor scene scale	detected	joined .text.2e8cf0 DIFF 0x2f2844 dc->dd
+0x2f305c	key frame scale	detected	joined .text.2e8cf0 DIFF 0x2f305c 00->01
+0x2f55d4	depth bin limit	detected	joined .text.2e8cf0 DIFF 0x2f55d4 00->01
+0x2fd0cc	sprite dispatch	detected	joined .text.2e8cf0 DIFF 0x2fd0cc 04->05
+0x2fd1d4	scene scissor packet	detected	joined .text.2e8cf0 DIFF 0x2fd1d4 00->01
+0x2f3384	copy current key into interpolation destination	detected	joined .text.2e8cf0 DIFF 0x2f3384 00->01
+0x2f33ec	key interpolation mask	detected	joined .text.2e8cf0 DIFF 0x2f33ec 1c->1d
+0x2f47f8	color reciprocal	detected	joined .text.2e8cf0 DIFF 0x2f47f8 bc->bd
+0x2f4d20	second rotated matrix column	detected	joined .text.2e8cf0 DIFF 0x2f4d20 10->11
+0x2f4e08	parent matrix vector	detected	joined .text.2e8cf0 DIFF 0x2f4e08 00->01
+0x2fd660	point vector store in return delay slot	detected	joined .text.2e8cf0 DIFF 0x2fd660 00->01
+0x2ff5dc	part camera selection	detected	joined .text.2e8cf0 DIFF 0x2ff5dc 08->09
+0x2ff6e8	remaining playback count	detected	joined .text.2e8cf0 DIFF 0x2ff6e8 1e->1f
+0x2ff9e8	background texture binding	detected	joined .text.2e8cf0 DIFF 0x2ff9e8 d8->d9
+0x300840	second shadow type in delay slot	detected	joined .text.2e8cf0 DIFF 0x300840 82->83
+0x300b64	actor parent selector	detected	joined .text.2e8cf0 DIFF 0x300b64 ae->af
+0x300e70	channel suppression flag	detected	joined .text.2e8cf0 DIFF 0x300e70 0e->0f
+0x3012bc	shadow parent matrix offset in delay slot	detected	joined .text.2e8cf0 DIFF 0x3012bc 20->21
+0x3015e0	second view pass	detected	joined .text.2e8cf0 DIFF 0x3015e0 8c->8d
+0x4b3f98	final child group	detected	joined .rodata.attach_actor_part DIFF 0x4b3f98 f0->f1
+0x4b3fbf	final byte of root commands	detected	joined .rodata.tick_root DIFF 0x4b3fbf 00->01
+0x3099a0	shared target slot	detected	joined .text.2e8cf0 DIFF 0x3099a0 00->01
+0x30a4d4	turn builder queues the scene idle command	detected	joined .text.2e8cf0 DIFF 0x30a4d4 a0->a1
+0x30b748	signed distance before standby override	detected	joined .text.2e8cf0 DIFF 0x30b748 e0->e1
+0x30b74c	opposite side standby override	detected	joined .text.2e8cf0 DIFF 0x30b74c e0->e1
+0x30cb10	target descriptor read after first copy	detected	joined .text.2e8cf0 DIFF 0x30cb10 88->89
+0x30d320	paired target active X	detected	joined .text.2e8cf0 DIFF 0x30d320 f0->f1
+0x30d8b4	additional target shot base in the delay slot	detected	joined .text.2e8cf0 DIFF 0x30d8b4 10->11
+0x30e52c	opening mask command	detected	joined .text.2e8cf0 DIFF 0x30e52c a0->a1
+0x30e778	turn builder queued after the opening	detected	joined .text.2e8cf0 DIFF 0x30e778 a0->a1
+0x2eed70	source EN cost	detected	joined .text.2e8cf0 DIFF 0x2eed70 02->03
+0x2eee04	target extra EN cost	detected	joined .text.2e8cf0 DIFF 0x2eee04 23->22
+0x2eeec0	quarter HP boundary	detected	joined .text.2e8cf0 DIFF 0x2eeec0 34->35
+0x2eef04	three quarters HP boundary	detected	joined .text.2e8cf0 DIFF 0x2eef04 34->35
+0x2ef190	second target cost in a split	detected	joined .text.2e8cf0 DIFF 0x2ef190 68->69
+0x2ef490	reaction source selector	detected	joined .text.2e8cf0 DIFF 0x2ef490 76->77
+0x2ef6c0	consume the charge once	detected	joined .text.2e8cf0 DIFF 0x2ef6c0 00->01
+0x30db14	actor mark reset	detected	joined .text.2e8cf0 DIFF 0x30db14 0e->0f
+0x30df30	second target index in the branch delay slot	detected	joined .text.2e8cf0 DIFF 0x30df30 01->00
+0x30df60	first target index after destruction	detected	joined .text.2e8cf0 DIFF 0x30df60 2d->2c
+0x2e8fd8	two offsets per indexed animation	detected	joined .text.2e8cf0 DIFF 0x2e8fd8 c0->c1
+0x2e9258	stride between packed pilots	detected	joined .text.2e8cf0 DIFF 0x2e9258 20->21
+0x2e9644	next phase after file load	detected	joined .text.2e8cf0 DIFF 0x2e9644 70->71
+0x2e99f4	split weapon lookup	detected	joined .text.2e8cf0 DIFF 0x2e99f4 50->51
+0x2e9bc0	world constructor call	detected	joined .text.2e8cf0 DIFF 0x2e9bc0 64->65
+0x2e9cc8	advance indexed animation	detected	joined .text.2e8cf0 DIFF 0x2e9cc8 21->20
+0x2e9d70	end of animation list result	detected	joined .text.2e8cf0 DIFF 0x2e9d70 02->03
+0x2e9eb0	file wait phase store	detected	joined .text.2e8cf0 DIFF 0x2e9eb0 40->41
+0x2ecff0	select OP input	detected	joined .text.2e8cf0 DIFF 0x2ecff0 07->06
+0x2ed0f0	allocate animation node pool	detected	joined .text.2e8cf0 DIFF 0x2ed0f0 70->71
+0x2ed31c	part stride	detected	joined .text.2e8cf0 DIFF 0x2ed31c 20->21
+0x487660	demo side inversion	detected	joined .data.decode_demo DIFF 0x487660 01->00
+0x4876e3	last demo hit form	detected	joined .data.demo_target DIFF 0x4876e3 01->00
+0x4b3c59	OP cue mode	detected	joined .rodata.select_animation_mode DIFF 0x4b3c59 02->03
+0x2eabb0	meter digit spacing	detected	joined .text.2e8cf0 DIFF 0x2eabb0 18->19
+0x2eaed8	quarter meter threshold	detected	joined .text.2e8cf0 DIFF 0x2eaed8 36->37
+0x2eaf00	tenth meter threshold	detected	joined .text.2e8cf0 DIFF 0x2eaf00 36->37
+0x2eb098	fourth notice transform	detected	joined .text.2e8cf0 DIFF 0x2eb098 40->41
+0x2eb9d0	rotate target plate	detected	joined .text.2e8cf0 DIFF 0x2eb9d0 f4->f5
+0x2ec704	submit target meters	detected	joined .text.2e8cf0 DIFF 0x2ec704 84->85
+0x2ecbf0	three ordinary target slots	detected	joined .text.2e8cf0 DIFF 0x2ecbf0 03->02
+0x2edd64	damage alpha before matrix composition	detected	joined .text.2e8cf0 DIFF 0x2edd64 ac->ad
+0x2ee3e8	secondary number self-copy	detected	joined .text.2e8cf0 DIFF 0x2ee3e8 bc->bd
+0x2ee848	second icon threshold	detected	joined .text.2e8cf0 DIFF 0x2ee848 03->02
+0x2eecd4	panel final zoom	detected	joined .text.2e8cf0 DIFF 0x2eecd4 40->41
+0x487990	target offset	detected	joined .data.notice_draw DIFF 0x487990 00->01
+0x4b39f8	HP numeric limit	detected	joined .rodata.init_meter DIFF 0x4b39f8 9f->9e
+0x4b3a2c	first target angle	detected	joined .rodata.notices DIFF 0x4b3a2c f9->f8
+0x4b3ab8	critical meter color	detected	joined .rodata.draw_meter DIFF 0x4b3ab8 80->81
+0x4b3ad4	interpolating state destination	detected	joined .rodata.draw_target_c DIFF 0x4b3ad4 08->09
+0x4b3cc4	damage fade duration	detected	joined .rodata.primary DIFF 0x4b3cc4 05->04
+0x4b3d47	last icon width	detected	joined .rodata.gate DIFF 0x4b3d47 00->01
+0x2fbc84	map layer mask	detected	joined .text.2e8cf0 DIFF 0x2fbc84 0f->0e
+0x2fbf74	wrap vertical displacement	detected	joined .text.2e8cf0 DIFF 0x2fbf74 1a->1b
+0x2fc1a4	read horizontal scroll	detected	joined .text.2e8cf0 DIFF 0x2fc1a4 f0->f1
+0x2fc1dc	wrap horizontal displacement	detected	joined .text.2e8cf0 DIFF 0x2fc1dc 1a->1b
+0x2fc388	read left view bound	detected	joined .text.2e8cf0 DIFF 0x2fc388 1c->1d
+0x2fc3f8	read tile index	detected	joined .text.2e8cf0 DIFF 0x2fc3f8 00->01
+0x2fc400	map descriptor pointer	detected	joined .text.2e8cf0 DIFF 0x2fc400 21->20
+0x2fc4ac	image page lookup	detected	joined .text.2e8cf0 DIFF 0x2fc4ac 68->69
+0x2fc504	palette page lookup	detected	joined .text.2e8cf0 DIFF 0x2fc504 68->69
+0x2fc7a0	strip or rectangle packet	detected	joined .text.2e8cf0 DIFF 0x2fc7a0 0f->0e
+0x2fcf10	background parallax	detected	joined .text.2e8cf0 DIFF 0x2fcf10 04->05
+0x2fcffc	advance scroll clock	detected	joined .text.2e8cf0 DIFF 0x2fcffc 00->01
+0x487a50	texture flush	detected	joined .data.emit_mesh DIFF 0x487a50 00->01
+0x487a70	map AD register count	detected	joined .data.emit_mesh DIFF 0x487a70 08->09
+0x2f5850	solid or texture path	detected	joined .text.2e8cf0 DIFF 0x2f5850 37->36
+0x2f58a0	ALPHA fixed term	detected	joined .text.2e8cf0 DIFF 0x2f58a0 2d->2c
+0x2f5950	first corner transform	detected	joined .text.2e8cf0 DIFF 0x2f5950 8c->8d
+0x2f5a2c	solid gradient endpoint order	detected	joined .text.2e8cf0 DIFF 0x2f5a2c 5e->5f
+0x2f65f4	solid gradient axis	detected	joined .text.2e8cf0 DIFF 0x2f65f4 c6->c7
+0x2f6c90	VU fixed-point gradient vertex	detected	joined .text.2e8cf0 DIFF 0x2f6c90 7d->7c
+0x2f8548	explicit UV bounds	detected	joined .text.2e8cf0 DIFF 0x2f8548 09->08
+0x2f8598	horizontal texture flip	detected	joined .text.2e8cf0 DIFF 0x2f8598 03->02
+0x2f85f8	region clamp selector	detected	joined .text.2e8cf0 DIFF 0x2f85f8 31->30
+0x2f87b0	byte-sized bank key	detected	joined .text.2e8cf0 DIFF 0x2f87b0 3c->3d
+0x2f87c0	sprite picture lookup	detected	joined .text.2e8cf0 DIFF 0x2f87c0 68->69
+0x2f8820	sprite palette lookup	detected	joined .text.2e8cf0 DIFF 0x2f8820 68->69
+0x2f8864	optional TEX2 write	detected	joined .text.2e8cf0 DIFF 0x2f8864 2c->2d
+0x2f8a00	CLUT offset	detected	joined .text.2e8cf0 DIFF 0x2f8a00 3c->3d
+0x2f8c14	textured gradient branch	detected	joined .text.2e8cf0 DIFF 0x2f8c14 08->09
+0x2f93a4	textured gradient axis	detected	joined .text.2e8cf0 DIFF 0x2f93a4 12->13
+0x2fac4c	sprite depth contribution	detected	joined .text.2e8cf0 DIFF 0x2fac4c 10->11
+0x2fad28	left edge X equality test	detected	joined .text.2e8cf0 DIFF 0x2fad28 32->33
+0x2fad34	preserve forced triangle selector	detected	joined .text.2e8cf0 DIFF 0x2fad34 02->03
+0x2fb814	VU rectangle fixed-point conversion	detected	joined .text.2e8cf0 DIFF 0x2fb814 7d->7c
+0x2fb970	last VU strip vertex	detected	joined .text.2e8cf0 DIFF 0x2fb970 7d->7c
+0x2fe220	align page after last lookup	detected	joined .text.2e8cf0 DIFF 0x2fe220 1a->1b
+0x2fe450	last allocation cursor	detected	joined .text.2e8cf0 DIFF 0x2fe450 00->01
+0x2feff4	root tag 6 override	detected	joined .text.2e8cf0 DIFF 0x2feff4 0e->0f
+0x2ff03c	parent index in key header	detected	joined .text.2e8cf0 DIFF 0x2ff03c 00->01
+0x2ff1dc	reflected actor X	detected	joined .text.2e8cf0 DIFF 0x2ff1dc b0->b1
+0x2ff2cc	shadow depth in call delay slot	detected	joined .text.2e8cf0 DIFF 0x2ff2cc 24->25
+0x3059a8	previous speaker action side	detected	joined .text.2e8cf0 DIFF 0x3059a8 14->15
+0x305bc4	wide speaker selector	detected	joined .text.2e8cf0 DIFF 0x305bc4 0a->0b
+0x305e60	role 2 before reaction	detected	joined .text.2e8cf0 DIFF 0x305e60 fc->fd
+0x306200	advance cue command	detected	joined .text.2e8cf0 DIFF 0x306200 3a->3b
+0x30f17f	last battle alignment byte	detected	joined .text.2e8cf0 DIFF 0x30f17f 00->01
+0x2e8cf0	entry init_bin	detected	joined .text.2e8cf0 DIFF 0x2e8cf0 0c->0d
+0x2e8d1f	alignment after init_bin	detected	joined .text.2e8cf0 DIFF 0x2e8d1f 00->01
+0x2e8d20	entry reserve_tags	detected	joined .text.2e8cf0 DIFF 0x2e8d20 80->81
+0x2e8e3f	alignment after reserve_tags	detected	joined .text.2e8cf0 DIFF 0x2e8e3f 00->01
+0x2e8e40	entry clear_bin	detected	joined .text.2e8cf0 DIFF 0x2e8e40 08->09
+0x2e8ea0	entry queue_front	detected	joined .text.2e8cf0 DIFF 0x2e8ea0 08->09
+0x2e8eaf	alignment after queue_front	detected	joined .text.2e8cf0 DIFF 0x2e8eaf 00->01
+0x2e8eb0	entry bin_at	detected	joined .text.2e8cf0 DIFF 0x2e8eb0 c0->c1
+0x2e8f8f	alignment after bin_at	detected	joined .text.2e8cf0 DIFF 0x2e8f8f 00->01
+0x2e8f90	entry bind_demo_texture	detected	joined .text.2e8cf0 DIFF 0x2e8f90 10->11
+0x2e8fbf	alignment after bind_demo_texture	detected	joined .text.2e8cf0 DIFF 0x2e8fbf 00->01
+0x2e900f	alignment after request_demo	detected	joined .text.2e8cf0 DIFF 0x2e900f 00->01
+0x2e9010	entry decode_hit	detected	joined .text.2e8cf0 DIFF 0x2e9010 40->41
+0x2e90ff	alignment after decode_hit	detected	joined .text.2e8cf0 DIFF 0x2e90ff 00->01
+0x2e9100	entry decode_extra_hit	detected	joined .text.2e8cf0 DIFF 0x2e9100 40->41
+0x2e916f	alignment after decode_extra_hit	detected	joined .text.2e8cf0 DIFF 0x2e916f 00->01
+0x2e966f	alignment after phase_wait	detected	joined .text.2e8cf0 DIFF 0x2e966f 00->01
+0x2e9c0f	alignment after phase_prepare	detected	joined .text.2e8cf0 DIFF 0x2e9c0f 00->01
+0x2e9def	alignment after phase_play	detected	joined .text.2e8cf0 DIFF 0x2e9def 00->01
+0x2e9edf	alignment after open_animation	detected	joined .text.2e8cf0 DIFF 0x2e9edf 00->01
+0x2e9ee0	entry battle_drive	detected	joined .text.2e8cf0 DIFF 0x2e9ee0 e0->e1
+0x2e9f3f	alignment after battle_drive	detected	joined .text.2e8cf0 DIFF 0x2e9f3f 00->01
+0x2e9f40	entry init_animation_files	detected	joined .text.2e8cf0 DIFF 0x2e9f40 e0->e1
+0x2e9f9f	alignment after init_animation_files	detected	joined .text.2e8cf0 DIFF 0x2e9f9f 00->01
+0x2e9fa0	entry init_actor_label	detected	joined .text.2e8cf0 DIFF 0x2e9fa0 16->17
+0x2ea030	entry setup_actor_info	detected	joined .text.2e8cf0 DIFF 0x2ea030 80->81
+0x2ea060	entry init_actor_info	detected	joined .text.2e8cf0 DIFF 0x2ea060 e0->e1
+0x2ea0af	alignment after init_actor_info	detected	joined .text.2e8cf0 DIFF 0x2ea0af 00->01
+0x2ea0b0	entry draw_actor_info	detected	joined .text.2e8cf0 DIFF 0x2ea0b0 f0->f1
+0x2ea27f	alignment after draw_actor_info	detected	joined .text.2e8cf0 DIFF 0x2ea27f 00->01
+0x2ea280	entry init_screen_label	detected	joined .text.2e8cf0 DIFF 0x2ea280 16->17
+0x2ea30f	alignment after init_screen_label	detected	joined .text.2e8cf0 DIFF 0x2ea30f 00->01
+0x2ea310	entry setup_screen_info	detected	joined .text.2e8cf0 DIFF 0x2ea310 80->81
+0x2ea340	entry init_screen_info	detected	joined .text.2e8cf0 DIFF 0x2ea340 e0->e1
+0x2ea38f	alignment after init_screen_info	detected	joined .text.2e8cf0 DIFF 0x2ea38f 00->01
+0x2ea390	entry draw_screen_info	detected	joined .text.2e8cf0 DIFF 0x2ea390 f0->f1
+0x2ea55f	alignment after draw_screen_info	detected	joined .text.2e8cf0 DIFF 0x2ea55f 00->01
+0x2ea560	entry init_details_label	detected	joined .text.2e8cf0 DIFF 0x2ea560 16->17
+0x2ea5ff	alignment after init_details_label	detected	joined .text.2e8cf0 DIFF 0x2ea5ff 00->01
+0x2ea600	entry configure_info	detected	joined .text.2e8cf0 DIFF 0x2ea600 80->81
+0x2ea630	entry init_details	detected	joined .text.2e8cf0 DIFF 0x2ea630 e0->e1
+0x2ea67f	alignment after init_details	detected	joined .text.2e8cf0 DIFF 0x2ea67f 00->01
+0x2ea680	entry draw_details	detected	joined .text.2e8cf0 DIFF 0x2ea680 f0->f1
+0x2ea84f	alignment after draw_details	detected	joined .text.2e8cf0 DIFF 0x2ea84f 00->01
+0x2ea850	entry init_alt_label	detected	joined .text.2e8cf0 DIFF 0x2ea850 16->17
+0x2ea8ef	alignment after init_alt_label	detected	joined .text.2e8cf0 DIFF 0x2ea8ef 00->01
+0x2ea8f0	entry init_alt_info	detected	joined .text.2e8cf0 DIFF 0x2ea8f0 ff->fe
+0x2ea90f	alignment after init_alt_info	detected	joined .text.2e8cf0 DIFF 0x2ea90f 00->01
+0x2ea910	entry draw_alt_info	detected	joined .text.2e8cf0 DIFF 0x2ea910 40->41
+0x2ea92f	alignment after draw_alt_info	detected	joined .text.2e8cf0 DIFF 0x2ea92f 00->01
+0x2ea930	entry init_meter	detected	joined .text.2e8cf0 DIFF 0x2ea930 d0->d1
+0x2eaaef	alignment after init_meter	detected	joined .text.2e8cf0 DIFF 0x2eaaef 00->01
+0x2eaaf0	entry copy_sprite_base	detected	joined .text.2e8cf0 DIFF 0x2eaaf0 00->01
+0x2eac4f	alignment after draw_meter_digit	detected	joined .text.2e8cf0 DIFF 0x2eac4f 00->01
+0x2eac50	entry draw_meter_overflow	detected	joined .text.2e8cf0 DIFF 0x2eac50 50->51
+0x2eacff	alignment after draw_meter_overflow	detected	joined .text.2e8cf0 DIFF 0x2eacff 00->01
+0x2ead00	entry draw_meter	detected	joined .text.2e8cf0 DIFF 0x2ead00 a0->a1
+0x2eae7f	alignment after draw_meter	detected	joined .text.2e8cf0 DIFF 0x2eae7f 00->01
+0x2eaf5f	alignment after tick_meter	detected	joined .text.2e8cf0 DIFF 0x2eaf5f 00->01
+0x2eaf60	entry init_notice_face	detected	joined .text.2e8cf0 DIFF 0x2eaf60 02->03
+0x2eaf7f	alignment after init_notice_face	detected	joined .text.2e8cf0 DIFF 0x2eaf7f 00->01
+0x2eb0cf	alignment after draw_notice_face	detected	joined .text.2e8cf0 DIFF 0x2eb0cf 00->01
+0x2eb0d0	entry init_notice	detected	joined .text.2e8cf0 DIFF 0x2eb0d0 c0->c1
+0x2eb1ff	alignment after init_notice	detected	joined .text.2e8cf0 DIFF 0x2eb1ff 00->01
+0x2eb200	entry add_notice	detected	joined .text.2e8cf0 DIFF 0x2eb200 11->10
+0x2eb2af	alignment after add_notice	detected	joined .text.2e8cf0 DIFF 0x2eb2af 00->01
+0x2eb2b0	entry add_target_notice	detected	joined .text.2e8cf0 DIFF 0x2eb2b0 11->10
+0x2eb37f	alignment after add_target_notice	detected	joined .text.2e8cf0 DIFF 0x2eb37f 00->01
+0x2eb380	entry draw_small_number	detected	joined .text.2e8cf0 DIFF 0x2eb380 d0->d1
+0x2eb47f	alignment after draw_small_number	detected	joined .text.2e8cf0 DIFF 0x2eb47f 00->01
+0x2eb480	entry draw_alt_number	detected	joined .text.2e8cf0 DIFF 0x2eb480 d0->d1
+0x2eb57f	alignment after draw_alt_number	detected	joined .text.2e8cf0 DIFF 0x2eb57f 00->01
+0x2eb580	entry draw_target_number	detected	joined .text.2e8cf0 DIFF 0x2eb580 d0->d1
+0x2eb66f	alignment after draw_target_number	detected	joined .text.2e8cf0 DIFF 0x2eb66f 00->01
+0x2eb670	entry draw_other_number	detected	joined .text.2e8cf0 DIFF 0x2eb670 d0->d1
+0x2eb75f	alignment after draw_other_number	detected	joined .text.2e8cf0 DIFF 0x2eb75f 00->01
+0x2eb760	entry extra_notice	detected	joined .text.2e8cf0 DIFF 0x2eb760 11->10
+0x2eb79f	alignment after extra_notice	detected	joined .text.2e8cf0 DIFF 0x2eb79f 00->01
+0x2eb7a0	entry id_notice	detected	joined .text.2e8cf0 DIFF 0x2eb7a0 11->10
+0x2eb7df	alignment after id_notice	detected	joined .text.2e8cf0 DIFF 0x2eb7df 00->01
+0x2eb7e0	entry bank_notice	detected	joined .text.2e8cf0 DIFF 0x2eb7e0 11->10
+0x2eb81f	alignment after bank_notice	detected	joined .text.2e8cf0 DIFF 0x2eb81f 00->01
+0x2eb820	entry form_notice	detected	joined .text.2e8cf0 DIFF 0x2eb820 11->10
+0x2eb85f	alignment after form_notice	detected	joined .text.2e8cf0 DIFF 0x2eb85f 00->01
+0x2eb860	entry special_notice	detected	joined .text.2e8cf0 DIFF 0x2eb860 11->10
+0x2eb88f	alignment after special_notice	detected	joined .text.2e8cf0 DIFF 0x2eb88f 00->01
+0x2eb890	entry place_notice	detected	joined .text.2e8cf0 DIFF 0x2eb890 40->41
+0x2eb8ff	alignment after place_notice	detected	joined .text.2e8cf0 DIFF 0x2eb8ff 00->01
+0x2eba0f	alignment after draw_notice_base	detected	joined .text.2e8cf0 DIFF 0x2eba0f 00->01
+0x2eba10	entry draw_notice_meters	detected	joined .text.2e8cf0 DIFF 0x2eba10 ff->fe
+0x2ebb1f	alignment after draw_notice_meters	detected	joined .text.2e8cf0 DIFF 0x2ebb1f 00->01
+0x2ebb20	entry draw_notice_effects	detected	joined .text.2e8cf0 DIFF 0x2ebb20 70->71
+0x2ec020	entry init_target_icon	detected	joined .text.2e8cf0 DIFF 0x2ec020 4b->4a
+0x2ec0cf	alignment after init_target_icon	detected	joined .text.2e8cf0 DIFF 0x2ec0cf 00->01
+0x2ec0d0	entry reset_targets	detected	joined .text.2e8cf0 DIFF 0x2ec0d0 08->09
+0x2ec0df	alignment after reset_targets	detected	joined .text.2e8cf0 DIFF 0x2ec0df 00->01
+0x2ec0e0	entry init_targets	detected	joined .text.2e8cf0 DIFF 0x2ec0e0 e0->e1
+0x2ec16f	alignment after init_targets	detected	joined .text.2e8cf0 DIFF 0x2ec16f 00->01
+0x2ec170	entry locate_target_icon	detected	joined .text.2e8cf0 DIFF 0x2ec170 4b->4a
+0x2ec1bf	alignment after locate_target_icon	detected	joined .text.2e8cf0 DIFF 0x2ec1bf 00->01
+0x2ec1c0	entry show_targets	detected	joined .text.2e8cf0 DIFF 0x2ec1c0 14->15
+0x2ec250	entry step_targets	detected	joined .text.2e8cf0 DIFF 0x2ec250 15->14
+0x2ec2ef	alignment after step_targets	detected	joined .text.2e8cf0 DIFF 0x2ec2ef 00->01
+0x2ec2f0	entry draw_target_b	detected	joined .text.2e8cf0 DIFF 0x2ec2f0 70->71
+0x2ec4ff	alignment after draw_target_b	detected	joined .text.2e8cf0 DIFF 0x2ec4ff 00->01
+0x2ec74f	alignment after draw_target_c	detected	joined .text.2e8cf0 DIFF 0x2ec74f 00->01
+0x2ec750	entry draw_target_marker	detected	joined .text.2e8cf0 DIFF 0x2ec750 ff->fe
+0x2ec79f	alignment after draw_target_marker	detected	joined .text.2e8cf0 DIFF 0x2ec79f 00->01
+0x2ec7a0	entry draw_target_a	detected	joined .text.2e8cf0 DIFF 0x2ec7a0 80->81
+0x2ec9af	alignment after draw_target_a	detected	joined .text.2e8cf0 DIFF 0x2ec9af 00->01
+0x2ec9b0	entry update_meters	detected	joined .text.2e8cf0 DIFF 0x2ec9b0 90->91
+0x2eca4f	alignment after update_meters	detected	joined .text.2e8cf0 DIFF 0x2eca4f 00->01
+0x2eca50	entry init_pilot_info	detected	joined .text.2e8cf0 DIFF 0x2eca50 10->11
+0x2eca6f	alignment after init_pilot_info	detected	joined .text.2e8cf0 DIFF 0x2eca6f 00->01
+0x2eca70	entry init_member_info	detected	joined .text.2e8cf0 DIFF 0x2eca70 d0->d1
+0x2ecaef	alignment after init_member_info	detected	joined .text.2e8cf0 DIFF 0x2ecaef 00->01
+0x2ecaf0	entry init_attack_info	detected	joined .text.2e8cf0 DIFF 0x2ecaf0 00->01
+0x2ecaff	alignment after init_attack_info	detected	joined .text.2e8cf0 DIFF 0x2ecaff 00->01
+0x2ecb00	entry init_hit_info	detected	joined .text.2e8cf0 DIFF 0x2ecb00 00->01
+0x2ecb0f	alignment after init_hit_info	detected	joined .text.2e8cf0 DIFF 0x2ecb0f 00->01
+0x2ecb10	entry extra_index	detected	joined .text.2e8cf0 DIFF 0x2ecb10 04->05
+0x2ecb2f	alignment after extra_index	detected	joined .text.2e8cf0 DIFF 0x2ecb2f 00->01
+0x2ecb30	entry extra_icon	detected	joined .text.2e8cf0 DIFF 0x2ecb30 04->05
+0x2ecb4f	alignment after extra_icon	detected	joined .text.2e8cf0 DIFF 0x2ecb4f 00->01
+0x2ecb50	entry has_extra	detected	joined .text.2e8cf0 DIFF 0x2ecb50 05->04
+0x2ecb5f	alignment after has_extra	detected	joined .text.2e8cf0 DIFF 0x2ecb5f 00->01
+0x2ecb60	entry use_attribute	detected	joined .text.2e8cf0 DIFF 0x2ecb60 04->05
+0x2ecc4f	alignment after init_action_info	detected	joined .text.2e8cf0 DIFF 0x2ecc4f 00->01
+0x2ecc50	entry init_team_info	detected	joined .text.2e8cf0 DIFF 0x2ecc50 d0->d1
+0x2eccaf	alignment after init_team_info	detected	joined .text.2e8cf0 DIFF 0x2eccaf 00->01
+0x2eccb0	entry init_battle_info	detected	joined .text.2e8cf0 DIFF 0x2eccb0 c0->c1
+0x2ecd3f	alignment after init_battle_info	detected	joined .text.2e8cf0 DIFF 0x2ecd3f 00->01
+0x2ecd40	entry load_animation_files	detected	joined .text.2e8cf0 DIFF 0x2ecd40 e0->e1
+0x2ececf	alignment after load_animation_files	detected	joined .text.2e8cf0 DIFF 0x2ececf 00->01
+0x2ed030	entry free_mark	detected	joined .text.2e8cf0 DIFF 0x2ed030 2d->2c
+0x2ed19f	alignment after bind_animation	detected	joined .text.2e8cf0 DIFF 0x2ed19f 00->01
+0x2ed3bf	alignment after init_animation	detected	joined .text.2e8cf0 DIFF 0x2ed3bf 00->01
+0x2ed3c0	entry close_animation	detected	joined .text.2e8cf0 DIFF 0x2ed3c0 e0->e1
+0x2ed410	entry free_part	detected	joined .text.2e8cf0 DIFF 0x2ed410 2d->2c
+0x2ed460	entry select_direction	detected	joined .text.2e8cf0 DIFF 0x2ed460 0d->0c
+0x2ed4b0	entry refresh_direction	detected	joined .text.2e8cf0 DIFF 0x2ed4b0 0d->0c
+0x2ed4ff	alignment after refresh_direction	detected	joined .text.2e8cf0 DIFF 0x2ed4ff 00->01
+0x2ed500	entry free_shadow	detected	joined .text.2e8cf0 DIFF 0x2ed500 f0->f1
+0x2ed56f	alignment after free_shadow	detected	joined .text.2e8cf0 DIFF 0x2ed56f 00->01
+0x2ed570	entry update_info	detected	joined .text.2e8cf0 DIFF 0x2ed570 01->00
+0x2ed580	entry step_widget	detected	joined .text.2e8cf0 DIFF 0x2ed580 00->01
+0x2ed5ef	alignment after step_widget	detected	joined .text.2e8cf0 DIFF 0x2ed5ef 00->01
+0x2ed5f0	entry init_digit	detected	joined .text.2e8cf0 DIFF 0x2ed5f0 06->07
+0x2ed64f	alignment after init_digit	detected	joined .text.2e8cf0 DIFF 0x2ed64f 00->01
+0x2ed650	entry display_amount	detected	joined .text.2e8cf0 DIFF 0x2ed650 d0->d1
+0x2ed740	entry step_primary	detected	joined .text.2e8cf0 DIFF 0x2ed740 00->01
+0x2ed7c0	entry reset_primary	detected	joined .text.2e8cf0 DIFF 0x2ed7c0 01->00
+0x2ed7d0	entry init_primary	detected	joined .text.2e8cf0 DIFF 0x2ed7d0 d0->d1
+0x2ed820	entry start_primary	detected	joined .text.2e8cf0 DIFF 0x2ed820 01->00
+0x2ede00	entry start_secondary	detected	joined .text.2e8cf0 DIFF 0x2ede00 5c->5d
+0x2ede0f	alignment after start_secondary	detected	joined .text.2e8cf0 DIFF 0x2ede0f 00->01
+0x2ede10	entry reset_secondary	detected	joined .text.2e8cf0 DIFF 0x2ede10 20->21
+0x2ede4f	alignment after reset_secondary	detected	joined .text.2e8cf0 DIFF 0x2ede4f 00->01
+0x2ede50	entry init_secondary	detected	joined .text.2e8cf0 DIFF 0x2ede50 14->15
+0x2ede7f	alignment after init_secondary	detected	joined .text.2e8cf0 DIFF 0x2ede7f 00->01
+0x2ede80	entry set_small_number	detected	joined .text.2e8cf0 DIFF 0x2ede80 e0->e1
+0x2ede8f	alignment after set_small_number	detected	joined .text.2e8cf0 DIFF 0x2ede8f 00->01
+0x2ede90	entry set_alt_number	detected	joined .text.2e8cf0 DIFF 0x2ede90 20->21
+0x2ede9f	alignment after set_alt_number	detected	joined .text.2e8cf0 DIFF 0x2ede9f 00->01
+0x2edea0	entry set_extra_icon	detected	joined .text.2e8cf0 DIFF 0x2edea0 d8->d9
+0x2edeaf	alignment after set_extra_icon	detected	joined .text.2e8cf0 DIFF 0x2edeaf 00->01
+0x2edeb0	entry set_id_icon	detected	joined .text.2e8cf0 DIFF 0x2edeb0 e8->e9
+0x2edebf	alignment after set_id_icon	detected	joined .text.2e8cf0 DIFF 0x2edebf 00->01
+0x2edec0	entry set_bank_icon	detected	joined .text.2e8cf0 DIFF 0x2edec0 f8->f9
+0x2edecf	alignment after set_bank_icon	detected	joined .text.2e8cf0 DIFF 0x2edecf 00->01
+0x2eded0	entry set_form_icon	detected	joined .text.2e8cf0 DIFF 0x2eded0 08->09
+0x2ededf	alignment after set_form_icon	detected	joined .text.2e8cf0 DIFF 0x2ededf 00->01
+0x2edee0	entry set_special_icon	detected	joined .text.2e8cf0 DIFF 0x2edee0 18->19
+0x2edeef	alignment after set_special_icon	detected	joined .text.2e8cf0 DIFF 0x2edeef 00->01
+0x2ee690	entry init_gate	detected	joined .text.2e8cf0 DIFF 0x2ee690 e0->e1
+0x2ee6ef	alignment after init_gate	detected	joined .text.2e8cf0 DIFF 0x2ee6ef 00->01
+0x2ee6f0	entry start_gate	detected	joined .text.2e8cf0 DIFF 0x2ee6f0 01->00
+0x2ee74f	alignment after start_gate	detected	joined .text.2e8cf0 DIFF 0x2ee74f 00->01
+0x2ee890	entry init_panel_icon	detected	joined .text.2e8cf0 DIFF 0x2ee890 06->07
+0x2ee900	entry reset_panel	detected	joined .text.2e8cf0 DIFF 0x2ee900 08->09
+0x2ee90f	alignment after reset_panel	detected	joined .text.2e8cf0 DIFF 0x2ee90f 00->01
+0x2ee910	entry init_panel	detected	joined .text.2e8cf0 DIFF 0x2ee910 e0->e1
+0x2ee96f	alignment after init_panel	detected	joined .text.2e8cf0 DIFF 0x2ee96f 00->01
+0x2ee970	entry step_panel	detected	joined .text.2e8cf0 DIFF 0x2ee970 07->06
+0x2ee9d0	entry start_panel	detected	joined .text.2e8cf0 DIFF 0x2ee9d0 08->09
+0x2eed9f	alignment after source_cost	detected	joined .text.2e8cf0 DIFF 0x2eed9f 00->01
+0x2eee2f	alignment after target_cost	detected	joined .text.2e8cf0 DIFF 0x2eee2f 00->01
+0x2eef4f	alignment after target_reaction	detected	joined .text.2e8cf0 DIFF 0x2eef4f 00->01
+0x2eef50	entry update_tags	detected	joined .text.2e8cf0 DIFF 0x2eef50 02->03
+0x2ef3af	alignment after build_split	detected	joined .text.2e8cf0 DIFF 0x2ef3af 00->01
+0x2ef60f	alignment after build_targets	detected	joined .text.2e8cf0 DIFF 0x2ef60f 00->01
+0x2ef75f	alignment after build_target	detected	joined .text.2e8cf0 DIFF 0x2ef75f 00->01
+0x2ef760	entry valid_tag	detected	joined .text.2e8cf0 DIFF 0x2ef760 02->03
+0x2ef7a0	entry is_pair	detected	joined .text.2e8cf0 DIFF 0x2ef7a0 04->05
+0x2ef7cf	alignment after is_pair	detected	joined .text.2e8cf0 DIFF 0x2ef7cf 00->01
+0x2ef7d0	entry cue_unit_differs	detected	joined .text.2e8cf0 DIFF 0x2ef7d0 02->03
+0x2ef7ef	alignment after cue_unit_differs	detected	joined .text.2e8cf0 DIFF 0x2ef7ef 00->01
+0x2ef7f0	entry exclude_unit	detected	joined .text.2e8cf0 DIFF 0x2ef7f0 04->05
+0x2ef8a0	entry different_pilot	detected	joined .text.2e8cf0 DIFF 0x2ef8a0 04->05
+0x2ef8bf	alignment after different_pilot	detected	joined .text.2e8cf0 DIFF 0x2ef8bf 00->01
+0x2ef8c0	entry exclude_pilot	detected	joined .text.2e8cf0 DIFF 0x2ef8c0 04->05
+0x2ef970	entry exclude_team	detected	joined .text.2e8cf0 DIFF 0x2ef970 04->05
+0x2efa20	entry exclude_group	detected	joined .text.2e8cf0 DIFF 0x2efa20 04->05
+0x2efad0	entry exclude_branch	detected	joined .text.2e8cf0 DIFF 0x2efad0 04->05
+0x2efb80	entry any_cue	detected	joined .text.2e8cf0 DIFF 0x2efb80 c0->c1
+0x2efbff	alignment after any_cue	detected	joined .text.2e8cf0 DIFF 0x2efbff 00->01
+0x2efc00	entry matching_cue	detected	joined .text.2e8cf0 DIFF 0x2efc00 b0->b1
+0x2efc90	entry current_line	detected	joined .text.2e8cf0 DIFF 0x2efc90 54->55
+0x2efcbf	alignment after current_line	detected	joined .text.2e8cf0 DIFF 0x2efcbf 00->01
+0x2efcc0	entry choose_weighted_line	detected	joined .text.2e8cf0 DIFF 0x2efcc0 e0->e1
+0x2efd5f	alignment after choose_weighted_line	detected	joined .text.2e8cf0 DIFF 0x2efd5f 00->01
+0x2efd60	entry reset_cue_side	detected	joined .text.2e8cf0 DIFF 0x2efd60 54->55
+0x2efd8f	alignment after reset_cue_side	detected	joined .text.2e8cf0 DIFF 0x2efd8f 00->01
+0x2efd90	entry main_face	detected	joined .text.2e8cf0 DIFF 0x2efd90 54->55
+0x2efe1f	alignment after main_face	detected	joined .text.2e8cf0 DIFF 0x2efe1f 00->01
+0x2efe20	entry member_face	detected	joined .text.2e8cf0 DIFF 0x2efe20 80->81
+0x2efe80	entry resolve_face	detected	joined .text.2e8cf0 DIFF 0x2efe80 54->55
+0x2eff80	entry member_unit_id	detected	joined .text.2e8cf0 DIFF 0x2eff80 f0->f1
+0x2effbf	alignment after member_unit_id	detected	joined .text.2e8cf0 DIFF 0x2effbf 00->01
+0x2effc0	entry previous_unit_id	detected	joined .text.2e8cf0 DIFF 0x2effc0 f0->f1
+0x2efff0	entry main_unit_id	detected	joined .text.2e8cf0 DIFF 0x2efff0 f0->f1
+0x2f0020	entry member_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f0020 f0->f1
+0x2f007f	alignment after member_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f007f 00->01
+0x2f0080	entry previous_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f0080 f0->f1
+0x2f00cf	alignment after previous_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f00cf 00->01
+0x2f00d0	entry main_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f00d0 f0->f1
+0x2f011f	alignment after main_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f011f 00->01
+0x2f0120	entry other_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f0120 b0->b1
+0x2f01ef	alignment after other_pilot_id	detected	joined .text.2e8cf0 DIFF 0x2f01ef 00->01
+0x2f01f0	entry member_unit_mask	detected	joined .text.2e8cf0 DIFF 0x2f01f0 f0->f1
+0x2f022f	alignment after member_unit_mask	detected	joined .text.2e8cf0 DIFF 0x2f022f 00->01
+0x2f0230	entry previous_unit_mask	detected	joined .text.2e8cf0 DIFF 0x2f0230 f0->f1
+0x2f0260	entry main_unit_mask	detected	joined .text.2e8cf0 DIFF 0x2f0260 f0->f1
+0x2f0290	entry member_pilot_mask	detected	joined .text.2e8cf0 DIFF 0x2f0290 f0->f1
+0x2f02ef	alignment after member_pilot_mask	detected	joined .text.2e8cf0 DIFF 0x2f02ef 00->01
+0x2f02f0	entry previous_pilot_mask	detected	joined .text.2e8cf0 DIFF 0x2f02f0 f0->f1
+0x2f033f	alignment after previous_pilot_mask	detected	joined .text.2e8cf0 DIFF 0x2f033f 00->01
+0x2f0340	entry main_pilot_mask	detected	joined .text.2e8cf0 DIFF 0x2f0340 f0->f1
+0x2f038f	alignment after main_pilot_mask	detected	joined .text.2e8cf0 DIFF 0x2f038f 00->01
+0x2f0390	entry other_pilot_mask	detected	joined .text.2e8cf0 DIFF 0x2f0390 c0->c1
+0x2f0440	entry team_mask	detected	joined .text.2e8cf0 DIFF 0x2f0440 f0->f1
+0x2f0e5f	alignment after exclude_speaker	detected	joined .text.2e8cf0 DIFF 0x2f0e5f 00->01
+0x2f0e60	entry exclude_context	detected	joined .text.2e8cf0 DIFF 0x2f0e60 b0->b1
+0x2f124f	alignment after exclude_context	detected	joined .text.2e8cf0 DIFF 0x2f124f 00->01
+0x2f1250	entry exclude_situation	detected	joined .text.2e8cf0 DIFF 0x2f1250 9c->9d
+0x2f134f	alignment after exclude_situation	detected	joined .text.2e8cf0 DIFF 0x2f134f 00->01
+0x2f1350	entry consider_cue	detected	joined .text.2e8cf0 DIFF 0x2f1350 90->91
+0x2f156f	alignment after consider_cue	detected	joined .text.2e8cf0 DIFF 0x2f156f 00->01
+0x2f1570	entry register_face	detected	joined .text.2e8cf0 DIFF 0x2f1570 d0->d1
+0x2f161f	alignment after register_face	detected	joined .text.2e8cf0 DIFF 0x2f161f 00->01
+0x2f1620	entry register_member_face	detected	joined .text.2e8cf0 DIFF 0x2f1620 d0->d1
+0x2f1760	entry expand_line	detected	joined .text.2e8cf0 DIFF 0x2f1760 c0->c1
+0x2f17ff	alignment after expand_line	detected	joined .text.2e8cf0 DIFF 0x2f17ff 00->01
+0x2f1800	entry advance_line	detected	joined .text.2e8cf0 DIFF 0x2f1800 90->91
+0x2f19bf	alignment after advance_line	detected	joined .text.2e8cf0 DIFF 0x2f19bf 00->01
+0x2f19c0	entry prepare_layer_data	detected	joined .text.2e8cf0 DIFF 0x2f19c0 70->71
+0x2f1bef	alignment after prepare_layer_data	detected	joined .text.2e8cf0 DIFF 0x2f1bef 00->01
+0x2f1f40	entry render_cues	detected	joined .text.2e8cf0 DIFF 0x2f1f40 90->91
+0x2f20af	alignment after render_cues	detected	joined .text.2e8cf0 DIFF 0x2f20af 00->01
+0x2f2140	entry reset_cue_data	detected	joined .text.2e8cf0 DIFF 0x2f2140 e0->e1
+0x2f218f	alignment after reset_cue_data	detected	joined .text.2e8cf0 DIFF 0x2f218f 00->01
+0x2f2190	entry init_cue_data	detected	joined .text.2e8cf0 DIFF 0x2f2190 d0->d1
+0x2f21e0	entry set_cue	detected	joined .text.2e8cf0 DIFF 0x2f21e0 08->09
+0x2f21ef	alignment after set_cue	detected	joined .text.2e8cf0 DIFF 0x2f21ef 00->01
+0x2f21f0	entry cue_params	detected	joined .text.2e8cf0 DIFF 0x2f21f0 90->91
+0x2f220f	alignment after cue_params	detected	joined .text.2e8cf0 DIFF 0x2f220f 00->01
+0x2f2210	entry release_cues	detected	joined .text.2e8cf0 DIFF 0x2f2210 d0->d1
+0x2f2260	entry cues_busy	detected	joined .text.2e8cf0 DIFF 0x2f2260 68->69
+0x2f226f	alignment after cues_busy	detected	joined .text.2e8cf0 DIFF 0x2f226f 00->01
+0x2f2270	entry cue_by_id	detected	joined .text.2e8cf0 DIFF 0x2f2270 ff->fe
+0x2f2280	entry queue_op	detected	joined .text.2e8cf0 DIFF 0x2f2280 20->21
+0x2f22ef	alignment after queue_op	detected	joined .text.2e8cf0 DIFF 0x2f22ef 00->01
+0x2f22f0	entry init_view	detected	joined .text.2e8cf0 DIFF 0x2f22f0 d0->d1
+0x2f234f	alignment after init_view	detected	joined .text.2e8cf0 DIFF 0x2f234f 00->01
+0x2f2350	entry scene_shift	detected	joined .text.2e8cf0 DIFF 0x2f2350 70->71
+0x2f236f	alignment after scene_shift	detected	joined .text.2e8cf0 DIFF 0x2f236f 00->01
+0x2f2370	entry scene_scale	detected	joined .text.2e8cf0 DIFF 0x2f2370 70->71
+0x2f238f	alignment after scene_scale	detected	joined .text.2e8cf0 DIFF 0x2f238f 00->01
+0x2f2390	entry scene_depth	detected	joined .text.2e8cf0 DIFF 0x2f2390 70->71
+0x2f23af	alignment after scene_depth	detected	joined .text.2e8cf0 DIFF 0x2f23af 00->01
+0x2f26df	alignment after measure_view	detected	joined .text.2e8cf0 DIFF 0x2f26df 00->01
+0x2f2adf	alignment after compose_scene	detected	joined .text.2e8cf0 DIFF 0x2f2adf 00->01
+0x2f2ae0	entry open_view	detected	joined .text.2e8cf0 DIFF 0x2f2ae0 d0->d1
+0x2f2b4f	alignment after open_view	detected	joined .text.2e8cf0 DIFF 0x2f2b4f 00->01
+0x2f2b50	entry close_view	detected	joined .text.2e8cf0 DIFF 0x2f2b50 d0->d1
+0x2f2bbf	alignment after close_view	detected	joined .text.2e8cf0 DIFF 0x2f2bbf 00->01
+0x2f2bc0	entry update_view	detected	joined .text.2e8cf0 DIFF 0x2f2bc0 c0->c1
+0x2f2caf	alignment after update_view	detected	joined .text.2e8cf0 DIFF 0x2f2caf 00->01
+0x2f2cb0	entry bind_view_keys	detected	joined .text.2e8cf0 DIFF 0x2f2cb0 00->01
+0x2f2ccf	alignment after bind_view_keys	detected	joined .text.2e8cf0 DIFF 0x2f2ccf 00->01
+0x2f2cd0	entry pilot_index	detected	joined .text.2e8cf0 DIFF 0x2f2cd0 3c->3d
+0x2f2cff	alignment after pilot_index	detected	joined .text.2e8cf0 DIFF 0x2f2cff 00->01
+0x2f2d00	entry robot_index	detected	joined .text.2e8cf0 DIFF 0x2f2d00 3c->3d
+0x2f2d3f	alignment after robot_index	detected	joined .text.2e8cf0 DIFF 0x2f2d3f 00->01
+0x2f2d40	entry weapon_index	detected	joined .text.2e8cf0 DIFF 0x2f2d40 3c->3d
+0x2f2d90	entry background_index	detected	joined .text.2e8cf0 DIFF 0x2f2d90 ff->fe
+0x2f2daf	alignment after background_index	detected	joined .text.2e8cf0 DIFF 0x2f2daf 00->01
+0x2f2db0	entry load_indices	detected	joined .text.2e8cf0 DIFF 0x2f2db0 e0->e1
+0x2f2e20	entry release_indices	detected	joined .text.2e8cf0 DIFF 0x2f2e20 e0->e1
+0x2f2ea0	entry init_data	detected	joined .text.2e8cf0 DIFF 0x2f2ea0 00->01
+0x2f2eb0	entry reset_data	detected	joined .text.2e8cf0 DIFF 0x2f2eb0 e0->e1
+0x2f2ef0	entry map_bank	detected	joined .text.2e8cf0 DIFF 0x2f2ef0 02->03
+0x2f2f9f	alignment after map_bank	detected	joined .text.2e8cf0 DIFF 0x2f2f9f 00->01
+0x2f2fa0	entry play_channel	detected	joined .text.2e8cf0 DIFF 0x2f2fa0 f0->f1
+0x2f2fdf	alignment after play_channel	detected	joined .text.2e8cf0 DIFF 0x2f2fdf 00->01
+0x2f2fe0	entry bind_keys	detected	joined .text.2e8cf0 DIFF 0x2f2fe0 f0->f1
+0x2f3000	entry skip_keys	detected	joined .text.2e8cf0 DIFF 0x2f3000 f8->f9
+0x2f302f	alignment after skip_keys	detected	joined .text.2e8cf0 DIFF 0x2f302f 00->01
+0x2f322f	alignment after decode_key	detected	joined .text.2e8cf0 DIFF 0x2f322f 00->01
+0x2f3230	entry start_keys	detected	joined .text.2e8cf0 DIFF 0x2f3230 d0->d1
+0x2f328f	alignment after start_keys	detected	joined .text.2e8cf0 DIFF 0x2f328f 00->01
+0x2f3290	entry accept_key	detected	joined .text.2e8cf0 DIFF 0x2f3290 00->01
+0x2f32ef	alignment after accept_key	detected	joined .text.2e8cf0 DIFF 0x2f32ef 00->01
+0x2f32f0	entry advance_key	detected	joined .text.2e8cf0 DIFF 0x2f32f0 e0->e1
+0x2f335f	alignment after advance_key	detected	joined .text.2e8cf0 DIFF 0x2f335f 00->01
+0x2f3c70	entry cursor_clear	detected	joined .text.2e8cf0 DIFF 0x2f3c70 04->05
+0x2f3c80	entry cursor_attach	detected	joined .text.2e8cf0 DIFF 0x2f3c80 04->05
+0x2f3c8f	alignment after cursor_attach	detected	joined .text.2e8cf0 DIFF 0x2f3c8f 00->01
+0x2f3c90	entry sequence_advance	detected	joined .text.2e8cf0 DIFF 0x2f3c90 0c->0d
+0x2f3d60	entry rewind_seq	detected	joined .text.2e8cf0 DIFF 0x2f3d60 10->11
+0x2f3df0	entry bind_seq	detected	joined .text.2e8cf0 DIFF 0x2f3df0 19->18
+0x2f3e5f	alignment after bind_seq	detected	joined .text.2e8cf0 DIFF 0x2f3e5f 00->01
+0x2f3e60	entry reset_seq	detected	joined .text.2e8cf0 DIFF 0x2f3e60 04->05
+0x2f3e9f	alignment after reset_seq	detected	joined .text.2e8cf0 DIFF 0x2f3e9f 00->01
+0x2f3ea0	entry cursor_detach	detected	joined .text.2e8cf0 DIFF 0x2f3ea0 08->09
+0x2f3eaf	alignment after cursor_detach	detected	joined .text.2e8cf0 DIFF 0x2f3eaf 00->01
+0x2f3eb0	entry clear_catalog	detected	joined .text.2e8cf0 DIFF 0x2f3eb0 d0->d1
+0x2f3f2f	alignment after clear_catalog	detected	joined .text.2e8cf0 DIFF 0x2f3f2f 00->01
+0x2f3f30	entry resource_at	detected	joined .text.2e8cf0 DIFF 0x2f3f30 d0->d1
+0x2f3f9f	alignment after resource_at	detected	joined .text.2e8cf0 DIFF 0x2f3f9f 00->01
+0x2f3fa0	entry import_resource	detected	joined .text.2e8cf0 DIFF 0x2f3fa0 b0->b1
+0x2f404f	alignment after import_resource	detected	joined .text.2e8cf0 DIFF 0x2f404f 00->01
+0x2f4050	entry assign_slot	detected	joined .text.2e8cf0 DIFF 0x2f4050 ff->fe
+0x2f406f	alignment after assign_slot	detected	joined .text.2e8cf0 DIFF 0x2f406f 00->01
+0x2f4070	entry assign_bank	detected	joined .text.2e8cf0 DIFF 0x2f4070 b0->b1
+0x2f40df	alignment after assign_bank	detected	joined .text.2e8cf0 DIFF 0x2f40df 00->01
+0x2f40e0	entry remove_resource	detected	joined .text.2e8cf0 DIFF 0x2f40e0 ff->fe
+0x2f4130	entry resource_lookup	detected	joined .text.2e8cf0 DIFF 0x2f4130 ff->fe
+0x2f4170	entry image_init	detected	joined .text.2e8cf0 DIFF 0x2f4170 20->21
+0x2f41af	alignment after image_init	detected	joined .text.2e8cf0 DIFF 0x2f41af 00->01
+0x2f41b0	entry image_tint	detected	joined .text.2e8cf0 DIFF 0x2f41b0 80->81
+0x2f41d0	entry sprite_init	detected	joined .text.2e8cf0 DIFF 0x2f41d0 80->81
+0x2f4250	entry effect_init	detected	joined .text.2e8cf0 DIFF 0x2f4250 00->01
+0x2f42ef	alignment after effect_init	detected	joined .text.2e8cf0 DIFF 0x2f42ef 00->01
+0x2f42f0	entry init_nameplate	detected	joined .text.2e8cf0 DIFF 0x2f42f0 4b->4a
+0x2f438f	alignment after init_nameplate	detected	joined .text.2e8cf0 DIFF 0x2f438f 00->01
+0x2f4390	entry init_notice_base	detected	joined .text.2e8cf0 DIFF 0x2f4390 06->07
+0x2f4410	entry init_notice_center	detected	joined .text.2e8cf0 DIFF 0x2f4410 06->07
+0x2f4490	entry init_notice_end	detected	joined .text.2e8cf0 DIFF 0x2f4490 06->07
+0x2f450f	alignment after init_notice_end	detected	joined .text.2e8cf0 DIFF 0x2f450f 00->01
+0x2f4510	entry init_surface	detected	joined .text.2e8cf0 DIFF 0x2f4510 ff->fe
+0x2f45c0	entry init_strip	detected	joined .text.2e8cf0 DIFF 0x2f45c0 ff->fe
+0x2f46bf	alignment after init_strip	detected	joined .text.2e8cf0 DIFF 0x2f46bf 00->01
+0x2f46c0	entry init_gate_icon	detected	joined .text.2e8cf0 DIFF 0x2f46c0 06->07
+0x2f474f	alignment after init_gate_icon	detected	joined .text.2e8cf0 DIFF 0x2f474f 00->01
+0x2f4750	entry reset_transform	detected	joined .text.2e8cf0 DIFF 0x2f4750 48->49
+0x2f47af	alignment after reset_transform	detected	joined .text.2e8cf0 DIFF 0x2f47af 00->01
+0x2f4810	entry sprite_transform	detected	joined .text.2e8cf0 DIFF 0x2f4810 d0->d1
+0x2f48ff	alignment after sprite_transform	detected	joined .text.2e8cf0 DIFF 0x2f48ff 00->01
+0x2f4900	entry facing_transform	detected	joined .text.2e8cf0 DIFF 0x2f4900 c0->c1
+0x2f4a00	entry inverse_scale_transform	detected	joined .text.2e8cf0 DIFF 0x2f4a00 c0->c1
+0x2f4b0f	alignment after inverse_scale_transform	detected	joined .text.2e8cf0 DIFF 0x2f4b0f 00->01
+0x2f4b10	entry inverse_view_transform	detected	joined .text.2e8cf0 DIFF 0x2f4b10 c0->c1
+0x2f4f0f	alignment after combine_matrix	detected	joined .text.2e8cf0 DIFF 0x2f4f0f 00->01
+0x2f4f10	entry append_transform	detected	joined .text.2e8cf0 DIFF 0x2f4f10 50->51
+0x2f4fdf	alignment after append_transform	detected	joined .text.2e8cf0 DIFF 0x2f4fdf 00->01
+0x2f4fe0	entry reset_texture_state	detected	joined .text.2e8cf0 DIFF 0x2f4fe0 e0->e1
+0x2f5090	entry remove_actor	detected	joined .text.2e8cf0 DIFF 0x2f5090 e0->e1
+0x2f5180	entry release_bank	detected	joined .text.2e8cf0 DIFF 0x2f5180 c0->c1
+0x2f52b0	entry init_bins	detected	joined .text.2e8cf0 DIFF 0x2f52b0 a0->a1
+0x2f5360	entry bind_texture	detected	joined .text.2e8cf0 DIFF 0x2f5360 c0->c1
+0x2f54ff	alignment after bind_texture	detected	joined .text.2e8cf0 DIFF 0x2f54ff 00->01
+0x2f562f	alignment after draw_node	detected	joined .text.2e8cf0 DIFF 0x2f562f 00->01
+0x2f5630	entry draw_at_depth	detected	joined .text.2e8cf0 DIFF 0x2f5630 d0->d1
+0x2f569f	alignment after draw_at_depth	detected	joined .text.2e8cf0 DIFF 0x2f569f 00->01
+0x2f56a0	entry upload_pixels	detected	joined .text.2e8cf0 DIFF 0x2f56a0 d0->d1
+0x2f57af	alignment after upload_pixels	detected	joined .text.2e8cf0 DIFF 0x2f57af 00->01
+0x2f57b0	entry upload_colors	detected	joined .text.2e8cf0 DIFF 0x2f57b0 d0->d1
+0x2f580f	alignment after upload_colors	detected	joined .text.2e8cf0 DIFF 0x2f580f 00->01
+0x2fb9b0	entry emit_tile	detected	joined .text.2e8cf0 DIFF 0x2fb9b0 e0->e1
+0x2fba8f	alignment after emit_tile	detected	joined .text.2e8cf0 DIFF 0x2fba8f 00->01
+0x2fba90	entry emit_portrait	detected	joined .text.2e8cf0 DIFF 0x2fba90 e0->e1
+0x2fbb9f	alignment after emit_portrait	detected	joined .text.2e8cf0 DIFF 0x2fbb9f 00->01
+0x2fd03f	alignment after emit_mesh	detected	joined .text.2e8cf0 DIFF 0x2fd03f 00->01
+0x2fd15f	alignment after submit_bins	detected	joined .text.2e8cf0 DIFF 0x2fd15f 00->01
+0x2fd20f	alignment after set_clip	detected	joined .text.2e8cf0 DIFF 0x2fd20f 00->01
+0x2fd210	entry clear_transform	detected	joined .text.2e8cf0 DIFF 0x2fd210 e0->e1
+0x2fd27f	alignment after clear_transform	detected	joined .text.2e8cf0 DIFF 0x2fd27f 00->01
+0x2fd280	entry half_transform	detected	joined .text.2e8cf0 DIFF 0x2fd280 e0->e1
+0x2fd2f0	entry screen_transform	detected	joined .text.2e8cf0 DIFF 0x2fd2f0 e0->e1
+0x2fd36f	alignment after screen_transform	detected	joined .text.2e8cf0 DIFF 0x2fd36f 00->01
+0x2fd370	entry multiply_vector	detected	joined .text.2e8cf0 DIFF 0x2fd370 00->01
+0x2fd39f	alignment after multiply_vector	detected	joined .text.2e8cf0 DIFF 0x2fd39f 00->01
+0x2fd3a0	entry add_vector	detected	joined .text.2e8cf0 DIFF 0x2fd3a0 00->01
+0x2fd3cf	alignment after add_vector	detected	joined .text.2e8cf0 DIFF 0x2fd3cf 00->01
+0x2fd3d0	entry rotate_xy	detected	joined .text.2e8cf0 DIFF 0x2fd3d0 c0->c1
+0x2fd58f	alignment after rotate_xy	detected	joined .text.2e8cf0 DIFF 0x2fd58f 00->01
+0x2fd590	entry translate_basis	detected	joined .text.2e8cf0 DIFF 0x2fd590 00->01
+0x2fd5af	alignment after translate_basis	detected	joined .text.2e8cf0 DIFF 0x2fd5af 00->01
+0x2fd5b0	entry scale_basis	detected	joined .text.2e8cf0 DIFF 0x2fd5b0 d0->d1
+0x2fd62f	alignment after scale_basis	detected	joined .text.2e8cf0 DIFF 0x2fd62f 00->01
+0x2fd66f	alignment after transform_point	detected	joined .text.2e8cf0 DIFF 0x2fd66f 00->01
+0x2fd670	entry prepend_matrix	detected	joined .text.2e8cf0 DIFF 0x2fd670 e0->e1
+0x2fd710	entry reset_playback	detected	joined .text.2e8cf0 DIFF 0x2fd710 01->00
+0x2fd740	entry read_normal_keys	detected	joined .text.2e8cf0 DIFF 0x2fd740 62->63
+0x2fd7c0	entry read_special_keys	detected	joined .text.2e8cf0 DIFF 0x2fd7c0 09->08
+0x2fd83f	alignment after read_special_keys	detected	joined .text.2e8cf0 DIFF 0x2fd83f 00->01
+0x2fd840	entry read_playback	detected	joined .text.2e8cf0 DIFF 0x2fd840 f0->f1
+0x2fd88f	alignment after read_playback	detected	joined .text.2e8cf0 DIFF 0x2fd88f 00->01
+0x2fd890	entry set_draw_offset	detected	joined .text.2e8cf0 DIFF 0x2fd890 4f->4e
+0x2fd8b0	entry finish	detected	joined .text.2e8cf0 DIFF 0x2fd8b0 e0->e1
+0x2fd8e0	entry setup_text_window	detected	joined .text.2e8cf0 DIFF 0x2fd8e0 02->03
+0x2fd92f	alignment after setup_text_window	detected	joined .text.2e8cf0 DIFF 0x2fd92f 00->01
+0x2fd930	entry init_cue_window	detected	joined .text.2e8cf0 DIFF 0x2fd930 02->03
+0x2fd99f	alignment after init_cue_window	detected	joined .text.2e8cf0 DIFF 0x2fd99f 00->01
+0x2fd9a0	entry cue_text	detected	joined .text.2e8cf0 DIFF 0x2fd9a0 d0->d1
+0x2fda7f	alignment after cue_text	detected	joined .text.2e8cf0 DIFF 0x2fda7f 00->01
+0x2fda80	entry next_row	detected	joined .text.2e8cf0 DIFF 0x2fda80 00->01
+0x2fda9f	alignment after next_row	detected	joined .text.2e8cf0 DIFF 0x2fda9f 00->01
+0x2fdaa0	entry split_digits	detected	joined .text.2e8cf0 DIFF 0x2fdaa0 ff->fe
+0x2fdb1f	alignment after split_digits	detected	joined .text.2e8cf0 DIFF 0x2fdb1f 00->01
+0x2fdb20	entry init_digits	detected	joined .text.2e8cf0 DIFF 0x2fdb20 e0->e1
+0x2fdb4f	alignment after init_digits	detected	joined .text.2e8cf0 DIFF 0x2fdb4f 00->01
+0x2fdb50	entry init_track	detected	joined .text.2e8cf0 DIFF 0x2fdb50 e0->e1
+0x2fdb9f	alignment after init_track	detected	joined .text.2e8cf0 DIFF 0x2fdb9f 00->01
+0x2fdba0	entry clear_track	detected	joined .text.2e8cf0 DIFF 0x2fdba0 90->91
+0x2fdbaf	alignment after clear_track	detected	joined .text.2e8cf0 DIFF 0x2fdbaf 00->01
+0x2fdbb0	entry allocate_store	detected	joined .text.2e8cf0 DIFF 0x2fdbb0 e0->e1
+0x2fdbe0	entry init_sources	detected	joined .text.2e8cf0 DIFF 0x2fdbe0 00->01
+0x2fdcaf	alignment after init_sources	detected	joined .text.2e8cf0 DIFF 0x2fdcaf 00->01
+0x2fdcb0	entry init_cutins	detected	joined .text.2e8cf0 DIFF 0x2fdcb0 e0->e1
+0x2fdd0f	alignment after init_cutins	detected	joined .text.2e8cf0 DIFF 0x2fdd0f 00->01
+0x2fdd10	entry get_store_slot	detected	joined .text.2e8cf0 DIFF 0x2fdd10 06->07
+0x2fdd3f	alignment after get_store_slot	detected	joined .text.2e8cf0 DIFF 0x2fdd3f 00->01
+0x2fdd40	entry page_buffer	detected	joined .text.2e8cf0 DIFF 0x2fdd40 4d->4c
+0x2fdd70	entry source_buffer	detected	joined .text.2e8cf0 DIFF 0x2fdd70 40->41
+0x2fdddf	alignment after source_buffer	detected	joined .text.2e8cf0 DIFF 0x2fdddf 00->01
+0x2fdde0	entry cutin_buffer	detected	joined .text.2e8cf0 DIFF 0x2fdde0 44->45
+0x2fde4f	alignment after cutin_buffer	detected	joined .text.2e8cf0 DIFF 0x2fde4f 00->01
+0x2fde50	entry reset_sources	detected	joined .text.2e8cf0 DIFF 0x2fde50 1c->1d
+0x2fde6f	alignment after reset_sources	detected	joined .text.2e8cf0 DIFF 0x2fde6f 00->01
+0x2fde70	entry reset_cutins	detected	joined .text.2e8cf0 DIFF 0x2fde70 28->29
+0x2fde80	entry reset_bank_index	detected	joined .text.2e8cf0 DIFF 0x2fde80 08->09
+0x2fde8f	alignment after reset_bank_index	detected	joined .text.2e8cf0 DIFF 0x2fde8f 00->01
+0x2fde90	entry configure_store	detected	joined .text.2e8cf0 DIFF 0x2fde90 48->49
+0x2fe01f	alignment after configure_store	detected	joined .text.2e8cf0 DIFF 0x2fe01f 00->01
+0x2fe020	entry reset_store	detected	joined .text.2e8cf0 DIFF 0x2fe020 04->05
+0x2fe06f	alignment after reset_store	detected	joined .text.2e8cf0 DIFF 0x2fe06f 00->01
+0x2fe070	entry clear_store	detected	joined .text.2e8cf0 DIFF 0x2fe070 e0->e1
+0x2fe0cf	alignment after clear_store	detected	joined .text.2e8cf0 DIFF 0x2fe0cf 00->01
+0x2fe0d0	entry destroy_store	detected	joined .text.2e8cf0 DIFF 0x2fe0d0 d0->d1
+0x2fe12f	alignment after destroy_store	detected	joined .text.2e8cf0 DIFF 0x2fe12f 00->01
+0x2fe130	entry init_store	detected	joined .text.2e8cf0 DIFF 0x2fe130 e0->e1
+0x2fe46f	alignment after select_page	detected	joined .text.2e8cf0 DIFF 0x2fe46f 00->01
+0x2fe470	entry init_pages	detected	joined .text.2e8cf0 DIFF 0x2fe470 00->01
+0x2fe4ff	alignment after init_pages	detected	joined .text.2e8cf0 DIFF 0x2fe4ff 00->01
+0x2fe500	entry parse_resource	detected	joined .text.2e8cf0 DIFF 0x2fe500 00->01
+0x2fe55f	alignment after parse_resource	detected	joined .text.2e8cf0 DIFF 0x2fe55f 00->01
+0x2fe560	entry read_resource	detected	joined .text.2e8cf0 DIFF 0x2fe560 40->41
+0x2fe56f	alignment after read_resource	detected	joined .text.2e8cf0 DIFF 0x2fe56f 00->01
+0x2fe570	entry parse_maps	detected	joined .text.2e8cf0 DIFF 0x2fe570 00->01
+0x2fe5ff	alignment after parse_maps	detected	joined .text.2e8cf0 DIFF 0x2fe5ff 00->01
+0x2fe600	entry read_maps	detected	joined .text.2e8cf0 DIFF 0x2fe600 5c->5d
+0x2fe60f	alignment after read_maps	detected	joined .text.2e8cf0 DIFF 0x2fe60f 00->01
+0x2fe610	entry parse_bundle	detected	joined .text.2e8cf0 DIFF 0x2fe610 00->01
+0x2fe68f	alignment after parse_bundle	detected	joined .text.2e8cf0 DIFF 0x2fe68f 00->01
+0x2fe690	entry init_portraits	detected	joined .text.2e8cf0 DIFF 0x2fe690 e0->e1
+0x2fe71f	alignment after init_portraits	detected	joined .text.2e8cf0 DIFF 0x2fe71f 00->01
+0x2fe720	entry release_portraits	detected	joined .text.2e8cf0 DIFF 0x2fe720 e0->e1
+0x2fe75f	alignment after release_portraits	detected	joined .text.2e8cf0 DIFF 0x2fe75f 00->01
+0x2fe760	entry start_portraits	detected	joined .text.2e8cf0 DIFF 0x2fe760 f0->f1
+0x2fe7af	alignment after start_portraits	detected	joined .text.2e8cf0 DIFF 0x2fe7af 00->01
+0x2fe7b0	entry portraits_busy	detected	joined .text.2e8cf0 DIFF 0x2fe7b0 e0->e1
+0x2fe810	entry upload_portrait	detected	joined .text.2e8cf0 DIFF 0x2fe810 00->01
+0x2fe90f	alignment after upload_portrait	detected	joined .text.2e8cf0 DIFF 0x2fe90f 00->01
+0x2fe910	entry add_portrait	detected	joined .text.2e8cf0 DIFF 0x2fe910 07->06
+0x2fe9bf	alignment after add_portrait	detected	joined .text.2e8cf0 DIFF 0x2fe9bf 00->01
+0x2fe9c0	entry draw_portrait	detected	joined .text.2e8cf0 DIFF 0x2fe9c0 70->71
+0x2febdf	alignment after draw_portrait	detected	joined .text.2e8cf0 DIFF 0x2febdf 00->01
+0x2febe0	entry draw_tile	detected	joined .text.2e8cf0 DIFF 0x2febe0 60->61
+0x2fee9f	alignment after draw_tile	detected	joined .text.2e8cf0 DIFF 0x2fee9f 00->01
+0x2ff36f	alignment after build_children	detected	joined .text.2e8cf0 DIFF 0x2ff36f 00->01
+0x2ff370	entry free_children	detected	joined .text.2e8cf0 DIFF 0x2ff370 a0->a1
+0x2ff45f	alignment after free_children	detected	joined .text.2e8cf0 DIFF 0x2ff45f 00->01
+0x2ff460	entry bind_part	detected	joined .text.2e8cf0 DIFF 0x2ff460 c0->c1
+0x2ff7a0	entry release_part	detected	joined .text.2e8cf0 DIFF 0x2ff7a0 e0->e1
+0x2ff7df	alignment after release_part	detected	joined .text.2e8cf0 DIFF 0x2ff7df 00->01
+0x2ff7e0	entry request_background	detected	joined .text.2e8cf0 DIFF 0x2ff7e0 c0->c1
+0x2ff91f	alignment after request_background	detected	joined .text.2e8cf0 DIFF 0x2ff91f 00->01
+0x2ffa5f	alignment after load_background	detected	joined .text.2e8cf0 DIFF 0x2ffa5f 00->01
+0x2ffa60	entry background_ready	detected	joined .text.2e8cf0 DIFF 0x2ffa60 08->09
+0x2ffa6f	alignment after background_ready	detected	joined .text.2e8cf0 DIFF 0x2ffa6f 00->01
+0x2ffa70	entry background_idle	detected	joined .text.2e8cf0 DIFF 0x2ffa70 08->09
+0x2ffa7f	alignment after background_idle	detected	joined .text.2e8cf0 DIFF 0x2ffa7f 00->01
+0x2ffa80	entry reset_background	detected	joined .text.2e8cf0 DIFF 0x2ffa80 09->08
+0x2ffaaf	alignment after reset_background	detected	joined .text.2e8cf0 DIFF 0x2ffaaf 00->01
+0x2ffab0	entry init_battle_background	detected	joined .text.2e8cf0 DIFF 0x2ffab0 e0->e1
+0x2ffb2f	alignment after init_battle_background	detected	joined .text.2e8cf0 DIFF 0x2ffb2f 00->01
+0x2ffb30	entry tick_background	detected	joined .text.2e8cf0 DIFF 0x2ffb30 f0->f1
+0x2ffbe0	entry detach_effects	detected	joined .text.2e8cf0 DIFF 0x2ffbe0 08->09
+0x2ffbef	alignment after detach_effects	detected	joined .text.2e8cf0 DIFF 0x2ffbef 00->01
+0x2ffbf0	entry pass_init	detected	joined .text.2e8cf0 DIFF 0x2ffbf0 00->01
+0x2ffc1f	alignment after pass_init	detected	joined .text.2e8cf0 DIFF 0x2ffc1f 00->01
+0x2ffc20	entry tick_layer	detected	joined .text.2e8cf0 DIFF 0x2ffc20 f0->f1
+0x2ffc9f	alignment after tick_layer	detected	joined .text.2e8cf0 DIFF 0x2ffc9f 00->01
+0x2ffca0	entry bind_node_keys	detected	joined .text.2e8cf0 DIFF 0x2ffca0 e0->e1
+0x2ffcff	alignment after bind_node_keys	detected	joined .text.2e8cf0 DIFF 0x2ffcff 00->01
+0x2ffd00	entry attach_actor_part	detected	joined .text.2e8cf0 DIFF 0x2ffd00 90->91
+0x3001ff	alignment after attach_actor_part	detected	joined .text.2e8cf0 DIFF 0x3001ff 00->01
+0x300200	entry attach_other_part	detected	joined .text.2e8cf0 DIFF 0x300200 90->91
+0x30057f	alignment after attach_other_part	detected	joined .text.2e8cf0 DIFF 0x30057f 00->01
+0x300580	entry tick_root	detected	joined .text.2e8cf0 DIFF 0x300580 60->61
+0x3007ff	alignment after tick_root	detected	joined .text.2e8cf0 DIFF 0x3007ff 00->01
+0x30175f	alignment after tick_child	detected	joined .text.2e8cf0 DIFF 0x30175f 00->01
+0x30178f	alignment after tween_opacity	detected	joined .text.2e8cf0 DIFF 0x30178f 00->01
+0x301790	entry reset_fade	detected	joined .text.2e8cf0 DIFF 0x301790 e0->e1
+0x3017e0	entry opacity	detected	joined .text.2e8cf0 DIFF 0x3017e0 36->37
+0x30187f	alignment after opacity	detected	joined .text.2e8cf0 DIFF 0x30187f 00->01
+0x301880	entry fade_idle	detected	joined .text.2e8cf0 DIFF 0x301880 08->09
+0x30188f	alignment after fade_idle	detected	joined .text.2e8cf0 DIFF 0x30188f 00->01
+0x3018d0	entry init_fade	detected	joined .text.2e8cf0 DIFF 0x3018d0 d0->d1
+0x30195f	alignment after init_fade	detected	joined .text.2e8cf0 DIFF 0x30195f 00->01
+0x301960	entry tick_fade	detected	joined .text.2e8cf0 DIFF 0x301960 e0->e1
+0x301a5f	alignment after tick_fade	detected	joined .text.2e8cf0 DIFF 0x301a5f 00->01
+0x301a60	entry detach_mask	detected	joined .text.2e8cf0 DIFF 0x301a60 08->09
+0x301a6f	alignment after detach_mask	detected	joined .text.2e8cf0 DIFF 0x301a6f 00->01
+0x301a70	entry reset_mist	detected	joined .text.2e8cf0 DIFF 0x301a70 e0->e1
+0x301acf	alignment after reset_mist	detected	joined .text.2e8cf0 DIFF 0x301acf 00->01
+0x301ad0	entry render_mist	detected	joined .text.2e8cf0 DIFF 0x301ad0 e0->e1
+0x301c2f	alignment after render_mist	detected	joined .text.2e8cf0 DIFF 0x301c2f 00->01
+0x301c30	entry mist_idle	detected	joined .text.2e8cf0 DIFF 0x301c30 b4->b5
+0x301c3f	alignment after mist_idle	detected	joined .text.2e8cf0 DIFF 0x301c3f 00->01
+0x301c40	entry step_mist	detected	joined .text.2e8cf0 DIFF 0x301c40 e0->e1
+0x301cdf	alignment after step_mist	detected	joined .text.2e8cf0 DIFF 0x301cdf 00->01
+0x301ce0	entry init_mist	detected	joined .text.2e8cf0 DIFF 0x301ce0 d0->d1
+0x301d6f	alignment after init_mist	detected	joined .text.2e8cf0 DIFF 0x301d6f 00->01
+0x301d70	entry tick_overlay	detected	joined .text.2e8cf0 DIFF 0x301d70 f0->f1
+0x301de0	entry detach_mist	detected	joined .text.2e8cf0 DIFF 0x301de0 08->09
+0x301def	alignment after detach_mist	detected	joined .text.2e8cf0 DIFF 0x301def 00->01
+0x301df0	entry set_mist	detected	joined .text.2e8cf0 DIFF 0x301df0 01->00
+0x301e0f	alignment after set_mist	detected	joined .text.2e8cf0 DIFF 0x301e0f 00->01
+0x301e10	entry actor_member	detected	joined .text.2e8cf0 DIFF 0x301e10 0e->0f
+0x301e3f	alignment after actor_member	detected	joined .text.2e8cf0 DIFF 0x301e3f 00->01
+0x301e40	entry release_actor	detected	joined .text.2e8cf0 DIFF 0x301e40 e0->e1
+0x301e90	entry bind_scene	detected	joined .text.2e8cf0 DIFF 0x301e90 e0->e1
+0x301ea0	entry interpolate_pose	detected	joined .text.2e8cf0 DIFF 0x301ea0 e4->e5
+0x301fbf	alignment after interpolate_pose	detected	joined .text.2e8cf0 DIFF 0x301fbf 00->01
+0x301fc0	entry clear_shake	detected	joined .text.2e8cf0 DIFF 0x301fc0 f8->f9
+0x301fdf	alignment after clear_shake	detected	joined .text.2e8cf0 DIFF 0x301fdf 00->01
+0x301fe0	entry tick_shake	detected	joined .text.2e8cf0 DIFF 0x301fe0 c0->c1
+0x30228f	alignment after tick_shake	detected	joined .text.2e8cf0 DIFF 0x30228f 00->01
+0x302290	entry measure_travel	detected	joined .text.2e8cf0 DIFF 0x302290 b0->b1
+0x3022cf	alignment after measure_travel	detected	joined .text.2e8cf0 DIFF 0x3022cf 00->01
+0x3022d0	entry set_actor_parts	detected	joined .text.2e8cf0 DIFF 0x3022d0 ec->ed
+0x3022f0	entry face_actor	detected	joined .text.2e8cf0 DIFF 0x3022f0 e0->e1
+0x30245f	alignment after face_actor	detected	joined .text.2e8cf0 DIFF 0x30245f 00->01
+0x302a3f	alignment after render_actor	detected	joined .text.2e8cf0 DIFF 0x302a3f 00->01
+0x302a40	entry prepare_actor	detected	joined .text.2e8cf0 DIFF 0x302a40 0c->0d
+0x302a6f	alignment after prepare_actor	detected	joined .text.2e8cf0 DIFF 0x302a6f 00->01
+0x302a70	entry idle_actor	detected	joined .text.2e8cf0 DIFF 0x302a70 08->09
+0x302a7f	alignment after idle_actor	detected	joined .text.2e8cf0 DIFF 0x302a7f 00->01
+0x302a80	entry request_actor	detected	joined .text.2e8cf0 DIFF 0x302a80 b0->b1
+0x302f6f	alignment after load_actor	detected	joined .text.2e8cf0 DIFF 0x302f6f 00->01
+0x302f70	entry bind_actor	detected	joined .text.2e8cf0 DIFF 0x302f70 e0->e1
+0x30305f	alignment after bind_actor	detected	joined .text.2e8cf0 DIFF 0x30305f 00->01
+0x303060	entry hold_actor	detected	joined .text.2e8cf0 DIFF 0x303060 08->09
+0x30306f	alignment after hold_actor	detected	joined .text.2e8cf0 DIFF 0x30306f 00->01
+0x303070	entry wait_actor_part	detected	joined .text.2e8cf0 DIFF 0x303070 e4->e5
+0x30308f	alignment after wait_actor_part	detected	joined .text.2e8cf0 DIFF 0x30308f 00->01
+0x303090	entry drop_actor	detected	joined .text.2e8cf0 DIFF 0x303090 e0->e1
+0x3030bf	alignment after drop_actor	detected	joined .text.2e8cf0 DIFF 0x3030bf 00->01
+0x3030c0	entry init_actor	detected	joined .text.2e8cf0 DIFF 0x3030c0 00->01
+0x30312f	alignment after init_actor	detected	joined .text.2e8cf0 DIFF 0x30312f 00->01
+0x3031ff	alignment after tick_actor	detected	joined .text.2e8cf0 DIFF 0x3031ff 00->01
+0x303200	entry destroy_actor	detected	joined .text.2e8cf0 DIFF 0x303200 e0->e1
+0x30323f	alignment after destroy_actor	detected	joined .text.2e8cf0 DIFF 0x30323f 00->01
+0x303240	entry count_scene	detected	joined .text.2e8cf0 DIFF 0x303240 76->77
+0x30326f	alignment after count_scene	detected	joined .text.2e8cf0 DIFF 0x30326f 00->01
+0x303270	entry attach_cutin	detected	joined .text.2e8cf0 DIFF 0x303270 d0->d1
+0x30333f	alignment after attach_cutin	detected	joined .text.2e8cf0 DIFF 0x30333f 00->01
+0x303340	entry init_scene	detected	joined .text.2e8cf0 DIFF 0x303340 14->15
+0x30337f	alignment after init_scene	detected	joined .text.2e8cf0 DIFF 0x30337f 00->01
+0x303380	entry setup_hit	detected	joined .text.2e8cf0 DIFF 0x303380 c0->c1
+0x3035d0	entry setup_hit_member	detected	joined .text.2e8cf0 DIFF 0x3035d0 d0->d1
+0x30375f	alignment after setup_hit_member	detected	joined .text.2e8cf0 DIFF 0x30375f 00->01
+0x303760	entry reuse_slot	detected	joined .text.2e8cf0 DIFF 0x303760 b0->b1
+0x30380f	alignment after reuse_slot	detected	joined .text.2e8cf0 DIFF 0x30380f 00->01
+0x303810	entry acquire_slot	detected	joined .text.2e8cf0 DIFF 0x303810 60->61
+0x303a60	entry reuse_source	detected	joined .text.2e8cf0 DIFF 0x303a60 0a->0b
+0x303a9f	alignment after reuse_source	detected	joined .text.2e8cf0 DIFF 0x303a9f 00->01
+0x303aa0	entry reuse_target	detected	joined .text.2e8cf0 DIFF 0x303aa0 0a->0b
+0x303adf	alignment after reuse_target	detected	joined .text.2e8cf0 DIFF 0x303adf 00->01
+0x303ae0	entry acquire_source	detected	joined .text.2e8cf0 DIFF 0x303ae0 0a->0b
+0x303b1f	alignment after acquire_source	detected	joined .text.2e8cf0 DIFF 0x303b1f 00->01
+0x303b20	entry acquire_target	detected	joined .text.2e8cf0 DIFF 0x303b20 0a->0b
+0x303b5f	alignment after acquire_target	detected	joined .text.2e8cf0 DIFF 0x303b5f 00->01
+0x303b60	entry acquire_index	detected	joined .text.2e8cf0 DIFF 0x303b60 0a->0b
+0x303b9f	alignment after acquire_index	detected	joined .text.2e8cf0 DIFF 0x303b9f 00->01
+0x303ba0	entry layer_busy	detected	joined .text.2e8cf0 DIFF 0x303ba0 60->61
+0x303bd0	entry init_scene_data	detected	joined .text.2e8cf0 DIFF 0x303bd0 c0->c1
+0x303cbf	alignment after init_scene_data	detected	joined .text.2e8cf0 DIFF 0x303cbf 00->01
+0x303cc0	entry reset_scene_data	detected	joined .text.2e8cf0 DIFF 0x303cc0 e0->e1
+0x303d1f	alignment after reset_scene_data	detected	joined .text.2e8cf0 DIFF 0x303d1f 00->01
+0x303d20	entry set_scene_actors	detected	joined .text.2e8cf0 DIFF 0x303d20 76->77
+0x303e5f	alignment after set_scene_actors	detected	joined .text.2e8cf0 DIFF 0x303e5f 00->01
+0x303e60	entry queue_scene_reset	detected	joined .text.2e8cf0 DIFF 0x303e60 e0->e1
+0x303eff	alignment after queue_scene_reset	detected	joined .text.2e8cf0 DIFF 0x303eff 00->01
+0x303f00	entry prime_scene	detected	joined .text.2e8cf0 DIFF 0x303f00 c0->c1
+0x3040bf	alignment after prime_scene	detected	joined .text.2e8cf0 DIFF 0x3040bf 00->01
+0x3040c0	entry layer_ready	detected	joined .text.2e8cf0 DIFF 0x3040c0 2d->2c
+0x304140	entry wait_delay	detected	joined .text.2e8cf0 DIFF 0x304140 f0->f1
+0x30419f	alignment after wait_delay	detected	joined .text.2e8cf0 DIFF 0x30419f 00->01
+0x3041a0	entry scene_idle	detected	joined .text.2e8cf0 DIFF 0x3041a0 08->09
+0x3041af	alignment after scene_idle	detected	joined .text.2e8cf0 DIFF 0x3041af 00->01
+0x3041b0	entry request_extra	detected	joined .text.2e8cf0 DIFF 0x3041b0 b0->b1
+0x3042ff	alignment after request_extra	detected	joined .text.2e8cf0 DIFF 0x3042ff 00->01
+0x304300	entry await_extra	detected	joined .text.2e8cf0 DIFF 0x304300 b0->b1
+0x30444f	alignment after await_extra	detected	joined .text.2e8cf0 DIFF 0x30444f 00->01
+0x30455f	alignment after request_standard	detected	joined .text.2e8cf0 DIFF 0x30455f 00->01
+0x304560	entry await_standard	detected	joined .text.2e8cf0 DIFF 0x304560 b0->b1
+0x30469f	alignment after await_standard	detected	joined .text.2e8cf0 DIFF 0x30469f 00->01
+0x3046a0	entry request_split	detected	joined .text.2e8cf0 DIFF 0x3046a0 b0->b1
+0x30477f	alignment after request_split	detected	joined .text.2e8cf0 DIFF 0x30477f 00->01
+0x304780	entry await_split	detected	joined .text.2e8cf0 DIFF 0x304780 a0->a1
+0x3048cf	alignment after await_split	detected	joined .text.2e8cf0 DIFF 0x3048cf 00->01
+0x3048d0	entry bind_split	detected	joined .text.2e8cf0 DIFF 0x3048d0 e0->e1
+0x30490f	alignment after bind_split	detected	joined .text.2e8cf0 DIFF 0x30490f 00->01
+0x304910	entry wait_split	detected	joined .text.2e8cf0 DIFF 0x304910 0c->0d
+0x304930	entry request_scene	detected	joined .text.2e8cf0 DIFF 0x304930 c0->c1
+0x3049ef	alignment after request_scene	detected	joined .text.2e8cf0 DIFF 0x3049ef 00->01
+0x3049f0	entry await_scene	detected	joined .text.2e8cf0 DIFF 0x3049f0 90->91
+0x304d5f	alignment after await_scene	detected	joined .text.2e8cf0 DIFF 0x304d5f 00->01
+0x304d60	entry request_triple	detected	joined .text.2e8cf0 DIFF 0x304d60 e0->e1
+0x304ddf	alignment after request_triple	detected	joined .text.2e8cf0 DIFF 0x304ddf 00->01
+0x304e6f	alignment after await_triple	detected	joined .text.2e8cf0 DIFF 0x304e6f 00->01
+0x304e70	entry request_member	detected	joined .text.2e8cf0 DIFF 0x304e70 b0->b1
+0x304f6f	alignment after request_member	detected	joined .text.2e8cf0 DIFF 0x304f6f 00->01
+0x304f70	entry await_member	detected	joined .text.2e8cf0 DIFF 0x304f70 80->81
+0x30522f	alignment after await_member	detected	joined .text.2e8cf0 DIFF 0x30522f 00->01
+0x305230	entry clear_parts	detected	joined .text.2e8cf0 DIFF 0x305230 e0->e1
+0x30529f	alignment after clear_parts	detected	joined .text.2e8cf0 DIFF 0x30529f 00->01
+0x3052a0	entry clear_scene	detected	joined .text.2e8cf0 DIFF 0x3052a0 c0->c1
+0x30535f	alignment after clear_scene	detected	joined .text.2e8cf0 DIFF 0x30535f 00->01
+0x305360	entry start_part	detected	joined .text.2e8cf0 DIFF 0x305360 d0->d1
+0x30542f	alignment after start_part	detected	joined .text.2e8cf0 DIFF 0x30542f 00->01
+0x305430	entry start_delayed	detected	joined .text.2e8cf0 DIFF 0x305430 d8->d9
+0x30543f	alignment after start_delayed	detected	joined .text.2e8cf0 DIFF 0x30543f 00->01
+0x305440	entry start_immediate	detected	joined .text.2e8cf0 DIFF 0x305440 d8->d9
+0x30544f	alignment after start_immediate	detected	joined .text.2e8cf0 DIFF 0x30544f 00->01
+0x305450	entry apply_scene_actors	detected	joined .text.2e8cf0 DIFF 0x305450 e0->e1
+0x305480	entry scene_hold	detected	joined .text.2e8cf0 DIFF 0x305480 08->09
+0x30548f	alignment after scene_hold	detected	joined .text.2e8cf0 DIFF 0x30548f 00->01
+0x305490	entry scene_cues	detected	joined .text.2e8cf0 DIFF 0x305490 e0->e1
+0x3054d0	entry wait_scene_cues	detected	joined .text.2e8cf0 DIFF 0x3054d0 e0->e1
+0x305520	entry trigger_gate	detected	joined .text.2e8cf0 DIFF 0x305520 e0->e1
+0x305560	entry wait_gate	detected	joined .text.2e8cf0 DIFF 0x305560 60->61
+0x305580	entry request_bundle	detected	joined .text.2e8cf0 DIFF 0x305580 e0->e1
+0x3056df	alignment after request_bundle	detected	joined .text.2e8cf0 DIFF 0x3056df 00->01
+0x3056e0	entry await_bundle	detected	joined .text.2e8cf0 DIFF 0x3056e0 c0->c1
+0x30622f	alignment after queue_standard_cues	detected	joined .text.2e8cf0 DIFF 0x30622f 00->01
+0x306230	entry queue_split_cues	detected	joined .text.2e8cf0 DIFF 0x306230 a0->a1
+0x30654f	alignment after queue_split_cues	detected	joined .text.2e8cf0 DIFF 0x30654f 00->01
+0x306550	entry request_bank	detected	joined .text.2e8cf0 DIFF 0x306550 e0->e1
+0x3065af	alignment after request_bank	detected	joined .text.2e8cf0 DIFF 0x3065af 00->01
+0x3065b0	entry await_bank	detected	joined .text.2e8cf0 DIFF 0x3065b0 e0->e1
+0x3065f0	entry construct_layer	detected	joined .text.2e8cf0 DIFF 0x3065f0 e0->e1
+0x30664f	alignment after construct_layer	detected	joined .text.2e8cf0 DIFF 0x30664f 00->01
+0x306bb0	entry release_scene	detected	joined .text.2e8cf0 DIFF 0x306bb0 c0->c1
+0x306c5f	alignment after release_scene	detected	joined .text.2e8cf0 DIFF 0x306c5f 00->01
+0x306c60	entry init_shadow	detected	joined .text.2e8cf0 DIFF 0x306c60 d0->d1
+0x306d1f	alignment after init_shadow	detected	joined .text.2e8cf0 DIFF 0x306d1f 00->01
+0x306f2f	alignment after tick_shadow	detected	joined .text.2e8cf0 DIFF 0x306f2f 00->01
+0x306f30	entry detach_shadow	detected	joined .text.2e8cf0 DIFF 0x306f30 08->09
+0x306f3f	alignment after detach_shadow	detected	joined .text.2e8cf0 DIFF 0x306f3f 00->01
+0x306f40	entry init_portrait_back	detected	joined .text.2e8cf0 DIFF 0x306f40 d0->d1
+0x307050	entry init_portrait_front	detected	joined .text.2e8cf0 DIFF 0x307050 e0->e1
+0x30713f	alignment after init_portrait_front	detected	joined .text.2e8cf0 DIFF 0x30713f 00->01
+0x3071ff	alignment after init_hud_strip	detected	joined .text.2e8cf0 DIFF 0x3071ff 00->01
+0x307200	entry init_hud_pattern	detected	joined .text.2e8cf0 DIFF 0x307200 80->81
+0x3072d0	entry init_hud_bg	detected	joined .text.2e8cf0 DIFF 0x3072d0 14->15
+0x30735f	alignment after init_hud_bg	detected	joined .text.2e8cf0 DIFF 0x30735f 00->01
+0x307360	entry init_hud_shade	detected	joined .text.2e8cf0 DIFF 0x307360 14->15
+0x30746f	alignment after init_hud_shade	detected	joined .text.2e8cf0 DIFF 0x30746f 00->01
+0x307470	entry init_hud_edge	detected	joined .text.2e8cf0 DIFF 0x307470 14->15
+0x30757f	alignment after init_hud_edge	detected	joined .text.2e8cf0 DIFF 0x30757f 00->01
+0x307580	entry init_hud_trim	detected	joined .text.2e8cf0 DIFF 0x307580 14->15
+0x30768f	alignment after init_hud_trim	detected	joined .text.2e8cf0 DIFF 0x30768f 00->01
+0x307690	entry color_band	detected	joined .text.2e8cf0 DIFF 0x307690 03->02
+0x30778f	alignment after color_band	detected	joined .text.2e8cf0 DIFF 0x30778f 00->01
+0x307790	entry init_lower_band	detected	joined .text.2e8cf0 DIFF 0x307790 e0->e1
+0x30781f	alignment after init_lower_band	detected	joined .text.2e8cf0 DIFF 0x30781f 00->01
+0x307820	entry init_upper_band	detected	joined .text.2e8cf0 DIFF 0x307820 e0->e1
+0x3078af	alignment after init_upper_band	detected	joined .text.2e8cf0 DIFF 0x3078af 00->01
+0x3078b0	entry setup_hud	detected	joined .text.2e8cf0 DIFF 0x3078b0 c0->c1
+0x30798f	alignment after setup_hud	detected	joined .text.2e8cf0 DIFF 0x30798f 00->01
+0x307990	entry set_hud_color	detected	joined .text.2e8cf0 DIFF 0x307990 d0->d1
+0x3079ff	alignment after set_hud_color	detected	joined .text.2e8cf0 DIFF 0x3079ff 00->01
+0x307a00	entry init_hud	detected	joined .text.2e8cf0 DIFF 0x307a00 00->01
+0x307a6f	alignment after init_hud	detected	joined .text.2e8cf0 DIFF 0x307a6f 00->01
+0x307cff	alignment after tick_hud	detected	joined .text.2e8cf0 DIFF 0x307cff 00->01
+0x307d00	entry detach_camera	detected	joined .text.2e8cf0 DIFF 0x307d00 08->09
+0x307d0f	alignment after detach_camera	detected	joined .text.2e8cf0 DIFF 0x307d0f 00->01
+0x307d10	entry set_target_info	detected	joined .text.2e8cf0 DIFF 0x307d10 80->81
+0x307d6f	alignment after set_target_info	detected	joined .text.2e8cf0 DIFF 0x307d6f 00->01
+0x307d70	entry find_mark	detected	joined .text.2e8cf0 DIFF 0x307d70 ff->fe
+0x307dff	alignment after find_mark	detected	joined .text.2e8cf0 DIFF 0x307dff 00->01
+0x307e00	entry find_empty	detected	joined .text.2e8cf0 DIFF 0x307e00 2d->2c
+0x307e40	entry find_extra	detected	joined .text.2e8cf0 DIFF 0x307e40 2d->2c
+0x307e90	entry facing_side	detected	joined .text.2e8cf0 DIFF 0x307e90 76->77
+0x307edf	alignment after facing_side	detected	joined .text.2e8cf0 DIFF 0x307edf 00->01
+0x307ee0	entry turn_side	detected	joined .text.2e8cf0 DIFF 0x307ee0 76->77
+0x307f1f	alignment after turn_side	detected	joined .text.2e8cf0 DIFF 0x307f1f 00->01
+0x307f20	entry hold_stage	detected	joined .text.2e8cf0 DIFF 0x307f20 08->09
+0x307f2f	alignment after hold_stage	detected	joined .text.2e8cf0 DIFF 0x307f2f 00->01
+0x307f30	entry cache_actor_icons	detected	joined .text.2e8cf0 DIFF 0x307f30 b0->b1
+0x307fd0	entry orient_actors	detected	joined .text.2e8cf0 DIFF 0x307fd0 a0->a1
+0x308080	entry start_actors	detected	joined .text.2e8cf0 DIFF 0x308080 d0->d1
+0x30817f	alignment after start_actors	detected	joined .text.2e8cf0 DIFF 0x30817f 00->01
+0x308180	entry release_guests	detected	joined .text.2e8cf0 DIFF 0x308180 90->91
+0x30824f	alignment after release_guests	detected	joined .text.2e8cf0 DIFF 0x30824f 00->01
+0x308250	entry await_actor	detected	joined .text.2e8cf0 DIFF 0x308250 02->03
+0x30830f	alignment after await_actor	detected	joined .text.2e8cf0 DIFF 0x30830f 00->01
+0x308310	entry setup_layers	detected	joined .text.2e8cf0 DIFF 0x308310 c0->c1
+0x3083af	alignment after setup_layers	detected	joined .text.2e8cf0 DIFF 0x3083af 00->01
+0x3083b0	entry await_target	detected	joined .text.2e8cf0 DIFF 0x3083b0 76->77
+0x30844f	alignment after await_target	detected	joined .text.2e8cf0 DIFF 0x30844f 00->01
+0x308450	entry wait_actors	detected	joined .text.2e8cf0 DIFF 0x308450 2d->2c
+0x3084b0	entry setup_screen	detected	joined .text.2e8cf0 DIFF 0x3084b0 e0->e1
+0x30850f	alignment after setup_screen	detected	joined .text.2e8cf0 DIFF 0x30850f 00->01
+0x308510	entry mist_command	detected	joined .text.2e8cf0 DIFF 0x308510 e0->e1
+0x30855f	alignment after mist_command	detected	joined .text.2e8cf0 DIFF 0x30855f 00->01
+0x308560	entry await_mist	detected	joined .text.2e8cf0 DIFF 0x308560 e0->e1
+0x308580	entry fade_command	detected	joined .text.2e8cf0 DIFF 0x308580 d0->d1
+0x30867f	alignment after fade_command	detected	joined .text.2e8cf0 DIFF 0x30867f 00->01
+0x308680	entry await_fade	detected	joined .text.2e8cf0 DIFF 0x308680 50->51
+0x3086a0	entry arrange_formation	detected	joined .text.2e8cf0 DIFF 0x3086a0 80->81
+0x308b4f	alignment after arrange_formation	detected	joined .text.2e8cf0 DIFF 0x308b4f 00->01
+0x308b50	entry place_single	detected	joined .text.2e8cf0 DIFF 0x308b50 d0->d1
+0x308d5f	alignment after place_single	detected	joined .text.2e8cf0 DIFF 0x308d5f 00->01
+0x308d60	entry pose_actors	detected	joined .text.2e8cf0 DIFF 0x308d60 a0->a1
+0x308f10	entry copy_actors	detected	joined .text.2e8cf0 DIFF 0x308f10 90->91
+0x308fef	alignment after copy_actors	detected	joined .text.2e8cf0 DIFF 0x308fef 00->01
+0x308ff0	entry place_pair	detected	joined .text.2e8cf0 DIFF 0x308ff0 76->77
+0x3092e0	entry place_idle	detected	joined .text.2e8cf0 DIFF 0x3092e0 d0->d1
+0x3094af	alignment after place_idle	detected	joined .text.2e8cf0 DIFF 0x3094af 00->01
+0x3094b0	entry retire_side	detected	joined .text.2e8cf0 DIFF 0x3094b0 76->77
+0x309520	entry retire_actors	detected	joined .text.2e8cf0 DIFF 0x309520 76->77
+0x30960f	alignment after retire_actors	detected	joined .text.2e8cf0 DIFF 0x30960f 00->01
+0x309bcf	alignment after prepare_turn	detected	joined .text.2e8cf0 DIFF 0x309bcf 00->01
+0x309bd0	entry reset_scenes	detected	joined .text.2e8cf0 DIFF 0x309bd0 e0->e1
+0x309c3f	alignment after reset_scenes	detected	joined .text.2e8cf0 DIFF 0x309c3f 00->01
+0x309c40	entry place_previous	detected	joined .text.2e8cf0 DIFF 0x309c40 60->61
+0x309ecf	alignment after place_previous	detected	joined .text.2e8cf0 DIFF 0x309ecf 00->01
+0x309ed0	entry configure_scenes	detected	joined .text.2e8cf0 DIFF 0x309ed0 a0->a1
+0x30a1bf	alignment after configure_scenes	detected	joined .text.2e8cf0 DIFF 0x30a1bf 00->01
+0x30a8c0	entry terminate_battle	detected	joined .text.2e8cf0 DIFF 0x30a8c0 01->00
+0x30a8d0	entry request_world	detected	joined .text.2e8cf0 DIFF 0x30a8d0 e0->e1
+0x30a94f	alignment after request_world	detected	joined .text.2e8cf0 DIFF 0x30a94f 00->01
+0x30a950	entry load_world	detected	joined .text.2e8cf0 DIFF 0x30a950 d0->d1
+0x30aa8f	alignment after load_world	detected	joined .text.2e8cf0 DIFF 0x30aa8f 00->01
+0x30aa90	entry await_cues	detected	joined .text.2e8cf0 DIFF 0x30aa90 e0->e1
+0x30aae0	entry queue_portrait	detected	joined .text.2e8cf0 DIFF 0x30aae0 e0->e1
+0x30ab6f	alignment after queue_portrait	detected	joined .text.2e8cf0 DIFF 0x30ab6f 00->01
+0x30ab70	entry cache_portraits	detected	joined .text.2e8cf0 DIFF 0x30ab70 e0->e1
+0x30abcf	alignment after cache_portraits	detected	joined .text.2e8cf0 DIFF 0x30abcf 00->01
+0x30abd0	entry await_portraits	detected	joined .text.2e8cf0 DIFF 0x30abd0 e0->e1
+0x30ac1f	alignment after await_portraits	detected	joined .text.2e8cf0 DIFF 0x30ac1f 00->01
+0x30ac20	entry show_actor_info	detected	joined .text.2e8cf0 DIFF 0x30ac20 e0->e1
+0x30ac8f	alignment after show_actor_info	detected	joined .text.2e8cf0 DIFF 0x30ac8f 00->01
+0x30ac90	entry await_info	detected	joined .text.2e8cf0 DIFF 0x30ac90 90->91
+0x30acb0	entry standard_cutin	detected	joined .text.2e8cf0 DIFF 0x30acb0 60->61
+0x30b15f	alignment after standard_cutin	detected	joined .text.2e8cf0 DIFF 0x30b15f 00->01
+0x30b160	entry split_cutin	detected	joined .text.2e8cf0 DIFF 0x30b160 80->81
+0x30b46f	alignment after split_cutin	detected	joined .text.2e8cf0 DIFF 0x30b46f 00->01
+0x30b7ff	alignment after stage_positions	detected	joined .text.2e8cf0 DIFF 0x30b7ff 00->01
+0x30b800	entry start_layers	detected	joined .text.2e8cf0 DIFF 0x30b800 c0->c1
+0x30b8af	alignment after start_layers	detected	joined .text.2e8cf0 DIFF 0x30b8af 00->01
+0x30b9a0	entry restore_group	detected	joined .text.2e8cf0 DIFF 0x30b9a0 b0->b1
+0x30bc8f	alignment after restore_group	detected	joined .text.2e8cf0 DIFF 0x30bc8f 00->01
+0x30bc90	entry restore_target	detected	joined .text.2e8cf0 DIFF 0x30bc90 a0->a1
+0x30c060	entry exchange_layers	detected	joined .text.2e8cf0 DIFF 0x30c060 b0->b1
+0x30c13f	alignment after exchange_layers	detected	joined .text.2e8cf0 DIFF 0x30c13f 00->01
+0x30c450	entry begin_overlay	detected	joined .text.2e8cf0 DIFF 0x30c450 e0->e1
+0x30c49f	alignment after begin_overlay	detected	joined .text.2e8cf0 DIFF 0x30c49f 00->01
+0x30c4a0	entry finish_overlay	detected	joined .text.2e8cf0 DIFF 0x30c4a0 e0->e1
+0x30c61f	alignment after finish_overlay	detected	joined .text.2e8cf0 DIFF 0x30c61f 00->01
+0x30c620	entry queue_followup	detected	joined .text.2e8cf0 DIFF 0x30c620 b0->b1
+0x30c88f	alignment after queue_followup	detected	joined .text.2e8cf0 DIFF 0x30c88f 00->01
+0x30cf9f	alignment after queue_targets	detected	joined .text.2e8cf0 DIFF 0x30cf9f 00->01
+0x30cfa0	entry drop_layers	detected	joined .text.2e8cf0 DIFF 0x30cfa0 c0->c1
+0x30d08f	alignment after drop_layers	detected	joined .text.2e8cf0 DIFF 0x30d08f 00->01
+0x30e7af	alignment after start_battle	detected	joined .text.2e8cf0 DIFF 0x30e7af 00->01
+0x30efef	alignment after battle_tick	detected	joined .text.2e8cf0 DIFF 0x30efef 00->01
+0x30eff0	entry destroy_world	detected	joined .text.2e8cf0 DIFF 0x30eff0 a0->a1

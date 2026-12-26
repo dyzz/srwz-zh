@@ -85,7 +85,8 @@ CATALOG_POLICIES = {"strict": patch_catalog, "inherit": patch_catalog_tolerant}
 
 
 def append_members(image: Path, before: dict, members: dict[str, bytes], *, allowed_udf=None,
-                   catalog_policy: str = "strict", grow: dict[str, bytes] | None = None) -> dict:
+                   catalog_policy: str = "strict", grow: dict[str, bytes] | None = None,
+                   place: dict[str, int] | None = None) -> dict:
     """Write ``members`` after the image end and repoint every catalog at them.
 
     ``before`` is the ISO9660 member map of the image prior to this call. The
@@ -96,6 +97,8 @@ def append_members(image: Path, before: dict, members: dict[str, bytes], *, allo
     ``grow`` appends bytes to members in place, into sectors that ``members``
     vacates (SP's CCC.MSB grows into the old KVMDATA.BIN extent); the grown
     member keeps its LBA and every catalog records its new size.
+    ``place`` puts some of ``members`` at the given sectors inside the image,
+    which only moved members may have used, instead of after its end.
     """
     patch_rows = CATALOG_POLICIES[catalog_policy]
     image = open_view(image)
@@ -107,16 +110,31 @@ def append_members(image: Path, before: dict, members: dict[str, bytes], *, allo
     old_size = image.stat().st_size
     if old_size % SECTOR:
         raise ValueError("image is not sector aligned")
+    place = place or {}
+    taken = sorted((m.extent_lba, m.extent_lba + max(1, math.ceil(m.size / SECTOR)), n)
+                   for n, m in before.items() if n not in members)
+    taken = sorted(taken + [(lba, lba + math.ceil(len(members[n]) / SECTOR), n) for n, lba in place.items()])
+    for (_, end, name), (start, _, other) in zip(taken, taken[1:]):
+        if end > start and (name in place or other in place):
+            raise ValueError(f"no room for {name} before {other}")
+    if any((end if name in place else 0) * SECTOR > old_size for _, end, name in taken):
+        raise ValueError("a placed member runs past the original image")
     changes: dict[str, tuple[int, int]] = {}
     touched: list[tuple[int, int]] = []
     appended = bytearray()
     with image.open("r+b") as stream:
         for name, data in members.items():
-            stream.seek(0, 2)
-            stream.write(bytes((-stream.tell()) % SECTOR))
-            lba = stream.tell() // SECTOR
-            stream.write(_pad(data))
-            appended += _pad(data)
+            if name in place:
+                lba = place[name]
+                stream.seek(lba * SECTOR)
+                stream.write(_pad(data))
+                touched.append((lba * SECTOR, stream.tell()))
+            else:
+                stream.seek(0, 2)
+                stream.write(bytes((-stream.tell()) % SECTOR))
+                lba = stream.tell() // SECTOR
+                stream.write(_pad(data))
+                appended += _pad(data)
             changes[name] = (lba, len(data))
             record = before[name].directory_record_offset
             stream.seek(record + 2)
@@ -221,7 +239,8 @@ def verify_relocation(image: Path, before: dict, members: dict[str, bytes], rece
                 raise AssertionError("native file catalog edit readback differs")
         stream.seek(receipt["old_size"])
         tail = stream.read()
-    expected = b"".join(_pad(data) for data in members.values())
+    expected = b"".join(_pad(data) for name, data in members.items()
+                        if receipt["changes"][name][0] * SECTOR >= receipt["old_size"])
     if tail[:len(expected)] != expected or hashlib.sha256(expected).hexdigest() != receipt["appended_sha256"]:
         raise AssertionError("appended member payload differs")
     remainder = tail[len(expected):]
