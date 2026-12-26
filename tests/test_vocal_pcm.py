@@ -51,7 +51,7 @@ def _case(name):
 
 for _name in ("halt", "ring", "tail_home", "busy_tail", "restart_grace",
               "handler_race", "stop_race", "failed_start", "stale_signals",
-              "stop_reset", "short_once"):
+              "stop_reset", "short_once", "pause"):
     setattr(VocalPcmTests, "test_" + _name, _case(_name))
 
 if __name__ == "__main__":

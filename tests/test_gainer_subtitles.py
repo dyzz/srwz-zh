@@ -4,7 +4,6 @@ import json
 import shutil
 import struct
 import unittest
-from unittest.mock import patch
 
 from tools.event_subtitles import gainer
 
@@ -13,12 +12,11 @@ class GainerSubtitleTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("mipsel-linux-gnu-as"), "requires PS2 binutils")
     def test_payload(self):
         lines = [row.split("\t") for row in gainer.CUES.read_text().splitlines()]
-        # Fixture codebook avoids depending on a generated work/ file.
-        chars = sorted(set("".join(s for _, _, s in lines)))
-        codes = {0x9001 + i: c for i, c in enumerate(chars)}
-        with patch.object(gainer, "load_codebook", return_value=codes):
-            edits = gainer.patches()
-            tri = gainer.patches(multilang=True)[gainer.BASE][1]
+        ledger = gainer.ROOT / "config/encoding/zh-release-font-assignments.json"
+        codes = {int(r["code"], 16): r["character"]
+                 for r in json.loads(ledger.read_text())["primary_assignments"]}
+        edits = gainer.patches()
+        tri = gainer.patches(multilang=True)[gainer.BASE][1]
         self.assertLessEqual(len(tri), 0x2800)
         self.check_table(tri, 0, lines, codes)
         ledger = (

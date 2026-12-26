@@ -565,7 +565,10 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
         from build_builtin_cheats import MENU_BASE, menu_sites, compile_menu, install_menu
         menu, menu_symbols = compile_menu(a.work / 'builtin-cheats', syms, ED)
     subtitles = {}
-    if ED.key == 'sp' and a.hk and menu is not None:
+    if ED.key == 'best' and a.hk:
+        from event_subtitles import gainer
+        subtitles = gainer.patches(multilang=True, lang_id=syms['lang'])
+    elif ED.key == 'sp' and a.hk and menu is not None:
         from event_subtitles import sp_story
         if MENU_BASE['sp'] != sp_story.LIMIT or struct.unpack_from('<I', menu)[0] != syms['lang']:
             raise SystemExit('unexpected SP language import for story subtitles')
@@ -693,7 +696,7 @@ def assemble(a, staged: Path, staged_receipt: Path) -> None:
                'executable_relocation': relocation and {k: relocation[k] for k in ('changes', 'old_size', 'new_size')},
                **tw['report']}
     if subtitles:
-        receipt['sp_story_subtitles'] = {
+        receipt['sp_story_subtitles' if ED.key == 'sp' else 'gainer_subtitles'] = {
             'lang': syms['lang'],
             'edits': {hex(va): {'size': len(data), 'sha256': sha(data)}
                       for va, (_, data) in subtitles.items()},

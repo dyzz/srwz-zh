@@ -158,6 +158,12 @@ def assembly_inputs(edition: str) -> dict:
     for path in [ROOT / 'tools/build_builtin_cheats.py', *sorted((ROOT / 'tools/builtin_cheats').glob('*'))]:
         if path.is_file():
             proofs[str(path.relative_to(ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if edition == 'best':
+        for path in [ROOT / 'tools/event_subtitles/gainer.py', ROOT / 'tools/event_subtitles/gainer.S',
+                     *sorted((ROOT / 'config/event-subtitles').glob('best-gainer*.tsv')),
+                     ROOT / 'config/encoding/zh-release-font-assignments.json',
+                     ROOT / 'config/zh-hant/encoding/zh-release-font-assignments.json']:
+            proofs[str(path.relative_to(ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
     proofs.update(binutils_identity())
     return proofs
 
@@ -305,6 +311,12 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
                 str(args.out_dir / f"multilang-{edition}.iso"),
                 str(args.out_dir / f"multilang-{edition}-wide.iso"),
                 str(ROOT / f"build/multilang/widescreen-{edition}"), "--replace",
+            ])
+            # Last: the music player's address depends on the widescreen segment. It does nothing without a music pack.
+            run(f"music-player-{edition}", [
+                language_python(), str(ROOT / "tools/special_disc/vocal_bgm/builtin.py"), edition,
+                str(args.out_dir / f"multilang-{edition}-wide.iso"),
+                str(args.out_dir / f"multilang-{edition}-release.iso"), "--replace",
             ])
     print(f"total {time.perf_counter() - started:.2f}s", flush=True)
 

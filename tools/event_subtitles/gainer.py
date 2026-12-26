@@ -1,4 +1,4 @@
-"""Build a Best Chinese preview with native STAGE 040 voice subtitles."""
+"""Build Best Chinese discs with native STAGE 040 voice subtitles."""
 
 import argparse
 import json
@@ -7,8 +7,6 @@ import struct
 import subprocess
 import tempfile
 
-from tools.srwz.armsx2_text_probe import load_codebook
-from tools.srwz.iso9660 import member_map, scan_iso9660
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = 0x793000
@@ -18,15 +16,19 @@ LENGTHS = {31: 657648, 32: 410592, 33: 129792}
 CALLS = {0x1E7CC0: (0x209600, BASE), 0x1431B4: (0x1B79A0, BASE + 0x100)}
 
 
+def primary_codes(ledger):
+    return {
+        r["character"]: int(r["code"], 16)
+        for r in json.loads(ledger.read_text())["primary_assignments"]
+    }
+
+
 def timeline(region=""):
     path = CUES
     if region:
         path = CUES.with_name(f"best-gainer-{region}.tsv")
         ledger = ROOT / "config/zh-hant/encoding/zh-release-font-assignments.json"
-        codes = {
-            r["character"]: int(r["code"], 16)
-            for r in json.loads(ledger.read_text())["primary_assignments"]
-        }
+        codes = primary_codes(ledger)
 
         def timing(p):
             return [line.split("\t")[:2] for line in p.read_text().splitlines()]
@@ -34,7 +36,7 @@ def timeline(region=""):
         if timing(path) != timing(CUES):
             raise ValueError(f"{region} timings differ")
     else:
-        codes = {char: code for code, char in load_codebook().items()}
+        codes = primary_codes(ROOT / "config/encoding/zh-release-font-assignments.json")
     groups = {key: [] for key in LENGTHS}
     strings = []
     for i, line in enumerate(path.read_text(encoding="utf8").splitlines()):
@@ -66,7 +68,7 @@ def timeline(region=""):
     return "\n".join(rows + strings) + "\n"
 
 
-def patches(multilang=False):
+def patches(multilang=False, *, lang_id=0x78CCBC):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         regions = ["", "tw", "hk"] if multilang else [""]
@@ -77,7 +79,7 @@ def patches(multilang=False):
                 "as",
                 "-EL",
                 "-march=r5900",
-                *(["--defsym", "LANG_ID=0x78ccbc"] if multilang else []),
+                *(["--defsym", f"LANG_ID={lang_id:#x}"] if multilang else []),
                 "-mgp64",
                 "-mabi=eabi",
                 "-o",
@@ -109,6 +111,8 @@ def patches(multilang=False):
 
 
 def build(source, target, multilang=False):
+    from tools.srwz.iso9660 import member_map, scan_iso9660
+
     if target.exists() or target.is_symlink():
         raise FileExistsError(target)
     member = member_map(scan_iso9660(source))["SLPS_732.70"]

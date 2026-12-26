@@ -6,11 +6,29 @@ from unittest.mock import patch
 
 from tools.zh_hant.assemble_dual import disc_identity
 from special_disc.resource_view import ResourceView
-from srwz.multilang_release import verify, verify_wide
+from srwz.multilang_release import verify, verify_wide, verify_gainer
 from widescreen.build import build
 
 
 class MultilangReleaseTests(unittest.TestCase):
+    def test_best_subtitles_require_both_calls_and_intact_payload(self):
+        from event_subtitles.gainer import BASE, CALLS
+        image = {BASE: b'subtitle data', **{pc: b'call' for pc in CALLS}}
+        edits = {hex(pc): {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+                 for pc, data in image.items()}
+        with patch('zh_hant.assemble_dual.Elf') as elf:
+            elf.get.side_effect = lambda pc, size: image[pc][:size]
+            verify_gainer(elf, {'edits': edits})
+            for pc in image:
+                original = image[pc]
+                image[pc] = bytes(len(original))
+                with self.assertRaisesRegex(ValueError, 'subtitle readback differs'):
+                    verify_gainer(elf, {'edits': edits})
+                image[pc] = original
+            del edits[hex(next(iter(CALLS)))]
+            with self.assertRaisesRegex(ValueError, 'subtitle contract'):
+                verify_gainer(elf, {'edits': edits})
+
     def test_sparse_sp_input_has_logical_disc_identity(self):
         with TemporaryDirectory() as tmp:
             source = Path(tmp) / 'source.iso'

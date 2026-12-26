@@ -265,7 +265,13 @@ static void *file_dispatch(int cmd,void *buf,int len){
 static void *dispatch(int cmd,void *buf,int len){
  int s;
  if(cmd==6){CpuSuspendIntr(&s);draining=1;drain_wait=3;CpuResumeIntr(s);}
- if(cmd==5 && len==4 && *(unsigned*)buf<=0x7fff)volume=*(unsigned*)buf;
+ if(cmd==5 && len==4 && *(unsigned*)buf<=0x7fff){
+  CpuSuspendIntr(&s);volume=*(unsigned*)buf;
+  if(active){sceSdSetParam(0xf80|cur,volume);sceSdSetParam(0x1080|cur,volume);}
+  CpuResumeIntr(s);
+ }
+ /* Pause: what has not been played stays queued for the next cmd 3. */
+ if(cmd==7){CpuSuspendIntr(&s);adma_halt(1);CpuResumeIntr(s);}
  /* A new song only stops our own transfer; a native transfer may be running. */
  if(cmd==1||cmd==4){
   CpuSuspendIntr(&s);adma_halt(0);wr=rd=rd_off=pend=draining=drain_wait=0;fresh=-1;

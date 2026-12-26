@@ -11,6 +11,7 @@ from .release_inputs import copy_file, sha256_file
 
 REGIONS = {'sc': '', 'tw': 'zh-hant-tw', 'hk': 'zh-hant-hk'}
 EDITIONS = ('original', 'best', 'sp')
+WITHOUT_MUSIC_PLAYER = ('v0.5.2', 'v0.5.2.1')      # later releases carry it (special_disc/vocal_bgm/builtin.py)
 
 
 def read(path):
@@ -88,14 +89,16 @@ def freeze(root, version, directory, xdelta, *, check_only=False):
             wide_path = directory / f'multilang-{edition}-wide.receipt.json'
             item = validation['editions'][edition]
             assembly, wide = read(assembly_path), read(wide_path)
+            music = read(directory / f'multilang-{edition}-release.receipt.json')
             require(assembly.get('builtin_cheats'), f'{edition} release requires the built-in cheat menu')
             middle = directory / f'multilang-{edition}.iso'
             target = images / f'srwz-zh-{tag}-{edition}.iso'
-            copy_file(directory / f'multilang-{edition}-wide.iso', target)
+            copy_file(directory / f'multilang-{edition}-release.iso', target)
             require(assembly['output'] == wide['input'] == identity(file_lock(root, middle)),
                     'wide build does not derive from assembled disc')
-            require(assembly['edition'] == wide['edition'] == edition and wide['output'] == identity(file_lock(root, target)),
-                    'final disc differs from widescreen receipt')
+            require(wide['output'] == music['input'], 'music player build does not derive from widescreen disc')
+            require(assembly['edition'] == wide['edition'] == music['edition'] == edition
+                    and music['output'] == identity(file_lock(root, target)), 'final disc differs from music player receipt')
             for region in REGIONS:
                 group = 'sp' if edition == 'sp' else 'original-best'
                 batch = read(proofs / Path(validation['batches'][region][group]['path']).name)['batch']
@@ -103,10 +106,11 @@ def freeze(root, version, directory, xdelta, *, check_only=False):
                 require(assembly['inputs'][region] == identity(result['output']), f'{edition} {region}: assembly input mismatch')
             item['assembly'] = save(f'{edition}-assembly.json', assembly)
             item['wide'] = save(f'{edition}-wide.json', wide)
+            item['music'] = save(f'{edition}-music.json', music)
             item['skip'] = save(f'{edition}-skip.json', verify_regional_skip(target, root, edition, assembly))
             profile = f'config/editions/{edition}/edition.json'
             config['editions'][edition] = {'edition_config': profile, 'source_iso': read(root / profile)['source_iso'],
-                'target_iso': {'path': str((frozen / target.name).relative_to(root)), **wide['output']},
+                'target_iso': {'path': str((frozen / target.name).relative_to(root)), **music['output']},
                 'patch_filename': f'srwz-zh-{tag}-{edition}.xdelta'}
         validation['input_digest'] = hashlib.sha256(json_bytes(validation['batches'])).hexdigest()
         save('validation.json', validation)
@@ -131,6 +135,19 @@ def freeze(root, version, directory, xdelta, *, check_only=False):
     return config_path
 
 
+def verify_gainer(elf, subtitles):
+    from event_subtitles.gainer import BASE, CALLS
+    edits = subtitles['edits']
+    require(set(edits) == {hex(va) for va in (BASE, *CALLS)}
+            and 0 < edits[hex(BASE)]['size'] <= 0x2800
+            and all(edits[hex(va)]['size'] == 4 for va in CALLS),
+            'incorrect Best subtitle contract')
+    for address, record in edits.items():
+        data = elf.get(int(address, 16), record['size'])
+        require(hashlib.sha256(data).hexdigest() == record['sha256'],
+                f'Best subtitle readback differs at {address}')
+
+
 def verify_sp_story(elf, subtitles):
     from event_subtitles.sp_story import BASE, LIMIT, SITE
     edits = subtitles['edits']
@@ -144,12 +161,15 @@ def verify_sp_story(elf, subtitles):
                 f'SP story subtitle readback differs at {address}')
 
 
-def verify_wide(target, edition, wide, menu=None, *, sp_story=None):
+def verify_wide(target, edition, wide, menu=None, subtitles=None, sp_story=None, music=None):
     from zh_hant.assemble_dual import Disc, Elf
     from zh_hant.editions import EDITIONS as profiles
     disc = Disc(target)
     profile = profiles[edition]
     elf = Elf(disc.read(profile.exe))
+    if subtitles is not None:
+        require(edition == 'best', 'unexpected Best subtitles on another edition')
+        verify_gainer(elf, subtitles)
     if sp_story is not None:
         require(edition == 'sp', 'unexpected SP story subtitles on another edition')
         verify_sp_story(elf, sp_story)
@@ -168,7 +188,11 @@ def verify_wide(target, edition, wide, menu=None, *, sp_story=None):
         require(hashlib.sha256(payload).hexdigest() == menu['sha256']
                 and all(elf.get(site, 4 * (len(spec) - 1)).hex() == menu['hooks'][hex(site)]
                         for site, spec in SITES.items()), 'built-in cheat menu differs on final disc')
-    words = wide['elf_words']
+    words = dict(wide['elf_words'])
+    if music is not None:
+        from special_disc.vocal_bgm.builtin import verify as verify_music
+        verify_music(elf, disc.m, edition, music)
+        words.update(music['elf_words'])              # the player moves the heap past itself
     title_address = hex(profile.title_site[0])
     require(title_address in words and words[title_address] >> 26 == 3,
             'widescreen title hook missing')
@@ -222,13 +246,19 @@ def verify(root, config, validation, *, staged_images=None, staged_proofs=None):
         entry = validation['editions'][edition]
         assembly = checked(entry['assembly'], f'{edition}-assembly.json')
         wide = checked(entry['wide'], f'{edition}-wide.json')
+        music = checked(entry['music'], f'{edition}-music.json') if 'music' in entry else None
+        require(music is not None or tag in WITHOUT_MUSIC_PLAYER, f'{tag} {edition} lacks the music player')
+        final = wide if music is None else music
         require(assembly['languages'] == 3 and set(assembly['inputs']) == set(REGIONS)
                 and assembly['edition'] == wide['edition'] == edition and assembly['output'] == wide['input']
-                and wide['output'] == identity(item['target_iso']), 'release disc chain mismatch')
+                and (music is None or music['edition'] == edition and music['input'] == wide['output'])
+                and final['output'] == identity(item['target_iso']), 'release disc chain mismatch')
         if tag == 'v0.5.2':
             require(assembly.get('builtin_cheats'), f'v0.5.2 {edition} lacks the built-in cheat menu')
-        verify_wide(target, edition, wide, assembly.get('builtin_cheats'),
-                    sp_story=assembly.get('sp_story_subtitles'))
+        if tag == 'v0.5.3' and edition == 'best':
+            require(assembly.get('gainer_subtitles'), 'v0.5.3 Best requires Gainer subtitles')
+        verify_wide(target, edition, wide, assembly.get('builtin_cheats'), assembly.get('gainer_subtitles'),
+                    assembly.get('sp_story_subtitles'), music)
         require(checked(entry['skip'], f'{edition}-skip.json') == verify_regional_skip(target, root, edition, assembly),
                 'regional skip readback differs from frozen disc')
         for region, lang in REGIONS.items():

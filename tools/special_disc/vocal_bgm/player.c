@@ -15,6 +15,11 @@
  *         start. At the loop end the decoder restarts at that page and skips
  *         forward to the exact loop start (ov_raw_pcm_seek, seek.c) while the
  *         ring refills behind the loop buffer.
+ * v7 follows the game's fades and its pause/resume. The game sends them to its
+ * sequence server (see native/music_control.c), so player_native reads them there.
+ * Release discs carry this player without a music file: has_music() then keeps every
+ * command with the game, and nothing else here runs (no IRX, no disc access). A music
+ * pack only adds BGM/VOCAL.BIN to the disc.
  * The body CRC is checked when the first pass has read the whole song; a loop
  * that ends earlier plays without that check. */
 #include <stdint.h>
@@ -44,6 +49,13 @@ static volatile int file_pending;
 static int load_stage,close_pending,metadata_valid;
 static unsigned load_track,load_at,load_count;
 static unsigned requested_volume;
+/* What the game last asked for: volume in 1/FULL, and whether music is held. */
+#define FULL 128
+static unsigned level=FULL,sent_volume;
+static unsigned volume_arg[16] __attribute__((aligned(64)));
+static int paused;
+/* The song now played by the game's own sequence because ours failed, else -1. */
+static int fallen_song=-1;
 
 /* ---- stream core (host-tested: tests/test_vocal_stream.py compiles this part verbatim) ---- */
 #define TAIL_BYTES 65536
@@ -226,28 +238,64 @@ static void file_complete(void *unused);
 #define DMASTAT ((int(*)(int))0x11b380)
 static int call(int cmd,void *data,int n){FLUSH(0);int e=RPC(client,cmd,0,data,n,reply,64,0,0);telemetry[9]=e;for(int i=0;i<7;i++)telemetry[16+i]=reply[i];for(int i=0;i<9;i++)iopstats[i]=reply[7+i];return e;}
 static int native_guard;
+/* ---- control (host-tested against the game's own layer: tests/test_vocal_control.py) ---- */
+/* Every IOP request returns the ring state, so a new volume replaces the poll. */
+static void poll(void){
+ unsigned v=requested_volume*level/FULL;
+ if(v==sent_volume){call(0,0,0);return;}
+ sent_volume=volume_arg[0]=v;call(5,volume_arg,4);
+}
+/* Whether the disc has BGM/VOCAL.BIN, from the file table the game keeps in memory
+ * (VMAP.DAT, read at boot): 48-byte rows, name first, ended by an empty name. */
+static int has_music(void){
+ static int known;
+ const char *row=*(const char*volatile*)0x4ed188;
+ if(!known&&row){
+  known=-1;
+  for(int i=0;i<170&&*row;i++,row+=48)if(!strcmp(row,"\\\\BGM\\\\VOCAL.BIN;1")){known=1;break;}
+ }
+ return known>0;
+}
 void player_stop(void){
- wanted=0;
+ wanted=paused=0;fallen_song=-1;
  /* A read still in flight completes into io_reply and is ignored. */
  if(load_stage){load_stage=0;close_pending=1;}
  if(ready)call(4,0,0);
  if(opened){ov_clear(&vf);opened=0;}fill=0;telemetry[1]=0;telemetry[5]++;
 }
-void player_start(int paused){
+void player_start(int silent){
  telemetry[6]++;telemetry[7]=*(volatile unsigned char*)0x5dbb98;
- if(paused||telemetry[7]>=101)return;
+ if(silent||telemetry[7]>=101)return;
  NATIVE(0x20,0);
  load_track=telemetry[7];load_stage=1;wanted=1;close_pending=0;telemetry[1]=2;
  telemetry[8]=telemetry[9]=telemetry[30]=0;telemetry[25]=0;
 }
-int player_native(unsigned command){
- if(native_guard||(command&0x7fff)||*(volatile unsigned char*)0x5dbb98>=101)return 0;
+/* Sees every command to the sequence server; 1 keeps it from the server. The
+ * server also gets volume and stop, so its state is right after a fallback. */
+int player_native(unsigned command,unsigned value){
+ unsigned song=*(volatile unsigned char*)0x5dbb98;
+ if(native_guard||!has_music())return 0;
+ if(command==0xb0){level=value<FULL?value:FULL;return 0;}
+ /* Only a load sends 0x40, right after the loudness of the original song. That
+  * loudness does not apply to ours. */
+ if(command==0x40){level=FULL;return 0;}
+ if(command==0x20){
+  if(wanted&&!paused){paused=1;telemetry[27]++;if(opened)call(7,0,0);telemetry[1]=5;}
+  return 0;
+ }
+ if((command&0x7fff)||song>=101)return 0;
+ /* Start: as the server does, resume after a pause and ignore it while playing. */
+ if(wanted&&song==load_track){paused=0;return 1;}
+ if((int)song==fallen_song)return 0;
  native_guard=1;player_stop();player_start(0);native_guard=0;return 1;
 }
 static void fallback(unsigned reason){
- player_stop();telemetry[30]=reason;telemetry[31]++;
+ int held=paused;
+ player_stop();fallen_song=load_track;telemetry[30]=reason;telemetry[31]++;
+ if(held)return; /* the game starts its own sequence when it resumes */
  int guard=native_guard;native_guard=1;NATIVE(0,0);native_guard=guard;
 }
+/* ---- end of control ---- */
 static unsigned crc32(const void *data,unsigned n){
  crc_init();
  unsigned c=~0u;const unsigned char *p=data;for(unsigned i=0;i<n;i++)c=crc_table[(c^p[i])&255]^(c>>8);return ~c;
@@ -332,9 +380,10 @@ void player_pump(void){
   int e=stream_open();
   if(e<0){fallback(-e);return;}
   if(!e)return;
-  call(5,&requested_volume,4);song_finished=0;fill=0;call(1,0,0);telemetry[13]=0;telemetry[15]=2166136261u;telemetry[1]=1;
+  sent_volume=~0u;poll();song_finished=0;fill=0;call(1,0,0);telemetry[13]=0;telemetry[15]=2166136261u;telemetry[1]=1;
  }
- call(0,0,0);if(song_finished){pump_drain();return;}int budget=1;
+ if(paused){telemetry[1]=5;return;}
+ poll();if(song_finished){pump_drain();return;}int budget=1;
  /* Keep the IOP ring 2 blocks short of the capacity it reports. */
  unsigned cap=(reply[0]>>8)==0x50434d?reply[0]&0xff:14;
  while(reply[1]<cap-2 && budget-- && !song_finished){if(decode_step()<0)return;}

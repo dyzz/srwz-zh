@@ -190,11 +190,30 @@ static void test_short_once(void){
  assert(active&&rd==1&&!underruns);finish();
  reset();call(6,NULL,0);ee_drain();assert(stop_calls==1&&!active);
 }
+static void test_pause(void){
+ /* Pause keeps every unplayed byte, a new volume waits, resume goes on from there. */
+ unsigned v=0x1234;
+ reset();for(int i=0;i<10;i++)memset(ring[i],i,BLOCK);wr=10;vols[0xf81]=77;
+ call(3,NULL,0);assert(active&&cur==1&&vols[0xf81]==volume);
+ tick(1);status(1,2048);unsigned left=avail()+BLOCK-2048+BLOCK;
+ call(7,NULL,0);assert(!active&&!hw[1]&&vols[0xf81]==77&&avail()==left&&!reply[2]);
+ call(7,NULL,0);assert(avail()==left);
+ clock_ticks+=10*HOME_QUIET;call(5,&v,4);assert(!active&&vols[0xf81]==77);
+ unsigned char next=dma[0];call(3,NULL,0);
+ assert(active&&vols[0xf81]==v&&vols[0x1081]==v&&dma[0]==next&&!underruns);
+ /* Live volume, on the core in use only. */
+ v=0x321;vols[0xf80]=55;call(5,&v,4);assert(vols[0xf81]==v&&vols[0x1081]==v&&vols[0xf80]==55);
+ v=0x8000;call(5,&v,4);assert(vols[0xf81]==0x321);
+ /* Pausing the tail of a one-shot song does not end it. */
+ reset();wr=1;call(6,NULL,0);ee_drain();assert(active);status(0,1024);call(7,NULL,0);
+ assert(!active&&reply[1]>0);ee_drain();assert(active&&!stop_calls);finish();
+ volume=0x4800;
+}
 int main(int argc,char **argv){
  assert(argc==2);
  #define TEST(name) if(!strcmp(argv[1],#name)){test_##name();puts("PASS " #name);return 0;}
  TEST(halt) TEST(ring) TEST(tail_home) TEST(busy_tail) TEST(restart_grace)
  TEST(handler_race) TEST(stop_race) TEST(failed_start) TEST(stale_signals)
- TEST(stop_reset) TEST(short_once)
+ TEST(stop_reset) TEST(short_once) TEST(pause)
  return 2;
 }

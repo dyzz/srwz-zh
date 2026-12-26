@@ -182,6 +182,8 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     descriptor_tag = b"SRWZAR01"
     descriptor_size = len(descriptor_tag) + 8
     # SP has no room for the full HUD routine in its language segment.
+    # The music installer (vocal_bgm/build_image.py) derives the heap from the program's
+    # size: keep this the smallest whole number of 4096-byte units that holds it.
     hud_budget = 4096 if edition == "sp" else 0
     segment_size = descriptor_size + len(pixels) + hud_budget
     segment_base, heap_writes = reserve(elf, edition, segment_size)

@@ -22,12 +22,13 @@ tests, and the documentation written for this project.
    收录，不授予再利用许可。本仓库不分发任何游戏素材或光盘镜像。
 
 2. **Third-party code and fonts**, which keep their own licenses — including
-   Tremor and libogg (fetched at build time; see
-   `tools/special_disc/vocal_bgm/licenses/`), the pinned mkps2iso toolchain
+   Tremor and libogg (fetched at build time and linked into the compiled player in
+   `tools/special_disc/vocal_bgm/prebuilt/`; see `tools/special_disc/vocal_bgm/licenses/`), the pinned mkps2iso toolchain
    (GPL, fetched at build time), and the fonts documented in `README.md`.
 
    **第三方代码与字体**，各自保留原有许可证——包括 Tremor 与 libogg（构建时下载，
-   见 `tools/special_disc/vocal_bgm/licenses/`）、锁定版本的 mkps2iso 工具链
+   并链接进 `tools/special_disc/vocal_bgm/prebuilt/` 中编译好的播放器，见
+   `tools/special_disc/vocal_bgm/licenses/`）、锁定版本的 mkps2iso 工具链
    （GPL，构建时下载），以及 `README.md` 中记录的字体。
 
 Using this repository requires a legally obtained copy of the original
