@@ -25,6 +25,9 @@ python3 tools/build_release.py --config config/release/v<x.y.z>.json
 python3 tools/build_release_chd.py --config config/release/v<x.y.z>.json
 ```
 
+构建一开始先跑 `tools/text_gates.py`（约 0.5 秒）：SP 输入锁、三语剧情关键词、共用系统台词和 SP 教程／问答排版，有问题一次列全并停下。
+发布构建里三版的合盘、宽屏战斗和 SP 三语独立回读同时进行，全部通过后才生成 `-release.iso`；中间的 `-wide.iso` 用完即删，只留回执。
+
 三语冻结器逐一验证三种语言的候选批次，核对合盘、宽屏盘和内置播放器后成品盘（`multilang-<版本>-release.iso`）的整盘身份，并在最终盘上重放港台语言补丁以回读三套 ELF 的快进钩子。冻结结果采用 schema 7。
 标题版本必须与待发布版本一致；发布目录已存在则拒绝覆盖。三份补丁分别绑定各自日文原盘，
 生成后实际还原并核对目标哈希。xdelta 和 CHD 入口都必须显式指定配置，不再默认使用历史 v0.4.2。

@@ -12,12 +12,14 @@ announce their components. The three discs are laid out at the same time once ev
 nothing is published before that.
 
 A release goes on with the 16:9 display and battles: multilang-<edition>-wide.iso. The battles come out of
-packages made beforehand (build/battle-wide, tools/widescreen/battle_data.py). The built-in music player
-comes last: multilang-<edition>-release.iso.
+packages made beforehand (build/battle-wide, tools/widescreen/battle_data.py). SP is meanwhile built once more
+per language to read its text back. When all of that has passed, the built-in music player makes the final disc:
+multilang-<edition>-release.iso.
 
 Usage: build_multilang.py [--editions original,best,sp] [--release-version 0.5.1]
 SP language tools need NumPy and Pillow: set SRWZ_LANGUAGE_PYTHON to an interpreter that has them when this one does not.
-Each language's text is static. For an editorial report run tools/zh_hant/preflight.py separately.
+Each language's text is static. tools/text_gates.py stops a build at once for text that would only fail minutes
+later; for an editorial report run tools/zh_hant/preflight.py separately.
 """
 from __future__ import annotations
 
@@ -275,6 +277,7 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
     started = time.perf_counter()
     if args.release_version:
         check_battle(editions)
+    run("text-gates", [language_python(), str(ROOT / "tools/text_gates.py")])
     run("corpus-coverage", [language_python(), str(ZH_HANT / "fill_corpora.py"), "--check"])
     run("check-intertitles", [language_python(), str(ZH_HANT / "author_intertitles.py"), "--check"])
     # One badge refresh before the parallel builds, so none of them rewrites a file another is capturing.
@@ -333,33 +336,39 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
         else:
             assemble(edition, out, args.force_rebuild)
 
+    def disc(edition: str) -> None:
+        finish(edition)
+        if args.release_version:
+            out = args.out_dir / f"multilang-{edition}.iso"
+            check_battle_data(edition, out)
+            widescreen(edition, out, out.with_name(f"multilang-{edition}-wide.iso"))
+
     # The three discs are laid out from different inputs into different files: one at a time is only waiting.
     from build_editions import atomic_json  # noqa: F401  (imported once here, not first inside the threads)
-    with ThreadPoolExecutor(max_workers=len(editions)) as pool:
-        for job in [pool.submit(finish, edition) for edition in editions]:
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        jobs = [pool.submit(disc, edition) for edition in editions]
+        if args.release_version and "sp" in editions:
+            # The resource compiler uses sparse views. Bind their logical images to independent,
+            # single-language SP candidate readbacks before allowing a release freeze. They read the
+            # Original frontends only and have their own locks and workspaces.
+            jobs += [pool.submit(build, "sp", language, badge, args.force_rebuild) for language in ("", *languages)]
+        for job in jobs:
             job.result()
+
+    def music_player(edition: str) -> None:
+        run(f"music-player-{edition}", [
+            language_python(), str(ROOT / "tools/special_disc/vocal_bgm/builtin.py"), edition,
+            str(args.out_dir / f"multilang-{edition}-wide.iso"),
+            str(args.out_dir / f"multilang-{edition}-release.iso"), "--replace",
+        ])
+        (args.out_dir / f"multilang-{edition}-wide.iso").unlink()     # its receipt stays: a freeze checks the chain
+
     if args.release_version:
-        for edition in editions:
-            check_battle_data(edition, args.out_dir / f"multilang-{edition}.iso")
-    if args.release_version and "sp" in editions:
-        # The resource compiler uses sparse views. Bind their logical images to independent,
-        # single-language SP candidate readbacks before allowing a release freeze.
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            jobs = [pool.submit(build, "sp", language, badge, args.force_rebuild)
-                    for language in ("", *languages)]
-            for job in jobs:
+        # Last: the music player lies behind the widescreen segment and the battle code. It does nothing without
+        # a music pack. Only now, with every disc and check passed, does a disc get its release name.
+        with ThreadPoolExecutor(max_workers=len(editions)) as pool:
+            for job in [pool.submit(music_player, edition) for edition in editions]:
                 job.result()
-    if args.release_version:
-        for edition in editions:
-            widescreen(edition, args.out_dir / f"multilang-{edition}.iso",
-                       args.out_dir / f"multilang-{edition}-wide.iso")
-            # Last: the music player lies behind the widescreen segment and the battle code.
-            # It does nothing without a music pack.
-            run(f"music-player-{edition}", [
-                language_python(), str(ROOT / "tools/special_disc/vocal_bgm/builtin.py"), edition,
-                str(args.out_dir / f"multilang-{edition}-wide.iso"),
-                str(args.out_dir / f"multilang-{edition}-release.iso"), "--replace",
-            ])
     print(f"total {time.perf_counter() - started:.2f}s", flush=True)
 
 

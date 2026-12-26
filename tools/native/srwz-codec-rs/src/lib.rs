@@ -5,6 +5,8 @@
 
 use std::cmp::min;
 use std::fmt;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::thread;
 
 mod splice;
 pub use splice::{copied_ranges, splice_stream};
@@ -14,6 +16,7 @@ const MAX_MATCH_LENGTH: usize = 0x00ff_ffff;
 const MEDIUM_CHAIN_LIMIT: usize = 4096;
 const MIN_HASH_HEADS: usize = 1 << 16;
 const MAX_HASH_HEADS: usize = 1 << 18;
+const MAX_THREADS: usize = 8;
 
 #[derive(Debug, Clone)]
 pub struct DecodeError {
@@ -354,14 +357,13 @@ struct Match {
     length: u32,
 }
 
+/// For every position, the closest earlier position with the same 2-, 4- or 16-byte key. Which matches exist at a
+/// position depends on the data before it only, never on how that data was tokenized, so the chains are built once and
+/// shared by every pass and thread.
 struct MatchIndex {
     previous2: Vec<u32>,
     previous4: Vec<u32>,
     previous16: Vec<u32>,
-    heads2: Vec<u32>,
-    heads4: Vec<u32>,
-    heads16: Vec<u32>,
-    hash_mask: usize,
 }
 
 fn coded_integer_size(mut value: usize) -> usize {
@@ -453,61 +455,108 @@ fn hash16(data: &[u8], position: usize) -> usize {
     (hash ^ (hash >> 31)) as usize
 }
 
+fn build_chain(size: usize, start: usize, heads: usize, width: usize, key: impl Fn(usize) -> usize) -> Vec<u32> {
+    let mut previous = vec![NONE; size];
+    let mut latest = vec![NONE; heads];
+    for position in start..(size + 1).saturating_sub(width) {
+        let head = &mut latest[key(position)];
+        previous[position] = *head;
+        *head = position as u32;
+    }
+    previous
+}
+
 impl MatchIndex {
-    fn new(size: usize) -> Self {
-        let requested_heads = size
+    fn new(data: &[u8], start: usize) -> Self {
+        let size = data.len();
+        let heads = size
             .div_ceil(2)
             .next_power_of_two()
             .clamp(MIN_HASH_HEADS, MAX_HASH_HEADS);
+        let mask = heads - 1;
         Self {
-            previous2: vec![NONE; size],
-            previous4: vec![NONE; size],
-            previous16: vec![NONE; size],
-            heads2: vec![NONE; 1 << 16],
-            heads4: vec![NONE; requested_heads],
-            heads16: vec![NONE; requested_heads],
-            hash_mask: requested_heads - 1,
+            previous2: build_chain(size, start, 1 << 16, 2, |position| {
+                ((data[position] as usize) << 8) | data[position + 1] as usize
+            }),
+            previous4: build_chain(size, start, heads, 4, |position| hash4(data, position) & mask),
+            previous16: build_chain(size, start, heads, 16, |position| hash16(data, position) & mask),
+        }
+    }
+}
+
+/// The best match of each position, searched at most once and shared by every pass. A search is a pure function of the
+/// data, so threads that race for a position store the same value.
+struct Matches<'a> {
+    data: &'a [u8],
+    index: MatchIndex,
+    options: EncodeOptions,
+    history_start: usize,
+    found: Vec<AtomicU64>,
+}
+
+const UNSEARCHED: u64 = u64::MAX;
+
+impl<'a> Matches<'a> {
+    fn new(data: &'a [u8], options: EncodeOptions) -> Self {
+        let history_start = options.prefix_size.saturating_sub(options.window_size);
+        Self {
+            data,
+            index: MatchIndex::new(data, history_start),
+            options,
+            history_start,
+            found: (0..data.len()).map(|_| AtomicU64::new(UNSEARCHED)).collect(),
         }
     }
 
-    fn add_position(&mut self, data: &[u8], position: usize) {
-        if position + 2 <= data.len() {
-            let key = ((data[position] as usize) << 8) | data[position + 1] as usize;
-            self.previous2[position] = self.heads2[key];
-            self.heads2[key] = position as u32;
+    fn at(&self, position: usize) -> Match {
+        let stored = self.found[position].load(Ordering::Relaxed);
+        if stored != UNSEARCHED {
+            return Match { distance: (stored >> 32) as u32, length: stored as u32 };
         }
-        if position + 4 <= data.len() {
-            let bucket = hash4(data, position) & self.hash_mask;
-            self.previous4[position] = self.heads4[bucket];
-            self.heads4[bucket] = position as u32;
-        }
-        if position + 16 <= data.len() {
-            let bucket = hash16(data, position) & self.hash_mask;
-            self.previous16[position] = self.heads16[bucket];
-            self.heads16[bucket] = position as u32;
-        }
+        let found = search_position(self.data, &self.index, self.options, self.history_start, position);
+        self.found[position].store(
+            (u64::from(found.distance) << 32) | u64::from(found.length),
+            Ordering::Relaxed,
+        );
+        found
     }
 
-    fn head2(&self, data: &[u8], position: usize) -> u32 {
-        if position + 2 > data.len() {
-            return NONE;
-        }
-        let key = ((data[position] as usize) << 8) | data[position + 1] as usize;
-        self.heads2[key]
+    /// Walk the input from many starting points at once, so that the passes find nearly every match already searched.
+    /// This fills the store only; it decides nothing about the stream.
+    fn search_ahead(&self, threads: usize) {
+        let start = self.options.prefix_size;
+        let step = ((self.data.len() - start) / (threads * 16)).max(4096);
+        let next = AtomicUsize::new(0);
+        thread::scope(|scope| {
+            for _ in 0..threads {
+                scope.spawn(|| loop {
+                    let mut position = start + next.fetch_add(1, Ordering::Relaxed) * step;
+                    let end = min(position + step, self.data.len());
+                    if position >= end {
+                        return;
+                    }
+                    while position < end {
+                        position = match self.accepted(position, 0) {
+                            Some(found) => position + found.length as usize,
+                            None => position + 1,
+                        };
+                    }
+                });
+            }
+        });
     }
 
-    fn head4(&self, data: &[u8], position: usize) -> u32 {
-        if position + 4 > data.len() {
-            return NONE;
+    /// The match a pass takes at this position, unless the next position offers one better by more than the bias.
+    fn accepted(&self, position: usize, lazy_bias: i32) -> Option<Match> {
+        let current = self.at(position);
+        let gain = match_gain(current);
+        if current.length < 2 || gain <= 0 {
+            return None;
         }
-        self.heads4[hash4(data, position) & self.hash_mask]
-    }
-
-    fn head16(&self, data: &[u8], position: usize) -> u32 {
-        if position + 16 > data.len() {
-            return NONE;
+        if position + 1 < self.data.len() && match_gain(self.at(position + 1)) > gain + lazy_bias {
+            return None;
         }
-        self.heads16[hash16(data, position) & self.hash_mask]
+        Some(current)
     }
 }
 
@@ -637,7 +686,7 @@ fn search_position(
         && search_chain(
             data,
             &index.previous16,
-            index.head16(data, position),
+            index.previous16[position],
             position,
             lower_bound,
             16,
@@ -654,7 +703,7 @@ fn search_position(
         && search_chain(
             data,
             &index.previous4,
-            index.head4(data, position),
+            index.previous4[position],
             position,
             lower_bound,
             4,
@@ -671,7 +720,7 @@ fn search_position(
         search_chain(
             data,
             &index.previous2,
-            index.head2(data, position),
+            index.previous2[position],
             position,
             lower_bound,
             2,
@@ -744,16 +793,8 @@ fn encode_block(
     Ok(())
 }
 
-fn encode_payload_for_bias(
-    data: &[u8],
-    options: EncodeOptions,
-    lazy_bias: i32,
-) -> Result<Vec<u8>, EncodeError> {
-    let history_start = options.prefix_size.saturating_sub(options.window_size);
-    let mut index = MatchIndex::new(data.len());
-    for position in history_start..options.prefix_size {
-        index.add_position(data, position);
-    }
+fn encode_payload_for_bias(matches: &Matches, lazy_bias: i32) -> Result<Vec<u8>, EncodeError> {
+    let (data, options) = (matches.data, matches.options);
     let mut output = Vec::new();
     let mut literal_start = options.prefix_size;
     let mut match_sequence_start: Option<usize> = None;
@@ -761,20 +802,11 @@ fn encode_payload_for_bias(
     let mut position = options.prefix_size;
 
     while position < data.len() {
-        let current = search_position(data, &index, options, history_start, position);
-        let current_gain = match_gain(current);
-        let mut use_match = current.length >= 2 && current_gain > 0;
-        index.add_position(data, position);
-        if use_match && position + 1 < data.len() {
-            let following = search_position(data, &index, options, history_start, position + 1);
-            if match_gain(following) > current_gain + lazy_bias {
-                use_match = false;
-            }
-        }
-        if use_match && pending_matches.is_empty() && position == literal_start {
-            use_match = false;
-        }
-        if !use_match {
+        // a block starts with at least one literal
+        let accepted = matches
+            .accepted(position, lazy_bias)
+            .filter(|_| !(pending_matches.is_empty() && position == literal_start));
+        let Some(current) = accepted else {
             if !pending_matches.is_empty() {
                 let sequence_start =
                     match_sequence_start.expect("pending matches require a sequence start");
@@ -789,17 +821,13 @@ fn encode_payload_for_bias(
             }
             position += 1;
             continue;
-        }
+        };
 
         if pending_matches.is_empty() {
             match_sequence_start = Some(position);
         }
         pending_matches.push((current.distance, current.length));
-        let match_end = position + current.length as usize;
-        for consumed_position in position + 1..match_end {
-            index.add_position(data, consumed_position);
-        }
-        position = match_end;
+        position += current.length as usize;
     }
 
     if !pending_matches.is_empty() {
@@ -821,11 +849,18 @@ pub fn encode_payload(data: &[u8], options: EncodeOptions) -> Result<Vec<u8>, En
     if data.is_empty() || options.prefix_size == data.len() {
         return Ok(Vec::new());
     }
+    let matches = Matches::new(data, options);
+    let candidates = match options.lazy_bias {
+        Some(bias) => vec![encode_payload_for_bias(&matches, i32::from(bias))],
+        None => {
+            let threads = thread::available_parallelism().map_or(1, |count| count.get().min(MAX_THREADS));
+            matches.search_ahead(threads);
+            (0..=8).map(|bias| encode_payload_for_bias(&matches, bias)).collect()
+        }
+    };
     let mut best: Option<Vec<u8>> = None;
-    let first_bias = options.lazy_bias.unwrap_or(0);
-    let last_bias = options.lazy_bias.unwrap_or(8);
-    for lazy_bias in first_bias..=last_bias {
-        let candidate = encode_payload_for_bias(data, options, i32::from(lazy_bias))?;
+    for candidate in candidates {
+        let candidate = candidate?;
         let replace = best.as_ref().is_none_or(|current| {
             candidate.len() < current.len()
                 || (candidate.len() == current.len() && candidate < *current)

@@ -180,7 +180,7 @@ python3 tools/widescreen/battle.py original 中文盘.iso 输出.iso build/battl
 
 1. 开工前核对 `build/battle-wide/<版本>.pack` 在不在、是不是这一版的，再用 `battle_code.py --check` 核对代码。数据包不进仓库，发布的工作区要先放好。
 2. 三语盘拼好后用 `battle_data.py check` 逐个核对包里的文件，简、繁两份公共图都查。译文改动过的会点名，从新盘重烘再打包即可。
-3. `build.py` 写显示部分到临时文件，`battle.py` 接着写战斗，成品仍叫 `multilang-<版本>-wide.iso`，回执多一段 `battle`。发布冻结不收没有这一段的盘。
+3. `build.py` 写显示部分到临时文件，`battle.py` 接着写战斗，结果叫 `multilang-<版本>-wide.iso`（加完音乐播放器即删，只留回执），回执多一段 `battle`。发布冻结不收没有这一段的盘。
 
 代码之后的堆起点取整到 4,096 字节，约少 2.7 KB 堆，音乐替换的写入步骤要求如此。已经做完的 `-wide.iso` 不能补写，要从三语盘重新做。用已有的三语盘走通过写入和核对；没有从头跑过一次完整的发布构建。
 

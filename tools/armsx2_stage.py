@@ -211,7 +211,7 @@ def main():
     mode.add_argument("--advance", type=int, default=0, help="hold R1 and circle for N frames after entry")
     args = parser.parse_args()
     edition = args.edition
-    iso = args.iso or ROOT / f"build/iso/test/native-gallery-final/multilang-{edition}-wide.iso"
+    iso = args.iso or ROOT / f"build/iso/test/multilang-{edition}-release.iso"
     stages = catalog(iso, edition)
     if args.list:
         for i, stage in stages.items():

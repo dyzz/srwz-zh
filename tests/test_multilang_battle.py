@@ -53,8 +53,11 @@ class BattleStageTests(unittest.TestCase):
         names = self.discs("1.2.3")
         self.assertEqual(names[:4], ["battle-code", *(f"battle-check-{e}" for e in EDITIONS)])
         self.assertLess(names.index("battle-check-sp"), names.index("corpus-coverage"))
-        self.assertEqual(names[-9:],
-                         [f"{stage}-{e}" for e in EDITIONS for stage in ("widescreen", "battle", "music-player")])
+        self.assertEqual({*names[-3:]}, {f"music-player-{e}" for e in EDITIONS})
+        self.assertEqual(names.count("build"), 6)               # three languages, then SP's three readbacks
+        for edition in EDITIONS:
+            steps = [names.index(f"{stage}-{edition}") for stage in ("widescreen", "battle", "music-player")]
+            self.assertEqual(steps, sorted(steps))
         commands = dict(self.stages)
         for edition in EDITIONS:
             final = self.folder / f"multilang-{edition}-wide.iso"
@@ -63,18 +66,28 @@ class BattleStageTests(unittest.TestCase):
             self.assertEqual(battle[3], wide[4])
             self.assertNotEqual(battle[3], str(final))
             self.assertEqual(battle[4:6], [str(final), str(self.package(edition))])
-            self.assertEqual(final.read_text(), f"battle-{edition}")
             self.assertEqual(commands[f"music-player-{edition}"][3:5],
                              [str(final), str(self.folder / f"multilang-{edition}-release.iso")])
             self.assertEqual(commands[f"battle-check-{edition}"][3], str(self.folder / f"multilang-{edition}.iso"))
-        self.assertEqual({p.name for p in self.folder.glob("*.iso")}, {f"multilang-{e}-wide.iso" for e in EDITIONS})
+        # the step between leaves its receipt only
+        self.assertEqual(list(self.folder.glob("*.iso")), [])
+        self.assertEqual(len(list(self.folder.glob("multilang-*-wide.receipt.json"))), 3)
 
-    def test_the_disc_is_checked_as_soon_as_it_is_there(self):
+    def test_the_disc_is_checked_before_the_battles_go_in(self):
         names = self.discs("1.2.3")
-        checks = [i for i, name in enumerate(names) if name == "battle-check-sp"]
-        self.assertEqual(len(checks), 2)
-        self.assertLess(names.index("assemble-best"), checks[1])
-        self.assertLess(checks[1], max(i for i, stage in enumerate(self.stages) if stage == ("build", "sp")))
+        for edition in EDITIONS:
+            checks = [i for i, name in enumerate(names) if name == f"battle-check-{edition}"]
+            self.assertEqual(len(checks), 2)
+            self.assertLess(checks[1], names.index(f"widescreen-{edition}"))
+        self.assertLess(names.index("assemble-best"), names.index("widescreen-best"))
+
+    def test_no_disc_gets_the_release_name_while_a_check_fails(self):
+        def readback(edition, *_a, **_k):
+            if edition == "sp":
+                raise SystemExit("sp readback failed")
+        with patch.object(build, "build", readback), self.assertRaisesRegex(SystemExit, "readback"):
+            self.discs("1.2.3")
+        self.assertFalse([name for name, _ in self.stages if name.startswith("music-player")])
 
     def test_a_missing_package_stops_the_build_at_once(self):
         self.package("best").unlink()

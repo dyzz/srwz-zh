@@ -91,7 +91,6 @@ pub fn copied_ranges(old: &[u8], new: &[u8]) -> Vec<[usize; 3]> {
 struct Writer<'a> {
     new: &'a [u8],
     index: MatchIndex,
-    indexed: usize,
     options: EncodeOptions,
     ops: Vec<Op>,
 }
@@ -113,10 +112,6 @@ impl Writer<'_> {
     /// Pack a stretch that no original token covers.
     fn pack(&mut self, mut at: usize, end: usize) {
         while at < end {
-            while self.indexed < at {
-                self.index.add_position(self.new, self.indexed);
-                self.indexed += 1;
-            }
             let found = search_position(&self.new[..end], &self.index, self.options, 0, at);
             let (length, distance) = if match_gain(found) > 0 && !self.ops.is_empty() {
                 (found.length as usize, found.distance as usize)
@@ -140,7 +135,7 @@ fn keep(old_ops: &[Op], old_size: usize, moves: &[Moved], new: &[u8], options: E
             }
         }
     }
-    let mut out = Writer { new, index: MatchIndex::new(new.len()), indexed: 0, options, ops: Vec::new() };
+    let mut out = Writer { new, index: MatchIndex::new(new, 0), options, ops: Vec::new() };
     let mut at = 0;
     for m in moves {
         // What came by before is one long back-reference, no tokens of its own.
