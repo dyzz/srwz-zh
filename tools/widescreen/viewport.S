@@ -4,7 +4,7 @@
 .ifdef BITMAP_BEZEL
 .ifdef HD_TEXTURE
 .equ TEXTURE_FIELD_BYTES,236800
-.equ BITMAP_PACKET,80+TEXTURE_FIELD_BYTES
+.equ BITMAP_PACKET,64+TEXTURE_FIELD_BYTES
 .else
 .equ BITMAP_PACKET, 64+16+24*40*112*2
 .endif
@@ -20,31 +20,42 @@
 .align 2
 
 map_projection:
+.ifndef PNACH
+        # Only the integrated ISO has an in-game aspect toggle. A boot-time
+        # PNACH is enabled by installing its hooks and disabled by cold boot.
         lw      $t0,wide_enabled
         li      $t2,0x40266666          # stock compass X = 2.6
         beqz    $t0,compass_origin
         lui     $t3,%hi(COMPASS_VECTOR)
+.else
+        lui     $t3,%hi(COMPASS_VECTOR)
+.endif
         li      $t2,0x406ccccd          # visual shift matching the 80-pixel HUD gutter
 compass_origin:
         sw      $t2,%lo(COMPASS_VECTOR)($t3)
+.ifndef PNACH
         beqz    $t0,original_projection
-        lui     $t1,%hi(map_drawn)
-        li      $t0,1
-        sw      $t0,%lo(map_drawn)($t1)
+.endif
+        lui     $t0,%hi(projection_state)
+        li      $t1,1
+        addiu   $t0,$t0,%lo(projection_state)
+        sw      $t1,-4($t0)             # map_drawn immediately precedes the pair
         # An unchanged matrix may be submitted by several layers in one field.
         # Preserve the actual focal length (including a camera reinitialization).
-        la      $t0,projection_state
-        li      $t1,TERRAIN_X
         move    $t7,$ra
+        lui     $t1,%hi(TERRAIN_X)
         bal     scale_projection
-        nop
+        addiu   $t1,$t1,%lo(TERRAIN_X)
         li      $t1,UNIT_X
         bal     scale_projection
         addiu   $t0,$t0,8
+        j       PROJECTION_UPDATE
         move    $ra,$t7
+.ifndef PNACH
 original_projection:
         j       PROJECTION_UPDATE
         nop
+.endif
 scale_projection:
         lw      $t2,0($t1)
         lw      $t3,4($t0)
@@ -66,24 +77,25 @@ display_output:
         bnez    $t1,stock_display
         sw      $zero,0($t0)
         # Restore both stock matrices when the frame no longer contains a map.
-        la      $t0,projection_state
-        li      $t1,TERRAIN_X
+        addiu   $t0,$t0,projection_state-map_drawn
         move    $t7,$ra
+        lui     $t1,%hi(TERRAIN_X)
         bal     restore_projection
-        nop
+        addiu   $t1,$t1,%lo(TERRAIN_X)
         li      $t1,UNIT_X
         bal     restore_projection
         addiu   $t0,$t0,8
         move    $ra,$t7
 
-        lw      $t0,wide_enabled
         andi    $t2,$v0,0x7fff
+.ifndef PNACH
+        lw      $t0,wide_enabled
         beqz    $t0,stock_display
+.endif
         li      $t1,0x1800
         beq     $t2,$t1,movie_display
         li      $t1,0x18b4
         beq     $t2,$t1,movie_display
-        nop
         lui     $t0,%hi(movie_ready)
         b       stock_display
         sw      $zero,%lo(movie_ready)($t0)
@@ -107,27 +119,26 @@ movie_sample:
         andi    $t1,$t1,255
         sll     $t1,$t1,2
         sltiu   $t2,$t1,128
-        bnez    $t2,movie_level
-        nop
+        beqzl   $t2,movie_level
         li      $t1,128
 movie_level:
         addiu   $t3,$t1,1
-        lw      $t0,movie_ready
-        beq     $t0,$t3,center_display
         lui     $t0,%hi(movie_ready)
+        lw      $t2,%lo(movie_ready)($t0)
+        beq     $t2,$t3,center_display
         sw      $t3,%lo(movie_ready)($t0)
         # The MPEG player exclusively owns two 768x480 RGBA surfaces at GS
         # pages 0 and 180. Draw circuit 2's plate just after the second one.
         addiu   $sp,$sp,-64
         sd      $ra,0($sp)
         sw      $t1,20($sp)
-        li      $t0,0x1000a000
+        li      $t9,0x1000a000          # HD copier preserves the GIF base
+        lui     $t2,%hi(HUD_ARENA+0x30000000)
 movie_wait_gif:
-        lw      $t1,0($t0)
+        lw      $t1,0($t9)
         andi    $t1,$t1,256
-        li      $a0,HUD_ARENA+0x30000000
         bnez    $t1,movie_wait_gif
-        nop
+        addiu   $a0,$t2,%lo(HUD_ARENA+0x30000000)
         dli     $t1,0x1000000000008002
         sd      $t1,0($a0)
         li      $t1,14
@@ -143,24 +154,28 @@ movie_wait_gif:
         li      $v0,1                   # movie reads 448 rows per frame
         bal     bezel_append
         addiu   $a0,$a0,48
-        li      $t0,0x1000a000
+.ifndef HD_TEXTURE
+        li      $t9,0x1000a000
+.endif
         li      $t2,HUD_ARENA
-        sw      $t2,16($t0)
+        sw      $t2,16($t9)
 .ifdef BITMAP_BEZEL
         li      $t2,(48+BITMAP_PACKET)/16
 .else
         li      $t2,(96+128*((bezel_shapes_end-bezel_shapes)/7))/16
 .endif
-        sw      $t2,32($t0)
+        sw      $t2,32($t9)
         sync
         li      $t2,257
-        sw      $t2,0($t0)
+        sw      $t2,0($t9)
         ld      $ra,0($sp)
-        ld      $v1,24($s0)
         ld      $v0,16($s0)
+.ifndef HD_TEXTURE
+        ld      $v1,24($s0)
         li      $a1,0x120000a0
-        addiu   $a0,$a1,64
         addiu   $a2,$a1,-16
+.endif
+        addiu   $a0,$a1,64
         addiu   $sp,$sp,64
 center_display:
         # Circuit 2 defines the original timing. Circuit 1 reads the same full
@@ -170,14 +185,12 @@ center_display:
         andi    $t0,$t0,0xfff
         li      $t1,2559
         bne     $t0,$t1,stock_display
-        nop
         srl     $t0,$v1,23
         andi    $t0,$t0,15
         li      $t1,3
         bne     $t0,$t1,stock_display
-        nop
-        sd      $v0,-32($a2)           # DISPFB1
         li      $t0,-640
+        sd      $v0,-32($a2)           # DISPFB1
         dsll32  $t0,$t0,0
         li      $t1,-8388288            # MAGH minus one, DX plus 320 dot clocks
         daddu   $t0,$t0,$t1
@@ -208,10 +221,8 @@ restored:
         nop
 .align 2
 movie_ready: .word 0
+.ifndef PNACH
 wide_enabled:
-.ifdef PNACH
-        .word 1
-.else
         .word 0
 .endif
 map_drawn: .word 0
