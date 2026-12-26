@@ -1,6 +1,8 @@
 # 普通战斗 16:9 无边框 · 2026-12-17
 
-[引擎结构、修复沿革和暂缓发布范围](BATTLE_WIDE_ENGINE.md)
+**这是 v4 的历史记录。** 三版现在的做法和验证见 [battle-wide-sp-v23](battle-wide-sp-v23/README.md)；新做法只写进光盘，不出 PNACH。
+
+[引擎结构和修复沿革](BATTLE_WIDE_ENGINE.md)
 
 ## 三版共用范围
 
