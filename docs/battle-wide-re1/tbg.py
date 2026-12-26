@@ -8,11 +8,13 @@ import struct
 
 import numpy as np
 
-from script_assets import Archive
+from script_assets import EDITION, Archive
 from srwz.tim2 import parse_tim2
 from srwz.tim2_writeback import _csm1_palette_offset, unswizzle_psmt8
 
-EMPTY = {88, 117, 139}
+EMPTY = {88, 117, 139}  # the slots named here and in add_background_sky.py are the same in all editions
+# The last row of tiles reads the first words of the grid as its fourth descriptor; SP mended 36.
+OVERLAP = {37, 38} if EDITION == "sp" else {36, 37, 38}
 HEADER = struct.Struct("<hhffffH6B4B4x")
 ENTRY = struct.Struct("<HH4B")
 
@@ -107,7 +109,7 @@ def background(data, index):
         for ident, uses in Counter(grid).items():
             if ident >= n:
                 same(
-                    (index in (37, 38), i, n, ident, uses),
+                    (index in OVERLAP, i, n, ident, uses),
                     (True, 0, 3, 3, 8),
                     "descriptor overlap",
                 )
@@ -150,7 +152,7 @@ def background(data, index):
         at = grid_at + ((nx * ny + 1) // 2) * 4
     if not 0 <= len(block) - at < 16:
         raise ValueError("map padding")
-    same(alias, 8 if index in (37, 38) else 0, "overlap count")
+    same(alias, 8 if index in OVERLAP else 0, "overlap count")
     return Maps(block, headers.ljust(256, b"\0"), layers, alias)
 
 

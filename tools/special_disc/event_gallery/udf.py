@@ -185,6 +185,8 @@ def relocate(imagePath, changes, *, allowed_members=None, appended_start=None):
                        {"SLPS_258.87", "DATA/MTV_PROS.BIN", "DATA/STAGE.BIN", "HEDBDY/HB.BIN"},
                        {"SLPS_732.70", "DATA/MTV_PROS.BIN", "DATA/STAGE.BIN", "HEDBDY/HB.BIN"},
                        {"SLPS_259.20", "DATA/MTZSPROS.BIN", "DATA/STAGE.BIN", "HEDBDY/HB.BIN"},
+                       {"SLPS_258.87", "BTL/TRICMN.BIN", "BTL/SRVC.BIN", "BTL/TCI.BIN"},
+                       {"SLPS_732.70", "BTL/TRICMN.BIN", "BTL/SRVC.BIN", "BTL/TCI.BIN"},
                        {"SLPS_259.20", "BTL/TRICMN.BIN", "BTL/OP.BIN", "BTL/SRVC.BIN", "BTL/TICI.BIN", "BTL/TCI.BIN"}):
         raise ValueError("unknown subtitle relocation profile")
     if (not normalized and appended_start is None) or not set(normalized) <= allowed:

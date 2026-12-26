@@ -1,6 +1,11 @@
-"""Walk SP animation archives via the same tables as asset_chunk and parse_resource."""
+"""Walk the animation archives via the same tables as asset_chunk and parse_resource.
+
+SRWZ_EDITION=original or best reads those discs instead of Special Disc's.
+What is listed by file, here and in the scripts that use this, goes by SP's
+numbers: sp_number says which one a file is."""
 
 from collections import Counter
+import csv
 from dataclasses import dataclass
 from functools import lru_cache
 import os
@@ -15,9 +20,11 @@ from srwz.codec import decode_production  # noqa: E402
 from srwz.iso9660 import member_map, scan_iso9660  # noqa: E402
 from test_key_streams import stream  # noqa: E402
 
-JP = ROOT.parent / "srwz-zh/build/iso/sources/Super Robot Taisen Z - Special Disc [J].iso"
+EDITION = os.environ.get("SRWZ_EDITION", "sp")
+JP = ROOT.parent / "srwz-zh/build/iso/sources" / {
+    "sp": "Super Robot Taisen Z - Special Disc [J].iso", "original": "original.iso", "best": "best.iso"}[EDITION]
 # The disc the archives are read from; a Chinese one where it has other members.
-DISC = Path(os.environ.get("SRWZ_SP_DISC", JP))
+DISC = Path(os.environ.get("SRWZ_DISC", JP))
 
 
 def require(ok, where):
@@ -36,6 +43,23 @@ def words(data, at, n):
 
 
 ARCHIVES = {"TWP": 1263, "TRB": 338, "TCI": 171, "TICI": 229, "TBA": 11, "TRICMN": 5, "TBG": 155}
+if EDITION != "sp":
+    ARCHIVES |= {"TWP": 1244, "TRB": 335, "TICI": 217, "TBG": 150}
+
+
+@lru_cache(None)
+def sp_numbers():
+    """{(archive, member of this edition): (member of SP, same)}, by
+    match_mainline.py. same: it is byte for byte. If not, it is other, or for
+    The Best original, the same as there; SP's is what it was made into."""
+    if EDITION == "sp":
+        return {(name, n): (n, "same") for name, count in ARCHIVES.items() for n in range(count)}
+    with (DOC / "wide-mainline.csv").open() as f:
+        return {(r["archive"], int(r["member"])): (int(r["sp"]), r[EDITION]) for r in csv.DictReader(f)}
+
+
+def sp_number(name, n):
+    return sp_numbers()[name, n][0]
 
 
 @lru_cache(None)

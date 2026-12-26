@@ -25,7 +25,6 @@ wide_cases.py lists what is different in single files.
 import argparse
 from collections import Counter, defaultdict
 import ctypes as ct
-import math
 from pathlib import Path
 import struct
 import sys
@@ -33,29 +32,32 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from script_assets import HEAD, ROOT, parent, require, tracks, words
-from wide_cases import CASES, LEAVE, MASKED, OVER, STRETCH, SURE, VEIL, VIEWS, Case, cutin_views, push_at, unit_pushes
+from script_assets import HEAD, ROOT, parent, require, sp_number, tracks, words
+from wide_cases import (CASES, FAN, FAR, LEAVE, MASKED, OVER, STRETCH, SURE, VEIL, VIEWS, Again, Aside, Case, Longer, corner_view, cutin_views,
+                        push_at, unit_pushes)
 from wide_files import block, rebuild, require_plain, require_plain_block, require_split, split
 from wide_player import HALF169, TRIPLE, Inst, Library, Scanner, Timeline, archive, common, instances, media, tops
-from wide_tracks import (ALONGX, BOX_SLIDES, DEFAULT, FLIP, HIDDEN, MODE, SOLID, SPRITE, UPRIGHT, WIDE,
-                         for_43, is_note, keys_of, note, write_sequence, write_track)
+from wide_tracks import (ALONGX, BOX_SLIDES, DEFAULT, EXPLICIT, FLIP, HIDDEN, MODE, REVERSE, SPRITE, UPRIGHT,
+                         WIDE, for_43, is_note, keys_at, keys_of, note, write_sequence, write_track)
 import wide_strips
 
 SIDE = np.dtype([("need", "<i2"), ("state", "i1"), ("kind", "i1"), ("inset", "<i2"), ("bottom", "<i2"), ("sight", "<i2")])
 DRAW = np.dtype([(n, "<i4") for n in ("handle", "track", "time", "crosses", "bin", "inst", "order", "moved")]
-                + [("m", "<f4", 6), ("side", SIDE, 4), ("row", "<f4", (2, 2)), ("seen", "<f4", 2),
+                + [("m", "<f4", 6), ("side", SIDE, 4), ("row", "<f4", (2, 2)), ("seen", "<f4", 2), ("view", "<f4", 3),
                    ("alpha", "<f4")])
 # A frame's draws as asks() keeps them: with what the same frame asks at 0.8.
 ASKED = np.dtype(DRAW.descr + [("far_side", SIDE, 4), ("far_row", "<f4", (2, 2)), ("far_seen", "<f4", 2)])
+GS_MOST = 2047      # how far from the middle a corner may lie; beyond it comes in again from the other side
+FAR_MOST = 2000, 1500  # and what is added is kept within, in a file without and with enlarged shots
 SMALL = 0.8         # paired and split turns draw their scene at this size (scene_windows)
+EDGE = np.array([HALF169, 112]) / SMALL  # what the widest scene shows, from the middle
 PIECE = np.dtype([("p", SPRITE), ("chain", "<i4"), ("along", "<i4")])
 FREE, SHOWN, JOINED, CLEAR, KEEP, WANT, AWAY = range(7)
+ASKS = np.isin(range(7), (WANT, CLEAR, KEEP, AWAY))  # by state: whether a side goes past the 4:3 border
 HOLD, MIRROR, RAYS = 0, 1, 3
 CHAIN = 7           # what one node of a chain scales by
-MOST_COPIES = 12    # mirrored copies of one picture on one side
 MOST_ROW = 6
 FOLDS = 4  # clocks that are worth a second set of pieces
-FEW = 8  # uses of a picture that go on, for each that shows its edge
 PLACES = (0, -1), (1, -1), (-1, 0), (-1, 1), (0, 0), (0, 1), (1, 0), (1, 1)  # out at which end of X and Y
 # TRICMN 2-4: 16 cameras each, four stages with four outcomes of the hits. The
 # attackers' pictures are the same for every outcome that has any.
@@ -65,7 +67,16 @@ SKY = 11, 7  # the common pictures' sequence that no TWP plays
 # cutin_buffer a cut-in.
 ROOMS = {"TWP": (0xBC000, 0x116000, 0x1B9000, 0x261000), "TCI": (0xB3000,), "TICI": (0x14400,)}
 ROOMS["TRICMN"] = ROOMS["TWP"]
+# One script of the largest size is loaded alone and has no cut-in, so what the
+# store (0x51C400 bytes, init_sources) holds behind it lies idle.
+IDLE = 0x26C000 - 0x261000
 PLAIN = 1, 0, 0
+
+
+class Lay(ct.Structure):
+    """BakeLay"""
+    _fields_ = [("n", ct.c_int)] + [(k, ct.c_void_p) for k in ("at", "r", "state", "kind", "first", "count", "pieces", "how")] + \
+        [("side", ct.c_int * 2), ("over", ct.c_int), ("most", ct.c_float)]
 
 
 class View(ct.Structure):
@@ -78,14 +89,26 @@ def scanner(tmp, name="wide_bake"):
     """Scanner over tests/wide_bake.c."""
     sc = Scanner(tmp, name)
     c = sc.c
-    require((c.bake_draw_size(), c.bake_piece_size(), c.shot_view_size()) ==
-            (DRAW.itemsize, PIECE.itemsize, ct.sizeof(View)), "layouts")
+    require((c.bake_draw_size(), c.bake_piece_size(), c.shot_view_size(), c.bake_lay_size()) ==
+            (DRAW.itemsize, PIECE.itemsize, ct.sizeof(View), ct.sizeof(Lay)), "layouts")
     p, i, f, h = ct.c_void_p, ct.c_int, ct.c_float, ct.c_uint16
     c.bake_frame.argtypes = [p, i, f, p, i]
+    c.bake_ask.argtypes = [p, i, f, f, i]
+    c.bake_asked.argtypes = [p]
+    c.bake_once.argtypes = [p, i, p]
     c.bake_pieces.argtypes = [p, i, p, p, p, p, p, p, i]
-    c.bake_touch.argtypes = [p, p, f, f, f, f]
-    c.bake_sample.argtypes = [i, i, i, p]
+    c.bake_strays.argtypes = [p, p, p, f]
+    c.bake_tried.argtypes = [p, i, p, p, p, p, p, p]
+    c.bake_kinds.argtypes = [p, i, p, p, p, i, p, p, p, p, i, p, p, p]
+    c.bake_tracks.argtypes = [p, i, p]
+    c.bake_ready.argtypes = [p, i, i, i, i, i, p, p, p, p]
+    c.bake_decide.argtypes = [p, i, p, i, i, p]
+    c.bake_widen.argtypes = [p, i, p, i, p, i]
+    c.bake_states.argtypes = [p, p, i, p, p]
+    c.bake_halved.argtypes = [p, p, i, p, p, p, i, i, f, p]
+    c.bake_samples.argtypes = [i, i, i, p]
     c.bake_copy.argtypes = [p]
+    c.bake_copies.argtypes = [p, i]
     c.step_view.argtypes = [p, i, f, i]
     c.node_matrix.argtypes = [i, i, p]
     c.sample_key.argtypes = [p, p, h, h, h, p]
@@ -103,8 +126,7 @@ class Sequence:
         """The track's sprite at every clock."""
         if track not in self.samples:
             s = np.zeros(self.length, SPRITE)
-            for t in range(self.length):
-                self.bank = self.c.bake_sample(self.seq["handle"], track, t, s[t:].ctypes.data)
+            self.bank = self.c.bake_samples(self.seq["handle"], track, self.length, s.ctypes.data)
             self.samples[track] = s
         return self.samples[track]
 
@@ -119,8 +141,7 @@ class Sequence:
     def child(self, track):
         """The same as a child of the picture's own node."""
         s = self.sample(track).copy()
-        for t in range(self.length):
-            require(self.c.bake_copy(s[t:].ctypes.data), "a tint no child can have")
+        require(self.c.bake_copies(s.ctypes.data, len(s)), "a tint no child can have")
         return s
 
     def copy(self, track, edit):
@@ -154,6 +175,19 @@ def moved(recs):
     return edit
 
 
+def aside(recs, far):
+    """The same for a picture that 16:9 has `far` scene units further right."""
+    known = np.unique(recs["time"])
+
+    def edit(want, show):
+        for r in recs:
+            step = np.array([far, 0]) @ np.linalg.inv(r["m"][:4].reshape(2, 2).astype(float))
+            want["x"][r["time"]], want["y"][r["time"]] = step.round()
+        show[show == 1] = -1
+        show[known] = 1
+    return edit
+
+
 def longer(recs):
     """The same for a picture of rays that is drawn longer in 16:9, from its
     inner end on, instead of going on in pieces."""
@@ -172,6 +206,14 @@ def longer(recs):
     return edit
 
 
+def stroke(by):
+    """The same for a ray whose drawn end 16:9 has further out."""
+    def edit(want, show):
+        require(not (want["b"] & np.uint32(FLIP[0])).any(), "a ray from its right end")
+        want["x"], want["sx"] = np.round((want["cx"] + want["u"]) * (1 - by)), 4096 * by
+    return edit
+
+
 def shorter(cuts):
     """The same for a picture that 16:9 shows without the lines its drawn sides
     have too. cuts: {clock: (at the left of its texels, at the right)}."""
@@ -183,75 +225,105 @@ def shorter(cuts):
     return edit
 
 
-def decide(recs, sign, sure=False):
-    """{signature: [side answer or None]} by majority of the frames that ask;
-    sure: whatever the other frames say."""
-    out = {}
-    for g in np.unique(sign):
-        r = recs[sign[recs["time"]] == g]
-        sides = []
-        for k in range(4):
-            s = r["side"][:, k]
-            want = s[s["state"] == WANT]
-            # A ray's end is a cut one wherever it hangs, seen as such or not.
-            rays = len(want) and 2 * (want["kind"] == RAYS).sum() > len(want)
-            keep = 0 if rays or sure else int((s["state"] == KEEP).sum())
-            if not len(want) or keep > len(want):
-                sides.append(None)
-                continue
-            votes = Counter(zip(want["kind"].tolist(), want["inset"].tolist()))
-            kind, inset = votes.most_common(1)[0][0]
-            other = [(n, q) for q, n in votes.items() if q[0] == MIRROR and q[1] <= inset + 2]
-            # An uneven line is held only while it is too dim to tell.
-            if kind == HOLD and 20 * sum(n for n, _ in other) >= len(want):
-                _, (kind, inset) = max(other)
-            sides.append((kind, inset))
-        if any(sides):
-            out[int(g)] = sides
+def beyond(s, recs):
+    """{clock: (left, right, top, bottom)}: the lines of a picture that show in no
+    window, where an enlarged shot has a corner of it out of the GS's range. All
+    of them where that is so on the disc already and none of it is in sight
+    there: 16:9 has the light that 4:3 has."""
+    at, look, large = recs["time"], recs["view"].astype(float), (recs["view"] != np.float32(PLAIN)).any(1)
+    # Few can be out of range at all.
+    q, m, reach = s[at], np.abs(recs["m"].astype(float)), 0
+    size = [np.maximum(np.abs(q[a].astype(float)), np.abs(q[a].astype(float) + q[b])) for a, b in (("cx", "u"), ("cy", "v"))]
+    for k in (0, 1):
+        reach = np.maximum(reach, (size[0] * m[:, k] + size[1] * m[:, 2 + k] + m[:, 4 + k]) * look[:, 0] + np.abs(look[:, 1 + k]))
+    out, some = {}, set()
+    for r in recs[np.isin(at, at[large & (reach > GS_MOST - 1)])]:
+        t, m, (zoom, shift, lift) = int(r["time"]), r["m"].astype(float), r["view"].tolist()
+        q = s[t]
+        if int(q["b"]) & HIDDEN:
+            continue
+        lo, size = (np.array([int(q[f]) for f in names], float) for names in (("cx", "cy"), ("u", "v")))
+        corners = np.array([lo + size * end for end in ((0, 0), (0, 1), (1, 0), (1, 1))]) @ m[:4].reshape(2, 2) + m[4:]
+        disc = (corners + GS_MOST + 1) % (2 * GS_MOST + 2) - GS_MOST - 1  # where the GS has them unenlarged
+        lost = np.abs(corners).max() > GS_MOST and ((disc.min(0) > EDGE) | (disc.max(0) < -EDGE)).any()
+        corners = corners * zoom + (shift, lift)
+        if (zoom, shift, lift) == PLAIN:
+            cut = 0, 0, 0, 0  # as in 4:3
+        else:
+            if np.abs(corners).max() > GS_MOST:
+                some.add(t)
+            window = EDGE * [(x, y) for x in (-1, 1) for y in (-1, 1)]
+            sight = (window - m[4:] * zoom - (shift, lift)) @ np.linalg.inv(m[:4].reshape(2, 2) * zoom)
+            low, high = np.floor(sight.min(0) - lo - 2), np.floor(lo + size - sight.max(0) - 2)
+            cut = (int(size[0]), 0, 0, 0) if lost else \
+                tuple(int(v) for k in (0, 1) for v in np.clip((low[k], high[k]), 0, size[k]))
+        out[t] = tuple(map(min, cut, out.get(t, cut)))
+    for t in some:
+        b = int(s["b"][t])
+        require(b & MODE in (0, 0x200) and not b & EXPLICIT, "a picture of its own kind to cut")
+    return {t: out[t] for t in out if t in some}
+
+
+def within(cuts):
+    """Sequence.copy's edit for such a picture."""
+    def edit(want, show):
+        for t, cut in cuts.items():
+            for k, (at, size, source) in enumerate((("cx", "u", "du"), ("cy", "v", "dv"))):
+                a, z = cut[2 * k:2 * k + 2]
+                long, flags = int(want[size][t]), int(want["b"][t])
+                if a + z >= long:
+                    show[t] = 0
+                    break
+                if flags & MODE == 0x200 and (flags & ALONGX == 0) == k:  # its shades end where it does now
+                    ends = [want["m"][t, 4:].astype(float), want["color"][t].astype(float)]
+                    turned = -1 if flags & REVERSE else 1
+                    first, last = ends[::turned]
+                    second, own = (first + (last - first) * a / long, last - (last - first) * z / long)[::turned]
+                    want["color"][t] = own.round()
+                    want["m"][t, 4:] = np.clip(second * 128 / np.maximum(own, 1), 0, 255).round()
+                want[source][t] += z if flags & FLIP[k] else a
+                want[at][t] += a
+                want[size][t] -= a + z
+    return edit
+
+
+def decide(c, recs, sign, sure=False):
+    """[signature][side] = (kind, inset), or -1: by majority of the frames that
+    ask; sure: whatever the other frames say."""
+    out = np.empty((sign.max() + 1, 4, 2), "<i4")
+    c.bake_decide(recs.ctypes.data, len(recs), sign.ctypes.data, len(out), sure, out.ctypes.data)
     return out
+
+
+def of(recs, n, field="track"):
+    """The records of one track, of records in that order."""
+    return recs[slice(*np.searchsorted(recs[field], (n, n + 1)))]
 
 
 def signatures(s, times):
     """One number per clock for the picture shown: its source and blend, or
     just the key where those slide."""
     keyed = np.searchsorted(times, np.arange(len(s)), "right") - 1
-    seen, out = {}, np.zeros(len(s), int)
-    source = [tuple(int(q[n]) for n in ("u", "v", "du", "dv")) for q in s]
-    for t in range(len(s)):
-        q, b, k = s[t], int(s[t]["b"]), keyed[t]
+    seen, out = {}, np.zeros(len(s), "<i4")
+    source = list(zip(*(s[n].tolist() for n in ("u", "v", "du", "dv"))))
+    times, blend = list(times), s["m"][:, [0, 2, 3]].tolist()
+    for t, (b, k) in enumerate(zip(s["b"].tolist(), keyed.tolist())):
         slides = b & 32 and k + 1 < len(times) and times[k + 1] < len(s) and \
             source[times[k]] != source[times[k + 1]]
         what = (k,) if slides else source[t]
-        out[t] = seen.setdefault((slides, what, bytes(q["m"][[0, 2, 3]]), b & 0x103F4F03), len(seen))
+        out[t] = seen.setdefault((slides, what, tuple(blend[t]), b & 0x103F4F03), len(seen))
     return out
 
 
-def widen(recs, sign, sure):
-    """The records with what a paired or split turn needs besides: it shows a
+def widen(c, recs, sign, sure, away):
+    """Give the records what a paired or split turn needs besides: it shows a
     quarter more on every side. A full-screen picture's answers hold for it,
     they only reach further out; a side that is wide enough there, but not at
-    0.8, gets the answers of 0.8. When a piece shows in the full screen goes by
-    what that asked itself (Picture.plain)."""
-    recs, first = recs.copy(), decide(recs, sign, sure)
-    side, far, group = recs["side"], recs["far_side"], sign[recs["time"]]
-    for g in np.unique(group):
-        for k in range(4):
-            mine = np.flatnonzero(group == g)
-            free = np.isin(side["state"][mine, k], (FREE, SHOWN))
-            if free.all():
-                side[mine, k] = far[mine, k]
-                continue
-            side["need"][mine, k] = far["need"][mine, k]
-            answer = first.get(int(g), [None] * 4)[k]
-            more = mine[(side["state"][mine, k] == FREE) & (far["state"][mine, k] == WANT)]
-            if answer:
-                side["state"][more, k] = WANT
-                side["kind"][more, k], side["inset"][more, k] = answer
-                side["sight"][more, k] = 0  # rays keep their steps
-    for k in (0, 1):
-        if not recs["row"][:, k].any():
-            recs["row"][:, k] = recs["far_row"][:, k]
-    return recs
+    0.8, gets the answers of 0.8. away: clocks where it is out of sight count as
+    wide enough. When a piece shows in the full screen goes by what that asked
+    itself (Picture.plain)."""
+    first = decide(c, recs, sign, sure)
+    c.bake_widen(recs.ctypes.data, len(recs), sign.ctypes.data, len(first), first.ctypes.data, away)
 
 
 def ends(place):
@@ -263,34 +335,29 @@ class Picture:
     """How one picture goes on: `tracks`, as (keys, index of the parent in this
     list or -1). recs: what the frames ask of it. how: see wide_cases.py."""
 
-    def __init__(self, c, sq, track, recs, how, stats):
-        self.c, self.stats, self.over = c, stats, how == OVER
-        self.tracks, self.made, self.touched = [], {}, {}
+    def __init__(self, c, sq, track, recs, how, stats, most):
+        self.c, self.stats, self.over, self.most = c, stats, how == OVER, most
+        self.tracks = []
         self.s, self.n, self.times = sq.sample(track), sq.length, sq.times(track)
         self.bank = sq.bank
-        recs = recs[recs["time"] < self.n].copy()
-        if self.over:
-            left = recs["side"]["state"][:, 0]
-            left[(left == SHOWN) | (left == AWAY)] = WANT
-        if how == MASKED:
-            recs["side"]["inset"][recs["side"]["kind"] == MIRROR] = 0
         self.sign = sign = signatures(self.s, self.times)
-        self.plain = recs["side"].copy()  # what the full screen asks
+        n = int(np.searchsorted(recs["time"], self.n))  # they come clock by clock
+        self.recs, self.plain = np.empty(n, ASKED), np.empty((n, 4), SIDE)  # plain: what the full screen asks
         # The clocks where 0.8 asks nothing of a side: there pieces are no longer than the full screen needs.
-        self.near = np.zeros((self.n, 4), bool)
-        self.asks = WANT, CLEAR, KEEP, AWAY
-        if recs["far_seen"].any():
-            recs = widen(recs, sign, how == SURE)
-            self.near[:] = True
-            np.logical_and.at(self.near, recs["time"], ~np.isin(recs["far_side"]["state"], self.asks))
-        self.recs, self.by_time = recs, defaultdict(list)
-        for j, t in enumerate(recs["time"].tolist()):
-            self.by_time[t].append(j)
+        self.near, self.at = np.empty((self.n, 4), bool), np.empty(self.n + 1, "<i4")
+        c.bake_ready(recs.ctypes.data, n, self.n, self.over, how == MASKED, how == FAN, self.recs.ctypes.data,
+                     self.plain.ctypes.data, self.near.ctypes.data, self.at.ctypes.data)
+        if n and self.recs["far_seen"][0].any():
+            widen(c, self.recs, sign, how == SURE, how == FAR)
+        recs, self.state = self.recs, np.empty((n, 2, 4), "<i4")
+        c.bake_states(self.s.ctypes.data, recs.ctypes.data, n, self.plain.ctypes.data, self.state.ctypes.data)
         form = self.s.copy()  # what a picture's pieces go by
         for f in ("x", "y", "sx", "sy", "rot"):
             form[f] = 0
-        self.form = np.unique(np.frombuffer(form.tobytes(), f"V{SPRITE.itemsize}"), return_inverse=True)[1].ravel().tolist()
-        answers = decide(recs, sign, how == SURE)
+        self.form = np.unique(np.frombuffer(form.tobytes(), f"V{SPRITE.itemsize}"), return_inverse=True)[1].ravel()
+        self.heads = np.unique(sign, return_index=True)[1].astype("<i4")  # a clock of each signature
+        answers = {g: sides for g, a in enumerate(decide(c, recs, sign, how == SURE).tolist())
+                   if any(sides := [(kind, inset) if kind >= 0 else None for kind, inset in a])}
         if answers:
             self.lay_sides(answers)
         for k in (0, 1):
@@ -309,7 +376,8 @@ class Picture:
             k, = ends(place)
             side, time = self.recs["side"][:, k], self.recs["time"]
             # A picture that turns opaque folds further in, or its dim last line shows as a seam.
-            now = np.array([a[k][1] if (a := answers.get(int(g))) and a[k] and a[k][0] == MIRROR else 999 for g in self.sign])
+            now = np.array([a[k][1] if (a := answers.get(g)) and a[k] and a[k][0] == MIRROR else 999
+                            for g in range(len(self.heads))])[self.sign]
             want = side["state"] == WANT
             deep = want & (side["kind"] == MIRROR) & (side["inset"] > now[time])
             fold = np.zeros(self.n, bool)
@@ -339,171 +407,156 @@ class Picture:
         return second
 
     def reaches(self, answers, clocks=None):
-        """How far each answer has to go, and in how many copies: at any size,
-        and for the full screen alone."""
-        return [{g: self.reach(g, sides, clocks, asked) for g, sides in answers.items()}
+        """How far each answer has to go: at any size, and for the full screen
+        alone."""
+        return [{g: self.needs(g, sides, clocks, asked) for g, sides in answers.items()}
                 for asked in (self.recs["side"], self.plain)]
 
-    def reach(self, g, sides, clocks, asked):
-        time, side = self.recs["time"], self.recs["side"]
-        inside = self.sign[time] == g
-        if clocks is not None:
-            inside &= clocks[time]
-        q = self.s[np.argmax(self.sign == g)]
-        flags, reach, copies = int(q["b"]), [0] * 4, [0] * 4
-        for k, a in enumerate(sides):
-            if not a:
-                continue
-            axis = k >> 1
-            # Rays go in a set number of steps: no longer than has to be.
-            far, those = (side["sight"], side["state"] == WANT) if a[0] == RAYS else \
-                (asked["need"], np.isin(asked["state"], self.asks))
-            need = far[:, k][inside & those[:, k]].max(initial=0) + a[1]
-            reach[k] = int(min(need, 2040))
-            if flags & MODE == 0x100 and flags & ALONGX << axis and not flags & SOLID:  # it repeats
-                self.stats["repeats cut short"] += need > 500
-                reach[k] = min(reach[k], 500)
-            if a[0] == MIRROR:
-                unit = int(q[("u", "v")[axis]]) - sum(b[1] for b in sides[2 * axis:2 * axis + 2] if b) - 1
-                n = math.ceil(need / unit) if unit > 0 else 0
-                self.stats["copies cut short"] += n > MOST_COPIES
-                copies[k] = min(n, MOST_COPIES)
-        return reach, copies
+    def asked_far(self, k, a, asked):
+        """What each frame asks of side k for answer a, 0 if nothing. Rays go in
+        a set number of steps: no longer than has to be."""
+        side = self.recs["side"]
+        far, those = (side["sight"], side["state"] == WANT) if a[0] == RAYS else \
+            (asked["need"], ASKS[asked["state"]])
+        return np.where(those[:, k], far[:, k], 0)
 
-    def pieces(self, q, place, answer, reach, copies):
-        """The pieces of sprite q past the sides of `place`."""
-        key = q.tobytes(), place, tuple(answer), tuple(reach), tuple(copies)
-        if key not in self.made:
-            i2, i4 = ct.c_int * 2, ct.c_int * 4
-            kind, inset = zip(*(a or (HOLD, 0) for a in answer))
-            buf = np.zeros(64, PIECE)
-            n = self.c.bake_pieces(key[0], self.bank, i2(*place), i4(*kind), i4(*inset),
-                                   *(i2(*(q[2 * k + o] if o >= 0 else 0 for k, o in enumerate(place)))
-                                     for q in (reach, copies)), buf.ctypes.data, len(buf))
-            if n < 0:
-                self.stats[{-2: "tinted ramps", -3: "too many pieces"}[n]] += 1
-            self.made[key] = buf[:max(n, 0)]
-        return self.made[key]
+    def needs(self, g, sides, clocks, asked):
+        inside = self.sign[self.recs["time"]] == g
+        if clocks is not None:
+            inside &= clocks[self.recs["time"]]
+        return [int(self.asked_far(k, a, asked)[inside].max(initial=0)) + a[1] if a else 0 for k, a in enumerate(sides)]
+
+    def halved(self, k, answers, ways):
+        """For each clock, how often to halve what goes past side k. One length
+        does for all clocks, in the picture's own lines; where it is drawn large
+        that is out of the GS's range, to come in again from the other side.
+        The same for as long as it does: a change takes a key."""
+        time, out = self.recs["time"], np.zeros(self.n, "<i4")
+        far, need = np.zeros(len(time), "<i4"), np.zeros(self.n, "<i4")
+        for g, sides in answers.items():
+            if sides[k]:
+                mine = self.sign[time] == g
+                far[mine] = self.asked_far(k, sides[k], self.recs["side"])[mine] + sides[k][1]
+                need[self.sign == g] = max(way[g][k] for way in ways)
+        self.c.bake_halved(self.s.ctypes.data, self.recs.ctypes.data, len(time), far.ctypes.data, need.ctypes.data,
+                           self.sign.ctypes.data, self.n, k, self.most, out.ctypes.data)
+        return out
+
+    def pieces(self, place, answers, groups, clocks, needs, most=None, whole=True):
+        """(PIECE rows after a first that shows nothing, how many each kind of
+        clock has): the pieces past the sides of `place`. groups, clocks, needs,
+        most: of each kind, see bake_kinds. whole: mirrored copies are whole
+        ones, or no more than needed."""
+        told, most = np.full((len(self.heads), 4, 2), -1, "<i4"), np.full(len(groups), 64) if most is None else most
+        for g, sides in answers.items():
+            for k, a in enumerate(sides):
+                if a:
+                    told[g, k] = a
+        rows, count, stats = np.empty(1 + 64 * len(groups), PIECE), np.empty(len(groups), "<i4"), (ct.c_int * 2)()
+        rows[:1] = 0
+        rows["p"][0] = DEFAULT
+        groups, clocks, needs, most = (np.array(q, "<i4") for q in (groups, clocks, needs, most))
+        n = self.c.bake_kinds(self.s.ctypes.data, self.bank, (ct.c_int * 2)(*place), told.ctypes.data, self.heads.ctypes.data,
+                              len(groups), clocks.ctypes.data, groups.ctypes.data, needs.ctypes.data, most.ctypes.data, whole,
+                              rows.ctypes.data + PIECE.itemsize, count.ctypes.data, stats)
+        for what, k in zip(("tinted ramps", "too many pieces"), stats):
+            self.stats[what] += k
+        return rows[:1 + n], count
 
     def lay(self, place, answers, ways, clocks, lost=None, cut=None):
         """All pieces past the sides of `place` at the clocks given. ways: see
         reaches. lost, cut: see add; returns the clocks where the first had to
         go, if there was one."""
-        sides, found = ends(place), {}
-        for g, answer in answers.items():
-            if all(answer[k] for k in sides) and (len(sides) == 1 or all(answer[k][0] != RAYS for k in sides)):
-                q = self.s[np.argmax(self.sign == g)].copy()
-                found[g] = len(self.pieces(self.formed(q), place, answer, *ways[0][g]))
-        if cut is None:
-            cut = np.zeros(self.n, bool)  # they come nearest first
-        ready, shut = {}, None
-        for i in range(max(found.values(), default=0)):
-            def find(t):
-                g = int(self.sign[t])
-                if not clocks[t] or i >= found.get(g, 0):
-                    return None
-                way = int(self.near[t, sides].any() and all(ways[1][g][0][k] for k in sides))
-                key = self.form[t], g, way
-                if key not in ready:
-                    ready[key] = self.pieces(self.formed(self.s[t].copy()), place, answers[g], *ways[way][g])
-                return ready[key][i] if i < len(ready[key]) else None
-            self.add(find, sides, answers, cut if len(sides) == 1 or cut.any() else None, lost if not i else None)
-            if not i:
-                shut = cut.copy()
-        return shut
+        sides = ends(place)
+        found = [g for g, a in answers.items()
+                 if all(a[k] for k in sides) and (len(sides) == 1 or all(a[k][0] != RAYS for k in sides))]
+        if not found:
+            return None
+        _, count = self.pieces(place, answers, found, self.heads[found], [ways[0][g] for g in found])
+        if not count.any():
+            return None
+        # Clocks of one kind get the same pieces.
+        g = self.sign
+        own = np.zeros(g.max() + 1, bool)
+        own[[g for g in found if all(ways[1][g][k] for k in sides)]] = True
+        way = self.near[:, sides].any(1) & own[g]
+        kinds = np.stack([self.form, g, way, *(self.halved(k, answers, ways) for k in sides)], 1)
+        on = np.flatnonzero(clocks & np.isin(g, list(found)))
+        _, one, which = np.unique(kinds[on] @ (1 << 40, 1 << 16, 1 << 8, 16, 1)[:kinds.shape[1]], return_index=True, return_inverse=True)
+        kind, how, most = np.full(self.n, -1, "<i4"), np.zeros(g.max() + 1, "u1"), np.zeros(g.max() + 1, "<i4")
+        kind[on], most[found] = which, count
+        for e in found:
+            answer = [answers[e][k] for k in sides]
+            how[e] = any(a[0] == RAYS for a in answer) | any(a[1] for a in answer) << 1
+        clock = on[one]
+        needs = np.array([ways[w][e] for _, e, w, *_ in kinds[clock].tolist()], "<i4").reshape(-1, 4)
+        needs[:, sides] = np.maximum(needs[:, sides] >> kinds[clock][:, 3:], 1)
 
-    @staticmethod
-    def formed(q):
-        for f in ("x", "y", "sx", "sy", "rot"):
-            q[f] = 0
-        return q
+        def tried(whole):
+            """(pieces in sight that had to go, keys), tracks, shut, lost, whether any had to go."""
+            gone = np.zeros(self.n, bool) if cut is None else cut.copy()  # they come nearest first
+            told = None if lost is None else lost.copy()
+            shut = np.zeros(self.n, bool)
+            rows, each = self.pieces(place, answers, g[clock], clock, needs, most[g[clock]], whole)
+            tracks, missed, stray = self.laid(rows, each, kind, count.max(), sides, how[g], gone, shut, told)
+            return (missed, sum(len(keys) for keys, _ in tracks)), tracks, shut, told, stray
+
+        # Mirrored copies are whole ones, always the same. Where the GS has no
+        # range for those, what takes fewer keys: hidden there, or cut to need.
+        best = tried(True)
+        if best[-1]:
+            best = min(best, tried(False), key=lambda q: q[0])
+        _, tracks, shut, told, _ = best
+        self.tracks += tracks
+        self.stats["pieces"] += len(tracks)
+        if lost is not None:
+            lost[:] = told
+        return shut
 
     def lay_row(self, like, dx, dy):
         """The picture is the last of a row, which goes on in steps."""
         for i in range(1, MOST_ROW + 1):
-            def find(t):
-                w = np.zeros((), PIECE)
-                w["p"] = like[t]
-                w["p"]["x"], w["p"]["y"] = round(i * dx), round(i * dy)
-                return w
-            if not self.add(find, []):
+            rows = np.zeros(1 + self.n, PIECE)
+            rows["p"][0], rows["p"][1:] = DEFAULT, like
+            rows["p"]["x"][1:], rows["p"]["y"][1:] = round(i * dx), round(i * dy)
+            tracks, *_ = self.laid(rows, np.ones(self.n, "<i4"), np.arange(self.n, dtype="<i4"), 1, [],
+                                   np.zeros(self.n, "u1"), np.zeros(self.n, bool))
+            if not tracks:
                 break
+            self.tracks += tracks
+            self.stats["pieces"] += 1
 
-    def add(self, find, sides, answers=None, cut=None, lost=None):
-        """One role: find(t) gives its piece at clock t, or None. cut: clocks
-        where a nearer piece had to go, and so must this. lost: clocks where a
-        side goes on, but this piece would show in 4:3's part. False: it never
-        shows."""
-        n, along = self.n, 0
-        want, show, chain = np.zeros(n, SPRITE), np.full(n, -1), np.zeros(n, int)
-        for t in range(n):
-            w = find(t)
-            if w is None:
-                want[t], show[t] = want[t - 1] if t else DEFAULT, 0
-                continue
-            want[t], chain[t], along = w["p"], w["chain"], int(w["along"])
-            goes, stays = self.uses(t, w.tobytes(), sides, answers, lost)
-            # The few parts that show this edge in 4:3 as well must not
-            # leave the many others without it.
-            if cut is not None and cut[t]:
-                show[t] = 0
-            elif goes > FEW * stays:
-                show[t] = 1
-            elif stays:
-                show[t] = 0
-                if cut is not None:
-                    cut[t] = True
-        show[self.s["b"] & np.uint32(HIDDEN) > 0] = 0
-        parent, links = -1, []
-        for link in range(chain.max()):  # nodes that only scale stand between
-            h = np.full(n, DEFAULT)
-            h["b"] = HIDDEN
-            h["sx" if not along else "sy"] = np.where(chain > link, 4096 * CHAIN, 4096)
-            if not link:
-                h["x"], h["y"] = want["x"], want["y"]
-            links.append(keys_of(h, np.ones(n, int), [0]))
-            for _, q in links[-1]:
-                q["b"] &= ~np.uint32(WIDE)
-        if links:
-            want["x"] = want["y"] = 0
-        keys = keys_of(want, show, self.times)
-        if keys is None:
-            return False
-        for q in links + [keys]:
-            self.tracks.append((q, parent))
-            parent = len(self.tracks) - 1
-        self.stats["pieces"] += 1
-        return True
-
-    def uses(self, t, piece, sides, answers, lost):
-        """In how many frames a piece may show at clock t, and in how many not:
-        of the full screen, else of those that only 0.8 shows."""
-        told = [[0, 0], [0, 0]]
-        for j in self.by_time.get(t, ()):
-            r = self.recs[j]
-            low = min((int(r["side"]["bottom"][k]) for k in sides), default=112)
-            for small, window, state in ((0, r["seen"], self.plain[j]["state"]), (1, r["far_seen"], r["side"]["state"])):
-                if small and not window.any():
-                    continue
-                m = r["m"].tobytes()
-                key = piece, m, window.tobytes(), low
-                if key not in self.touched:
-                    self.touched[key] = self.c.bake_touch(m, piece, 16.0, low, *window.tolist())
-                hit = self.touched[key]
-                if not hit:
-                    continue  # nothing of it is in sight here
-                states = {int(state[k]) for k in sides}
-                answer = [answers[int(self.sign[t])][k] for k in sides]
-                if any(a[0] == RAYS for a in answer):
-                    states -= {KEEP, AWAY}
-                if self.over and 0 in sides:
-                    hit &= ~1
-                if hit & 1 and lost is not None and WANT in states:
-                    lost[t] = True
-                # One that starts within the picture shows there unasked.
-                idle = any(a[1] for a in answer) and WANT not in states
-                told[small][bool(hit & 1 or {SHOWN, JOINED, AWAY, KEEP} & states or idle)] += 1
-        return told[0] if any(told[0]) else told[1]
+    def laid(self, rows, count, kind, roles, sides, how, gone, shut=None, lost=None):
+        """(tracks to come after self.tracks, how many pieces in sight had to go
+        as the GS has no range for them, whether any had to). rows, count: see
+        pieces; kind: of each clock, or -1. The rest is as in bake_tried."""
+        n = self.n
+        first = np.cumsum(count, dtype="<i4") - count
+        which, show, stray = np.empty((roles, n), "<i4"), np.empty((roles, n), "<i4"), ct.c_int()
+        arrays = self.at, self.recs, self.state, kind, first, count, rows[1:], how
+        lay = Lay(n, *(q.ctypes.data for q in arrays), (ct.c_int * 2)(*sides, *[-1] * (2 - len(sides))), self.over, GS_MOST)
+        missed = self.c.bake_tried(ct.byref(lay), roles, gone.ctypes.data, *(None if q is None else q.ctypes.data for q in (shut, lost)),
+                                   which.ctypes.data, show.ctypes.data, ct.byref(stray))
+        show[:, self.s["b"] & np.uint32(HIDDEN) > 0] = 0
+        tracks, base, none = [], len(self.tracks), np.append(count, 0)[kind]  # -1: the last, 0
+        for role in range(roles):
+            picked = rows[which[role]]
+            want, chain, parent, links = picked["p"], np.where(role < none, picked["chain"], 0), -1, []
+            for link in range(chain.max()):  # nodes that only scale stand between
+                h = np.full(n, DEFAULT)
+                h["b"] = HIDDEN
+                h["sy" if picked["along"][-1] else "sx"] = np.where(chain > link, 4096 * CHAIN, 4096)
+                if not link:
+                    h["x"], h["y"] = want["x"], want["y"]
+                links.append(keys_of(h, np.ones(n, int), [0]))
+                links[-1]["s"]["b"] &= ~np.uint32(WIDE)
+            if links:
+                want["x"] = want["y"] = 0
+            keys = keys_of(want, show[role], self.times)
+            for q in links + [keys] if keys is not None else ():
+                tracks.append((q, parent))
+                parent = base + len(tracks) - 1
+        return tracks, missed, bool(stray.value)
 
 
 class Baker:
@@ -514,18 +567,19 @@ class Baker:
         self.common = common()
         self.stages = [media("TRICMN", n)[0] for n in (2, 3, 4)]
         self.buf, self.pushes = np.zeros(4096, DRAW), unit_pushes()
-        self.drawn, self.views = wide_strips.listed(), cutin_views()
+        self.drawn, self.views, self.most = wide_strips.listed(), cutin_views(), FAR_MOST[1]
         self.seen = View.in_dll(self.sc.c, "play_view")  # what the next frame is seen by
         self.start("TWP")
 
     def start(self, name, n=None, small=False):
         """What holds for one file, so that none is left over from the last.
         small: it may play at SMALL, too."""
-        self.name, self.case = name, CASES.get((name, n), Case())
-        self.rows, self.parts = self.drawn.get((name, n), ()), {}  # what is drawn by hand
+        twin = name, n if n is None else sp_number(name, n)
+        self.name, self.case = name, CASES.get(twin, Case())
+        self.rows, self.parts = self.drawn.get(twin, ()), {}  # what is drawn by hand
         # The one view of a cut-in, which has no camera.
         self.place = None if name in ("TWP", "TRICMN") else VIEWS["right"] if name == "TICI" else \
-            VIEWS["centre"] if self.rows else self.views[name, n]
+            VIEWS["centre"] if self.rows else self.views[twin]
         self.still = bool(self.rows) and not self.place  # no shot is enlarged
         # Triple attacks fill the screen; what is drawn by hand reaches no further than that.
         self.small = small and name == "TWP" and not self.rows
@@ -556,27 +610,25 @@ class Baker:
                     frames.member = member
                     yield (TRIPLE + stage, index, member), frames.play(lib.seq(TRIPLE + stage, index))
 
-    def frame(self, frame):
-        half, new = ct.c_float.in_dll(self.sc.c, "bake_half"), None
-        for small in (1, SMALL) if self.small else (1,):
-            half.value = HALF169 / 2 / small
-            n = self.sc.c.bake_frame(*instances(frame), 1.0, self.buf.ctypes.data, len(self.buf))
-            require(n >= 0, "draws")
-            if new is None:
-                new = np.zeros(n, ASKED)
-                for f in DRAW.names:
-                    new[f] = self.buf[f][:n]
-            else:
-                require(n == len(new) and (self.buf["track"][:n] == new["track"]).all(), "the same draws at 0.8")
-                for f in ("side", "row", "seen"):
-                    new["far_" + f] = self.buf[f][:n]
-        half.value = HALF169 / 2
+    def ask(self, frame):
+        """Keep what the draws of a frame ask, for once."""
+        insts, n = instances(frame)
+        n = self.sc.c.bake_ask(insts, n, HALF169 / 2, HALF169 / 2 / SMALL if self.small else 0,
+                               self.name != "TRICMN")  # see bake_common
+        require(n >= 0, "a frame's draws")
+
+    def once(self):
+        """The records asked, sorted and each once."""
+        at = ct.c_void_p()
+        n = self.sc.c.bake_asked(ct.byref(at))
+        found = np.frombuffer((ct.c_char * (n * ASKED.itemsize)).from_address(at.value), ASKED) if n else np.zeros(0, ASKED)
         if self.rows:
-            for r in new[(new["alpha"] > 0) & (new["alpha"] < 0.99)]:
-                self.faint.setdefault((int(r["handle"]), int(r["track"])), set()).add(int(r["time"]))
-        # Says nothing about where a picture ends, nor does which part plays it.
-        new["alpha"] = new["inst"] = new["order"] = 0
-        return new
+            half = found[(found["alpha"] > 0) & (found["alpha"] < 0.99)]
+            for *at, time in set(zip(*(half[f].tolist() for f in ("handle", "track", "time")))):
+                self.faint.setdefault(tuple(at), set()).add(time)
+        found["alpha"] = 0  # says nothing about where a picture ends
+        out = np.empty_like(found)
+        return out[:self.sc.c.bake_once(found.ctypes.data, len(found), out.ctypes.data)]
 
     def look(self, view=PLAIN):
         self.seen.zoom, self.seen.shift, self.seen.lift = view
@@ -592,6 +644,8 @@ class Baker:
                 self.look(self.place)
             elif self.still:
                 self.look()
+            elif key in self.case.corner:
+                self.look(corner_view(*self.case.corner[key], clock))
             else:
                 self.sc.c.step_view(*instances(frame), 1.0, not k)
             yield clock, frame, self.view()
@@ -600,19 +654,21 @@ class Baker:
         """What the frames of a script ask, each once: records that name a clock
         of a sequence, whatever part plays it. And the views that are not
         plain: {top sequence: {clock: view}}."""
-        found, views = [np.zeros(0, ASKED)], {}
+        views = {}
         self.faint.clear()
         for key in tops(lib, self.place):
             seen = {}
             for clock, frame, view in self.play(lib, key):
-                found.append(self.frame(frame))
+                self.ask(frame)
                 seen[clock] = view
             if any(v != PLAIN for v in seen.values()):
                 views[key] = seen
         self.look()
         for _, frames in self.triples(lib):
-            found += [self.frame(frame) for _, frame in frames if any(q[5]["data"] is lib.data for q in frame)]
-        return np.unique(np.concatenate(found)), views
+            for _, frame in frames:
+                if any(q[5]["data"] is lib.data for q in frame):
+                    self.ask(frame)
+        return self.once(), views
 
     def seen_strips(self, lib, recs):
         """{(name, side): which drawn texels some frame shows}, and the names
@@ -622,7 +678,7 @@ class Baker:
             if seq["data"] is not lib.data:
                 continue
             sq = Sequence(self.sc.c, seq)
-            for r in recs[recs["handle"] == seq["handle"]]:
+            for r in recs[slice(*np.searchsorted(recs["handle"], (seq["handle"], seq["handle"] + 1)))]:
                 s = sq.sample(int(r["track"]))[r["time"]]
                 for row in self.rows:
                     for side in wide_strips.shows(row, s, r["m"]):
@@ -647,6 +703,9 @@ class Baker:
         cut = any((t in faint or wide_strips.soft(s[t])) and set(wide_strips.shows(row, s[t], m)) & {"left", "right"}
                   for t, m in at.items() for row in self.rows)
         roles = []  # [(want, show)]: the first strip of each clock, the second, ...
+        every, w = defaultdict(set), np.zeros((), PIECE)
+        for r in recs:
+            every[int(r["time"])].add((r["m"].tobytes(), r["view"].tobytes()))
         for t, q in enumerate(s):
             laid = []
             for row in self.rows:
@@ -667,7 +726,9 @@ class Baker:
             for i, strip in enumerate(laid):
                 if i == len(roles):
                     roles.append((np.zeros(sq.length, SPRITE), np.zeros(sq.length, int)))
-                roles[i][0][t], roles[i][1][t] = strip, 1
+                w["p"] = strip  # not where a corner is out of the GS's range: see Picture.strays
+                off = any(self.sc.c.bake_strays(m, w.tobytes(), view, GS_MOST) for m, view in every[t])
+                roles[i][0][t], roles[i][1][t] = strip, not off
         shown = np.array([any(wide_strips.shows(row, q, at.get(t)) for row in self.rows) for t, q in enumerate(s)])
         return self.laid(roles, sq.times(track)), shown, cuts
 
@@ -683,9 +744,22 @@ class Baker:
             roles.append((want, show))
         return self.laid(roles, sq.times(track))
 
+    def again(self, sq, track, how):
+        """What goes on by parts of its own picture: a track for each."""
+        s, roles = sq.child(track), []
+        on = np.logical_and.reduce([s[f] & 511 == v for f, v in zip(("du", "dv", "u", "v"), how.whole)])
+        require(on.any() and not (s["b"][on] & np.uint32(FLIP[0] | FLIP[1] | EXPLICIT | MODE)).any(), "a plain picture")
+        for (x, y, w, h), (x1, y1, w1, h1) in how.parts:
+            q = s.copy()
+            q["x"], q["y"] = s["cx"] + x1 - how.whole[0], s["cy"] + y1 - how.whole[1]
+            q["du"], q["dv"], q["u"], q["v"] = s["du"] + x - how.whole[0], s["dv"] + y - how.whole[1], w, h
+            q["sx"], q["sy"], q["cx"], q["cy"] = 4096 * w1 / w, 4096 * h1 / h, 0, 0
+            roles.append((q, np.where(s["b"] & np.uint32(HIDDEN), 0, on)))
+        return self.laid(roles, sq.times(track))
+
     @staticmethod
     def laid(roles, times):
-        return [(keys, -1) for keys in (keys_of(*role, times) for role in roles) if keys]
+        return [(keys, -1) for keys in (keys_of(*role, times) for role in roles) if keys is not None]
 
     def pushed(self, sq, track, rows):
         """The track of a unit with the pushes in cx and cy (push_mounted in
@@ -733,7 +807,8 @@ class Baker:
             write(a, p0 + rate * (a - t0))
             write(b, p0 + rate * (b - t0))
             s["b"][a] |= WIDE | BOX_SLIDES
-        return write_track([(t, s[t]) for t in sorted(marks)], kind, d[p + 4:p + 4 + HEAD[kind]], told)
+        marks = sorted(marks)
+        return write_track(keys_at(marks, s[marks]), kind, d[p + 4:p + 4 + HEAD[kind]], told)
 
     def sequence(self, seq, recs, views, pushes, stats):
         """New bytes for one sequence, or None. views: of its frames, where
@@ -747,35 +822,46 @@ class Baker:
             return [(keys, -1)]
 
         hows, strips = {t: how for (*at, t), how in self.case.tracks.items() if tuple(at) == key}, {}
+        left = []
         for track in np.unique(recs["track"]).tolist() if self.rows else ():
             # Such a picture goes on by its drawing and nothing else.
-            mine = recs["track"] == track
-            strips[track], clocks, cuts = self.strips(sq, track, recs[mine])
+            mine = of(recs, track)
+            strips[track], clocks, cuts = self.strips(sq, track, mine)
             if cuts:
                 strips[track] = replace(track, shorter(cuts)) + strips[track]
             if hows.get(track) == VEIL:
-                strips[track] = self.veil(sq, track, recs[mine])
-            recs = recs[~mine | ~clocks[recs["time"]]]
-        asks = recs["moved"] > 0
-        for f in ("", "far_"):
-            asks |= (recs[f + "side"]["state"] == WANT).any(1) | recs[f + "row"].any((1, 2))
-        for track in np.unique(recs["track"][asks | np.isin(recs["track"], [t for t in hows if hows[t] == STRETCH])]).tolist():
-            how, mine = hows.get(track), recs[recs["track"] == track].copy()
-            if how == LEAVE:
+                strips[track] = self.veil(sq, track, mine)
+            left.append(mine[~clocks[mine["time"]]])
+        if left:
+            recs = np.concatenate(left)
+        tracks = np.empty((recs["track"].max(initial=0) + 1, 4), "<i4")
+        for track, lo, hi, asks in tracks[:c.bake_tracks(recs.ctypes.data, len(recs), tracks.ctypes.data)].tolist():
+            how, mine = hows.get(track), recs[lo:hi]
+            far = beyond(sq.sample(track), mine)
+            if how == LEAVE or not (asks or far or how == STRETCH or isinstance(how, (Again, Aside, Longer))):
                 continue
             if how == STRETCH:
-                mine["moved"] = 1
+                mine = mine.copy()
+                mine["moved"], asks = 1, 3
             side = mine["side"]
             if self.case.longer and (side["kind"][side["state"] == WANT] == RAYS).any():
                 added[track] = replace(track, longer(mine))
                 continue
-            copy = replace(track, moved(mine)) if mine["moved"].any() else []
+            if isinstance(how, Again):
+                added[track] = self.again(sq, track, how)
+                continue
+            if isinstance(how, Longer):
+                added[track] = replace(track, stroke(how.by))
+                continue
+            copy = replace(track, aside(mine, how.x)) if isinstance(how, Aside) else \
+                replace(track, moved(mine)) if asks & 2 else \
+                replace(track, within(far)) if far else []
             # What goes on from a copy hangs on it.
-            added[track] = copy + [(keys, up + len(copy)) for keys, up in Picture(c, sq, track, mine, how, stats).tracks]
+            added[track] = copy + [(keys, up + len(copy)) for keys, up in Picture(c, sq, track, mine, how, stats, self.most).tracks]
         for track, new in strips.items():
             added[track] = added.get(track, []) + new
             stats["strips"] += len(new)
-        require(not any(is_note(q) for new in added.values() for keys, _ in new for _, q in keys),
+        require(not any(is_note(keys["s"]) for new in added.values() for keys, _ in new),
                 "a piece that reads as a note")
         if views and self.name != "TICI":  # see cutin_views
             added[cam] = added.get(cam, []) + [(note(views), -1)]
@@ -806,19 +892,23 @@ class Baker:
             d, self.parts = wide_strips.paint(d, blocks, self.rows, *self.seen_strips(lib, recs))
             lib = self.library(d, blocks)  # the scripts are as before
             recs, views = self.asks(lib)
+        self.most = FAR_MOST[bool(views)]
         pushes, changed = self.pushes.get((name, n), {}), {}
         for key in pushes:
             lib.seq(*key)
         for key, seq in list(lib.seqs.items()):
             if seq["data"] is d:
-                new = self.sequence(seq, recs[recs["handle"] == seq["handle"]], views.get(key), pushes.get(key, {}), stats)
+                new = self.sequence(seq, of(recs, seq["handle"], "handle"), views.get(key), pushes.get(key, {}), stats)
                 if new:
                     changed[key] = new
         room = min(q for q in ROOMS[name] if q >= len(disc))
+        idle = IDLE if name == "TWP" and room == ROOMS[name][-1] else 0
         for less in (0, 1, 2):
             new = rebuild(d, blocks, changed, less)
             if len(new) <= room:
                 break
+        if len(new) > room:  # only then
+            room += idle
         if len(new) > room and self.small:  # then at least the full screen
             new, stats = self.bake(name, n, False)
             stats["full screen only"] = 1
@@ -840,6 +930,7 @@ class Baker:
             asked.append(recs)
         recs, seq = np.concatenate(asked), lib.seqs[SKY]
         recs["handle"] = seq["handle"]
+        recs = recs[np.lexsort((recs["time"], recs["track"]))]  # the three are one after the other
         changed = {SKY: self.sequence(seq, recs, None, {}, Counter())}
         for bank, lo, hi in blocks:
             part = block(d, bank, lo, hi, changed)

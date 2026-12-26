@@ -40,9 +40,40 @@ static float side(const SceneLayer *s, const DrawPacket *q) {
 }
 
 /* The HUD's two 640-wide bands get 16:9's width. Their layers span 640 HUD
- * units, one per GS unit, about 0. The pattern repeats every m[4] + 1 = 64
- * texels, so the texel at the old left edge keeps its place. */
+ * units, one per GS unit, about 0. The pattern repeats every few texels, so
+ * the texel at the old outer edge keeps its place. */
 #define BAND_LEFT (-427)
+#ifdef SRWZ_MAINLINE
+static int is_band(const HudBand *band, const void *p) {
+  return p == &band->bg || p == &band->shade || p == &band->edge ||
+         p == &band->strip || p == &band->trim;
+}
+/* Here `shade` is the pattern and `edge` the ramp that ends it, and both cover
+ * half a band: the lower one's from -320 to 0, the upper one's from 320 back
+ * to 0. There the last texel, -320, wraps to 704 in the GS, so its texels are
+ * 704 / 320 to a unit. Explicit ends say the same for the longer half. */
+static void emit_band(Renderer *r, const Sprite *p, Transform *t) {
+  Icon wide = *(const Icon *)p;
+  int grow = -320 - BAND_LEFT, pattern = (p->b >> 8 & 3) == 1;
+  if (p->cx > 0) {
+    wide.image.cx = -BAND_LEFT;
+    wide.image.u = BAND_LEFT;
+    if (pattern) {
+      int more = grow * 704 / 320;
+      wide.image.du = -more & p->m[4];
+      wide.right = wide.image.du + more + 704;
+      wide.bottom = p->dv + p->v;
+      wide.image.b |= 1u << 28;
+    }
+  } else {
+    wide.image.cx = BAND_LEFT;
+    wide.image.u = p->u + (p->u == 640 ? 2 * grow : grow);
+    if (pattern)
+      wide.image.du = (p->du - grow) & p->m[4];
+  }
+  emit_sprite(r, &wide.image, t);
+}
+#else
 static int is_band(const HudBand *band, const void *p) {
   return p == &band->bg || p == &band->pattern || p == &band->shade ||
          p == &band->edge || p == &band->strip || p == &band->trim;
@@ -56,6 +87,7 @@ static void emit_band(Renderer *r, const Sprite *p, Transform *t) {
     wide.image.du = (p->du - grow) & 63;
   emit_sprite(r, &wide.image, t);
 }
+#endif
 
 /* In place of battle_tick's submit_bins(&renderer): per scene layer (SP
  * 0x30EC30), and with no layer for the last pass (0x30EFBC), which has the

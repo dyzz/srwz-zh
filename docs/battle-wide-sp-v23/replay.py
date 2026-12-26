@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tools/widescreen"))
-from battle_code import FINAL, LAYER, NATIVE, hooks, link  # noqa: E402
+from battle_code import hooks, layer_call, link, native  # noqa: E402
 
 ENTRY = 0x8CAA00      # after the v16 experiment's RAM, inside the zeroed run
 SWITCH = 0x81DA50     # wide_enabled of the v4 image
@@ -42,9 +42,9 @@ def install(vm, built):
 
     def target(address):
         return (struct.unpack("<I", vm.read_ram(address, 4))[0] & 0x3FFFFFF) << 2
-    sites = hooks(symbols, target(LAYER))
-    for address, native in NATIVE.items():  # v4 had hooked the bounds of emit_mesh
-        sites[address] = vm.read_ram(address, 4), native
+    sites = hooks("sp", symbols, target(layer_call(symbols)))
+    for address, own in native(symbols).items():  # v4 had hooked the bounds of emit_mesh
+        sites[address] = vm.read_ram(address, 4), own
     require(ENTRY, bytes(len(code)))
     for address, (before, _) in sites.items():
         require(address, before)
@@ -156,7 +156,7 @@ def main():
     parser.add_argument("--budget", action="store_true", help="report packet arena use")
     parser.add_argument("--elf", type=Path, help="keep the linked ELF")
     args = parser.parse_args()
-    built = None if args.native else link(ENTRY, SWITCH, args.elf)
+    built = None if args.native else link("sp", ENTRY, SWITCH, args.elf)
     if built:
         print("SP v25", len(built[0]), hashlib.sha256(built[0]).hexdigest())
     if not args.state:
@@ -185,7 +185,7 @@ def main():
             lay_bands(vm)
         if args.budget:
             vm.cmd(f"trace {TICK:x}")
-            vm.cmd(f"trace {FINAL + 8:x} @68c9cc:4")
+            vm.cmd(f"trace {TICK + 0x814:x} @68c9cc:4")
         for i in range(args.frames):
             vm.run(args.every if i else args.advance)
             png = vm.shot(f"frame-{i:04}")

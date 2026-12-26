@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/widescreen")]
@@ -51,6 +52,20 @@ class PackageTests(unittest.TestCase):
             self.package.patch("TRICMN", b"X" + self.old[0][1:] + self.old[1], self.table)
         with self.assertRaises(ValueError):
             self.package.patch("TRICMN", b"".join(self.old), bytes(12))
+
+    def test_check_names_what_to_bake_again(self):
+        def disc(old, table=self.table):
+            files = {"BTL/TRICMN.BIN": old + self.old[1], "BTL/TRICMN.SEG": table}
+            return SimpleNamespace(read=files.__getitem__)
+        other = b"X" + self.old[0][1:]
+        self.package.check(disc(self.old[0]))
+        self.package.check(disc(other), tables=True)
+        with self.assertRaisesRegex(ValueError, r"TRICMN\. Bake them again"):
+            self.package.check(disc(other))
+        with self.assertRaisesRegex(ValueError, r"TRICMN\. Bake them again"):
+            self.package.check(disc(self.old[0]), [other + self.old[1]])
+        with self.assertRaisesRegex(ValueError, "another edition"):
+            self.package.check(disc(self.old[0], bytes(12)), tables=True)
 
 
 if __name__ == "__main__":

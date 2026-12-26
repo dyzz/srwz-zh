@@ -94,6 +94,7 @@ def freeze(root, version, directory, xdelta, *, check_only=False):
             copy_file(directory / f'multilang-{edition}-wide.iso', target)
             require(assembly['output'] == wide['input'] == identity(file_lock(root, middle)),
                     'wide build does not derive from assembled disc')
+            require('battle' in wide, 'the 16:9 battles are not on this disc')
             require(assembly['edition'] == wide['edition'] == edition and wide['output'] == identity(file_lock(root, target)),
                     'final disc differs from widescreen receipt')
             for region in REGIONS:

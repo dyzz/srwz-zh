@@ -1,11 +1,16 @@
 """Keys, tracks and sequences of the SP battle scripts, read and written, and
-the marks 16:9 has in them (WIDE_* in decomp/sp/wide/wide.h)."""
+the marks 16:9 has in them (WIDE_* in decomp/sp/wide/wide.h). What is done
+for every key is in decomp/sp/matching/tests/wide_keys.c."""
 
+import ctypes as ct
 import struct
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from script_assets import decode, parent, require, tracks, words
+from script_assets import first_key, parent, require, tracks, words
+from test_bindings import native_adapter
 
 SPRITE = np.dtype([(n, "<i2") for n in "xyzw"] + [(n, "<f4") for n in ("sx", "sy", "rot")]
                   + [("color", "u1", 4), ("a", "<u4"), ("b", "<u4")]
@@ -26,82 +31,72 @@ DEFAULT["sx"] = DEFAULT["sy"] = 4096
 DEFAULT["color"] = 128
 DEFAULT["u"] = DEFAULT["v"] = 8
 DEFAULT["m"][0] = 68
-# Key fields in stream order: mask bit, offset in Sprite, width there.
-FIELDS = [(4, 20), (8, 0), (16, 4), (64, 40), (128, 32), (256, 36), (512, 44), (1024, 48), (2048, 28)]
-ORDER = [1, 2] + [bit for bit, _ in FIELDS]
 
 
-def field_bytes(s):
-    """A sprite as {mask bit: four stream bytes}."""
-    raw = s.tobytes()
-    out = {1: struct.pack("<hh", int(s["sx"]), int(s["sy"])), 2: struct.pack("<i", int(s["rot"]))}
-    out.update((bit, raw[at:at + 4]) for bit, at in FIELDS)
-    return out
+def compiled(folder, name):
+    """A file of decomp/sp/matching/tests, compiled there unless it is already."""
+    made = Path(folder) / (name + "-O2.so")
+    return ct.CDLL(str(made)) if made.exists() else native_adapter(folder, "-O2", name)
 
 
-BLANK = field_bytes(DEFAULT)
+loaded = []
+
+
+def native(folder=None):
+    """wide_keys.c. folder: where it is compiled, or was; the first call says."""
+    if loaded:
+        return loaded[0]
+    with TemporaryDirectory() as tmp:
+        c = compiled(folder or tmp, "wide_keys")
+    require(c.key_size() == KEYS.itemsize, "layouts")
+    p, i = ct.c_void_p, ct.c_int
+    c.write_keys.argtypes = [p, i, p, p, p, p]
+    c.read_keys.argtypes = [p, i, i, i, p]
+    c.lean_keys.argtypes = [p, i, i, i, p, p]
+    c.find_keys.argtypes = [p, p, i, p, i, p]
+    loaded.append(c)
+    return c
 
 
 def read_track(d, i, p, stop):
-    """The keys of a track as KEYS."""
-    return np.frombuffer(decode(d, i, p, stop)[1], KEYS)
+    """The keys of a track as KEYS, each with what the ones before it set."""
+    keys = np.zeros(d[p + 2] | d[p + 3] << 8, KEYS)
+    require(len(keys) and native().read_keys(d, first_key(d, i, p), stop, len(keys), keys.ctypes.data), "keys")
+    return keys
+
+
+def keys_at(times, sprites):
+    """These sprites as KEYS."""
+    keys = np.zeros(len(times), KEYS)
+    keys["time"], keys["s"] = times, sprites
+    return keys
 
 
 def write_track(keys, kind=2, head=b"", told={}):
-    """A track but for its parent. keys: [(time, sprite)]; head: what this kind
-    has before them; told: {time: its commands}. The first key also resets what
-    later ones set, because a sequence that repeats decodes it over the last."""
-    rows = [(t, field_bytes(s)) for t, s in keys]
-    moving = {b for _, r in rows for b in ORDER if r[b] != rows[0][1][b]}
-    out, last = [struct.pack("<BH", kind, len(rows)), head], BLANK
-    for n, (t, r) in enumerate(rows):
-        bits = [b for b in ORDER if r[b] != last[b] or (not n and b in moving)]
-        todo = told.get(t, ())
-        out += struct.pack("<HBBI", t, len(todo), 0, sum(bits)), *(r[b] for b in bits), *todo
-        last = r
-    return b"".join(out)
+    """A track but for its parent. keys: KEYS; head: what this kind has before
+    them; told: {time: its commands}. The first key also resets what later ones
+    set, because a sequence that repeats decodes it over the last."""
+    todo = [told.get(t, ()) for t in keys["time"].tolist()] if told else []
+    blobs = [b"".join(q) for q in todo]
+    sizes = np.array([len(q) for q in blobs], "<i4")
+    out = ct.create_string_buffer(len(keys) * 52 + int(sizes.sum()) + 1)
+    keys = np.ascontiguousarray(keys)
+    size = native().write_keys(keys.ctypes.data, len(keys), bytes(map(len, todo)) if told else None,
+                               sizes.ctypes.data, b"".join(blobs), out)
+    require(size > 0, "a scale no key can hold")
+    return struct.pack("<BH", kind, len(keys)) + head + out.raw[:size]
 
 
 def keys_of(want, show, times):
     """Fewest keys that give sprites want[t] where show[t] is 1, and nothing
-    where it is 0; -1: either. Colours and shapes that slide from one of the
-    picture's own keys, at `times`, to the next keep sliding; anything else
-    that changes gets a key a clock."""
-    n = len(want)
-    # No size yet shows nothing, and no width would read as a note.
-    show = np.where((want["u"] == 0) | (want["v"] == 0), 0, show)
-    if not (show == 1).any():
-        return None
-    for order in (range(1, n), range(n - 2, -1, -1)):
-        for t in order:
-            if show[t] < 0:
-                show[t] = show[t - order.step]
-    s = want.copy()
-    s["b"] = s["b"] & ~np.uint32(SLIDES) | np.uint32(HIDDEN | WIDE)
-    first = int(np.argmax(show == 1))
-    s[:first] = s[first]  # so that showing it changes one field
-    s = s[np.maximum.accumulate(np.where(show != 0, np.arange(n), 0))]  # the last shown stays
-    s["b"][show == 0] &= ~np.uint32(WIDE)
-    marks = {0}
-    for a, b in zip(times, times[1:]):
-        if b >= n or b <= a + 1 or not show[a:b + 1].all():
-            continue
-        for bit, part in ((COLOR_SLIDES, np.column_stack([s["color"], s["m"][:, 1]])[a:b + 1]),
-                          (SHAPE_SLIDES, s["m"][a:b + 1, 4:])):
-            if bit == SHAPE_SLIDES and (s["b"][a:b] & MODE != 0x200).any() or (part[:-1] == part[0]).all():
-                continue
-            line = part[0] + (part[-1].astype(float) - part[0]) * (np.arange(b - a)[:, None] / (b - a))
-            if np.abs(line - part[:-1]).max() <= 1.01:
-                s["b"][a:b] |= np.uint32(bit)
-                marks |= {a, b}
-    a, b = s[1:], s[:-1]
-    same = np.ones(n - 1, bool)
-    for f in ("x", "y", "z", "w", "sx", "sy", "u", "v", "du", "dv", "cx", "cy", "b"):
-        same &= a[f] == b[f]
-    alike = a["m"] == b["m"]
-    same &= (a["b"] & COLOR_SLIDES > 0) | (a["color"] == b["color"]).all(1) & alike[:, 1]
-    same &= alike[:, [0, 2, 3]].all(1) & ((a["b"] & SHAPE_SLIDES > 0) | alike[:, 4:].all(1))
-    return [(t, s[t].copy()) for t in sorted(marks | set((np.flatnonzero(~same) + 1).tolist()))]
+    where it is 0; -1: either. None if it never shows. Colours and shapes that
+    slide from one of the picture's own keys, at `times`, to the next keep
+    sliding; anything else that changes gets a key a clock. What shows nothing
+    stays as it was last: then showing it changes one field."""
+    want, show, times = np.ascontiguousarray(want), np.array(show, "<i4"), np.array(times, "<i4")
+    out = np.empty(len(want), KEYS)
+    n = native().find_keys(want.ctypes.data, show.ctypes.data, len(want), times.ctypes.data, len(times), out.ctypes.data)
+    return out[:n].copy() if n else None
 
 
 def for_43(d, i, p, stop):
@@ -110,12 +105,12 @@ def for_43(d, i, p, stop):
     require(d[p + 1] in (0, 2, 3) and not keys["commands"].any(), "commands on a picture")
     # Not where it is hidden: there the mark would mean 16:9 alone.
     keys["s"]["b"] |= np.where(keys["s"]["b"] & np.uint32(HIDDEN), 0, WIDE).astype(np.uint32)
-    return write_track([(int(q["time"]), q["s"]) for q in keys], d[p + 1])
+    return write_track(keys, d[p + 1])
 
 
 def note(views):
     """Keys of the track view_note reads. views: {clock: (zoom, shift, lift)}."""
-    keys, last = [], None
+    times, keys, last = [], [], None
     for t in range(max(views) + 1):
         if t not in views or views[t] == last:
             continue
@@ -123,14 +118,18 @@ def note(views):
         q = DEFAULT.copy()
         q["b"], q["u"] = HIDDEN | WIDE | UPRIGHT, 0
         q["v"], q["cx"], q["cy"] = round(last[0] * 4096), round(last[1] * 16), round(last[2] * 16)
-        keys.append((t, q))
-    if keys and keys[0][0]:
-        keys.insert(0, (0, keys[0][1]))
-    return keys
+        times.append(t)
+        keys.append(q)
+    if keys and times[0]:
+        times.insert(0, 0)
+        keys.insert(0, keys[0])
+    return keys_at(times, np.array(keys, SPRITE))
 
 
 def is_note(s):
-    return not s["u"] and int(s["b"]) & (HIDDEN | WIDE) == HIDDEN | WIDE
+    """Whether one of these sprites is what view_note reads."""
+    mark = np.uint32(HIDDEN | WIDE)
+    return bool(((s["u"] == 0) & (s["b"] & mark == mark)).any())
 
 
 def write_sequence(d, seq, added, own):
@@ -164,13 +163,13 @@ def lean(blob, i):
     nothing."""
     if i <= 0 or blob[1] not in (0, 2, 3):
         return blob
-    keys = read_track(blob, i, 0, len(blob))
-    if keys["commands"].any():
+    n, left = blob[2] | blob[3] << 8, ct.c_int()
+    out = ct.create_string_buffer(n * 52 + 1)
+    size = native().lean_keys(blob, 4, len(blob), n, out, ct.byref(left))
+    require(size >= 0, "keys")
+    if not size or 4 + size >= len(blob):
         return blob
-    rows = [(int(q["time"]), q["s"]) for q in keys]
-    rows = [q for q, was in zip(rows, [None] + rows) if not was or int(was[1]["b"]) & SLIDES
-            or field_bytes(q[1]) != field_bytes(was[1])]
-    return min(blob, blob[:1] + write_track(rows, blob[1]), key=len)
+    return blob[:2] + struct.pack("<H", left.value) + out.raw[:size]
 
 
 def share(seqs, small):

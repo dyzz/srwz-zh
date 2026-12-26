@@ -10,9 +10,9 @@ import unittest
 
 import numpy as np
 
-from bake_wide_pieces import DRAW, HOLD, MIRROR, WANT, scanner
+from bake_wide_pieces import ASKED, DRAW, HOLD, MIRROR, PLAIN, WANT, Baker, beyond, scanner
 from script_assets import DOC, JP
-from wide_player import frame_at, instances, library, media
+from wide_player import HALF169, frame_at, instances, library, media
 from wide_textures import Textures
 from wide_tracks import SPRITE
 
@@ -187,6 +187,43 @@ class WideRules(unittest.TestCase):
             if layer:
                 self.assertEqual(aim.zoom, 1)
 
+    def test_enlarged_from_a_corner(self):
+        # The ship's guns of 878 end at the right: the shot grows from 16:9's
+        # left border and 4:3's first row, bit by bit, and is there before
+        # the ship fades in, whose end would show else.
+        with TemporaryDirectory() as tmp:
+            b = Baker(tmp)
+            b.start("TWP", 878)
+            views = {clock: view for clock, _, view in b.play(b.library(*media("TWP", 878)), (2, 1))}
+        self.assertEqual(views[300], PLAIN)
+        for a, z in zip(range(300, 326), range(301, 327)):
+            self.assertLess(views[a][0], views[z][0])
+        for clock in (326, 331, 430):
+            for got, want in zip(views[clock], (1.2, 0.2 * HALF169, 0.2 * 112)):
+                self.assertAlmostEqual(got, want, 3)
+
+    def test_out_of_range(self):
+        # Light so large that a corner of it leaves the GS's coordinates: what
+        # comes in again beside the screen is lost in 4:3 and so in 16:9, and
+        # what only the enlargement pushes out is cut to what shows in every frame.
+        s = np.zeros(1, SPRITE)
+        s["cx"], s["cy"], s["u"], s["v"] = -92, -84, 184, 168
+        recs = np.zeros(1, ASKED)
+        recs["view"] = 1.2, 0.2 * HALF169, 0.2 * 112
+        for x, scale, want in ((-600, 16, "lost"), (-426, 17, "cut"), (0, 8, None)):
+            recs["m"] = scale, 0, 0, 10, x, 0
+            got = beyond(s, recs)
+            if want is None:
+                self.assertEqual(got, {})
+            elif want == "lost":
+                self.assertEqual(got, {0: (184, 0, 0, 0)})
+            else:
+                left, right, top, bottom = got[0]
+                self.assertTrue(0 < left and 0 < right and left + right < 184 and top + bottom < 168)
+                both = np.concatenate([recs, recs])  # and once as in 4:3
+                both["view"][1] = PLAIN
+                self.assertEqual(beyond(s, both), {0: (0, 0, 0, 0)})
+
     def test_strips(self):
         # 161's ground comes in two halves (rule 1), 176's row of tiles spans
         # 4:3 (rule 2): only its last tile on each side, top and bottom, goes
@@ -204,13 +241,13 @@ class WideRules(unittest.TestCase):
     def test_continued_or_not(self):
         # How the sides (left, right, top, bottom) of a layer (texture page, x
         # and y in it) go on in one frame.
-        found, s = np.zeros(4096, DRAW), np.zeros(1, SPRITE)
+        found, s = np.zeros(4096, DRAW), np.zeros(4096, SPRITE)
         for where, page, at, want in CONTINUED:
             count = self.sc.c.bake_frame(*instances(self.frame(*where)), 1.0, found.ctypes.data, len(found))
             got = []
             for d in found[:count]:
-                self.sc.c.bake_sample(int(d["handle"]), int(d["track"]), int(d["time"]), s.ctypes.data)
-                q = s[0]
+                self.sc.c.bake_samples(int(d["handle"]), int(d["track"]), int(d["time"]) + 1, s.ctypes.data)
+                q = s[d["time"]]
                 if (int(q["m"][2]) << 8 | int(q["m"][3]), (int(q["du"]) & 511, int(q["dv"]) & 511)) == (page, at):
                     got.append({k: (int(side["kind"]), int(side["inset"]))
                                 for k, side in zip(("left", "right", "top", "bottom"), d["side"]) if side["state"] == WANT})

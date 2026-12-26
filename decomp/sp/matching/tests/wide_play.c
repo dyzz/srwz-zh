@@ -20,6 +20,7 @@
 typedef struct {
   u8 *keys;
   int counts[MAXTRACK], offsets[MAXTRACK];
+  int last[MAXTRACK]; /* the key sample_at came to: frames mostly go on from there */
   u16 parents[MAXTRACK];
   u8 kinds[MAXTRACK];
   int tracks, camera, bank;
@@ -29,12 +30,13 @@ typedef struct {
 } Inst;
 static Loaded loaded[MAXSEQ];
 static int nloaded;
+static int posed; /* whether draws and poses are those of the last frame asked */
 static Transform poses[MAXINST][MAXTRACK];
 
 void clear_seqs(void) {
   for (int i = 0; i < nloaded; i++)
     free(loaded[i].keys);
-  nloaded = 0;
+  nloaded = posed = 0;
 }
 
 int load_seq(const u8 *keys, const int *counts, const u16 *parents,
@@ -49,6 +51,7 @@ int load_seq(const u8 *keys, const int *counts, const u16 *parents,
     s->counts[i] = counts[i];
     s->parents[i] = parents[i];
     s->kinds[i] = kinds[i];
+    s->last[i] = 0;
     total += counts[i];
   }
   s->keys = malloc(total * KEY);
@@ -59,11 +62,14 @@ int load_seq(const u8 *keys, const int *counts, const u16 *parents,
   return nloaded++;
 }
 
-static void sample_at(const Loaded *s, int i, int t, Sprite *out) {
+static void sample_at(Loaded *s, int i, int t, Sprite *out) {
   const u8 *k = s->keys + s->offsets[i] * KEY;
-  int n = s->counts[i], a = 0, b;
+  int n = s->counts[i], a = s->last[i], b;
+  if (*(const u16 *)(k + a * KEY) > t)
+    a = 0;
   while (a + 1 < n && *(const u16 *)(k + (a + 1) * KEY) <= t)
     a++;
+  s->last[i] = a;
   b = (a + 1) % n;
   sample_key(k + a * KEY + 8, k + b * KEY + 8, *(const u16 *)(k + a * KEY),
              *(const u16 *)(k + b * KEY), t, out);
@@ -73,6 +79,7 @@ int seq_bank(int handle, int bank) {
   if (handle < 0 || handle >= nloaded)
     return -1;
   loaded[handle].bank = bank;
+  posed = 0;
   return 0;
 }
 
@@ -88,7 +95,7 @@ void node_matrix(int instance, int track, float *out) {
  * corners are kept so rotated views are exact. Corners are (-half,-112),
  * (half,-112), (-half,112), (half,112), out[2k], out[2k+1] = x, y. */
 int view_seq(int handle, int length, float face, float half, float *out) {
-  const Loaded *s = &loaded[handle];
+  Loaded *s = &loaded[handle];
   Sprite img;
   Transform t;
   if (!s->camera)
@@ -110,7 +117,7 @@ int view_seq(int handle, int length, float face, float half, float *out) {
 /* The camera sprite of a sequence at one clock, as measure_view reads it
  * from LayerInfo.keys.output.image (for offline renders). */
 int seq_camera(int handle, int clock, Sprite *out) {
-  const Loaded *s = &loaded[handle];
+  Loaded *s = &loaded[handle];
   if (!s->camera)
     return -1;
   sample_at(s, 0, clock, out);
@@ -153,10 +160,9 @@ typedef struct {
   Transform pose;
   int bank, bin, order, track, inst;
 } Draw;
-static Draw draws[4096];
-static int draw_order(const void *x, const void *y) {
-  const Draw *a = x, *b = y;
-  return a->bin != b->bin ? a->bin - b->bin : a->order - b->order;
+static Draw draws[4096], found_draws[4096]; /* in drawing order; as they are found */
+static int by_int(const void *x, const void *y) {
+  return *(const int *)x - *(const int *)y;
 }
 
 /* The renderer's bins over draws, posed on the GS plane. */
@@ -195,7 +201,7 @@ static void link_bins(int count) {
 static Transform scene_pose, oriented_pose, cutin_pose;
 static int collected;
 static void collect_part(const Inst *inst, int n, int j, float face) {
-  const Loaded *s = &loaded[inst[j].handle];
+  Loaded *s = &loaded[inst[j].handle];
   int base = s->camera ? 1 : 0;
   Transform camera;
   Sprite img;
@@ -228,7 +234,7 @@ static void collect_part(const Inst *inst, int n, int j, float face) {
         (s->kinds[i] < 128 || s->kinds[i] > 133) && img.a == 0 &&
         (!(img.b & WIDE_HIDDEN) || (img.b & WIDE_OTHER)) &&
         collected < 4096) {
-      Draw *d = &draws[collected];
+      Draw *d = &found_draws[collected];
       int bin = (int)(512.0f + pose->world.m.f[3][2]);
       if (img.b & 0x20000000u)
         bin += img.z;
@@ -247,6 +253,15 @@ static void collect_part(const Inst *inst, int n, int j, float face) {
 }
 
 static int collect(const Inst *inst, int n, float face) {
+  static Inst last[MAXINST];
+  static float last_face;
+  static int last_n, order[4096];
+  if (posed && n == last_n && face == last_face && !memcmp(inst, last, n * sizeof *inst))
+    return collected;
+  memcpy(last, inst, n * sizeof *inst);
+  last_n = n;
+  last_face = face;
+  posed = 1;
   reset_transform(&scene_pose);
   scene_pose.local.scale.v[0] = 2;
   combine_matrix(&scene_pose, 0);
@@ -261,7 +276,11 @@ static int collect(const Inst *inst, int n, float face) {
   for (int j = 0; j < n; j++)
     if (inst[j].owner < 0)
       collect_part(inst, n, j, face);
-  qsort(draws, collected, sizeof *draws, draw_order);
+  for (int k = 0; k < collected; k++)
+    order[k] = found_draws[k].bin << 12 | k;
+  qsort(order, collected, sizeof *order, by_int);
+  for (int k = 0; k < collected; k++)
+    draws[k] = found_draws[order[k] & 4095];
   link_bins(collected);
   return collected;
 }
@@ -344,7 +363,24 @@ static int shot_texel(const Icon *q, int bank, float s, float t, float *rgba) {
  * use as a stencil (ALPHA_1 C = Ad). Depth is not modelled: the bins run back
  * to front. */
 #define SHOT_MAX (1024 * 448)
+/* A corner further out than half of this comes in again from the other side. */
+int gs_range = 4096;
 static float shot_alpha[SHOT_MAX];
+
+/* Where a point lies in triangle c, c + 1, c + 2 of a strip whose corners the
+ * GS has wrapped: its s and t in the picture. */
+static int shot_strip(const float *x, const float *y, int c, float px, float py,
+                      float *s, float *t) {
+  float ex = x[c + 1] - x[c], ey = y[c + 1] - y[c];
+  float fx = x[c + 2] - x[c], fy = y[c + 2] - y[c];
+  float det = ex * fy - ey * fx, dx = px - x[c], dy = py - y[c];
+  float i = (dx * fy - dy * fx) / det, j = (ex * dy - ey * dx) / det;
+  if (fabsf(det) < 1e-6f || i < 0 || j < 0 || i + j >= 1)
+    return 0;
+  *s = c ? 1 - i : i; /* 1, 2, 3 are its corners 1:0, 0:1 and 1:1 */
+  *t = c ? i + j : j;
+  return 1;
+}
 
 static void shot_paint(const Icon *q, const Transform *pose, int bank, int nx,
                        int ny, float half, float *rgb) {
@@ -354,11 +390,18 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank, int nx,
       D = (p->m[0] >> 6) & 3, tri = B_TRIANGLE(b), solid = (b & B_SOLID) != 0;
   float vx[4], vy[4], one[4], two[4], ex, ey, fx, fy, det;
   float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
+  float range = gs_range * half / (2 * WIDE_HALF169); /* smaller scenes: more */
+  int wraps = 0;
   for (int c = 0; c < 4; c++) {
     Vector v = {.v = {p->cx + (c & 1 ? p->u : 0), p->cy + (c & 2 ? p->v : 0), 0, 1}};
     transform_point((Matrix *)&pose->world.m, &v);
     vx[c] = v.v[0];
     vy[c] = v.v[1];
+    if (fabsf(vx[c]) >= range / 2 || fabsf(vy[c]) >= range / 2) {
+      vx[c] -= range * floorf(vx[c] / range + 0.5f);
+      vy[c] -= range * floorf(vy[c] / range + 0.5f);
+      wraps = !tri;
+    }
     lx = fminf(lx, vx[c]); hx = fmaxf(hx, vx[c]);
     ly = fminf(ly, vy[c]); hy = fmaxf(hy, vy[c]);
     one[c] = pose->world.rgba.v[c] *
@@ -368,7 +411,7 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank, int nx,
   ex = vx[1] - vx[0]; ey = vy[1] - vy[0];
   fx = vx[2] - vx[0]; fy = vy[2] - vy[0];
   det = ex * fy - ey * fx;
-  if (fabsf(det) < 1e-6f)
+  if (fabsf(det) < 1e-6f && !wraps)
     return;
   int x0 = (int)fmaxf(0, ceilf((lx + half) * nx / (2 * half) - 0.51f));
   int x1 = (int)fminf(nx - 1, floorf((hx + half) * nx / (2 * half) - 0.51f));
@@ -382,8 +425,10 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank, int nx,
       float dy = -112 + (cy + 0.51f) * 224.0f / ny - vy[0];
       float s = (dx * fy - dy * fx) / det, t = (ex * dy - ey * dx) / det;
       float src[4], coef, *px = rgb + 3 * (cy * nx + cx);
-      if (s < 0 || s >= 1 || t < 0 || t >= 1 || (tri == 1 && s + t > 1) ||
-          (tri == 2 && s + t < 1))
+      if (wraps ? !shot_strip(vx, vy, 0, dx + vx[0], dy + vy[0], &s, &t) &&
+                      !shot_strip(vx, vy, 1, dx + vx[0], dy + vy[0], &s, &t)
+                : s < 0 || s >= 1 || t < 0 || t >= 1 || (tri == 1 && s + t > 1) ||
+                      (tri == 2 && s + t < 1))
         continue;
       if (!solid && !shot_texel(q, bank, s, t, src))
         continue;
@@ -447,4 +492,37 @@ int shot_frame(const Inst *inst, int n, float face, int wide, float half,
     shot_paint(icon, &seen, d->bank, nx, ny, half, rgb);
   }
   return count;
+}
+
+/* Where the corners of what 16:9 draws of a frame lie from the middle of the
+ * screen, `scale` its size: x, y of each, then the instance, the track, and 1
+ * if it is one of the disc's own. At most max of them. */
+int shot_corners(const Inst *inst, int n, float face, float scale, float *out,
+                 int max) {
+  WideView view;
+  int count, k, c, found = 0;
+  if (n > MAXINST)
+    return -1;
+  count = collect(inst, n, face);
+  view_note(scan_bins, &view);
+  if (view.zoom == 1 && view.shift == 0 && view.lift == 0)
+    view = play_view.at;
+  for (k = 0; k < count && found < max; k++) {
+    const Sprite *p = &draws[k].img;
+    Transform moved, *t = placed(&moved, &scan_poses[k], &view);
+    if (!p->u || !WIDE_SHOWS(p))
+      continue;
+    for (c = 0; c < 4; c++) {
+      Vector v = {.v = {p->cx + (c & 1 ? p->u : 0), p->cy + (c & 2 ? p->v : 0), 0, 1}};
+      transform_point((Matrix *)&t->world.m, &v);
+      out[2 * c] = (v.v[0] - WIDE_CENTRE) * scale;
+      out[2 * c + 1] = (v.v[1] - WIDE_CENTRE) * scale;
+    }
+    out[8] = draws[k].inst;
+    out[9] = draws[k].track;
+    out[10] = !(p->b & WIDE_HIDDEN);
+    out += 11;
+    found++;
+  }
+  return found;
 }

@@ -18,6 +18,9 @@ clock `first` to `last` 16:9 has the unit further out by up to `push` GS
 units, so that it comes in or goes out past the wider border. `out` grows to
 the whole of it at `last`, `in` shrinks from the whole of it at `first`,
 `all` has it all the time: 4:3 never shows the unit there.
+
+For the original Z or The Best (SRWZ_EDITION) it plays the files that are not
+the same elsewhere, and writes a table of its own (wide_cases.unit_pushes).
 """
 
 import argparse
@@ -32,15 +35,16 @@ import time
 import numpy as np
 
 from bake_wide_pieces import Baker
-from script_assets import ARCHIVES, DOC, JP, ROOT, members
-from wide_cases import push_at
+from script_assets import ARCHIVES, EDITION, JP, ROOT, members, sp_numbers
+from wide_cases import push_at, push_table
 from wide_files import mounts
 from wide_player import BG, HALF169, TRIPLE, Library, Timeline, archive, instances, media, tops
 
-RAW = ROOT / "work/analysis/wide-scan/units.pkl"
+RAW = ROOT / f"work/analysis/wide-scan/units{'' if EDITION == 'sp' else '-' + EDITION}.pkl"
 # Targets: the median width (116 units), the widest (321), the tallest, which is
 # lopsided too (303 x 301), the smallest (55), and one between (209).
-TARGETS, LEAST = (28, 331, 142, 84, 296), 3
+TARGETS, LEAST = tuple(next(n for (name, n), (sp, _) in sp_numbers().items() if (name, sp) == ("TRB", number))
+                       for number in (28, 331, 142, 84, 296)), 3  # by SP's numbers
 W, H, FINE = 160, 28, 56  # a cell of the first look is 5.3 x 8 GS units
 SIDE = np.r_[0:20, 140:160]
 SEEN, CUT = 6, .25  # cells it must show; the part of the picture a cut changes
@@ -210,7 +214,7 @@ def look(frame, other, r):
 
 def node(frame, r):
     m = (ct.c_float * 6)()
-    B.frame(frame)
+    B.sc.c.bake_frame(*instances(frame), 1.0, B.buf.ctypes.data, len(B.buf))
     B.sc.c.node_matrix(*frame[r][2:4], m)
     return m
 
@@ -422,9 +426,10 @@ def main():
     p.add_argument("--twp", type=int, nargs="*", help="only these, and write nothing")
     p.add_argument("--write", action="store_true", help="with --twp: the table all the same")
     p.add_argument("--table", action="store_true", help="only the table, from what the last run found")
-    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--workers", type=int, default=8)
     args = p.parse_args()
-    jobs = () if args.table else args.twp or range(ARCHIVES["TWP"])
+    jobs = () if args.table else args.twp or [
+        n for n in range(ARCHIVES["TWP"]) if EDITION == "sp" or sp_numbers()["TWP", n][1] == "other"]
     frames, found, plays, began = 0, [], {}, time.time()
     # Unlike multiprocessing.Pool this one gives up when start fails.
     with ProcessPoolExecutor(args.workers, initializer=start, initargs=(attackers(),)) as pool:
@@ -441,13 +446,13 @@ def main():
         found, plays = pickle.loads(RAW.read_bytes())
     elif args.write or not args.twp:
         RAW.write_bytes(pickle.dumps((found, plays)))
-    rows = table(found, plays)
+    rows = [r for r in table(found, plays) if EDITION == "sp" or r[0] == "TWP"]
     print(len({r[:2] for r in rows}), "files,", len(rows), "runs,", frames, "frames,", round(time.time() - began), "s")
     if args.twp and not args.write:
         for r in rows:
             print(*r)
         return
-    with (DOC / "unit-pushes.csv").open("w", newline="") as f:
+    with push_table(EDITION).open("w", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
         out.writerow(FIELDS)
         out.writerows(rows)

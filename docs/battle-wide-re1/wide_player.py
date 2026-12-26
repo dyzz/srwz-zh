@@ -12,8 +12,8 @@ from functools import lru_cache
 import numpy as np
 
 from script_assets import Archive, commands, decode, fmt, parent, require, resource, tracks
-from test_bindings import native_adapter
 from wide_textures import Textures
+from wide_tracks import compiled
 
 HALF169 = 1280 / 3  # scene X of the 16:9 edge
 BG = 70, 70, 90
@@ -21,7 +21,7 @@ BG = 70, 70, 90
 
 class Scanner:
     def __init__(self, tmp, name="wide_bake"):
-        self.c = native_adapter(tmp, "-O2", name)
+        self.c = compiled(tmp, name)
         for f, a in (
             (self.c.load_seq, [ct.c_char_p, ct.POINTER(ct.c_int), ct.c_void_p, ct.c_char_p, ct.c_int, ct.c_int]),
             (self.c.bind_pack, [ct.c_int, ct.c_int, ct.c_char_p, ct.POINTER(ct.c_int), ct.c_int, ct.c_int, ct.c_int]),
@@ -30,6 +30,7 @@ class Scanner:
             f.argtypes, f.restype = a, ct.c_int
         p, i, f = ct.c_void_p, ct.c_int, ct.c_float
         self.c.shot_frame.argtypes = [p, i, f, i, f, i, i, p, p]
+        self.c.shot_corners.argtypes = [p, i, f, f, p, i]
         self.bound = []
 
     def bind(self, archives):
@@ -93,6 +94,8 @@ class Library:
                 # which attacker a unit's node stands for
                 slots.append(d[p + 5] if i > 0 and d[p + 1] in (128, 129) else 0)
             cam = int(bool(d[s + 1]))
+            # The tracks that start parts; nothing on the others needs a tick.
+            live = [t for t in range(cam + 1, len(kinds)) if kinds[t] in (1, 128, 129) and cmds[t]]
             h = self.c.load_seq(
                 b"".join(keys),
                 (ct.c_int * len(counts))(*counts),
@@ -105,7 +108,7 @@ class Library:
             self.c.seq_bank(h, self.banks.index(id(d)))
             self.seqs[key] = dict(
                 handle=h, cam=cam, length=fmt(d, s + 2, "H")[0], kinds=kinds,
-                cmds=cmds, slots=slots, seq=s, end=e, bank=bank, index=index, data=d,
+                cmds=cmds, slots=slots, live=live, seq=s, end=e, bank=bank, index=index, data=d,
             )
         return self.seqs[key]
 
@@ -154,19 +157,12 @@ class Timeline:
         frame.append((node.seq["handle"], node.time, owner, owner_track, path, node.seq))
         delta, busy = 1, False
         s = node.seq
-        base = 1 if s["cam"] else 0
-        for t in range(base + 1, len(s["kinds"])):
-            keys = s["cmds"][t]
-            if s["kinds"][t] in (1, 128, 129) and keys:
-                kp = node.keyp[t]
-                if keys[kp][0] == node.time:
-                    for q in keys[kp][1]:
-                        self.command(node, t, q, path, depth)
-                    node.keyp[t] = (kp + 1) % len(keys)
-            elif keys:
-                kp = node.keyp[t]
-                if keys[kp][0] == node.time:
-                    node.keyp[t] = (kp + 1) % len(keys)
+        for t in s["live"]:
+            keys, kp = s["cmds"][t], node.keyp[t]
+            if keys[kp][0] == node.time:
+                for q in keys[kp][1]:
+                    self.command(node, t, q, path, depth)
+                node.keyp[t] = (kp + 1) % len(keys)
             p = node.child.get(t)
             if p:
                 st = self.tick_part(p, frame, me, t, depth)

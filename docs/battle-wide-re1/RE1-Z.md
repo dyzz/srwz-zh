@@ -207,7 +207,7 @@ D=docs/battle-wide-re1
 "$P" -B "$D/render_wide_caps.py" 132:TWP:199:2:73028:1:22            # 背景封口的离线图，写 work/analysis/wide-scan/caps-render/
 "$P" -B "$D/render_wide_caps.py" --inside 121:TWP:660:2:67084:1      # 4:3 也看过封口边的一帧
 "$P" -B "$D/render_wide_frames.py" TWP:72:603004:12                  # 原盘与烘焙后的同一帧
-"$P" -B "$D/bake_wide_library.py" work/analysis/wide-library.csv     # 全部文件的哈希，约 7 分钟
+"$P" -B "$D/bake_wide_library.py" work/analysis/wide-library.csv     # 全部文件的哈希，约 1 分钟
 "$P" -B "$D/scan_wide_units.py"                                      # 重写 unit-pushes.csv
 "$P" -B -m unittest discover -s "$D" -p "test_wide_[crs]*.py"
 "$P" -B -m unittest discover -s decomp/sp/matching -p test_mesh_wide.py

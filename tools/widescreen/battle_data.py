@@ -1,4 +1,4 @@
-"""The 16:9 battle data of Special Disc as a frozen patch of its archives.
+"""The 16:9 battle data of one edition as a frozen patch of its archives.
 
 docs/battle-wide-re1 bakes the scripts, cut-ins and backgrounds, which takes
 minutes, a compiler and the drawings. `pack` lays the result into the archives
@@ -11,7 +11,13 @@ they need, and battle.py puts the archive elsewhere.
 usage: battle_data.py pack DISC.iso OUT.pack --files DIR [DIR ...] --own DIR --japanese JP.iso
        DISC: a Chinese disc. DIR: baked members, decoded, NAMEnnnn.dat or
        TBGnnn.bin; a later DIR wins. Every member that DISC has changed must be
-       in one that was baked from DISC (SRWZ_SP_DISC), named by --own.
+       in one that was baked from DISC (SRWZ_DISC), named by --own.
+       battle_data.py check DISC.iso PACK [--tables]
+       Does PACK fit DISC? --tables: only that it is the same edition, which
+       the Japanese disc can tell. A member that changed since is named; bake
+       it again from DISC and pack:
+         SRWZ_EDITION=... SRWZ_DISC=DISC.iso bake_wide_library.py OUT.csv --files DIR --only TWP:630 TRICMN
+         (backgrounds: bake_wide_backgrounds.py DIR 80)
 """
 import argparse
 import hashlib
@@ -44,14 +50,38 @@ def slots(archive, table):
     return [archive[a:b] for a, b in zip(table, table[1:])]
 
 
+def same(m, old):
+    """Is it the member the package was made for? Its tail is taken over as it is: the pictures, translated or not."""
+    return len(old) == m["old"] and sha(old[:len(old) - m["tail"]]) == m["old_sha256"]
+
+
 class Package:
     def __init__(self, path):
         data = Path(path).read_bytes()
         if data[:8] != MAGIC:
-            raise ValueError(f"{path} is no battle package")
-        data = lzma.decompress(data[8:])
+            raise ValueError("no battle package")
+        try:
+            data = lzma.decompress(data[8:])
+        except lzma.LZMAError as error:
+            raise ValueError("damaged battle package") from error
         size = int.from_bytes(data[:4], "little")
         self.index, self.literals = json.loads(data[4:4 + size]), data[4 + size:]
+
+    def check(self, disc, common=(), *, tables=False):
+        """Refuse a disc the package was not made for; `tables`: another edition's.
+        `common`: the other languages' copies of TRICMN."""
+        for name, entry in self.index.items():
+            segments = disc.read(f"BTL/{name}.SEG")
+            if sha(segments) != entry["segments"]:
+                raise ValueError(f"{name}.SEG is not the one the battle package was made for: another edition's?")
+        stale = [] if tables else list(dict.fromkeys(  # named as bake_wide_library.py --only wants it
+            name if name == PLAIN else f"{name}:{m['member']}" for name, entry in self.index.items()
+            for archive in [disc.read(f"BTL/{name}.BIN"), *(common if name == PLAIN else ())]
+            for old in [slots(archive, offsets(disc.read(f"BTL/{name}.SEG")))]
+            for m in entry["members"] if not same(m, old[m["member"]])))
+        if stale:
+            raise ValueError(f"changed since the battle package was made: {' '.join(stale)}. Bake them again from "
+                             "this disc and pack: see tools/widescreen/battle_data.py")
 
     def patch(self, name, archive, segments):
         """(new archive, new segment table, changed spans of the archive)."""
@@ -70,15 +100,14 @@ class Package:
         return bytes(out), struct.pack(f"<{len(table)}I", *table), spans
 
     def member(self, name, m, old):
-        tail = m["tail"]  # taken over as it is: the pictures, translated or not
-        if len(old) != m["old"] or sha(old[:len(old) - tail]) != m["old_sha256"]:
+        if not same(m, old):
             raise ValueError(f"{name}:{m['member']} is not the one the battle package was made for: pack it again")
         out, literal = bytearray(), m["literal"]
         for skip, start, length in zip(*[iter(m["copies"])] * 3):
             out += self.literals[literal:literal + skip] + old[start:start + length]
             literal += skip
         out += self.literals[literal:literal + m["new"] - len(out)]
-        if sha(out[:len(out) - tail]) != m["new_sha256"]:
+        if sha(out[:len(out) - m["tail"]]) != m["new_sha256"]:
             raise ValueError(f"{name}:{m['member']} comes out wrong")
         return bytes(out)
 
@@ -184,16 +213,32 @@ def pack(disc, source, out, folders, own):
 
 
 def main():
+    sys.path.insert(0, str(TOOLS / "widescreen"))
     from zh_hant.assemble_dual import Disc
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["pack"])
-    parser.add_argument("disc", type=Path)
-    parser.add_argument("out", type=Path)
-    parser.add_argument("--files", type=Path, nargs="+", required=True)
-    parser.add_argument("--own", type=Path, nargs="*", default=[])
-    parser.add_argument("--japanese", type=Path, required=True)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in "pack", "check":
+        command = commands.add_parser(name)
+        command.add_argument("disc", type=Path)
+        command.add_argument("package", type=Path)
+        if name == "check":
+            command.add_argument("--tables", action="store_true")
+            continue
+        command.add_argument("--files", type=Path, nargs="+", required=True)
+        command.add_argument("--own", type=Path, nargs="*", default=[])
+        command.add_argument("--japanese", type=Path, required=True)
     args = parser.parse_args()
-    pack(Disc(args.disc), Disc(args.japanese), args.out, args.files, args.own)
+    if args.command == "pack":
+        pack(Disc(args.disc), Disc(args.japanese), args.package, args.files, args.own)
+        return
+    try:
+        disc, common = Disc(args.disc), []
+        if not args.tables:
+            from battle import common_copies, language_patches
+            common = [data for _, data in common_copies(disc, language_patches(disc))]
+        Package(args.package).check(disc, common, tables=args.tables)
+    except ValueError as error:
+        raise SystemExit(f"{args.package}: {error}")
 
 
 if __name__ == "__main__":

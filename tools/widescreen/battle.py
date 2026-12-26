@@ -1,13 +1,15 @@
-"""Put the 16:9 battle into a widescreen disc of Special Disc.
+"""Put the 16:9 battle into a widescreen disc of any edition.
 
 Runs after build.py, whose segment it extends by the battle code
 (battle_code.py), and before the music player, which starts where that ends.
 The animations come out of a frozen package (battle_data.py). In 4:3 the game
-draws what it always did.
+draws what it always did. The receipt goes on from build.py's, if that lies
+beside the input: from the assembled disc to this one.
 
-usage: battle.py INPUT.iso OUTPUT.iso PACKAGE [--replace]
+usage: battle.py EDITION INPUT.iso OUTPUT.iso PACKAGE [--replace]     (EDITION: original, best, sp)
 """
 import argparse
+from dataclasses import dataclass
 import hashlib
 import json
 import struct
@@ -18,17 +20,28 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS / "widescreen")]
-from battle_code import LAYER, NATIVE, SUBMIT, hooks, link  # noqa: E402
-from battle_data import LEVEL, Package  # noqa: E402
+from battle_code import hooks, layer_call, link, native  # noqa: E402
+from battle_data import LEVEL, MAGIC, Package  # noqa: E402
 from special_disc.iso_relocation import append_members, verify_relocation, verify_untouched  # noqa: E402
 from zh_hant import assemble_dual as dual  # noqa: E402
 
-EXE = dual.EDITIONS["sp"].exe
-SEGMENT, TAG = 0x8C0000, b"SRWZAR01"  # build.py: tag, address of wide_enabled, panels, HUD code
-HEAP = 0x44E734                       # end of the heap's scratch area, 0x10000 after the segment
-HEAP_SETUP = (0x1001D0, 0x1001D8), (0x1410F4, 0x141100)  # lui a0 / addiu a0 with the segment's end
+TAG = b"SRWZAR01"  # build.py's segment: tag, address of wide_enabled, panels, on SP the HUD code
+
+
+@dataclass(frozen=True)
+class Heap:
+    segment: int  # where build.py put its segment, the heap behind it
+    end: int      # the word that says where the heap begins
+    setup: tuple  # lui a0 / addiu a0 with the segment's end
+    spare: int    # what lies between the two
+
+
+MAIN_SETUP = (0x1001D0, 0x1001D8), (0x140644, 0x140650)
+HEAPS = {"original": Heap(0x7A0000, 0x3F3FB4, MAIN_SETUP, 0), "best": Heap(0x7A0000, 0x3F4734, MAIN_SETUP, 0),
+         "sp": Heap(0x8C0000, 0x44E734, ((0x1001D0, 0x1001D8), (0x1410F4, 0x141100)), 0x10000)}
 CUTINS, COMMON = "BTL/TCI.BIN", "BTL/TRICMN.BIN"  # COMMON has translated pictures: a copy per language
 SECTOR = 2048
+HEAP_UNIT = 4096  # vocal_bgm/build_image.py expects the heap whole units after the panels
 
 
 def target(word):
@@ -39,46 +52,48 @@ def sector_count(size):
     return -(-size // SECTOR)
 
 
-def heap_words(end):
-    words = {HEAP: end + 0x10000}
-    for upper, lower in HEAP_SETUP:
+def heap_words(heap, end):
+    words = {heap.end: end + heap.spare}
+    for upper, lower in heap.setup:
         words |= {upper: 0x3C040000 | (end + 0x8000) >> 16, lower: 0x24840000 | end & 0xFFFF}
     return words
 
 
-def install_code(data):
+def install_code(edition, data):
     """(new executable, {address: bytes written}, code address, code)."""
-    elf = dual.Elf(data)
-    base = elf.word(HEAP) - 0x10000
-    if any(elf.word(address) != word for address, word in heap_words(base).items()):
+    elf, heap = dual.Elf(data), HEAPS[edition]
+    segment, base = heap.segment, elf.word(heap.end) - heap.spare
+    if any(elf.word(address) != word for address, word in heap_words(heap, base).items()):
         raise ValueError("unexpected heap boundary")
     count, table = struct.unpack_from("<H", data, 44)[0], struct.unpack_from("<I", data, 28)[0]
     (header, offset, size, reserve), = [
         (at, h[1], h[4], h[5]) for at in range(table, table + 32 * count, 32)
-        for h in [struct.unpack_from("<8I", data, at)] if h[0] == 1 and h[2] == SEGMENT]
-    if (elf.get(SEGMENT, 8) != TAG or size != reserve or offset + size != len(data)
-            or not SEGMENT + size <= base or base % 16):
+        for h in [struct.unpack_from("<8I", data, at)] if h[0] == 1 and h[2] == segment]
+    if (elf.get(segment, 8) != TAG or size != reserve or offset + size != len(data)
+            or not segment + size <= base or base % 16):
         raise ValueError("no widescreen segment at the end of the executable")
-    if any(SEGMENT < v + m and v < base + 0x10000 for _, _, v, _, _, m, _, _ in elf.loads if v != SEGMENT):
+    if any(segment < v + m and v < base + heap.spare for _, _, v, _, _, m, _, _ in elf.loads if v != segment):
         raise ValueError("another segment follows the widescreen one")
-    code, symbols = link(base, elf.word(SEGMENT + 8))
-    layer = target(elf.word(LAYER))
-    if elf.word(LAYER) >> 26 != 3 or layer == SUBMIT:
+    code, symbols = link(edition, base, elf.word(segment + 8))
+    call = elf.word(layer_call(symbols))
+    layer = target(call)
+    if call >> 26 != 3 or layer == symbols["submit_bins"]:
         raise ValueError("the disc has no widescreen battle_layer")
     writes = {}
-    for address, (before, after) in hooks(symbols, layer).items():
+    for address, (before, after) in hooks(edition, symbols, layer).items():
         if elf.get(address, len(before)) != before:
             raise ValueError(f"unexpected instruction at {address:#x}")
         writes[address] = after
-    for address, native in NATIVE.items():
-        if elf.word(address) >> 26 != 2 and elf.get(address) != native:
+    for address, own in native(symbols).items():
+        if elf.word(address) >> 26 != 2 and elf.get(address) != own:
             raise ValueError(f"unexpected instruction at {address:#x}")
-        writes[address] = native
-    writes |= {address: struct.pack("<I", word) for address, word in heap_words(base + len(code)).items()}
+        writes[address] = own
+    end = base + -(-len(code) // HEAP_UNIT) * HEAP_UNIT
+    writes |= {address: struct.pack("<I", word) for address, word in heap_words(heap, end).items()}
     for address, value in writes.items():
         elf.put(address, value)
-    elf.b += bytes(base - SEGMENT - size) + code
-    struct.pack_into("<2I", elf.b, header + 16, *[base - SEGMENT + len(code)] * 2)
+    elf.b += bytes(base - segment - size) + code
+    struct.pack_into("<2I", elf.b, header + 16, *[base - segment + len(code)] * 2)
     return bytes(elf.b), writes, base, code
 
 
@@ -122,13 +137,38 @@ def language_patches(disc):
             for at in range(0, len(data), SECTOR) if data[at:at + 8] == b"ZHTP\1\0\0\0"]
 
 
-def build(source, output, package, *, replace=False):
+def common_copies(disc, patches):
+    """[(sector, data)] of the common pictures, the disc's own first, then what the languages have instead."""
+    entry, (key, lba, _) = disc.m[COMMON], disc.vmap()[COMMON]
+    if lba != entry.extent_lba:
+        raise ValueError("the sector table does not match the directory")
+    copies = []
+    with disc.path.open("rb") as f:
+        for at in dict.fromkeys([lba, *(row[1] for row in (patch.row(key) for patch in patches) if row)]):
+            f.seek(at * SECTOR)
+            copies.append((at, f.read(entry.size)))
+    return copies
+
+
+def wide_receipt(edition, source):
+    """build.py's receipt for `source`; without one, the start of a new one."""
+    identity, path = dual.disc_identity(source), source.with_suffix(".receipt.json")
+    if not path.exists():
+        return {"edition": edition, "input": identity, "output": identity, "elf_words": {}}
+    receipt = json.loads(path.read_text())
+    if (receipt["edition"], receipt["output"]) != (edition, identity):
+        raise ValueError(f"{path} is the receipt of another disc")
+    return receipt
+
+
+def build(edition, source, output, package, *, replace=False):
     if source.resolve() == output.resolve():
         raise ValueError("output aliases the input disc")
     if output.exists() and not replace:
         raise FileExistsError(output)
-    disc, data = dual.Disc(source), Package(package)
-    executable, writes, base, code = install_code(disc.read(EXE))
+    exe = dual.EDITIONS[edition].exe
+    disc, data, wide = dual.Disc(source), Package(package), wide_receipt(edition, source)
+    executable, writes, base, code = install_code(edition, disc.read(exe))
     patches = language_patches(disc)
     ours = [(a, a + len(b)) for a, b in writes.items()] + [(base, base + len(code))]
     if any(a < end and start < b for patch in patches for start, end in patch.writes() for a, b in ours):
@@ -149,25 +189,19 @@ def build(source, output, package, *, replace=False):
     # have a copy for each language, and one file takes them all.
     cutins, table, _ = data.patch("TCI", disc.read(CUTINS), disc.read("BTL/TCI.SEG"))
     spots[disc.m["BTL/TCI.SEG"].extent_lba] = [(0, table)]
-    entry, segments = disc.m[COMMON], disc.read("BTL/TRICMN.SEG")
+    segments = disc.read("BTL/TRICMN.SEG")
     catalog, copies, common, pointers = disc.vmap(), {}, b"", []
-    key, lba, _ = catalog[COMMON]
+    key = catalog[COMMON][0]
     if any(patch.row(catalog[f"BTL/{name}.BIN"][0]) for patch in patches for name in (*LEVEL, "TCI")):
         raise ValueError("a language has its own copy of an animation archive")
-    if lba != entry.extent_lba:
-        raise ValueError("the sector table does not match the directory")
-    for at in [lba, *(row[1] for row in (patch.row(key) for patch in patches) if row)]:
-        if at in copies:
-            continue
-        with source.open("rb") as f:
-            f.seek(at * SECTOR)
-            new, table, _ = data.patch("TRICMN", f.read(entry.size), segments)
+    for at, old in common_copies(disc, patches):
+        new, table, _ = data.patch("TRICMN", old, segments)
         copies[at] = len(common) // SECTOR
         common += new + bytes(-len(new) % SECTOR)
     spots[disc.m["BTL/TRICMN.SEG"].extent_lba] = [(0, table)]
     sectors = sector_count(len(new))
 
-    members = {EXE: executable, COMMON: common, CUTINS: cutins}
+    members = {exe: executable, COMMON: common, CUTINS: cutins}
     first, last = disc.m[COMMON].extent_lba, disc.m[CUTINS].extent_lba
     shift = sector_count(len(cutins)) - sector_count(disc.m[CUTINS].size)
     place = {CUTINS: last - shift}
@@ -204,11 +238,14 @@ def build(source, output, package, *, replace=False):
         if any(final.read(name) != value for name, value in members.items()):
             raise ValueError("readback differs")
         verify_untouched(source, staged, [*proof["touched_spans"], *spans])
-        report = {"edition": "sp", "input": dual.disc_identity(source), "output": dual.disc_identity(staged),
+        elf = dual.Elf(executable)
+        words = [*wide["elf_words"], *(hex(a + i) for a, b in sorted(writes.items()) for i in range(0, len(b), 4))]
+        battle = {"input": wide["output"],
                   "code": {"address": base, "size": len(code), "sha256": hashlib.sha256(code).hexdigest()},
-                  "elf_words": {hex(a): b.hex() for a, b in sorted(writes.items())},
-                  "package": {"sha256": hashlib.sha256(package.read_bytes()).hexdigest()},
+                  "package": {"format": MAGIC.decode(), **dual.disc_identity(package)},
                   "changed_bytes": sum(b - a for a, b in spans), "language_copies": pointers}
+        report = wide | {"output": dual.disc_identity(staged),
+                         "elf_words": {a: elf.word(int(a, 16)) for a in words}, "battle": battle}
         receipt = Path(folder) / "verified.json"
         receipt.write_text(json.dumps(report, indent=2) + "\n")
         dual.publish(staged, output, receipt, output.with_suffix(".receipt.json"))
@@ -217,9 +254,10 @@ def build(source, output, package, *, replace=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("edition", choices=HEAPS)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("package", type=Path)
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args()
-    build(args.source, args.output, args.package, replace=args.replace)
+    build(args.edition, args.source, args.output, args.package, replace=args.replace)

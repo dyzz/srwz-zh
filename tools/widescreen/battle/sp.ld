@@ -211,7 +211,6 @@ scratch_period = 0x70000118;
 scratch_turns = 0x70000120;
 scratch_count = 0x70000128;
 actor_fraction = 0x70000180;
-
 init_bin = 0x2e8cf0;
 reserve_tags = 0x2e8d20;
 clear_bin = 0x2e8e40;

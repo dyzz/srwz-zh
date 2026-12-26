@@ -28,7 +28,7 @@ long_bind_view:
  addu $v0,$v0,$v1
  sll $v0,$v0,2
  addu $a1,$v0,$a1
- j 0x2F2FE0            # bind_keys
+ j bind_keys
  addiu $a1,$a1,8
 
 # build_children's reserve_tags (SP 0x2FEEFC). s3 = part, s7 = the count's low
@@ -40,7 +40,7 @@ long_count:
  srl $v0,$v0,30
  sll $v0,$v0,8
  or $s7,$s7,$v0
- j 0x2E8D20            # reserve_tags
+ j reserve_tags
  move $a1,$s7
 
 # build_children's bin_at for the parent (SP 0x2FF040). s1 = track.
@@ -52,5 +52,5 @@ long_parent:
  lw $v0,4($v0)
  srl $v0,$v0,30
  sll $v0,$v0,8
- j 0x2E8EB0            # bin_at
+ j bin_at
  or $a1,$a1,$v0

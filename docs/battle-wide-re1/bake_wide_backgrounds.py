@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from add_background_sky import SKY, SLOT, add_sky
-from script_assets import Archive
+from script_assets import ARCHIVES, Archive
 from tbg import EMPTY, Background
 
 START = 48 + 16  # of the map block: count, then a header per layer
@@ -42,7 +42,7 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     tbg = Archive("TBG")
-    for slot in map(int, sys.argv[2:]) if sys.argv[2:] else range(155):
+    for slot in map(int, sys.argv[2:]) if sys.argv[2:] else range(ARCHIVES["TBG"]):
         data = tbg.read(slot)
         if slot == SLOT:
             data = add_sky(data, SKY.read_bytes())
