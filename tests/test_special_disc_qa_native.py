@@ -122,7 +122,10 @@ class SpQaNativeTests(unittest.TestCase):
                 # 2026-10-21 term sweep decisions (config/editorial/term-sweep-20261021.json, qa-shared-updates.json)
                 for page_numbers, old_text, new_text in (((49,), '气力限界突破', '气力上限突破'), ((53, 54), '弹药数', '弹数'), ((61,), '全取消器', '完全抗性'),
                         # 2026-11-13 wave dash as in the Japanese rows (apply_wave_dash_unify_20261113.py, qa-shared-updates.json)
-                        ((64, 72), '～', '〜')):
+                        ((64, 72), '～', '〜'),
+                        # 2026-12-22 full polish (config/editorial/full-polish-library-menu-20261222.json, qa-shared-updates.json)
+                        ((67,), '如何提升气力', '如何提高气力'), ((87,), '高机动性', '高运动性'),
+                        ((69,), '攻击的敌人等级越高于自己', '敌人等级比自己高得越多'), ((69,), '敌方等级越高于自己', '敌方等级比自己高得越多')):
                     if n in page_numbers:
                         expected = [(style, text.replace(old_text, new_text))
                                     for style,text in expected]

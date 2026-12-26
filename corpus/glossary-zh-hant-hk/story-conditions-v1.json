@@ -1075,6 +1075,47 @@
       "notes": "与已审核机体名表及资料库统一。"
     },
     {
+      "id": "people/yassaba-jin",
+      "source_terms": [
+        "ヤッサバ・ジン"
+      ],
+      "translation": "亞薩巴·金",
+      "category": "people",
+      "status": "approved",
+      "domains": [
+        "battle",
+        "library",
+        "menu",
+        "story"
+      ],
+      "enforce": true,
+      "notes": "人名全称；登记后不会把其中的「ジン」误认成机体 GINN。"
+    },
+    {
+      "id": "unit/ginn",
+      "source_terms": [
+        "ジン"
+      ],
+      "translation": "捷武",
+      "deprecated_translations": [
+        "基恩",
+        "吉恩",
+        "金恩",
+        "金"
+      ],
+      "variant_scope": "source_bound",
+      "category": "unit",
+      "status": "approved",
+      "domains": [
+        "battle",
+        "library",
+        "menu",
+        "story"
+      ],
+      "enforce": true,
+      "notes": "GINN 的简称，与“高機動型ジン”的定名一致；用户 2026-12-22 确认统一。第10话曾按读音译作“金”。"
+    },
+    {
       "id": "unit/ginn-high-maneuver-ii",
       "source_terms": [
         "ジン・ハイマニューバ２型",
@@ -1207,7 +1248,7 @@
       "source_terms": [
         "アクエリオン"
       ],
-      "translation": "機械天使",
+      "translation": "亞庫艾里翁",
       "deprecated_translations": [
         "亞庫艾里翁"
       ],
@@ -1241,7 +1282,7 @@
         "ベック・ビクトリー・デラックス",
         "ベック・ビクトリー・\n　デラックス"
       ],
-      "translation": "貝克·勝利·豪華型",
+      "translation": "碧克·勝利·豪華型",
       "deprecated_translations": [
         "碧克勝利豪華型",
         "碧克·勝利·豪華版"
@@ -1889,7 +1930,7 @@
       "source_terms": [
         "ケルビム・シュルルクベラ"
       ],
-      "translation": "凱魯賓·修魯魯克貝拉",
+      "translation": "捷陸畢姆·修魯魯克貝拉",
       "deprecated_translations": [
         "凱魯比姆·修爾爾克貝拉"
       ],
@@ -2088,9 +2129,9 @@
       "source_terms": [
         "アクエリオンアルファ"
       ],
-      "translation": "阿爾法機械天使",
+      "translation": "阿爾法亞庫艾里翁",
       "deprecated_translations": [
-        "Aquarion Alpha",
+        "亞庫艾里翁 Alpha",
         "亞庫艾里翁阿爾法",
         "阿爾法機械天使"
       ],
@@ -2140,7 +2181,7 @@
       "source_terms": [
         "ケルビム・イスキューロン"
       ],
-      "translation": "凱魯賓·伊斯庫隆",
+      "translation": "捷陸畢姆·伊斯庫隆",
       "category": "unit",
       "status": "approved",
       "domains": [
@@ -2189,7 +2230,7 @@
       "source_terms": [
         "強攻型アクエリオン"
       ],
-      "translation": "強攻型機械天使",
+      "translation": "強攻型亞庫艾里翁",
       "deprecated_translations": [
         "強攻型亞庫艾里翁"
       ],
@@ -2302,7 +2343,7 @@
     }
   ],
   "zh_hant_meta": {
-    "zh_hans_sha256": "d8025f9c811b6b5de3e713f12dbdac58a6f07533ea500ade928b3451d8dc58e6",
+    "zh_hans_sha256": "58d84e6604e5891673badb2e80f30c276e7b98201a4fc516aa408efc65a8f5c8",
     "zh_hant_status": "edited"
   }
 }

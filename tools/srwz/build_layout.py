@@ -83,6 +83,21 @@ class _LibraryLayoutCache:
         except OSError:
             pass  # The cache is an optimization only.
 
+def _library_protected_terms(kind, text):
+    """Keep names intact after the engine joins physical corpus rows."""
+    plain=text.replace('\n','')
+    if kind=='ROBO':
+        # Limit these rules to the Z Gundam descriptions comparing both weapons.
+        for pair in (('米加火箭发射器','超级米加发射器'),('米加火箭發射器','超級米加發射器')):
+            if all(term in plain for term in pair):
+                return [*pair,'敏锐的反应','敏銳的反應','敏鋭的反應']
+    if kind=='CHAR':
+        for names in (('夏尔雷·费里贝','乌鲁古斯克','乌布斯','加埃拉'),
+                      ('夏爾雷·費里貝','烏魯古斯克','烏布斯','加埃拉')):
+            if names[0] in plain:
+                return list(names)
+    return []
+
 def library_batch(keys, *, typography=None, chinese_punctuation=None):
     typography,chinese_punctuation=typography_options(typography,chinese_punctuation)
     keys=list(keys);result={}
@@ -96,7 +111,11 @@ def library_batch(keys, *, typography=None, chinese_punctuation=None):
         prepared=library_input(text)
         if typography=='proportional':
             prepared=library_typography(prepared,'DSCR',domain={'CHAR':'character','ROBO':'robot','KYWD':'glossary'}[kind],typography=typography)
-        request=dict(scene=LIBRARY_SCENES[kind],text=prepared,options=dict(typography=typography,chinesePunctuation=chinese_punctuation))
+        options=dict(typography=typography,chinesePunctuation=chinese_punctuation)
+        terms=_library_protected_terms(kind, prepared)
+        if terms:
+            options.update(protectWords=True,protectedTerms=terms)
+        request=dict(scene=LIBRARY_SCENES[kind],text=prepared,options=options)
         path=cache.path(request) if cache.root is not None else None
         known=cache.get(path) if path is not None else None
         if known is not None:result[key]=known

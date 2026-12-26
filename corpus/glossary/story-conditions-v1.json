@@ -1075,6 +1075,46 @@
       "notes": "与已审核机体名表及资料库统一。"
     },
     {
+      "id": "people/yassaba-jin",
+      "source_terms": [
+        "ヤッサバ・ジン"
+      ],
+      "translation": "亚萨巴·金",
+      "category": "people",
+      "status": "approved",
+      "domains": [
+        "battle",
+        "library",
+        "menu",
+        "story"
+      ],
+      "enforce": true,
+      "notes": "人名全称；登记后不会把其中的「ジン」误认成机体 GINN。"
+    },
+    {
+      "id": "unit/ginn",
+      "source_terms": [
+        "ジン"
+      ],
+      "translation": "基恩",
+      "deprecated_translations": [
+        "吉恩",
+        "金恩",
+        "金"
+      ],
+      "variant_scope": "source_bound",
+      "category": "unit",
+      "status": "approved",
+      "domains": [
+        "battle",
+        "library",
+        "menu",
+        "story"
+      ],
+      "enforce": true,
+      "notes": "GINN 的简称，与“高機動型ジン”的定名一致；用户 2026-12-22 确认统一。第10话曾按读音译作“金”。"
+    },
+    {
       "id": "unit/ginn-high-maneuver-ii",
       "source_terms": [
         "ジン・ハイマニューバ２型",

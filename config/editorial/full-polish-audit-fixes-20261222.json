@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "decidedBy": "user",
+  "basis": "用户确认复审三项。补回机体用于战争的语义，修正梦想反问，港繁统一用説。04791 简中与台繁核对后保持原样。港繁 017/02.01/0030 沿用已定亞邦天井。",
+  "changes": [
+    {
+      "locale": "zh",
+      "id": "story/020/dialogue/02.01/0143",
+      "file": "corpus/zh/story-dialogue/stage-020.json",
+      "before": "“话是这么说，可不是一回事。\n　南阿美利亚秃鹰用的机体，\n　说是过去，也不过是15年前的战争。”",
+      "after": "“话是这么说，可不是一回事。\n　南阿美利亚秃鹰用的那些老机体，\n　也就是15年前那场仗里用过的。”"
+    },
+    {
+      "locale": "zh",
+      "id": "battle:24641",
+      "file": "corpus/zh/battle/srvc-lines.json",
+      "before": "“吉良谦！\\n　你这杂种能懂老夫的什么梦想！”",
+      "after": "“吉良谦！\\n　你这杂种哪懂老夫的梦想！”"
+    },
+    {
+      "locale": "tw",
+      "id": "story/020/dialogue/02.01/0143",
+      "file": "corpus/zh-hant/story-dialogue/stage-020.json",
+      "before": "“話是這麼說，但不是一回事。\n　南亞美利亞禿鷹用的機體，\n　說是過去，也不過是15年前的戰爭。”",
+      "after": "“話是這麼說，但不是一回事。\n　南亞美利亞禿鷹用的那些舊機體，\n　也只是15年前那場戰爭用過的。”"
+    },
+    {
+      "locale": "tw",
+      "id": "battle:24641",
+      "file": "corpus/zh-hant/battle/srvc-lines.json",
+      "before": "“吉良謙！\\n　你這雜種能懂老夫的什麼夢想！”",
+      "after": "“吉良謙！\\n　你這雜種哪懂老夫的夢想！”"
+    },
+    {
+      "locale": "hk",
+      "id": "story/020/dialogue/02.01/0143",
+      "file": "corpus/zh-hant-hk/story-dialogue/stage-020.json",
+      "before": "“話雖如此，但並不是一回事。\n　南亞美利亞禿鷹用的機體，\n　説是過去，也只是15年前的戰爭。”",
+      "after": "“話雖如此，但並不是一回事。\n　南亞美利亞禿鷹用的那些舊機體，\n　也只是15年前那場仗用過的。”"
+    },
+    {
+      "locale": "hk",
+      "id": "battle:04791",
+      "file": "corpus/zh-hant-hk/battle/srvc-lines.json",
+      "before": "“是、是說對方太強了嗎…！？”",
+      "after": "“是、是説對方太強了嗎…！？”"
+    },
+    {
+      "locale": "hk",
+      "id": "battle:24641",
+      "file": "corpus/zh-hant-hk/battle/srvc-lines.json",
+      "before": "“吉良謙！\\n　你這雜種能懂老夫的什麼夢想！”",
+      "after": "“吉良謙！\\n　你這雜種哪懂老夫的夢想！”"
+    }
+  ]
+}

@@ -15,6 +15,25 @@ def project_options():
  mode,punctuation=typography_options();return dict(typography=mode,chinesePunctuation=punctuation)
 
 class JsBuildLayoutTests(unittest.TestCase):
+ def test_library_names_survive_reflow_without_touching_reviewed_prose(self):
+  cases=[]
+  for locale in ('zh','zh-hant','zh-hant-hk'):
+   entries=json.loads((ROOT/'corpus'/locale/'library/v0.2-reviewed.json').read_text())['entries']
+   by_id={e['id']:e['translation'] for e in entries}
+   hans=locale=='zh'
+   weapons=('米加火箭发射器','超级米加发射器') if hans else ('米加火箭發射器','超級米加發射器')
+   for suffix in ('a57af7db2115fa8a','c1bc5fd6d85883ab'):
+    cases.append((('ROBO',by_id['library-text/'+suffix]),weapons))
+   cases.append((('CHAR',by_id['library-text/082b7dec0c152c4c']),('夏尔雷·费里贝' if hans else '夏爾雷·費里貝',)))
+  results=library_batch([key for key,_ in cases],typography='proportional',chinese_punctuation='compact')
+  for key,terms in cases:
+   ok,value=results[key]
+   self.assertTrue(ok,value)
+   text=value[0]
+   self.assertEqual(text.replace('\n',''),key[1].replace('\n',''))
+   for term in terms:self.assertIn(term,text)
+   self.assertGreater(len(text.splitlines()[-1]),2)
+
  def test_dialogue_scene_count_cannot_drop_texts(self):
   from srwz.build_layout import fit_candidate_stories
   profile=load_layout_profiles(ROOT/'config/text-layout/zh-layout-profiles.json')['story_dialogue']

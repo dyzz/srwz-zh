@@ -147,6 +147,20 @@
    "ids": [
     "r01"
    ]
+  },
+  {
+   "path": "config/editorial/pilot-name-dict-20261222.json",
+   "sha256": "e5c415286e0c2ba6f519e979b197fb3bc864e877370a61a1b6f517d2b72e0efd",
+   "ids": [
+    "dalida"
+   ]
+  },
+  {
+   "path": "config/editorial/name-decisions-20261222.json",
+   "sha256": "f01848585aafed16e7daf7604a08600a856dbdc256be5874dcd781a8804801ba",
+   "ids": [
+    "martina"
+   ]
   }
  ],
  "policy": "2026-10-17 本篇／BEST／SP 译名统一：只改写决定涉及的 SP 共享名称槽位；原文字节、迁移后字节、指针与容量锁定，写后回读。system-text 已覆盖的槽位不在此列。 2026-10-17 本篇旧译统一（main-old-renderings-20261017）追加 SP 继承的 26 个槽位。 2026-11-14 アゲハ隊改定为展翅队（ageha-rename-20261114）追加 SP 继承的 4 个驾驶员名槽位。 2026-11-15 アンダーゴレーム改定为安达葛雷姆（term-leftovers-20261115）追加 SP 继承的 2 个机体名槽位。 2026-11-20 ブレストファイヤー／ブレストバーン 改定为胸甲火焰／胸甲爆炎（breast-sigma-names-20261120）追加 SP 继承的 2 个武器名槽位。",
@@ -2264,6 +2278,45 @@
    "translation": "蕾",
    "decision": "r01",
    "decision_record": "config/editorial/ray-beams-name-20261124.json"
+  },
+  {
+   "kind": "pilot_field",
+   "pilot_index": 437,
+   "field": "given",
+   "offset": 88920,
+   "capacity": 23,
+   "source_text": "ダリダ・ローラハ",
+   "source_hex": "835f838a835f8145838d815b8389836e00000000000000",
+   "previous_hex": "9767948b90e2904b95e39d6693b5000000000000000000",
+   "translation": "达里达·罗拉哈",
+   "decision": "dalida",
+   "decision_record": "config/editorial/pilot-name-dict-20261222.json"
+  },
+  {
+   "kind": "pilot_field",
+   "pilot_index": 438,
+   "field": "given",
+   "offset": 89098,
+   "capacity": 23,
+   "source_text": "ダリダ・ローラハ",
+   "source_hex": "835f838a835f8145838d815b8389836e00000000000000",
+   "previous_hex": "9767948b90e2904b95e39d6693b5000000000000000000",
+   "translation": "达里达·罗拉哈",
+   "decision": "dalida",
+   "decision_record": "config/editorial/pilot-name-dict-20261222.json"
+  },
+  {
+   "kind": "pilot_field",
+   "pilot_index": 546,
+   "field": "family",
+   "offset": 108299,
+   "capacity": 23,
+   "source_text": "レーン",
+   "source_hex": "838c815b83930000000000000000000000000000000000",
+   "previous_hex": "978b89b600000000000000000000000000000000000000",
+   "translation": "琳",
+   "decision": "martina",
+   "decision_record": "config/editorial/name-decisions-20261222.json"
   }
  ]
 }
