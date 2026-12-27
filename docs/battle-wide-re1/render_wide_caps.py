@@ -26,6 +26,7 @@ from PIL import Image, ImageDraw
 
 from wide_player import Scanner, library, media
 from script_assets import ROOT
+from bake_wide_backgrounds import MOST
 from tbg import Background, wide_only
 from test_mesh_wide import HALF169, Mesh, Sprite
 
@@ -38,7 +39,7 @@ def tiles(lib, bg, m, cam, face, half):
     """One layer's tiles, with the bands bake_wide_backgrounds.py gives it."""
     lib.mesh_blend(m.blend if m.rgba[3] >= 128 or wide_only(m) else 0)
     lib.mesh_setup(STRIDE)
-    lib.mesh_band(bg.band.get((id(m), 1), -1), bg.band.get((id(m), 0), -1))
+    lib.mesh_band(*(min(bg.band.get((id(m), top), -1), MOST[top]) for top in (1, 0)))
     cap = 16384
     out = (ct.c_float * (8 * cap))()
     bounds = (ct.c_short * 4)()
@@ -62,11 +63,9 @@ def paint(canvas, bg, m, rects, origin, wide):
         cy, cv = divmod(lo, STRIDE)
         tu, tv, _, pic, pal, _ = m.tiles[m.grid[cy * m.nx + cx]]
         idx = bg.pixels[pic][tv + cv : tv + cv + hi - lo, tu + cu : tu + cu + u1 - u0]
-        if v0 > v1:
-            idx = idx[::-1]
         tex = bg.luts[pal][idx] * col / 128.0
-        tex = np.repeat(np.repeat(tex, SCALE, 0), SCALE, 1)
-        px, py = round((x0 - origin[0]) * SCALE), round((y0 - origin[1]) * SCALE)
+        px, py, end = round((x0 - origin[0]) * SCALE), round((y0 - origin[1]) * SCALE), round((y1 - origin[1]) * SCALE)
+        tex = np.repeat(tex[((np.arange(end - py) + 0.5) * (hi - lo) / (end - py)).astype(int)], SCALE, 1)  # a cap is higher
         h, w = tex.shape[:2]
         sx0, sy0 = max(px, 0), max(py, 0)
         sx1, sy1 = min(px + w, canvas.shape[1]), min(py + h, canvas.shape[0])

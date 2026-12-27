@@ -2,9 +2,8 @@
  *
  * Every tile is drawn by the game's own emit_mesh, one layer at a time from a
  * copy of its state: again a whole footprint further left and right as far as
- * 16:9 looks, which keeps the scroll, and past its top and bottom as a
- * mirrored repeat of the lines next to the edge. Its state then moves on as in
- * 4:3. */
+ * 16:9 looks, which keeps the scroll. The lines next to its top and bottom are
+ * drawn higher, to go on past the edge. Its state then moves on as in 4:3. */
 #include "ak.h"
 #include "wide.h"
 
@@ -43,34 +42,14 @@ static void wide_bounds(MapState *state, float half, s16 *b) {
  * full alpha. No original background has one. add_background_sky.py puts a
  * sky behind background 80 this way. */
 #define WIDE_ONLY(t) (!(t)->color[3])
-/* How many lines at a layer's top (top = 1) or bottom edge go on past it, 0
- * for an edge that ends there. bake_wide_backgrounds.py writes them into the
- * four bytes of the layer's header that the game never reads, all 0 on the
- * disc. */
+/* How many lines at a layer's top (top = 1) or bottom edge are drawn higher
+ * past it, 0 for an edge that ends there. bake_wide_backgrounds.py writes them
+ * into the four bytes of the layer's header that the game never reads, all 0 on
+ * the disc. */
 #define WIDE_BAND(t, top) (((u16 *)(t)->tail)[!(top)])
-
-/* The lines from k past the top (top = 1) or bottom edge on, going outward,
- * that are one piece of one grid row: its row (returned), its first line v
- * within that and its line count part. The band goes upside down, then the
- * right way up, and so on, so every seam joins equal lines. */
-static int cap_piece(int k, int band, int period, int height, int scroll,
-                     int top, int *v, int *part) {
-  int r = k % band, room = band - r, row;
-  /* A pass upside down past the top, or upright past the bottom, runs down
-   * the layer from line s on; any other runs up it from there. */
-  int down = !(k / band & 1) == !!top;
-  int s = (top ? (down ? r : room) : period - (down ? room : r)) + scroll;
-  s = (s % period + period) % period;
-  if (!down && !s)
-    s = period;
-  row = (down ? s : s - 1) / height;
-  s -= row * height;
-  *part = down ? height - s : s;
-  if (*part > room)
-    *part = room;
-  *v = down ? s : s - *part;
-  return row;
-}
+/* How far past the top and bottom edge they go: as far as any view sees
+ * (wide-caps.csv), so that they stay as they are while one turns. */
+#define WIDE_PAST(top) ((top) ? 88 : 56)
 
 /* One layer, a state of its own and room for one grid row. */
 #define MOST_CELLS 64
@@ -103,19 +82,30 @@ static void across(Renderer *r, Layer *l, Transform *pose) {
   l->tiles.x = x;
 }
 
-/* A turned view can reach past the top or the bottom of the backdrop. Where
- * 4:3 itself sees past the edge, the caps cover the black it shows there, too,
- * so that no seam forms at the 4:3 border (RE1-Z: 30 animations). */
-static void cap(Renderer *r, const Layer *from, Transform *pose, int top) {
+/* A turned view can reach past the top or the bottom of the backdrop. Its last
+ * lines there lie over themselves, drawn higher from the innermost on, also
+ * where 4:3 itself sees past the edge and shows black (RE1-Z: 30 animations). */
+static void cap(Renderer *r, const Layer *from, const Transform *pose, int top) {
   const TileData *t = &from->tiles;
   int height = t->height, period = height * t->h, band = WIDE_BAND(t, top);
   int far = top ? t->y - from->state.top : from->state.bottom - t->y - period;
-  int k, i, v, part;
+  int k, i, s, part, first = top ? 0 : period - band;
+  int inner = t->y + (top ? band : first);
+  float higher;
   MapTile cells[MOST_CELLS];
   u16 order[MOST_CELLS];
   Layer l;
-  if (!band)
+  Transform high;
+  if (!band || far <= 0)
     return;
+  if (far < WIDE_PAST(top))
+    far = WIDE_PAST(top);
+  higher = (float)(band + far) / band;
+  copy_transform(&high, pose);
+  for (i = 0; i < 2; i++) {
+    high.world.m.f[3][i] += high.world.m.f[1][i] * inner * (1 - higher);
+    high.world.m.f[1][i] *= higher;
+  }
   l = *from;
   own(&l);
   l.map.entries = (u8 *)cells;
@@ -124,26 +114,22 @@ static void cap(Renderer *r, const Layer *from, Transform *pose, int top) {
   l.state.top = -32768;
   l.state.bottom = 32767;
   l.tiles.h = 1;
-  for (k = 0; k < far; k += part) {
-    const u16 *row = (const u16 *)from->map.map +
-                     t->w * cap_piece(k, band, period, height,
-                                      (s16)from->state.shift[0].y, top, &v, &part);
-    Transform turned;
-    int y = top ? t->y - k - part : t->y + period + k;
+  for (k = first; k < first + band; k += part) { /* a piece of one grid row */
+    const u16 *row;
+    s = ((k + (s16)from->state.shift[0].y) % period + period) % period;
+    row = (const u16 *)from->map.map + t->w * (s / height);
+    s %= height;
+    part = height - s;
+    if (part > first + band - k)
+      part = first + band - k;
     for (i = 0; i < t->w; i++) {
       cells[i] = ((const MapTile *)from->map.entries)[row[i]];
-      cells[i].v += v;
+      cells[i].v += s;
       order[i] = i;
     }
-    copy_transform(&turned, pose);
-    if (!(k / band & 1)) { /* upside down */
-      turned.world.m.f[1][0] = -turned.world.m.f[1][0];
-      turned.world.m.f[1][1] = -turned.world.m.f[1][1];
-      y = -y - part;
-    }
-    l.tiles.y = y;
+    l.tiles.y = t->y + k;
     l.tiles.height = part;
-    across(r, &l, &turned);
+    across(r, &l, &high);
   }
 }
 
@@ -167,8 +153,8 @@ void emit_mesh_wide(Renderer *r, MapSprite *p, Transform *pose) {
       continue;
     if (WIDE_ONLY(&l.tiles))
       l.tiles.color[3] = 128;
-    cap(r, &l, pose, 1);
     across(r, &l, pose);
+    cap(r, &l, pose, 1);
     cap(r, &l, pose, 0);
   }
   /* The game's own pass moves every layer on. It draws nothing below here. */

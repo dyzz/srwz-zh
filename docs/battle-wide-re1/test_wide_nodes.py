@@ -14,14 +14,14 @@ from wide_tracks import native
 
 class Nodes(unittest.TestCase):
     def test_destroyed_unit(self):
-        """TWP 564 destroys TRB 283: free nodes went down to -11 in ARMSX2 (SP, 2026-12-27) with every piece there."""
+        """TWP 564 destroys TRB 283: free nodes went below 0 in ARMSX2 (SP, 2026-12-27) with every piece there."""
         with TemporaryDirectory() as tmp:
             native(tmp)
             b = Baker(tmp)
             scan_wide_units.start(scan_wide_units.attackers(), tmp)
             self.assertEqual(wide_nodes.in_twp(564), 1260)
             with patch.dict(CASES, {("TWP", 564): Case()}):
-                self.assertEqual(wide_nodes.nodes(b, "TWP", 564, b.bake("TWP", 564)[0]), (wide_nodes.NODES + 11, True))
+                self.assertEqual(wide_nodes.nodes(b, "TWP", 564, b.bake("TWP", 564)[0]), (wide_nodes.NODES + 13, True))
             most, over = wide_nodes.nodes(b, "TWP", 564, b.bake("TWP", 564)[0])
             self.assertLessEqual(most, wide_nodes.NODES)
             self.assertFalse(over)

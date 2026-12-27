@@ -34,11 +34,10 @@ class Check(unittest.TestCase):
         self.assertNotIn(cut, self.found(464))
 
     def test_short_of_the_border(self):
-        """A picture of 16:9's own that ends inside 4:3, at x -299."""
-        cut = ("end", 2, 0, "left")
-        found = self.found(116, Case(trim=True))
-        self.assertIn(cut, found)
-        self.assertLess(abs(found[cut]), 320)
+        """A picture of 16:9's own that goes no further than 4:3 does."""
+        cut = ("border", 2, 0, "left")
+        self.assertIn(cut, self.found(116, Case(trim=True)))
+        self.assertNotIn(cut, self.found(116))
 
     def test_piece_of_a_line(self):
         """An arm that stops at the border, 40 rows of the 176 that the line has."""

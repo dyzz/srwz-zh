@@ -93,9 +93,10 @@ class Archive:
         )
         self.base = blob.extent_lba * 2048
 
-    def read(self, index):
+    def read(self, index, own=False):
+        """The decoded member. own: the disc's, whatever is baked."""
         require(0 <= index < len(self.offsets) - 1, "archive index")
-        for folder in BAKED:
+        for folder in () if own else BAKED:
             if (baked := folder / f"{self.name}{index:04d}.dat").exists():
                 return baked.read_bytes()
         start, end = self.offsets[index : index + 2]
@@ -105,9 +106,9 @@ class Archive:
         require(len(raw) == end - start, "short archive read")
         return raw if self.name == "TRICMN" else decode_production(raw).output
 
-    def file(self, index):
+    def file(self, index, own=False):
         """(decoded member, its script blocks); none in an empty one."""
-        data = self.read(index)
+        data = self.read(index, own)
         return data, list(self.resources(index, data))
 
     def resources(self, index, data):

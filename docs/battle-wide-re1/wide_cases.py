@@ -8,10 +8,12 @@ import csv
 from collections import defaultdict, namedtuple
 from dataclasses import dataclass, field, replace
 
+import numpy as np
+
 from script_assets import DOC, EDITION, sp_numbers
 from wide_player import HALF169
 
-HOLD, MIRROR = 0, 1  # what goes on: the last line drawn out, or the picture turned over
+HOLD, DRAWN = 0, 1  # what goes on: the last line drawn out, or the whole picture drawn wider
 
 # How one picture goes on.
 LEAVE = "leave"      # not at all: it ends in the frame
@@ -19,7 +21,7 @@ SURE = "sure"        # it is cut in a few frames and whole in most: in those few
 OVER = "over"        # from its left edge too, which 4:3 shows once it slides in
 OVER_RIGHT = "over right"  # the same from its right edge
 STRETCH = "stretch"  # by being drawn as wide as 16:9
-FAN = "fan"          # light that spreads from the middle: outwards, not mirrored
+FAN = "fan"          # light that spreads from the middle: outwards, in rays
 FAR = "far"          # wide enough in the full screen, where a few clocks do not see it: what 0.8 needs
 VEIL = "veil"        # as far as the drawn sides that its alpha shows
 Again = namedtuple("Again", "whole parts")  # by parts of itself, where it shows `whole`: [(from, to)], all four
@@ -27,14 +29,10 @@ Again = namedtuple("Again", "whole parts")  # by parts of itself, where it shows
 Aside = namedtuple("Aside", "x")  # 16:9 has it this many scene units further right
 Longer = namedtuple("Longer", "by")  # a ray that ends in a brush stroke at its left: this much longer from its right end
 
-# {side as drawn (0 left, 1 right, 2 top, 3 bottom): (HOLD, MIRROR or None, lines)}: whatever the rules say it goes on so
+# {side as drawn (0 left, 1 right, 2 top, 3 bottom): (HOLD, DRAWN or None, lines)}: whatever the rules say it goes on so
 # (None: it ends) from this many lines before its end, for the last are darker, half clear or empty. cut: 16:9 does not
 # show those lines of the picture itself either.
 Ends = namedtuple("Ends", "sides cut", defaults=(True,))
-# Light from a point on the 4:3 border, drawn on one side of it only: once more, mirrored about the line x scene units
-# from the middle, on the side the point is on.
-Fold = namedtuple("Fold", "x")
-
 WRAPS = "wraps"      # for a few clocks it is too large for the GS's range and comes in again from the other side, past the
 #                      4:3 border: 16:9 has none of it there, like 4:3. Not a rule: at 0.8 those clocks go without it
 MASKED = "masked"    # drawn by the alpha already there, which it sets, and cut by a mask: what goes on may not lie
@@ -54,6 +52,7 @@ class Case:
     corner: dict = field(default_factory=dict)  # {(bank, sequence): (enlargement, from after this clock, whole at
     #                       this one)}, to the end, about 16:9's upper left corner, not as shots.txt has it: what
     #                       ends inside 4:3 is at the right. Its pictures are cut to what a GS coordinate holds
+    held: bool = False    # no nodes for pictures in slices: their last line is held, however uneven
     whole: bool = False   # measured as in need of an enlargement, but no frame shows a cut
 
 
@@ -63,31 +62,35 @@ def each(how, bank, sequence, *tracks):
 
 COUNTER = Case(each(OVER, 7, 0, 10, 110, 127, 132, 135), longer=True)
 CASES = {
-    ("TWP", 52): Case(each(Fold(320), 2, 0, *range(75, 82))),
     ("TWP", 76): Case(trim=True),
-    ("TWP", 87): Case(each(Ends({0: (MIRROR, 1)}), 2, 3, 2) | each(Ends({0: (MIRROR, 1)}), 2, 4, 2)
-                       | each(Ends({1: (MIRROR, 3)}), 3, 0, 173)),
+    ("TWP", 87): Case(each(Ends({0: (DRAWN, 1)}), 2, 3, 2) | each(Ends({0: (DRAWN, 1)}), 2, 4, 2)
+                       | each(Ends({1: (DRAWN, 3)}), 3, 0, 173)),
     ("TWP", 110): Case(trim=True),
     ("TWP", 68): Case(each(WRAPS, 3, 10, 26) | each(WRAPS, 3, 12, 26)),
-    ("TWP", 116): Case(each(Ends({2: (MIRROR, 4)}, False), 2, 3, 3)),
+    ("TWP", 116): Case(each(Ends({2: (DRAWN, 4)}, False), 2, 3, 3)),
     ("TWP", 158): Case({(2, sq, track): Ends({1: (HOLD, 14)})
                         for sq in range(1, 13) for track in ((58, 65, 66) if sq < 5 else (12, 19, 20))}),
-    ("TWP", 229): Case(each(Ends({0: (MIRROR, 0)}), 3, 2, 13)),
-    ("TWP", 226): Case(each(Ends({0: (MIRROR, 9), 1: (MIRROR, 9)}), 2, 8, 75), trim=True),
+    ("TWP", 229): Case(each(Ends({0: (DRAWN, 0)}), 3, 2, 13)),
+    ("TWP", 226): Case(each(Ends({0: (DRAWN, 9), 1: (DRAWN, 9)}), 2, 8, 75), trim=True),
     ("TWP", 408): Case(trim=True),
-    ("TWP", 464): Case(each(Ends({1: (MIRROR, 0)}), 2, 0, 55)),
-    ("TWP", 475): Case(each(Ends({0: (MIRROR, 0)}), 2, 2, 45)),
+    ("TWP", 464): Case(each(Ends({1: (DRAWN, 0)}), 2, 0, 55)),
+    ("TWP", 475): Case(each(Ends({0: (DRAWN, 0)}), 2, 2, 45)),
     ("TWP", 489): Case({(2, sq, track): LEAVE for sq, track in ((15, 38), (16, 37), (17, 38), (18, 37))}),  # the small gun
-    ("TWP", 492): Case(each(Ends({0: (MIRROR, 0)}), 2, 2, 47)),
-    ("TWP", 485): Case(each(Ends({0: (MIRROR, 0)}), 2, 1, 6), trim=True),
-    ("TWP", 506): Case(each(Ends({0: (MIRROR, 0)}), 2, 7, 10)),
+    ("TWP", 492): Case(each(Ends({0: (DRAWN, 0)}), 2, 2, 47)),
+    ("TWP", 485): Case(each(Ends({0: (DRAWN, 0)}), 2, 1, 6), trim=True),
+    ("TWP", 494): Case(each(LEAVE, 2, 4, 27)),  # its mask has another blade past the 4:3 border
+    ("TWP", 506): Case(each(Ends({0: (DRAWN, 0)}), 2, 7, 10)),
     ("TWP", 481): Case(each(Ends({0: (HOLD, 3), 1: (HOLD, 3)}), 2, 5, 7)),
-    ("TWP", 524): Case(each(Ends({1: (MIRROR, 3)}), 2, 0, 157)),
+    ("TWP", 89): Case(held=True),  # no room for the slices of the scenes at 0.8; the held line leaves no gap
+    ("TWP", 107): Case(held=True),
+    ("TWP", 123): Case(held=True),
+    ("TWP", 514): Case(held=True),
+    ("TWP", 524): Case(each(Ends({1: (DRAWN, 3)}), 2, 0, 157)),
     ("TWP", 581): Case(each(OVER_RIGHT, 2, 0, 169)),
     ("TWP", 631): Case(each(OVER_RIGHT, 2, 4, 116)),
-    ("TWP", 658): Case(each(Ends({2: (MIRROR, 0)}), 2, 3, 165)),
+    ("TWP", 658): Case(each(Ends({2: (DRAWN, 0)}), 2, 3, 165)),
     ("TWP", 663): Case(trim=True),
-    ("TWP", 679): Case(each(Ends({0: (MIRROR, 5), 1: (MIRROR, 5)}), 2, 1, 205), trim=True),
+    ("TWP", 679): Case(each(Ends({0: (DRAWN, 5), 1: (DRAWN, 5)}), 2, 1, 205), trim=True),
     ("TWP", 680): Case(each(Ends({0: (None, 0), 1: (None, 3), 2: (None, 0), 3: (None, 0)}), 2, 3, 17)),
     ("TWP", 160): Case(each(LEAVE, 3, 0, 44)),  # the arm of the black machine
     ("TWP", 161): Case(each(SURE, 2, 3, 67, 68)),
@@ -117,7 +120,10 @@ CASES = {
     ])} | each(Aside(60), 2, 1, 114, 115), corner={(2, 1): (1.2, 300, 326)}),
     ("TWP", 986): Case(each(SURE, 2, 0, 42)),
     ("TWP", 1099): Case({(2, sq, 15): FAR for sq in (3, 4, 5, 12, 13, 14)}),
+    ("TWP", 1126): Case(split=(((2, 3), (3, 0)),)),
+    ("TWP", 1139): Case(split=(((2, 3), (3, 0)),)),
     ("TWP", 1118): Case(split=(((2, 0), (3, 2)),)),
+    ("TCI", 18): Case(held=True),
     ("TCI", 26): Case(each(STRETCH, 7, 0, 71)),  # a dark rim about the screen, round
     ("TCI", 27): COUNTER,
     ("TCI", 74): Case(whole=True),
@@ -170,27 +176,79 @@ def push_table(edition):
     return DOC / ("unit-pushes.csv" if edition == "sp" else f"unit-pushes-{edition}.csv")
 
 
+def picture_table(edition):
+    return DOC / ("picture-pushes.csv" if edition == "sp" else f"picture-pushes-{edition}.csv")
+
+
+def shadow_table(edition):
+    return DOC / ("shadow-pushes.csv" if edition == "sp" else f"shadow-pushes-{edition}.csv")
+
+
+def of_this_edition(read):
+    """{(archive, member of this edition): what read(edition) has for it}. The
+    original's own table has the files that are not the same on SP, The Best's
+    those that are on neither. Of TRICMN 3, which is one, the pushed tracks
+    are, so TRICMN is SP's."""
+    listed = read("sp")
+    if EDITION == "sp":
+        return listed
+    tables, out = {"same": listed, "original": read("original"), "other": read(EDITION)}, {}
+    for (name, n), (number, kind) in sp_numbers().items():
+        table, key = (listed, (name, number)) if name == "TRICMN" else (tables[kind], (name, number if kind == "same" else n))
+        if key in table:
+            out[name, n] = table[key]
+    return out
+
+
 def unit_pushes():
     """{(archive, member of this edition): {(bank, sequence): {track: [(first, last, how, push)]}}},
-    what scan_wide_units.py found. The original's own table has the files that
-    are not the same on SP, The Best's those that are on neither. Of TRICMN 3,
-    which is one, the pushed tracks are, so TRICMN is SP's."""
-    def read(path):
+    what scan_wide_units.py found."""
+    def read(edition):
         out = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-        with path.open() as f:
+        with push_table(edition).open() as f:
             for r in csv.DictReader(f):
                 n, bank, sequence, track, first, last, push = (
                     int(r[k]) for k in ("file", "bank", "sequence", "track", "first", "last", "push"))
                 out[r["archive"], n][bank, sequence][track].append((first, last, r["how"], push))
         return out
-    listed = read(push_table("sp"))
-    if EDITION == "sp":
-        return listed
-    tables, out = {"same": listed, "original": read(push_table("original")), "other": read(push_table(EDITION))}, {}
-    for (name, n), (number, kind) in sp_numbers().items():
-        table, key = (listed, (name, number)) if name == "TRICMN" else (tables[kind], (name, number if kind == "same" else n))
-        if key in table:
-            out[name, n] = table[key]
+    return of_this_edition(read)
+
+
+def picture_pushes():
+    """The same for the script's own pictures, by push_wide_parked.py:
+    {track: {clock: (x, y)}}."""
+    def read(edition):
+        out = defaultdict(lambda: defaultdict(lambda: defaultdict(dict)))
+        with picture_table(edition).open() as f:
+            for r in csv.DictReader(f):
+                n, bank, sequence, track, first, last, *far = (int(v) for k, v in r.items() if k != "archive")
+                a, b = np.array(far, float).reshape(2, 2)
+                for t in range(first, last + 1):
+                    out[r["archive"], n][bank, sequence][track][t] = a + (b - a) * (t - first) / max(1, last - first)
+        return out
+    return of_this_edition(read)
+
+
+def shadow_pushes():
+    """The same for the shadows, by push_wide_shadows.py; push: (from, to)."""
+    def read(edition):
+        out = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        with shadow_table(edition).open() as f:
+            for r in csv.DictReader(f):
+                n, bank, sequence, track, first, last, *far = (int(v) for k, v in r.items() if k != "archive")
+                out[r["archive"], n][bank, sequence][track].append((first, last, "line", far))
+        return out
+    return of_this_edition(read)
+
+
+def parked():
+    """{(archive, member): [(bank, sequence, track, first, last)]}: the drawings
+    of this edition's own files that push_wide_parked.py is to push."""
+    out = defaultdict(list)
+    with (DOC / "wide-parked.csv").open() as f:
+        for r in csv.DictReader(f):
+            if r["edition"] == EDITION:
+                out[r["archive"], int(r["file"])].append(tuple(int(r[k]) for k in ("bank", "sequence", "track", "first", "last")))
     return out
 
 
@@ -200,5 +258,8 @@ def push_at(rows, t):
     for first, last, how, far in rows:
         if first <= t <= last:  # 9999: to the end
             n = last - first + 1
+            if how == "line":
+                out.append(far[0] + (far[1] - far[0]) * (t - first) / max(1, last - first))
+                continue
             out.append(far * {"out": t - first + 1, "in": last - t + 1, "all": n}[how] / n)
     return max(out, key=abs)

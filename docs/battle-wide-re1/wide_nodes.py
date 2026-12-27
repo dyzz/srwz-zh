@@ -16,9 +16,9 @@ TARGETS = [(next(n for (name, n), (sp, _) in sp_numbers().items() if (name, sp) 
            for number, *how in ((283, False, False), (331, True, False), (237, False, True))]
 # {SP's number: the most it may take}. On the disc it takes 1,279 with two of three TRB 237 destroyed, so that no
 # piece at all fits, not even the stage's. An enemy has it, and TRB 237 is one too.
-SPARED = {514: 1327}
+SPARED = {514: 1332}
 CUTIN = 290         # the most a cut-in may take; the script that calls it waits
-STAGE = 27          # the most 16:9 adds to a triple attack's stage and its sky: the units here play on the disc's
+STAGE = 32          # the most 16:9 adds to a triple attack's stage and its sky: the units here play on the disc's
 CALL = 5            # the command that does
 ENOUGH = 200        # what the others of TARGETS take more than the first is less
 

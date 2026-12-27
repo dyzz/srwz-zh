@@ -1,27 +1,6 @@
 /* What test_wide_rules.py asks of the rules besides. */
 #include "wide_bake.c"
 
-/* The sprites piece() draws for a mirrored side: out names it as in Plan,
- * reach local units deep on each axis that is out. */
-int wide_mirror(const Sprite *p, const int *out, int reach, Sprite *to, int max) {
-  Icon icon;
-  Transform t;
-  Plan plan;
-  reset_transform(&t);
-  memset(&icon, 0, sizeof icon);
-  memset(&plan, 0, sizeof plan);
-  icon.image = *p;
-  for (int k = 0; k < 4; k++) {
-    plan.reach[k >> 1][k & 1] = reach;
-    plan.mirror[k >> 1][k & 1] = 1;
-  }
-  ndrawn = 0;
-  piece(&icon, &t, out, &plan);
-  for (int i = 0; i < ndrawn && i < 256 && i < max; i++)
-    to[i] = drawn[i].image;
-  return ndrawn;
-}
-
 /* One texel as read_edge reads it: palette RGBA of (x, y). */
 int wide_texel(int bank, int m2, int m3, int x, int y, int *out) {
   Texture *tex = &wide_renderer.textures[bank].slot[m3 & 3];

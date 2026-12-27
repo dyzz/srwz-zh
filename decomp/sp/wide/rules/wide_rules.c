@@ -29,20 +29,21 @@
  *   solid ramp                  the ramp where it runs inside the native
  *                               range; past its end, that end's colour, flat
  *   texture, even edge          that edge's texel line
- *   texture, uneven edge        the texture in mirror image, over and over
+ *   texture, uneven edge        the picture itself, drawn wider (never in mirror image)
  *   texture with a ramp         the ramp beside the edge's line, or past the
  *                               ramp's end, that end's colour
  *   texture, mode-1 repeat      the pattern continues along the repeating axis
  *
  * Holding the texels of an uneven edge would smear them into streaks, so
- * those edges mirror: rays, smoke and flames go on without a seam. So does a
- * backdrop of stripes along the edge (stripes). An even or clear border line
+ * there the picture itself is drawn out to the 16:9 border: rays, smoke and
+ * flames go on without a seam. So is a backdrop of stripes along the edge
+ * (stripes). An even or clear border line
  * or two round the art, in a backdrop up to DEEP where the art stops in a
  * straight cut, and a last line dimmer or brighter than the art, are skipped
  * (edge_plan), unless the overlap of a sheer layer would show more. An object
  * that lies within its picture and only touches the edge (what is there spans
- * less than half of it) keeps the 4:3 cut, for a mirror would show the object
- * twice, unless it is light or as white as light in a backdrop; so do a ring
+ * less than half of it) keeps the 4:3 cut, for the object would be
+ * drawn out, unless it is light or as white as light in a backdrop; so do a ring
  * or burst that just touches both sides (closes), the long sides of beams,
  * bars and sparks (is_flank) and edges whose texels or blend cannot be read.
  * A backdrop that shows nothing but writes alpha is a stencil for a later draw
@@ -84,7 +85,8 @@
 #define B_REPEAT(k) ((k) ? B_REVERSE : B_ALONGX)
 
 /* What a cut edge shows, and so how it is continued. */
-enum { EDGE_HOLD, EDGE_MIRROR, EDGE_KEEP, EDGE_CLOSED /* kept, runs_out not asked */ };
+/* EDGE_DRAWN: the picture itself is drawn out that way (Picture.sliced). */
+enum { EDGE_HOLD, EDGE_DRAWN, EDGE_KEEP, EDGE_CLOSED /* kept, runs_out not asked */ };
 
 #define SAMPLES 64 /* texels read of one line, at most */
 #define KEPT 30
@@ -288,12 +290,12 @@ static int edge_kind(const Sprite *p, int axis, const EdgeLine *e,
                                      vc[0] + vc[1] + vc[2] >= 1)))
       return EDGE_KEEP;
     return vc[3] < 1 || e->spread <= SPREAD || LEN(p, axis) < 2 ? EDGE_HOLD
-                                                                : EDGE_MIRROR;
+                                                                : EDGE_DRAWN;
   }
   if (e->spread * strength <= SPREAD)
     return EDGE_HOLD;
   return !(e->flags & EDGE_WIDE) && !(backdrop && (is_light(p) || (e->flags & EDGE_WHITE))) ? EDGE_KEEP
-         : LEN(p, axis) > 1 ? EDGE_MIRROR
+         : LEN(p, axis) > 1 ? EDGE_DRAWN
                             : EDGE_HOLD;
 }
 
@@ -311,7 +313,6 @@ typedef struct {
   int reach[2][2];
   int line[2][2];     /* texture line the clamp repeats on each side */
   int inset[2][2];    /* lines of border the pieces cover on each side */
-  int mirror[2][2];   /* continue in mirror image instead of the clamp */
 } Plan;
 
 static void copy_color(Sprite *p, const u8 *from) {
@@ -327,35 +328,7 @@ static void copy_color(Sprite *p, const u8 *from) {
 #define SECOND_END(b, side) ((side) ? ((b) & B_REVERSE) != 0 : ((b) & B_REVERSE) == 0)
 
 /* How a piece is laid out along one axis. */
-enum { FIT, HOLD, MIRROR };
-
-/* Point axis k's source at copy `copy` of the mirrored texture, counted from
- * the native edge on side `side`, `size` texels deep. Odd copies run the
- * native way again. Each fold shows its texel once: many pictures end in a
- * faint border line, which would otherwise double. inset: border lines left
- * out at the low and the high side. Insets are bytes, so a last copy that
- * lies wholly within the native ones shows its own nearest texel. */
-static void mirror_source(Sprite *p, const Sprite *src, int k, int side,
-                          int copy, int size, const int *inset) {
-  u32 b = src->b;
-  int flip = (b & B_FLIP(k)) != 0, turned = !(copy & 1);
-  int first = (SRC(src, k) & 511) + inset[flip];
-  int last = (SRC(src, k) & 511) + LEN(src, k) - inset[!flip];
-  int low = first, high = last - 1; /* the native clamp */
-  /* The texel at the copy's near side: an even copy starts where the
-   * previous one ended. */
-  int from_high = side ^ flip ^ !turned;
-  int start = from_high ? last - 1 - size : first + 1;
-  SET_SRC(p, k, (SRC(src, k) & ~511) | start);
-  p->b &= ~B_FLIP(k);
-  if (flip ^ turned)
-    p->b |= B_FLIP(k);
-  if (B_MODE(p->b) == 1) {
-    int end = start + size;
-    p->m[4 + 2 * k] = low > start ? low - start : 0;
-    p->m[5 + 2 * k] = high < end - 1 ? end - high : 1;
-  }
-}
+enum { FIT, HOLD };
 
 /* The sprites that the pieces of one picture come to. */
 #define DRAWN 256
@@ -363,49 +336,31 @@ static Icon drawn[DRAWN];
 static Transform drawn_at[DRAWN];
 static int ndrawn;
 
-/* Position one piece along every axis. A mirrored axis goes out in copies of
- * the native length. */
+/* Position one piece along every axis. */
 static void place(Icon *s, Transform *pose, const Sprite *src,
                   const int *out, const Plan *plan, const int *how) {
   Sprite *p = &s->image;
-  int start[2], len[2], unit[2], k, n[2], i[2];
+  int start[2], len[2], k;
   for (k = 0; k < 2; k++) {
     if (out[k] < 0) {
       start[k] = POS(src, k);
       len[k] = LEN(src, k);
-      n[k] = 1;
     } else {
       const int *inset = plan->inset[k];
       len[k] = plan->reach[k][out[k]];
       start[k] = out[k] ? POS(src, k) + LEN(src, k) - inset[1]
                         : POS(src, k) + inset[0] - len[k];
-      unit[k] = LEN(src, k) - inset[0] - inset[1] - 1;
-      n[k] = how[k] == MIRROR ? (len[k] + unit[k] - 1) / unit[k] : 1;
     }
+    SET_POS(p, k, start[k]);
+    SET_LEN(p, k, len[k]);
+    if (out[k] >= 0 && how[k] == HOLD)
+      p->m[5 + 2 * k] = len[k];
   }
-  for (i[1] = 0; i[1] < n[1]; i[1]++)
-    for (i[0] = 0; i[0] < n[0]; i[0]++) {
-      for (k = 0; k < 2; k++) {
-        /* A split axis goes out in pieces from the shared edge. */
-        int size = len[k], from = start[k];
-        if (n[k] > 1) {
-          int done = unit[k] * i[k];
-          size = len[k] - done > unit[k] ? unit[k] : len[k] - done;
-          from = out[k] ? start[k] + done : start[k] + len[k] - done - size;
-        }
-        SET_POS(p, k, from);
-        SET_LEN(p, k, size);
-        if (out[k] >= 0 && how[k] == HOLD)
-          p->m[5 + 2 * k] = size;
-        if (out[k] >= 0 && how[k] == MIRROR)
-          mirror_source(p, src, k, out[k], i[k], size, plan->inset[k]);
-      }
-      if (ndrawn < DRAWN) {
-        drawn[ndrawn] = *s;
-        drawn_at[ndrawn] = *pose;
-      }
-      ndrawn++;
-    }
+  if (ndrawn < DRAWN) {
+    drawn[ndrawn] = *s;
+    drawn_at[ndrawn] = *pose;
+  }
+  ndrawn++;
 }
 
 /* Draw the piece beyond the native quad that `out` names (see Plan). */
@@ -429,14 +384,6 @@ static void piece(Icon *src, Transform *pose, const int *out,
     place(&s, pose, o, out, plan, how);
     return;
   }
-  for (k = 0; k < 2; k++)
-    if (out[k] >= 0 && plan->mirror[k][out[k]])
-      how[k] = MIRROR;
-  if (ramp >= 0 && out[ramp] < 0 && how[!ramp] == MIRROR) {
-    /* A mirrored texture keeps the ramp as it is. */
-    place(&s, pose, o, out, plan, how);
-    return;
-  }
   if (ramp >= 0 && out[ramp] < 0) {
     /* The ramp goes on beside the held line: a source one line wide, which
      * bake_pieces stretches. */
@@ -446,8 +393,8 @@ static void piece(Icon *src, Transform *pose, const int *out,
     return;
   }
   /* Everything else becomes mode 1: REGION_REPEAT continues a repeating
-   * axis, a one-line REGION_CLAMP holds each even axis that is out, a
-   * mirrored one brings its own source, and an axis inside keeps the native
+   * axis, a one-line REGION_CLAMP holds each even axis that is out, and an
+   * axis inside keeps the native
    * clamp (mode 0 and 2 clamp to [first, last - 1]: insets 0 and 1). The
    * flat colour is SHADE, so a ramp end's colour moves into color[]. */
   if (ramp >= 0) {
@@ -467,9 +414,7 @@ static void piece(Icon *src, Transform *pose, const int *out,
       }
       continue;
     }
-    if (how[k] == MIRROR)
-      b &= ~B_REPEAT(k); /* mirror_source sets the source and insets */
-    else if (out[k] >= 0) {
+    if (out[k] >= 0) {
       SET_SRC(p, k, (SRC(o, k) & ~511) | plan->line[k][out[k]]);
       p->m[4 + 2 * k] = 0;
       b &= ~B_REPEAT(k);
@@ -727,7 +672,7 @@ static void edge_tint(const Sprite *p, Transform *pose, int k, int side,
 
 /* Does the art close within the picture, as a ring does that just touches
  * both sides of axis k? Its last lines show a short stretch that widens
- * inward, on both sides alike. Mirrored, it would be a second ring. */
+ * inward, on both sides alike. Drawn out, it would be no ring any more. */
 #define CLOSES_PART 0.6f /* share of the line that the stretch spans, at most */
 #define CLOSES_MORE 0.12f /* what it gains an eighth of the way in, at least */
 #define CLOSES_WIDE 0.3f  /* and what it spans there: not an arc of lightning */
@@ -804,7 +749,7 @@ static int edge_plan(Renderer *r, Icon *s, int k, int side, const float *vc,
   in = *line == first ? 1 : -1;
   if (e->spread > SPREAD) {
     /* A last line dimmer than the art, filtered against nothing, or brighter
-     * would show as a seam where the mirror image folds. */
+     * would show as a seam in what goes on from it. */
     const EdgeLine *next = read_edge(r, s, k, *line + in, across[0], across[1]);
     int near = next ? next->mean : 0, far;
     int off = near > mean ? near - mean : mean - near;
@@ -826,7 +771,7 @@ static int edge_plan(Renderer *r, Icon *s, int k, int side, const float *vc,
     if (i >= 0) {
       *inset = i;
       *line += in * i;
-      return EDGE_MIRROR;
+      return EDGE_DRAWN;
     }
   }
   for (i = 1; i <= deep && flat; i++) {
@@ -906,7 +851,7 @@ static int runs_out(Renderer *r, Icon *s, int k, int side, int line,
 
 /* Does the picture show anything at side `side` of axis k and at no other?
  * Rays that spread from a point do, and that side is their cut end however
- * the picture is turned or squeezed. Mirrored, they would narrow again. */
+ * the picture is turned or squeezed. */
 #define SOLE_LONG 255 /* longer ones are beams and masks for them */
 #define SOLE_PART 16 /* one part in so many may be lit at the others */
 static int sole_edge(Renderer *r, Icon *s, Transform *pose, const float *x,
@@ -1215,7 +1160,7 @@ static float shot_zoom(int figure, float zoom) {
 }
 
 /* Does the queue show a picture listed in shots.txt? Its face or machine
- * ends in a straight cut at a 4:3 border: held or in mirror image it would be
+ * ends in a straight cut at a 4:3 border: held it would be
  * a second one, left alone it shows the cut. The caller then enlarges the
  * whole shot until 4:3's width fills the screen. Only pictures at least
  * FIGURE_WIDE by FIGURE_HIGH texels are listed. The first picture of

@@ -3,10 +3,10 @@ top or bottom edge in 16:9, and with how many of their lines.
 
 A turned 16:9 view can reach past the backdrop. tbg.cap_layers
 says which layer ends it on each side; the band is how many covered lines
-(under a quarter clear) follow from that edge inward. Both go into the last
+(under a quarter clear) follow from that edge inward, MOST at most. Both go into the last
 four bytes of the layer's 36-byte header, top then bottom, 16 bits each. They
 are 0 on the disc and no code reads them, so 4:3 is what it was and no size
-changes. emit_mesh_wide repeats the band there, in mirror image.
+changes. emit_mesh_wide draws the band higher there.
 
 Background 80 also gets its sky (add_background_sky.py).
 
@@ -29,6 +29,7 @@ from bake_wide_library import read_table, row, write_table
 from script_assets import ARCHIVES, Archive
 from tbg import EMPTY, Background
 
+MOST = {1: 176, 0: 112}  # twice what emit_mesh_wide fills with them
 START = 48 + 16  # of the map block: count, then a header per layer
 
 
@@ -41,7 +42,7 @@ def bake(data, slot, bg=None):
         at = START + m.table - 4
         if out[at : at + 4] != bytes(4):
             raise ValueError(f"background {slot}: the spare bytes are in use")
-        struct.pack_into("<2H", out, at, *(bg.band.get((id(m), top), 0) for top in (1, 0)))
+        struct.pack_into("<2H", out, at, *(min(bg.band.get((id(m), top), 0), MOST[top]) for top in (1, 0)))
     return bytes(out)
 
 

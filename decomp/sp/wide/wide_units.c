@@ -27,12 +27,14 @@ void place_unit(Transform *t, Transform *scene) {
   combine_matrix(t, scene);
 }
 
-/* A unit that a script moves (tick_child, types 128 and 129). Such a key draws
- * nothing itself, so its cx and cy are free: with WIDE_OTHER they say how much
- * further out 16:9 has it. bake_wide_pieces.py writes them from
- * unit-pushes.csv. wide_mounted_entry calls this once tick_child has kept the
- * pose in actor->scripted: relay_layer takes the unit's next position, and so
- * the length of its walk, from there. */
+/* A unit that a script moves (tick_child, types 128 and 129), or a unit's
+ * shadow (130 and 131). Such a key draws nothing itself, so its cx and cy are
+ * free: with WIDE_OTHER they say how much further out 16:9 has it.
+ * bake_wide_pieces.py writes them from unit-pushes.csv and shadow-pushes.csv.
+ * wide_mounted_entry calls this once tick_child has kept the pose in
+ * actor->scripted: relay_layer takes the unit's next position, and so the
+ * length of its walk, from there. wide_shadow_entry calls it before
+ * tick_shadow, which draws the shadow at the node. */
 void push_mounted(AnimNode *n, Pass *pass) {
   const Sprite *p = &n->keys.output.image;
   if ((p->b & WIDE_OTHER) && wide_enabled) {

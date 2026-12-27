@@ -8,11 +8,10 @@ import shutil
 import statistics
 from tempfile import TemporaryDirectory
 import unittest
-from unittest import mock
 
 import numpy as np
 
-from bake_wide_pieces import ASKED, DRAW, HOLD, MIRROR, PLAIN, WANT, Baker, beyond, scanner
+from bake_wide_pieces import ASKED, DRAW, DRAWN, HOLD, PLAIN, WANT, Baker, beyond, crop, scanner
 from script_assets import DOC, JP
 from wide_cases import CASES
 from wide_player import HALF169, Timeline, archive, frame_at, instances, library, media, shot
@@ -25,14 +24,14 @@ from wide_tracks import SPRITE
 # sides go on: (how, lines from the edge).
 CONTINUED = (
     ((735, 13348, 142), 0x4001, (72, 120), {}),  # a burst just touches both sides
-    ((671, 344, 74), 0x6105, (0, 96), {"left": (MIRROR, 1)}),  # an arc of lightning is cut
+    ((671, 344, 74), 0x6105, (0, 96), {"left": (DRAWN, 1)}),  # an arc of lightning is cut
     ((945, 207952, 36), 0x5015, (0, 128), {"right": (HOLD, 0)}),  # a jet's core, half as wide as its picture
     ((252, 4276, 114), 0x020C, (472, 0), {"bottom": (HOLD, 0)}),  # black: a beam's stencil
-    ((495, 219360, 18), 0x0911, (256, 0), {"left": (MIRROR, 0), "right": (HOLD, 0)}),  # a white flash drawn as a picture
+    ((495, 219360, 18), 0x0911, (256, 0), {"left": (DRAWN, 0), "right": (HOLD, 0)}),  # a white flash drawn as a picture
     ((1187, 248156, 42), 0x1905, (112, 56), {"right": (HOLD, 0)}),  # a beam's end goes on, its long sides do not
     ((588, 209312, 42), 0x021C, (128, 0), {}),  # a ring inside a clear border
-    ((743, 60972, 72), 0x0308, (344, 0), {"top": (MIRROR, 0), "bottom": (MIRROR, 3)}),  # a cut three lines inside the picture
-    ((116, 300, 114), 0x0208, (272, 0), {"top": (MIRROR, 7), "bottom": (MIRROR, 0)}),  # from seven lines in
+    ((743, 60972, 72), 0x0308, (344, 0), {"top": (DRAWN, 0), "bottom": (DRAWN, 3)}),  # a cut three lines inside the picture
+    ((116, 300, 114), 0x0208, (272, 0), {"top": (DRAWN, 7), "bottom": (DRAWN, 0)}),  # from seven lines in
 )
 
 
@@ -77,41 +76,28 @@ class WideRules(unittest.TestCase):
             low, high = first + int(s.m[4 + 2 * k]), first + size - int(s.m[5 + 2 * k])
         return min(max(first + at, low), high)
 
-    def test_mirror_folds_the_texture(self):
-        # Beyond a mirrored edge the picture folds back at the edge, copy by
-        # copy, each fold's texel shown once, and every added unit is drawn once.
+    def test_crop_keeps_the_texels(self):
+        # What is left of a picture without some lines lies where it lay and
+        # shows the same texels there, turned or not.
         rng = random.Random(3)
-        got = np.zeros(64, SPRITE).view(np.recarray)
         for _ in range(500):
-            s = np.zeros(1, SPRITE).view(np.recarray)[0]
+            s = np.zeros(1, SPRITE).view(np.recarray)
             mode = rng.choice((0, 1))
             s.b = mode << 8 | rng.randrange(4) << 20
             s.u, s.v = rng.randrange(8, 256), rng.randrange(8, 256)
             s.du, s.dv = rng.randrange(200), rng.randrange(200)
             s.cx, s.cy = rng.randrange(-200, 0), rng.randrange(-200, 0)
             if mode:
-                s.m[:] = [0x44, 0x80, 0, 0, 0, 1, 0, 1]
-            axis, side, reach = rng.randrange(2), rng.randrange(2), rng.randrange(1, 300)
-            out = [-1, -1]
-            out[axis] = side
-            n = self.sc.c.wide_mirror(s.tobytes(), (ct.c_int * 2)(*out), reach, ct.c_void_p(got.ctypes.data), 64)
-            pos, size = map(int, ((s.cx, s.u), (s.cy, s.v))[axis])
-            seen = {}
-            for q in got[:n]:
-                a, b = map(int, ((q.cx, q.u), (q.cy, q.v))[axis])
-                for x in range(a, a + b):
-                    self.assertNotIn(x, seen)
-                    seen[x] = self.texel(q, axis, x)
-                other = 1 - axis
-                a, b = map(int, ((s.cx, s.u), (s.cy, s.v))[other])
-                for x in (a, a + b // 2, a + b - 1):
-                    self.assertEqual(self.texel(q, other, x), self.texel(s, other, x))
-            self.assertEqual(len(seen), reach)
-            for d in range(reach):
-                fold = (d + 1) % (2 * size - 2)
-                fold = fold if fold < size else 2 * size - 2 - fold
-                x, inside = (pos + size + d, pos + size - 1 - fold) if side else (pos - 1 - d, pos + fold)
-                self.assertEqual(seen[x], self.texel(s, axis, inside), (axis, side, d))
+                s.m[:] = [0x44, 0x80, 0, 0, 2, 3, 0, 1]
+            lines = [rng.randrange(int(size) // 2) for size in (s.u[0], s.u[0], s.v[0], s.v[0])]
+            new = s.copy().view(np.recarray)
+            crop(new, np.array([lines]))
+            for axis, (at, size) in enumerate((("cx", "u"), ("cy", "v"))):
+                low, high = lines[2 * axis:2 * axis + 2]
+                a, b = int(new[at][0]), int(new[at][0] + new[size][0])
+                self.assertEqual((a, b), (s[at][0] + low, s[at][0] + s[size][0] - high))
+                for x in range(a, b):
+                    self.assertEqual(self.texel(new[0], axis, x), self.texel(s[0], axis, x), (s, lines))
 
     def test_palette_bank_4bit(self):
         # emit_sprite uploads palettes[m2 & 7] for 4-bit textures too; the
@@ -260,7 +246,7 @@ class WideRules(unittest.TestCase):
 
     def test_named_edges(self):
         # Ends and WRAPS of wide_cases: no straight edge from top to bottom is
-        # left beside the 4:3 border. Fold: 52's rays go on past their light.
+        # left beside the 4:3 border.
         def rows(picture):
             sides = [*range(54), *range(371, 424)]  # two scene units a column
             return max(int((np.abs(picture[:, x + 2] - picture[:, x]).max(1) > 14).sum()) for x in sides)
@@ -268,7 +254,7 @@ class WideRules(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             b = Baker(tmp)
             for n, seq, clock in ((110, (2, 3), 0), (226, (2, 8), 136), (246, (2, 2), 88), (481, (2, 5), 40),
-                                  (663, (2, 1), 88), (679, (2, 1), 80), (52, (2, 0), 256)):
+                                  (663, (2, 1), 88), (679, (2, 1), 80)):
                 seen = []
                 for d in media("TWP", n)[0], b.bake("TWP", n)[0]:
                     b.start("TWP", n)
@@ -276,11 +262,8 @@ class WideRules(unittest.TestCase):
                     lib = b.library(d, list(archive("TWP").resources(n, d)))
                     frame = next(f for at, f in Timeline(lib).play(lib.seq(*seq)) if at == clock)
                     seen.append(shot(b.sc, frame, True, width=427, height=112)[:76])
-                if n == 52:
-                    self.assertGreater(seen[1][:, 380:].mean(), seen[0][:, 380:].mean() + 5)
-                else:
-                    self.assertGreater(rows(seen[0]), 70, n)
-                    self.assertLess(rows(seen[1]), 50, n)
+                self.assertGreater(rows(seen[0]), 70, n)
+                self.assertLess(rows(seen[1]), 50, n)
 
     def test_trim(self):
         # The last line of 663's streaks is dark, and they are half clear: no
@@ -291,14 +274,12 @@ class WideRules(unittest.TestCase):
 
         with TemporaryDirectory() as tmp:
             b = Baker(tmp)
-            for trim, least, most in (True, -99, 3), (False, 9, 99):
-                with mock.patch.dict(CASES, {("TWP", 663): replace(CASES["TWP", 663], trim=trim)}):
-                    d = b.bake("TWP", 663)[0]
+            for d, least, most in (b.bake("TWP", 663)[0], -99, 3), (media("TWP", 663)[0], 9, 99):
                 b.look()
                 lib = b.library(d, list(archive("TWP").resources(663, d)))
                 frame = next(f for at, f in Timeline(lib).play(lib.seq(2, 2)) if at == 44)
                 found = thin(shot(b.sc, frame, True, width=427, height=112)[:76].astype(float))
-                self.assertTrue(least < found < most, (trim, found))
+                self.assertTrue(least < found < most, found)
 
     def test_continued_or_not(self):
         # How the sides (left, right, top, bottom) of a layer (texture page, x

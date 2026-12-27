@@ -153,14 +153,6 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
   if (ncorner > MAXREC || nuv != ncorner)
     return -2;
   for (i = 0; i < n && i < max; i++) {
-    if (corner_xy[2 * i][1] > corner_xy[2 * i + 1][1]) { /* upside down */
-      float y = corner_xy[2 * i][1];
-      int v = uv[2 * i][1];
-      corner_xy[2 * i][1] = corner_xy[2 * i + 1][1];
-      corner_xy[2 * i + 1][1] = y;
-      uv[2 * i][1] = uv[2 * i + 1][1];
-      uv[2 * i + 1][1] = v;
-    }
     out[8 * i + 0] = corner_xy[2 * i][0];
     out[8 * i + 1] = corner_xy[2 * i][1];
     out[8 * i + 2] = corner_xy[2 * i + 1][0];
@@ -171,12 +163,6 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
     out[8 * i + 7] = uv[2 * i + 1][1];
   }
   return n;
-}
-
-/* cap_piece, for the test: returns the grid row, writes v and part. */
-int mesh_cap_piece(int k, int band, int period, int height, int scroll,
-                   int top, int *out) {
-  return cap_piece(k, band, period, height, scroll, top, &out[0], &out[1]);
 }
 
 /* left, right, top, bottom of a scene of that view (LayerInfo.reset): what

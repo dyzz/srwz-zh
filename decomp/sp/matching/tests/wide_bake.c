@@ -16,7 +16,7 @@ enum {
 };
 typedef struct {
   short need;
-  signed char state, kind; /* EDGE_HOLD, EDGE_MIRROR, 3: rays */
+  signed char state, kind; /* EDGE_HOLD, EDGE_DRAWN, 3: rays */
   short inset, bottom; /* last row, from the centre, on which it must not show */
   short sight; /* of `need`, what a strip a little wider than the picture shows */
 } BakeSide;
@@ -99,7 +99,7 @@ static int bake_side(Icon *s, Transform *pose, const float *x, const float *y,
       return e && e->most * edge_strength(p, vc) < SIXTEENTHS ? BAKE_CLEAR : BAKE_KEEP;
     }
     inset = in;
-    i = in && trunk ? EDGE_MIRROR : EDGE_HOLD;
+    i = in && trunk ? EDGE_DRAWN : EDGE_HOLD;
   }
   o->kind = i;
   o->inset = inset;
@@ -413,10 +413,9 @@ int bake_copies(Sprite *p, int n) {
 
 /* The pieces that carry sprite `from` on past side out[0] of X and out[1] of Y
  * (-1: not past that axis). kind and inset hold all four sides. A held side
- * reaches reach[k] units in one piece, a mirrored one copies[k] units in
- * copies, the last of which may end early. Returns how many. */
+ * reaches reach[k] units in one piece. Returns how many. */
 static int bake_pieces(const Sprite *from, int bank, const int *out, const int *kind,
-                       const int *inset, const int *reach, const int *copies,
+                       const int *inset, const int *reach,
                        BakePiece *to, int max) {
   Icon icon;
   Transform t;
@@ -440,11 +439,7 @@ static int bake_pieces(const Sprite *from, int bank, const int *out, const int *
     plan.line[k][side] = edge_line(o, k, side, (int[2]){0});
     plan.line[k][side] += plan.line[k][side] < (SRC(o, k) & 511) + LEN(o, k) / 2
                               ? plan.inset[k][side] : -plan.inset[k][side];
-    if (kind[2 * k + side] == EDGE_MIRROR) {
-      int unit = LEN(o, k) - plan.inset[k][0] - plan.inset[k][1] - 1;
-      plan.mirror[k][side] = 1;
-      plan.reach[k][side] = unit > 0 ? copies[k] : 0;
-    } else if (kind[2 * k + side] == BAKE_RAYS) {
+    if (kind[2 * k + side] == BAKE_RAYS) {
       rays = 1 + k;
       plan.reach[k][side] = reach[k];
     } else {
@@ -507,19 +502,18 @@ static int bake_pieces(const Sprite *from, int bank, const int *out, const int *
 /* The pieces past the sides `place` for each kind of clock: `clock` is one of
  * the kind, group which answer it has, needs how many lines have to go past
  * each side, most how many pieces it may have. answers: of each group and side
- * {kind, inset}, or -1; first: a clock of each group. Mirrored copies are
- * whole ones, or no more than needed. stats: tinted ramps, too many pieces.
+ * {kind, inset}, or -1; first: a clock of each group. stats: tinted ramps, too many pieces.
  * Returns how many pieces there are; count: of each kind. */
-enum { MOST_COPIES = 12, REPEATS = 500, ROOM = 64 };
+enum { REPEATS = 500, ROOM = 64 };
 int bake_kinds(const Sprite *s, int bank, const int *place, const int (*answers)[4][2], const int *first, int kinds,
-               const int *clock, const int *group, const int (*needs)[4], const int *most, int whole, BakePiece *out,
+               const int *clock, const int *group, const int (*needs)[4], const int *most, BakePiece *out,
                int *count, int *stats) {
   BakePiece *to = out;
   for (int i = 0; i < kinds; i++) {
     const int(*a)[2] = answers[group[i]];
     const Sprite *q = &s[first[group[i]]];
     Sprite from = s[clock[i]];
-    int kind[4], inset[4], reach[2] = {0, 0}, copies[2] = {0, 0}, n;
+    int kind[4], inset[4], reach[2] = {0, 0}, n;
     from.x = from.y = 0;
     from.sx = from.sy = from.rot = 0;
     for (int k = 0; k < 4; k++) {
@@ -527,20 +521,14 @@ int bake_kinds(const Sprite *s, int bank, const int *place, const int (*answers)
       inset[k] = a[k][0] < 0 ? 0 : a[k][1];
     }
     for (int axis = 0; axis < 2; axis++) {
-      int k = 2 * axis + place[axis], need = needs[i][k], unit;
+      int k = 2 * axis + place[axis], need = needs[i][k];
       if (place[axis] < 0 || a[k][0] < 0)
         continue;
       reach[axis] = need < 2040 ? need : 2040;
       if (B_MODE(q->b) == 1 && (q->b & B_REPEAT(axis)) && !(q->b & B_SOLID) && reach[axis] > REPEATS)
         reach[axis] = REPEATS;
-      unit = LEN(q, axis) - inset[2 * axis] - inset[2 * axis + 1] - 1;
-      if (kind[k] == EDGE_MIRROR && unit > 0) {
-        n = (need + unit - 1) / unit;
-        n = n < MOST_COPIES ? n : MOST_COPIES;
-        copies[axis] = whole || need > n * unit ? n * unit : need;
-      }
     }
-    n = bake_pieces(&from, bank, place, kind, inset, reach, copies, to, ROOM);
+    n = bake_pieces(&from, bank, place, kind, inset, reach, to, ROOM);
     if (n < 0)
       stats[n == BAKE_FULL]++;
     n = n < 0 ? 0 : n < most[i] ? n : most[i];
@@ -566,7 +554,7 @@ void bake_decide(const BakeAsked *r, int n, const int *group, int groups, int su
   }
   for (int g = 0; g < groups; g++)
     for (int k = 0; k < 4; k++) {
-      int want = 0, keep = 0, rays = 0, kinds = 0, best = 0, mirrored = 0, at = -1;
+      int want = 0, keep = 0, rays = 0, kinds = 0, best = 0, drawn_out = 0, at = -1;
       out[g][k][0] = out[g][k][1] = -1;
       for (int i = head[g]; i >= 0; i = next[i]) {
         const BakeSide *q = &r[i].full.side[k];
@@ -588,13 +576,13 @@ void bake_decide(const BakeAsked *r, int n, const int *group, int groups, int su
       for (int j = 1; j < kinds; j++)
         best = votes[j].n > votes[best].n ? j : best;
       for (int j = 0; j < kinds; j++)
-        if (votes[j].kind == EDGE_MIRROR && votes[j].inset <= votes[best].inset + 2) {
-          mirrored += votes[j].n;
+        if (votes[j].kind == EDGE_DRAWN && votes[j].inset <= votes[best].inset + 2) {
+          drawn_out += votes[j].n;
           if (at < 0 || votes[j].n > votes[at].n || (votes[j].n == votes[at].n && votes[j].inset > votes[at].inset))
             at = j;
         }
       /* An uneven line is held only while it is too dim to tell. */
-      if (votes[best].kind == EDGE_HOLD && 20 * mirrored >= want)
+      if (votes[best].kind == EDGE_HOLD && 20 * drawn_out >= want)
         best = at;
       out[g][k][0] = votes[best].kind;
       out[g][k][1] = votes[best].inset;
@@ -683,7 +671,7 @@ typedef struct {
   const int *kind;     /* of each clock: its row in first and count, or -1 */
   const int *first, *count;
   const BakePiece *pieces;
-  const u8 *how;       /* of each clock: 1 a side goes on in rays, 2 it folds */
+  const u8 *how;       /* of each clock: 1 a side goes on in rays, 2 from lines within */
   int side[2], over;   /* -1: none; no matter whether 4:3 shows it at the left */
   float most;          /* the GS's range */
 } BakeLay;
@@ -788,8 +776,8 @@ int bake_tracks(const BakeAsked *r, int n, int (*out)[4]) {
 }
 
 /* A copy of a track's records, which come clock by clock, as a case has them.
- * over: a bit for each side that goes on wherever it ends; masked: nothing is folded off;
- * fan: rays, not mirrored copies. plain: what the full screen asks; near: the
+ * over: a bit for each side that goes on wherever it ends; masked: no last lines are left out;
+ * fan: rays, not a picture drawn wider. plain: what the full screen asks; near: the
  * clocks (length of them) where no frame asks anything of a side at 0.8. */
 void bake_ready(const BakeAsked *in, int n, int length, int over, int masked, int fan, BakeAsked *out,
                 BakeSide (*plain)[4], unsigned char (*near)[4], int *at) {
@@ -804,11 +792,11 @@ void bake_ready(const BakeAsked *in, int n, int length, int over, int masked, in
       BakeSide *q = &r->full.side[k], *far = &r->side[k];
       if (over >> k & 1 && (q->state == BAKE_SHOWN || q->state == BAKE_AWAY))
         q->state = BAKE_WANT;
-      if (masked && q->kind == EDGE_MIRROR)
+      if (masked && q->kind == EDGE_DRAWN)
         q->inset = 0;
-      if (fan && q->kind == EDGE_MIRROR)
+      if (fan && q->kind == EDGE_DRAWN)
         q->kind = BAKE_RAYS;
-      if (fan && far->kind == EDGE_MIRROR)
+      if (fan && far->kind == EDGE_DRAWN)
         far->kind = BAKE_RAYS;
       near[r->full.time][k] &= far->state < BAKE_CLEAR;
     }

@@ -11,6 +11,7 @@ from collections import defaultdict
 from test_bindings import native_adapter
 
 HALF169 = 640 / 3
+PAST = {1: 88, 0: 56}  # WIDE_PAST
 
 
 class Sprite(ct.Structure):
@@ -41,15 +42,6 @@ class Mesh:
         n = self.lib.mesh_probe(ct.byref(camera), face, *layer, *shift, half, out, 4096, bounds)
         assert n >= 0, n
         return [tuple(out[8 * i : 8 * i + 8]) for i in range(n)], tuple(bounds)
-
-
-def mirrored_line(d, depth, top, band=None):
-    """Footprint line (from the top, unscrolled) shown d lines past the top
-    or bottom edge in a mirrored repeat of the band lines at the edge."""
-    band = band or depth
-    p, r = divmod(d, band)
-    e = r if p % 2 == 0 else band - 1 - r  # lines in from the edge
-    return e if top else depth - 1 - e
 
 
 def camera(rot=0.0, x=0, y=0, scale=1.0):
@@ -88,9 +80,24 @@ class MeshWideTests(unittest.TestCase):
         # sees past the edge ("inside": cap tiles within the 4:3 bounds).
         cap_top, cap_bottom = opaque and wb[2] < y, opaque and wb[3] > y + depth
         self.assertEqual(len(set(drawn)), len(drawn))
-        inside = [t for t in drawn if (t[3] <= y or t[1] >= y + depth)
-                  and t[1] < nb[3] and t[3] > nb[2] and t[0] < nb[1] and t[2] > nb[0]]
-        wide = drawn
+        wide, caps = [], []
+        for t in drawn:
+            (wide if t[1] >= y - 1e-3 and t[3] <= y + depth + 1e-3 and abs(t[3] - t[1] - (t[7] - t[5])) < 1e-3
+             else caps).append(t)
+        self.assertEqual(bool(caps), cap_top or cap_bottom)
+        caps_left = len(caps)
+        for top, on in ((1, cap_top), (0, cap_bottom)):
+            if on:
+                size = (band or (0, 0))[0 if top else 1] or depth
+                past = max(PAST[top], y - wb[2] if top else wb[3] - y - depth)
+                mine = [t for t in caps if abs((t[3] - t[1]) / (t[7] - t[5]) - 1 - past / size) < 1e-3]
+                caps_left -= len(mine)
+                self.check_cap(mine, top, layer, shift, size, past, wb)
+        self.assertEqual(caps_left, 0)
+        inside = [t for t in caps if (t[1] < y or t[3] > y + depth)
+                  and min(t[3], nb[3]) > (nb[2] if t[1] < y else max(nb[2], y + depth))
+                  and max(t[1], nb[2]) < (nb[3] if t[3] > y + depth else min(nb[3], y))
+                  and t[0] < nb[1] and t[2] > nb[0]]
         rows = defaultdict(list)
         for x0, y0, x1, y1, u0, v0, u1, v1 in wide:
             # Identity pose: one source texel per unit, and the UV phase
@@ -98,22 +105,7 @@ class MeshWideTests(unittest.TestCase):
             self.assertEqual(x1 - x0, u1 - u0)
             s = (int(round(x0)) - x + int(shift[0])) % period
             self.assertEqual(u0, 64 * (s // width) + s % width, (x0, u0, shift))
-            if y0 < y or y1 > y + depth:
-                # A cap: a mirrored repeat of the layer past its edge. On
-                # even passes the UV rows are swapped (upside down).
-                self.assertTrue(y1 <= y or y0 >= y + depth, (y0, y1))
-                top = y1 <= y
-                self.assertTrue(cap_top if top else cap_bottom)
-                k = int(round(y - y1 if top else y0 - y - depth))
-                b = (band or (0, 0))[0 if top else 1] or depth
-                mirrored = not (k // b) % 2
-                self.assertAlmostEqual(v0 - v1 if mirrored else v1 - v0, y1 - y0, places=3)
-                # The line next to the edge, as the reference names it.
-                t = (mirrored_line(k, depth, top, b) + int(shift[1])) % depth
-                near = (v1 if mirrored else v1 - 1) if top else (v0 - 1 if mirrored else v0)
-                self.assertEqual(near, 64 * (t // height) + t % height, (y0, y1, shift))
-            else:
-                self.assertAlmostEqual(y1 - y0, v1 - v0, places=3)
+            self.assertAlmostEqual(y1 - y0, v1 - v0, places=3)
             rows[(round(y0, 2), round(y1, 2))].append((x0, x1))
         self.assertTrue(rows)
         for (y0, y1), spans in rows.items():
@@ -124,19 +116,40 @@ class MeshWideTests(unittest.TestCase):
             self.assertLessEqual(spans[0][0], wb[0])
             self.assertGreaterEqual(spans[-1][1], wb[1])
         bands = sorted(rows)
-        # The rows join without a gap and reach the 16:9 top and bottom on
-        # a capped side; an overlay stops at its own edges.
         for (a0, a1), (b0, b1) in zip(bands, bands[1:]):
             self.assertAlmostEqual(a1, b0, places=3)
-        if cap_top:
-            self.assertLessEqual(bands[0][0], wb[2])
-        else:
-            self.assertGreaterEqual(bands[0][0], y)
-        if cap_bottom:
-            self.assertGreaterEqual(bands[-1][1], wb[3])
-        else:
-            self.assertLessEqual(bands[-1][1], y + depth)
-        return native, wide, inside
+        self.assertGreaterEqual(bands[0][0], y)
+        self.assertLessEqual(bands[-1][1], y + depth)
+        return native, drawn, inside
+
+    def check_cap(self, tiles, top, layer, shift, band, past, wb):
+        """The band's lines, all drawn higher by the same from its inner end on:
+        never upside down, joined, and out to where 16:9 looks."""
+        x, y, width, height, w, h = layer
+        depth = height * h
+        inner = y + band if top else y + depth - band
+        higher = (band + past) / band
+        rows = defaultdict(list)
+        for x0, y0, x1, y1, u0, v0, u1, v1 in tiles:
+            self.assertGreater(v1, v0)
+            self.assertAlmostEqual(y1 - y0, (v1 - v0) * higher, places=2)
+            line = round((y0 - inner) / higher) + (band if top else depth - band)  # of the layer, from its top
+            s = (line + int(shift[1])) % depth
+            self.assertEqual(v0, 64 * (s // height) + s % height)
+            s = (int(round(x0)) - x + int(shift[0])) % (width * w)
+            self.assertEqual(u0, 64 * (s // width) + s % width)
+            rows[round(y0, 2), round(y1, 2)].append((x0, x1))
+        ends = sorted(rows)
+        for (_, a), (b, _) in zip(ends, ends[1:]):
+            self.assertAlmostEqual(a, b, delta=0.02)
+        self.assertAlmostEqual(ends[-1][1] if top else ends[0][0], inner, delta=0.02)
+        self.assertAlmostEqual(ends[0][0] if top else ends[-1][1], y - past if top else y + depth + past, delta=0.02)
+        for spans in rows.values():
+            spans.sort()
+            for (_, a), (b, _) in zip(spans, spans[1:]):
+                self.assertAlmostEqual(a, b, places=3)
+            self.assertLessEqual(spans[0][0], wb[0])
+            self.assertGreaterEqual(spans[-1][1], wb[1])
 
     def test_narrow_footprint_repeats(self):
         # A 192-wide footprint repeats across a window more than twice as
@@ -156,49 +169,21 @@ class MeshWideTests(unittest.TestCase):
             for sy in (0, 13, -70, 260):
                 native, wide, inside = self.check(
                     camera(0.4), 1.0, (-100, -175, 48, 35, 4, 10), (5, sy), opaque)
-                capped = [t for t in wide if t[3] <= -175 or t[1] >= 175]
+                capped = [t for t in wide if t[1] < -175 or t[3] > 175]
                 self.assertEqual(bool(capped), opaque)
                 self.assertFalse(inside)
         # 4:3 already sees past a short layer: its caps reach into the 4:3
         # window and fill what native 4:3 leaves empty there.
-        native, wide, inside = self.check(camera(0.4), 1.0, (-100, -60, 48, 40, 4, 3),
+        native, wide, inside = self.check(camera(0.4), 1.0, (-100, -70, 48, 40, 4, 3),
                                           (5, 13), True)
         self.assertTrue(inside)
 
-    def test_cap_piece_is_a_mirrored_repeat(self):
-        f = self.mesh.lib.mesh_cap_piece
-        f.argtypes = [ct.c_int] * 6 + [ct.c_void_p]
-        out = (ct.c_int * 2)()
-        for height, h in ((32, 1), (40, 3), (16, 5)):
-            depth = height * h
-            for band in sorted({depth, depth - 1, 27, 7, 1} - {0}):
-                if band > depth:
-                    continue
-                for scroll in (0, 7, -13, 3 * depth + 5):
-                    for top in (1, 0):
-                        k = 0
-                        while k < 5 * depth:
-                            row = f(k, band, depth, height, scroll, top, out)
-                            v, part = out
-                            self.assertGreater(part, 0)
-                            self.assertLessEqual(v + part, height)
-                            mirrored = not (k // band) % 2
-                            # Line i of the piece (texture order) is shown
-                            # past the edge at the distance the reference gives.
-                            for i in range(part):
-                                src = row * height + v + i
-                                d = k + (i if mirrored == bool(top) else part - 1 - i)
-                                ref = (mirrored_line(d, depth, top, band) + scroll) % depth
-                                self.assertEqual(src, ref, (height, h, band, scroll, top, k, i))
-                            self.assertEqual((k + part - 1) // band, k // band)
-                            k += part
-
-    def test_caps_mirror_within_the_band(self):
-        # A thin covered band at each edge: the caps repeat only those lines.
+    def test_caps_within_the_band(self):
+        # A thin covered band at each edge: the caps show only those lines.
         for band in ((5, 9), (1, 1), (35, 12)):
             native, wide, _ = self.check(camera(0.5), 1.0, (-100, -150, 48, 35, 4, 9),
                                          (5, 13), True, band)
-            capped = [t for t in wide if t[3] <= -150 or t[1] >= 165]
+            capped = [t for t in wide if t[1] < -150 or t[3] > 165]
             self.assertTrue(capped)
 
     def test_rotated_cameras(self):

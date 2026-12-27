@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 from script_assets import HEAD, commands, parent, require, resource, tracks, walk, words
-from wide_tracks import BOX_SLIDES, HIDDEN, SPRITE, WIDE, lean, read_track, share
+from wide_tracks import BOX_SLIDES, HIDDEN, SPRITE, WIDE, lean, read_track, share, write_track
 
 
 def write_block(head, seqs):
@@ -204,16 +204,18 @@ def same_track(d, a, one, new, b, two, place, sample):
         return False
     if d[p + 1:stop] == new[q + 1:end]:
         return True
-    if i > 0 and d[p + 1] in (128, 129):
+    if i > 0 and d[p + 1] in (128, 129, 130, 131):
         return same_pushed(d, i, p, stop, new, j, q, end, words(d, a, 1)[0] >> 16, sample)
     if d[p + 1] not in (0, 2, 3):
         return False
     rows = []
     for data, n, at, last in ((d, i, p, stop), (new, j, q, end)):
-        blob = lean(bytes(1) + data[at + 1:last], n)
-        keys = read_track(blob, n, 0, len(blob)).copy()
-        keys["s"]["b"] &= ~np.uint32(WIDE)
-        rows.append(keys.tobytes())
+        keys = read_track(data, n, at, last).copy()
+        if keys["commands"].any():
+            return False
+        keys["s"]["b"] &= ~np.uint32(WIDE)  # first: a key may be there for it alone
+        blob = lean(bytes(1) + write_track(keys, data[at + 1]), n)
+        rows.append(read_track(blob, n, 0, len(blob)).tobytes())
     return rows[0] == rows[1]
 
 

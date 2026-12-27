@@ -12,8 +12,9 @@ announce their components. The three discs are laid out at the same time once ev
 nothing is published before that.
 
 A release goes on with the 16:9 display and battles: multilang-<edition>-wide.iso. The battles come out of
-packages made beforehand (build/battle-wide, docs/battle-wide-re1/make_packs.py). SP is meanwhile built once more
-per language to read its text back. When all of that has passed, the built-in music player makes the final disc:
+packages (build/battle-wide). Where one no longer fits the discs or the code that made it, all are made again from
+the three new discs first (docs/battle-wide-re1/make_packs.py). SP is meanwhile built once more per language to read
+its text back. When all of that has passed, the built-in music player makes the final disc:
 multilang-<edition>-release.iso.
 
 Usage: build_multilang.py [--editions original,best,sp] [--release-version 0.5.1]
@@ -48,17 +49,19 @@ def language_python() -> str:
     return os.environ.get(ENV_PYTHON) or (str(local) if local.exists() else sys.executable)
 
 
-def run(name: str, command: list[str]) -> float:
+def run(name: str, command: list[str], but: int = 0) -> bool:
+    """False if the command ends with the exit code `but`; any other failure stops the build."""
     LOGS.mkdir(parents=True, exist_ok=True)
     log = LOGS / f"{name}.log"
     started = time.perf_counter()
     with log.open("wb") as output:
         result = subprocess.run(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT)
     elapsed = time.perf_counter() - started
-    if result.returncode:
+    if result.returncode and result.returncode != but:
         raise SystemExit(f"{name} failed after {elapsed:.2f}s; {log}\n{log.read_text(errors='replace')[-3000:]}")
-    print(f"[{name}] {elapsed:.2f}s", flush=True)
-    return elapsed
+    reason = " " + log.read_text(encoding="utf-8").strip()[-300:] if result.returncode else ""
+    print(f"[{name}] {elapsed:.2f}s{reason}", flush=True)
+    return not result.returncode
 
 
 EARLY_FRONTENDS = ROOT / "work/cache/editions/sp-frontends-early"
@@ -219,21 +222,30 @@ def battle_package(edition: str) -> Path:
     return ROOT / f"build/battle-wide/{edition}.pack"
 
 
-def check_battle(editions: list[str]) -> None:
-    """What a release needs for its 16:9 battles, as far as it can be told before there is a disc."""
-    missing = [str(path) for path in map(battle_package, editions) if not path.is_file()]
-    if missing:
-        raise SystemExit(f"no 16:9 battle data ({', '.join(missing)}): build the discs without --release-version, "
-                         "then run docs/battle-wide-re1/make_packs.py")
+def check_battle(editions: list[str]) -> bool:
+    """Before there is a disc: are the 16:9 battle packages those of today's code? If not, they are made again once
+    the discs are there, which takes all three."""
     run("battle-code", [language_python(), str(ROOT / "tools/widescreen/battle_code.py"), "--check"])
+    fresh = True
     for edition in editions:
         profile = json.loads((ROOT / f"config/editions/{edition}/edition.json").read_text(encoding="utf-8"))
-        check_battle_data(edition, ROOT / profile["source_iso"]["path"], "--tables")
+        fresh &= battle_data_fits(edition, ROOT / profile["source_iso"]["path"], "--tables")
+    if not fresh:
+        require_every_edition(editions)
+    return fresh
 
 
-def check_battle_data(edition: str, disc: Path, *options: str) -> None:
-    run(f"battle-check-{edition}", [language_python(), str(ROOT / "tools/widescreen/battle_data.py"),
-                                    str(disc), str(battle_package(edition)), *options])
+def battle_data_fits(edition: str, disc: Path, *options: str) -> bool:
+    from widescreen.battle_data import STALE
+    package = battle_package(edition)
+    return package.is_file() and run(f"battle-check-{edition}", [
+        language_python(), str(ROOT / "tools/widescreen/battle_data.py"), str(disc), str(package), *options], STALE)
+
+
+def require_every_edition(editions: list[str]) -> None:
+    if set(editions) != {"original", "best", "sp"}:
+        raise SystemExit("the 16:9 battle data has to be made again, which takes the discs of all three editions: "
+                         "build them together, or run docs/battle-wide-re1/make_packs.py")
 
 
 def widescreen(edition: str, disc: Path, output: Path) -> None:
@@ -275,8 +287,7 @@ def main() -> None:
 
 def build_discs(args, editions: list[str], languages: list[str]) -> None:
     started = time.perf_counter()
-    if args.release_version:
-        check_battle(editions)
+    fresh = not args.release_version or check_battle(editions)
     run("text-gates", [language_python(), str(ROOT / "tools/text_gates.py")])
     run("corpus-coverage", [language_python(), str(ZH_HANT / "fill_corpora.py"), "--check"])
     run("check-intertitles", [language_python(), str(ZH_HANT / "author_intertitles.py"), "--check"])
@@ -336,12 +347,19 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
         else:
             assemble(edition, out, args.force_rebuild)
 
+    stale = []                                    # editions whose discs the packages do not fit
+
+    def battles(edition: str) -> None:
+        out = args.out_dir / f"multilang-{edition}.iso"
+        widescreen(edition, out, out.with_name(f"multilang-{edition}-wide.iso"))
+
     def disc(edition: str) -> None:
         finish(edition)
         if args.release_version:
-            out = args.out_dir / f"multilang-{edition}.iso"
-            check_battle_data(edition, out)
-            widescreen(edition, out, out.with_name(f"multilang-{edition}-wide.iso"))
+            if fresh and battle_data_fits(edition, args.out_dir / f"multilang-{edition}.iso"):
+                battles(edition)
+            else:
+                stale.append(edition)
 
     # The three discs are laid out from different inputs into different files: one at a time is only waiting.
     from build_editions import atomic_json  # noqa: F401  (imported once here, not first inside the threads)
@@ -354,6 +372,14 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
             jobs += [pool.submit(build, "sp", language, badge, args.force_rebuild) for language in ("", *languages)]
         for job in jobs:
             job.result()
+
+    if stale:                                     # every disc again: all three battles come from one bake
+        require_every_edition(editions)
+        run("battle-packs", [language_python(), str(ROOT / "docs/battle-wide-re1/make_packs.py"), str(args.out_dir),
+                             "--out", str(battle_package("sp").parent)])
+        with ThreadPoolExecutor(max_workers=len(editions)) as pool:
+            for job in [pool.submit(battles, edition) for edition in editions]:
+                job.result()
 
     def music_player(edition: str) -> None:
         run(f"music-player-{edition}", [

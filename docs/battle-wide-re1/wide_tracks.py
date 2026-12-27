@@ -24,7 +24,6 @@ MODE, ALONGX, REVERSE, FLIP = 0x300, 1 << 10, 1 << 11, {0: 1 << 21, 1: 1 << 20}
 SLIDES = 0xFC       # what blend_key turns evenly into the next key's: among them
 COLOR_SLIDES, BOX_SLIDES, SHAPE_SLIDES = 1 << 3, 1 << 4, 1 << 7  # m[4:]
 WIDE = 1 << 23      # no script uses it; on a hidden picture: 16:9 shows it, on any other: 16:9 does not
-BESIDE = -2         # see write_sequence
 TRACKS = 1023       # the count's and parents' high bits: see script_assets.high
 
 DEFAULT = np.zeros((), SPRITE)
@@ -100,12 +99,16 @@ def keys_of(want, show, times):
     return out[:n].copy() if n else None
 
 
-def for_43(d, i, p, stop):
-    """The same track, for 4:3 only."""
+def for_43(d, i, p, stop, clocks=None):
+    """The same track, for 4:3 only. clocks: only for these, True or False
+    each, which change where the track has a key."""
     keys = read_track(d, i, p, stop).copy()
     require(d[p + 1] in (0, 2, 3) and not keys["commands"].any(), "commands on a picture")
     # Not where it is hidden: there the mark would mean 16:9 alone.
-    keys["s"]["b"] |= np.where(keys["s"]["b"] & np.uint32(HIDDEN), 0, WIDE).astype(np.uint32)
+    mine = keys["s"]["b"] & np.uint32(HIDDEN) == 0
+    if clocks is not None:
+        mine &= clocks[np.minimum(keys["time"], len(clocks) - 1)]
+    keys["s"]["b"] |= np.where(mine, WIDE, 0).astype(np.uint32)
     return write_track(keys, d[p + 1])
 
 
@@ -136,8 +139,7 @@ def is_note(s):
 def write_sequence(d, seq, added, own):
     """The sequence with the tracks `own` ({track: bytes}) in place of its own
     and added[track], [(keys, index of the parent among these, -1 for the
-    picture or BESIDE for the picture's own parent)], right after its picture's
-    track."""
+    picture)], right after its picture's track."""
     start, cam = seq["seq"], seq["cam"]
     head, body, place = b"", [], {}
     for i, p, stop in tracks(d, start, seq["end"]):
@@ -148,7 +150,7 @@ def write_sequence(d, seq, added, own):
         body.append((place[parent(d, start, i, p)] if i else d[p], own.get(i + cam, d[p + 1:stop])))
         base = len(body)
         for keys, under in added.get(i + cam, ()):
-            up = body[place[i]][0] if under == BESIDE else place[i] if under < 0 else base + under
+            up = place[i] if under < 0 else base + under
             body.append((up, write_track(keys)))
     n = len(body)
     require(n <= TRACKS, "track count")

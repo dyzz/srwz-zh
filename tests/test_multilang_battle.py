@@ -18,7 +18,7 @@ EDITIONS = ["original", "best", "sp"]
 class BattleStageTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.stages, self.fail = [], None
+        self.stages, self.fail, self.stale = [], None, set()
         early = self.folder / "early"
         for name, value in {
             "EARLY_FRONTENDS": early, "GO": early / "go", "LOGS": self.folder / "logs",
@@ -35,14 +35,17 @@ class BattleStageTests(unittest.TestCase):
     def package(self, edition):
         return self.folder / f"{edition}.pack"
 
-    def run_stage(self, name, command):
+    def run_stage(self, name, command, but=0):
         self.stages.append((name, command))
+        if but and (name in self.stale or f"{name} {command[-1]}" in self.stale):
+            return False
         if name == self.fail:
             raise SystemExit(f"{name} failed")
         if name.startswith(("widescreen-", "battle-")) and "--replace" in command:
             output = Path(command[4])
             output.write_text(name)
             output.with_suffix(".receipt.json").write_text("{}")
+        return True
 
     def discs(self, version):
         build.build_discs(SimpleNamespace(force_rebuild=False, out_dir=self.folder, release_version=version),
@@ -89,11 +92,37 @@ class BattleStageTests(unittest.TestCase):
             self.discs("1.2.3")
         self.assertFalse([name for name, _ in self.stages if name.startswith("music-player")])
 
-    def test_a_missing_package_stops_the_build_at_once(self):
+    def made_again(self):
+        """The names, after a check that every disc waited for the new packages."""
+        names = self.discs("1.2.3")
+        self.assertEqual(names.count("battle-packs"), 1)
+        packs = names.index("battle-packs")
+        self.assertEqual(dict(self.stages)["battle-packs"][2:], [str(self.folder), "--out", str(self.folder)])
+        self.assertLess(max(names.index(f"assemble-{e}") for e in ("original", "best")), packs)
+        return names, packs
+
+    def test_a_missing_package_is_made_from_the_new_discs(self):
         self.package("best").unlink()
-        with self.assertRaisesRegex(SystemExit, r"best\.pack.*make_packs\.py"):
-            self.discs("1.2.3")
-        self.assertEqual(self.stages, [])
+        names, packs = self.made_again()
+        for edition in EDITIONS:
+            self.assertLess(packs, names.index(f"widescreen-{edition}"))
+            self.assertEqual(names.count(f"battle-{edition}"), 1)
+
+    def test_a_package_of_older_code_is_made_again(self):
+        self.stale = {"battle-check-sp --tables"}
+        names, packs = self.made_again()
+        self.assertLess(packs, min(names.index(f"widescreen-{e}") for e in EDITIONS))
+
+    def test_one_disc_with_other_pictures_means_one_bake_for_all(self):
+        self.stale = {f"battle-check-original {self.package('original')}"}
+        names, packs = self.made_again()
+        for edition in EDITIONS:
+            self.assertGreater(len(names) - names[::-1].index(f"battle-{edition}") - 1, packs)
+
+    def test_one_edition_alone_cannot_make_the_packages(self):
+        self.stale = {"battle-check-sp --tables"}
+        with self.assertRaisesRegex(SystemExit, "all three editions"):
+            build.check_battle(["sp"])
 
     def test_without_the_battles_a_disc_does_not_get_the_final_name(self):
         self.fail = "battle-original"

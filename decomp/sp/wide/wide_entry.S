@@ -24,3 +24,16 @@ wide_mounted_entry:
  move $a0,$s2
  j push_mounted
  move $a1,$s1
+# tick_child, types 130 and 131, 0x3012D8: its call of tick_shadow. s0 = the
+# Shadow, s1 = the Pass, s2 = the AnimNode.
+.globl wide_shadow_entry
+wide_shadow_entry:
+ addiu $sp,$sp,-16
+ sd $ra,0($sp)
+ move $a0,$s2
+ jal push_mounted
+ move $a1,$s1
+ ld $ra,0($sp)
+ move $a0,$s0
+ j tick_shadow
+ addiu $sp,$sp,16

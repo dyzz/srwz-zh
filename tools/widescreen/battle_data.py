@@ -34,11 +34,12 @@ MAKE = "docs/battle-wide-re1/make_packs.py"
 LEVEL = "TWP", "TBG"
 MOVED = "TCI", "TRICMN"
 PLAIN = "TRICMN"  # not compressed
+STALE = 3  # exit code: the package has to be made again
 
 # What decides how a member is baked, by folder; the disc formats in tools/srwz, which only read and write, do not.
 BAKER = {
     "docs/battle-wide-re1": ("bake_wide_*.py", "wide_*.py", "script_assets.py", "tbg.py", "add_background_sky.py",
-                             "write_wide_shots.py", "shots.txt", "cutin-sides.csv", "unit-pushes*.csv",
+                             "write_wide_shots.py", "shots.txt", "cutin-sides.csv", "unit-pushes*.csv", "picture-pushes*.csv", "shadow-pushes*.csv",
                              "wide-mainline.csv", "wide-strips.csv", "wide-unseen.csv", "scan_wide_units.py"),
     "decomp/sp/wide": ("wide.h", "wide_view.h", "rules/*.[ch]"),
     "decomp/sp/matching": ("test_key_streams.py", "test_bindings.py", "sp.h"),
@@ -252,14 +253,15 @@ def main():
     parser.add_argument("package", type=Path)
     parser.add_argument("--tables", action="store_true")
     args = parser.parse_args()
+    disc, common = Disc(args.disc), []            # a broken disc is no fault of the package
+    if not args.tables:
+        from battle import common_copies, language_patches
+        common = [data for _, data in common_copies(disc, language_patches(disc))]
     try:
-        disc, common = Disc(args.disc), []
-        if not args.tables:
-            from battle import common_copies, language_patches
-            common = [data for _, data in common_copies(disc, language_patches(disc))]
         Package(args.package).check(disc, common, tables=args.tables)
     except ValueError as error:
-        raise SystemExit(f"{args.package}: {error}")
+        print(f"{args.package}: {error}", file=sys.stderr)
+        raise SystemExit(STALE)
 
 
 if __name__ == "__main__":

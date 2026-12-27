@@ -164,6 +164,7 @@ def hooks(edition, symbols, layer):
         **call(s["render_actor"] + 0x4D0, "combine_matrix", "place_unit"),
         s["tick_child"] + (0x404 if edition == "sp" else 0x40C):
             (actor + words(0x7E020290), jump(s["wide_mounted_entry"], True) + actor),
+        **call(s["tick_child"] + (0xAD8 if edition == "sp" else 0xB00), "tick_shadow", "wide_shadow_entry"),
     }
 
 
