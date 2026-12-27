@@ -23,6 +23,20 @@ ROUTES={
 
 def words(*v):return struct.pack('<'+'I'*len(v),*v)
 
+def mark_dash_edge(a):
+ # at points at the per-record byte, already cleared by the draw dispatcher.
+ # Only the localized dash at U=480 ends against the unused 8 texels.
+ a.i(0x25,'s0','t8',0)
+ a.i(14,'t8','t8',480)
+ a.branch(5,'t8','zero','edge_done')
+ a.i(15,'zero','t8',0x7000)
+ a.i(0x25,'t8','t8',0x60)
+ a.i(14,'t8','t8',0x8fdd)
+ a.branch(5,'t8','zero','edge_done')
+ a.i(9,'zero','t8',-8)  # GS U uses sixteenths of a texel.
+ a.i(0x28,'at','t8',0)
+ a.label('edge_done')
+
 def vertex_hook(sidecar,offsets,displaced,return_site):
  a=Asm();saved=['at','t3','t4'];a.i(9,'sp','sp',-48)
  for n,r in enumerate(saved):a.i(0x1f,'sp',r,n*16)
@@ -105,6 +119,10 @@ def _build_payload(registry,edition,*,routes=None,shared_selection=True,scene_di
    cjk=cjk_runtime_table(profile,compact_sentinel=compact_dispatch)
    if cjk not in cjk_cache:cjk_cache[cjk]=add(r['name']+'_cjk',cjk)
    letter,digit=profile['glyphs']['A'],profile['glyphs']['3']
+   # Scene profiles have integral baselines. Reuse their zero residual byte
+   # for the signed right-U correction without growing the SP payload.
+   if letter['baselineResidual16'] or digit['baselineResidual16']:
+    raise ValueError('Dash UV sidecar requires integral scene baselines')
    geometry=bytes([letter['height'],digit['height'],letter['yOffset']&255,letter['baselineResidual16']&255,digit['baselineResidual16']&255])
    targets.append((metric_cache[data],cjk_cache[cjk],letter['width'],add(r['name']+'_geometry',geometry)))
   else:
@@ -118,7 +136,7 @@ def _build_payload(registry,edition,*,routes=None,shared_selection=True,scene_di
  if scene_dispatch:
   descriptors=b''.join(words(*CJK_NATIVE[r['scene']],*target) for r,target in zip(routes,targets))+bytes(4 if compact_dispatch else 24)
   options['descriptors']=add('scene_descriptors',descriptors)
-  options['sidecar_precleared']=compact_dispatch
+  options['sidecar_precleared']=True
  draw_entry=add('draw_routes',select(routes,targets,globals_,sidecar,native_draw,generic_draw,'draw',**options))
  measure_entry=add('measure_routes',select(routes,targets,globals_,sidecar,native_measure,generic_measure,'measure',**options))
  patches=[]
@@ -150,6 +168,7 @@ def _build_payload(registry,edition,*,routes=None,shared_selection=True,scene_di
   # Clear the sidecar even when the underline dispatcher bypasses text routing.
   a=Asm();a.i(9,'sp','sp',-32);a.i(0x1f,'sp','at',0);a.i(0x1f,'sp','t8',16)
   a.i(12,'s0','t8',0x3fff);a.r('zero','t8','t8',2,5);a.li('at',sidecar);a.r('at','t8','at',0x21);a.i(0x28,'at','zero',0)
+  if scene_dispatch:mark_dash_edge(a)
   a.i(0x1e,'sp','at',0);a.i(0x1e,'sp','t8',16);a.i(9,'sp','sp',32);a.jump(kw)
   draw_entry=add('draw_entry',a.finish())
   copy_site,restore_site,width_site={'original':(0x2215f4,0x221628,0x22163c),'best':(0x2219b4,0x2219e8,0x2219fc),'sp':(0x22658c,0x2265c0,0x2265d4)}[edition]
@@ -160,7 +179,11 @@ def _build_payload(registry,edition,*,routes=None,shared_selection=True,scene_di
    (width_site,words(0x00022042,0x00641818,0x0283a021),words(*width_code))])
  simple_site=0x13b368+delta;outline_site=0x13af44+delta
  for name,ps,offsets,displaced in [('sprite',simple_site,(-14,2),(0x24840008,0x80e8001c)),('outline',outline_site,(-46,-30,-14,2),(0x80e8001c,0x24840008))]:
-  at=add(name+'_baseline',vertex_hook(sidecar,offsets,displaced,ps+8));patches.append((ps,words(*displaced),words(0x08000000|(at>>2),0)))
+  if scene_dispatch:
+   # a0 points at the final XYZ. Right UV is one word-pair before
+   # it, and also 32 bytes earlier for the four-vertex strip.
+   offsets=(-8,) if name=='sprite' else (-40,-8)
+  at=add(name+('_dash_uv' if scene_dispatch else '_baseline'),vertex_hook(sidecar,offsets,displaced,ps+8));patches.append((ps,words(*displaced),words(0x08000000|(at>>2),0)))
  patches.extend([(site,words(0x8e230024,0xae030014),words(0x08000000|(draw_entry>>2),0)),(loop,bytes.fromhex('00008b9062006011'),words(0x08000000|(measure_entry>>2),0))])
  code_size=len(blob);blob.extend(bytes(c['capacity']-len(blob)))
  sections.extend([dict(name='baseline_sidecar',address=sidecar,size=512),dict(name='selector_globals',address=globals_,size=64 if keyword else 32)])
