@@ -1,7 +1,8 @@
-"""Native SP parenthesis pixels, applied after the locked shared font."""
+"""Prepare native SP parentheses and the full-width dash before sizing the font slot."""
 
 from srwz.codec import decode_production, reencode_changed_suffix
-from srwz.font import sha256_bytes
+from srwz.font import GLYPH_SIZE, decode_glyph, encode_glyph, sha256_bytes
+from srwz.font_rasterizer import full_width_dash
 from srwz.native_parentheses import replace_parenthesis_slots
 from install_font import sp_offsets, VT1_TABLE, FONT_CHUNK, JAPANESE_FONT_SHA256
 
@@ -19,26 +20,46 @@ def native_font(vt1, exe):
     return original
 
 
-def apply_parentheses(vt1, exe, original_vt1, original_exe, assignments, codec):
-    start, end, before = decoded_font(vt1, exe)
+def extend_dash(font, assignments):
+    """The locked SP baseline predates the full-width localized em dash."""
+    targets = [r["glyph_index"] for r in assignments
+               if r["character"] == "—" and r["code"] == "8FDD"]
+    if len(targets) != 1 or any(r["glyph_index"] in targets and r["character"] != "—"
+                                for r in assignments):
+        raise ValueError("missing or shared SP em dash slot")
+    index, = targets
+    pixels = full_width_dash(decode_glyph(font, index))
+    if not any(pixels):
+        raise ValueError("blank SP em dash")
+    start = index * GLYPH_SIZE
+    return font[:start] + encode_glyph(pixels) + font[start + GLYPH_SIZE:]
+
+
+def prepare_font(font, expected_sha256, original_vt1, original_exe, assignments, codec):
+    before = decode_production(font)
+    if sha256_bytes(before.output) != expected_sha256:
+        raise ValueError("SP shared font identity drift")
     after, report = replace_parenthesis_slots(
         before.output, native_font(original_vt1, original_exe), assignments)
-    if report["changed_glyphs"]:
-        packed = reencode_changed_suffix(vt1[start:end], after, **codec,
-                                        max_output_size=end-start, original_result=before)
-        if len(packed) > end-start or decode_production(packed).output != after:
-            raise ValueError("SP parenthesis font slot budget or roundtrip failed")
-        vt1 = vt1[:start] + packed + bytes(end-start-len(packed)) + vt1[end:]
+    extended = extend_dash(after, assignments)
+    report["dash_changed"] = extended != after
+    after = extended
+    # Size the existing, guarded audio relocation from the final compressed font.
+    packed = reencode_changed_suffix(font, after, **codec, original_result=before)
+    if decode_production(packed).output != after:
+        raise ValueError("SP punctuation font roundtrip failed")
     report.update(source_decoded_font_sha256=JAPANESE_FONT_SHA256,
                   decoded_font_sha256=sha256_bytes(after),
                   codes_unchanged=True, renderer_widths_unchanged=True)
-    return vt1, report
+    return packed, report
 
 
 def verify_parentheses(vt1, exe, original_vt1, original_exe, assignments, report):
     actual = decoded_font(vt1, exe)[2].output
     expected, copies = replace_parenthesis_slots(
         actual, native_font(original_vt1, original_exe), assignments)
+    if actual != extend_dash(actual, assignments):
+        raise ValueError("SP em dash does not span its cell")
     if actual != expected or copies["copies"] != report["copies"]:
         raise ValueError("SP native parenthesis pixels differ in final ISO")
     if (sha256_bytes(actual) != report["decoded_font_sha256"] or

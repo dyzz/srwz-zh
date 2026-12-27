@@ -52,7 +52,7 @@ from special_disc.writeback.battle_square_skip import apply_skip
 from special_disc.writeback.instruction_overrides import apply_overrides
 from special_disc.writeback.library_menu import apply_library_menu
 from special_disc.writeback.squad_names import apply_nisv_names
-from parenthesis_glyphs import apply_parentheses
+from parenthesis_glyphs import prepare_font
 from srwz.weapon_detail_parentheses import apply_weapon_detail_parentheses
 from srwz.spirit_cost_templates import apply_spirit_cost_templates
 from srwz.library_body_metrics import apply_library_body_metrics
@@ -322,15 +322,17 @@ def assemble():
     patches[EXE],library_body_metrics_report=apply_library_body_metrics(patches[EXE],'sp')
     patches[EXE],library_optical_metrics_report=apply_library_optical_metrics(patches[EXE],'sp')
     patches[EXE],library_button_labels_report=apply_library_button_labels(patches[EXE],'sp')
-    patches[VT1],patches[EXE],font_relocation_report=replace_font_with_relocation(patches[VT1],patches[EXE],(FONT/'sp-font/font.bin').read_bytes(),font_report['font']['decoded_sha256'])
-    vt=sp_offsets(patches[EXE],VT1_TABLE,len(patches[VT1]));decoded_font=decode_production(patches[VT1][vt[3]:vt[4]]).output
-    require(sha(decoded_font)==font_report['font']['decoded_sha256'],'assembled shared font mismatch')
     font_assignments=[r for key in ('assignments','surface_alias_assignments',
                                   'source_compatibility_assignments') for r in proposal[key]]
-    patches[VT1],parenthesis_report=apply_parentheses(
-        patches[VT1],patches[EXE],read_disc_member(VT1),read_disc_member(EXE),font_assignments,
+    packed_font,parenthesis_report=prepare_font(
+        (FONT/'sp-font/font.bin').read_bytes(),font_report['font']['decoded_sha256'],
+        read_disc_member(VT1),read_disc_member(EXE),font_assignments,
         load_font_profile(ROOT,ROOT/'config/fonts/zh-release-font.json')['codec'])
+    patches[VT1],patches[EXE],font_relocation_report=replace_font_with_relocation(
+        patches[VT1],patches[EXE],packed_font,parenthesis_report['decoded_font_sha256'])
+    vt=sp_offsets(patches[EXE],VT1_TABLE,len(patches[VT1]))
     decoded_font=decode_production(patches[VT1][vt[3]:vt[4]]).output
+    require(sha(decoded_font)==parenthesis_report['decoded_font_sha256'],'assembled SP punctuation font mismatch')
     verify_terrain_names(patches[TERRAIN_MEMBER],patches[EXE],runtime_table,source_table,stored_overrides,font=decoded_font,proposal=proposal)
     verify_weapon_detail_labels(patches[EXE],runtime_table,source_table,stored_overrides,font=decoded_font,proposal=proposal)
     patches[CD],gravion_report=apply_gravion_labels(patches[CD],source_table,stored_overrides,runtime_table)
