@@ -17,7 +17,7 @@ RASTERIZER = {"executable": "magick", "density": 72, "point_size": 22, "hinting"
 @unittest.skipUnless(shutil.which("magick") and FONT.is_file(), "requires ImageMagick and the release font")
 class BatchedRasterTests(unittest.TestCase):
     def test_batches_match_single_glyph_pipeline(self):
-        characters = ["机", "器", "人", " ", "战", "Ａ"]
+        characters = ["机", "器", "人", " ", "战", "Ａ", "—", "-", "ー"]
         batched = font_rasterizer.rasterize_characters("magick", lambda c: FONT, characters, RASTERIZER,
                                                        batch_size=2, workers=2)
         for character in characters:
@@ -25,6 +25,18 @@ class BatchedRasterTests(unittest.TestCase):
                              font_rasterizer.rasterize_character("magick", FONT, character, RASTERIZER), character)
         self.assertTrue(any(batched["机"][0]))
         self.assertFalse(any(batched[" "][0]))
+
+    def test_em_dash_joins_at_cell_edges_only_for_u2014(self):
+        for character in "—-ー":
+            args = font_rasterizer._glyph_arguments(FONT, character, RASTERIZER)
+            raw = font_rasterizer._run_rasterizer(["magick", *args, "gray:-"], character)
+            gray, pixels, _ = font_rasterizer.rasterize_character("magick", FONT, character, RASTERIZER)
+            if character != "—":
+                self.assertEqual(gray, raw)
+                continue
+            self.assertTrue(any(pixels))
+            for x in range(24):
+                self.assertEqual(gray[x::24], raw[12::24])
 
     def test_hinting_switch_changes_rendered_pixels(self):
         off = font_rasterizer.rasterize_character("magick", FONT, "距", RASTERIZER)

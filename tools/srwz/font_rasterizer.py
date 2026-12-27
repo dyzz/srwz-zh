@@ -229,6 +229,22 @@ def _glyph_arguments(
     return command
 
 
+def full_width_dash(gray: bytes) -> bytes:
+    """Extend each centre sample across its row, in either 8-bit or 4-bit pixels."""
+    if len(gray) != GLYPH_WIDTH * GLYPH_HEIGHT:
+        raise FontRasterizerError("invalid em dash canvas")
+    return b"".join(bytes([value]) * GLYPH_WIDTH
+                    for value in gray[GLYPH_WIDTH // 2::GLYPH_WIDTH])
+
+
+def _finish_glyph(gray: bytes, character: str, rasterizer: Mapping) -> bytes:
+    if character == "—":
+        # Continue the em dash through both cell edges. Sampling the centre
+        # column preserves the font's stroke weight and vertical antialiasing.
+        return full_width_dash(gray)
+    return apply_bottom_row_drop(gray, character, rasterizer)
+
+
 def rasterize_character(
     executable: str,
     font_path: Path,
@@ -241,7 +257,7 @@ def rasterize_character(
     if character == " ":
         gray = bytes(GLYPH_WIDTH * GLYPH_HEIGHT)
     else:
-        gray = apply_bottom_row_drop(
+        gray = _finish_glyph(
             _run_rasterizer([executable, *arguments, "gray:-"], character), character, rasterizer)
     pixels = quantize_gray_4bpp(gray)
     return gray, pixels, encode_glyph(pixels)
@@ -300,7 +316,7 @@ def rasterize_characters(
         outputs = list(pool.map(render, batches))
     for batch, output in zip(batches, outputs):
         for index, character in enumerate(batch):
-            gray = apply_bottom_row_drop(output[index * size:(index + 1) * size], character, rasterizer)
+            gray = _finish_glyph(output[index * size:(index + 1) * size], character, rasterizer)
             pixels = quantize_gray_4bpp(gray)
             results[character] = (gray, pixels, encode_glyph(pixels))
     return results
