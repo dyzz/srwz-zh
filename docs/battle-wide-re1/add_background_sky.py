@@ -4,17 +4,14 @@ Takes the decoded TBG member and returns it with one more layer, drawn before
 the others: 3 tiles of 128 x 128 from (-576, -184), repeated sideways like
 every layer. Its texels go into an unused corner of picture 0, so no picture
 is added. Its colour alpha is 0, which draws nothing in 4:3; emit_mesh_wide
-draws such a layer at full alpha (WIDE_ONLY in emit_mesh.c).
-
-usage: add_background_sky.py OUT.bin     (decoded member; game data, keep in work/)
+draws such a layer at full alpha (WIDE_ONLY in emit_mesh_wide.c).
+bake_wide_backgrounds.py calls it.
 """
 import struct
-import sys
-from pathlib import Path
 
 import numpy as np
 
-from script_assets import ROOT, Archive
+from script_assets import ROOT
 from tbg import ENTRY, HEADER, background
 from srwz.tim2 import parse_tim2
 from srwz.tim2_writeback import swizzle_psmt8, unswizzle_psmt8
@@ -60,14 +57,3 @@ def add_sky(data, sky):
     if [m.grid for m in new.layers[1:]] != [m.grid for m in old.layers]:
         raise ValueError("the other layers changed")
     return out
-
-
-def main():
-    data = Archive("TBG").read(SLOT)
-    out = add_sky(data, SKY.read_bytes())
-    Path(sys.argv[1]).write_bytes(out)
-    print(f"{len(data):,} -> {len(out):,} bytes")
-
-
-if __name__ == "__main__":
-    main()

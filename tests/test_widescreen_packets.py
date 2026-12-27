@@ -2,6 +2,7 @@
 import shutil
 import struct
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -332,6 +333,48 @@ class PacketTests(unittest.TestCase):
                                  0x870000000000 | end, 0x1000081FF0)
                 self.assertEqual(self.run_packet(gradient, 4, ed), gradient)
                 self.assertNotEqual(self.run_packet(gradient, 1, ed), gradient)
+
+    def test_disc_switch(self):
+        """The disc's program, its language hooks left out, in 4:3 and in 16:9."""
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / "lang_hook.S").write_text(".set noreorder\n.set noat\n.text\n")
+            (work / "aspect_text.inc").touch()
+            for ed in pnach.SERIAL:
+                quad = 0x821C2C if ed == "sp" else 0x791C2C
+                defs = pnach.graphics_layout(ed)[0] | {"CAPTION_QUAD": quad, "BITMAP_BEZEL": 1,
+                                                       "BUILTIN_BITMAP": 0x7A0010}
+                code, _, sy = pnach.assemble(work, defs, BASE)
+                for wide in (0, 1):
+                    with self.subTest(edition=ed, wide=wide):
+                        self.check_disc_switch(code, sy, quad, wide)
+
+    def check_disc_switch(self, code, sy, quad, wide):
+        def word(name):
+            return struct.unpack("<I", vm.mem_read(sy[name], 4))[0]
+
+        stack, packet = 0x880000, backdrop()
+        vm = Uc(UC_ARCH_MIPS, UC_MODE_MIPS64 | UC_MODE_LITTLE_ENDIAN)
+        vm.mem_map(0, 0x900000)
+        vm.mem_write(BASE, code)
+        vm.mem_write(DATA, packet)
+        vm.mem_write(stack - 64, b"\x55" * 128)
+        vm.mem_write(sy["wide_enabled"], struct.pack("<I", wide))
+        vm.mem_write(sy["menu_size"], struct.pack("<I", 80))
+        vm.reg_write(UC_MIPS_REG_SP, stack)
+        vm.reg_write(UC_MIPS_REG_A0, DATA + len(packet))
+        vm.emu_start(sy["hud_submit"], sy["HUD_SUBMIT"], count=100)
+        self.assertEqual(vm.reg_read(UC_MIPS_REG_PC), sy["HUD_SUBMIT"])
+        self.assertEqual([struct.unpack("<h", vm.mem_read(quad + at, 2))[0] for at in (4, 8, 12, 16)],
+                         [-190, 191, 191, -190] if wide else [-254, 254, 254, -254])
+        self.assertEqual(vm.mem_read(DATA, len(packet)), packet)
+        self.assertEqual(vm.reg_read(UC_MIPS_REG_SP), stack - 48 * wide)
+        if not wide:
+            self.assertEqual(vm.mem_read(stack - 64, 128), b"\x55" * 128)
+            self.assertEqual(word("menu_size"), 0)
+        vm.emu_start(sy["battle_layer"], sy["BATTLE_DRAW"], count=20)
+        self.assertEqual(vm.reg_read(UC_MIPS_REG_PC), sy["BATTLE_DRAW"])
+        self.assertEqual(word("map_drawn"), 4 * wide)
 
     def test_battle_row_period_and_exit(self):
         from unicorn.mips_const import UC_MIPS_REG_A3

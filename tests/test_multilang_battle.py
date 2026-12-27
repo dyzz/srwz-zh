@@ -68,7 +68,7 @@ class BattleStageTests(unittest.TestCase):
             self.assertEqual(battle[4:6], [str(final), str(self.package(edition))])
             self.assertEqual(commands[f"music-player-{edition}"][3:5],
                              [str(final), str(self.folder / f"multilang-{edition}-release.iso")])
-            self.assertEqual(commands[f"battle-check-{edition}"][3], str(self.folder / f"multilang-{edition}.iso"))
+            self.assertEqual(commands[f"battle-check-{edition}"][2], str(self.folder / f"multilang-{edition}.iso"))
         # the step between leaves its receipt only
         self.assertEqual(list(self.folder.glob("*.iso")), [])
         self.assertEqual(len(list(self.folder.glob("multilang-*-wide.receipt.json"))), 3)
@@ -91,7 +91,7 @@ class BattleStageTests(unittest.TestCase):
 
     def test_a_missing_package_stops_the_build_at_once(self):
         self.package("best").unlink()
-        with self.assertRaisesRegex(SystemExit, r"best\.pack with tools/widescreen/battle_data\.py pack"):
+        with self.assertRaisesRegex(SystemExit, r"best\.pack.*make_packs\.py"):
             self.discs("1.2.3")
         self.assertEqual(self.stages, [])
 

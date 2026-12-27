@@ -4,11 +4,10 @@ import argparse
 import functools
 import operator
 import struct
-import subprocess
 import tempfile
 from pathlib import Path
 
-from build import EDITIONS, branch, caption_layout, dual, graphics_layout, reserve, symbols
+from build import EDITIONS, assemble, branch, caption_layout, dual, graphics_layout, reserve
 
 # The small bitmap uses 35 KiB of its existing 40 KiB reservation.
 # HD templates have their own fixed 4 KiB code prefix and shared copy loop.
@@ -53,50 +52,12 @@ def generate(edition, iso, output, *, bitmap=False, hd=False):
 def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
     """Compile against a verified layout, retaining its heap reservation writes."""
     budget = 4096 if hd else CODE_BYTES
-    defs = dict(defs, PNACH_CODE_BYTES=budget)
+    modes = {"PNACH": True, "BITMAP_BEZEL": bitmap, "HD_TEXTURE": hd}
+    defs = dict(defs, PNACH_CODE_BYTES=budget) | {name: 1 for name, on in modes.items() if on}
     writes = dict(writes)
     display = defs["DISPLAY_RETURN"] - 8
-    src = Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp)
-        (work / "wide.inc").write_text(
-            "".join(f".equ {k},{v:#x}\n" for k, v in defs.items())
-        )
-
-        def run(tool, *args):
-            return subprocess.check_output(
-                ["mipsel-linux-gnu-" + tool, *map(str, args)], cwd=work
-            )
-
-        run(
-            "as",
-            "-EL",
-            "-mips3",
-            "-mabi=o64",
-            "--fatal-warnings",
-            "--defsym",
-            "PNACH=1",
-            *(["--defsym", "BITMAP_BEZEL=1"] if bitmap else []),
-            *(["--defsym", "HD_TEXTURE=1"] if hd else []),
-            "-I",
-            src,
-            "-o",
-            "wide.o",
-            src / "viewport.S",
-        )
-        run(
-            "ld",
-            "-EL",
-            f"-Ttext={base:#x}",
-            "-e",
-            hex(base),
-            "-o",
-            "wide.elf",
-            "wide.o",
-        )
-        run("objcopy", "-O", "binary", "-j", ".text", "wide.elf", "wide.bin")
-        payload = (work / "wide.bin").read_bytes()
-        sy = symbols(run("nm", "wide.elf").decode())
+        payload, _, sy = assemble(Path(tmp), defs, base)
     if bitmap and sy["bitmap_pixels"] != base + budget:
         raise ValueError("unexpected bitmap start")
     if len(payload) > budget:

@@ -1,12 +1,19 @@
-"""The battle package restores its members and refuses others."""
+"""The battle package restores its members and refuses others; only what was baked from the disc gets in."""
+from contextlib import redirect_stdout
+import csv
+import importlib.util
+from io import StringIO
 import json
 import lzma
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/widescreen")]
@@ -19,15 +26,15 @@ class PackageTests(unittest.TestCase):
     def setUp(self):
         rows = [b"%05d track of a battle script; " % (i * 7919 % 100_003) for i in range(900)]
         pictures = bytes(i * i >> 3 & 255 for i in range(4096))
-        self.old = [b"".join(rows) + pictures, bytes(64)]
+        self.old = [b"".join(rows) + pictures, bytes(64)]     # the second stays
         self.new = [b"".join(rows[:300] + [b"one that is new "] + rows[300:]) + pictures, bytes(64)]
         self.pictures = len(pictures)
         ends = [0, len(self.new[0]), len(self.new[0]) + 64]
         literals = bytearray()
-        member = data.difference("TRICMN", 0, self.old[0], self.new[0], literals)
+        members = [data.difference("TRICMN", old, new, literals) for old, new in zip(self.old, self.new)]
         self.table = struct.pack("<3I", 0, len(self.old[0]), len(self.old[0]) + 64)
-        index = {"TRICMN": {"segments": data.sha(self.table), "table": ends, "members": [member]}}
-        head = json.dumps(index).encode()
+        index = {"TRICMN": {"segments": data.sha(self.table), "table": ends, "members": members}}
+        head = json.dumps({"sources": data.sources(), "archives": index}).encode()
         with tempfile.NamedTemporaryFile() as f:
             f.write(data.MAGIC + lzma.compress(len(head).to_bytes(4, "little") + head + literals))
             f.flush()
@@ -52,20 +59,112 @@ class PackageTests(unittest.TestCase):
             self.package.patch("TRICMN", b"X" + self.old[0][1:] + self.old[1], self.table)
         with self.assertRaises(ValueError):
             self.package.patch("TRICMN", b"".join(self.old), bytes(12))
+        with self.assertRaisesRegex(ValueError, "TRICMN:1 is not the one"):         # nor one that stays
+            self.package.patch("TRICMN", self.old[0] + b"X" * 64, self.table)
 
     def test_check_names_what_to_bake_again(self):
-        def disc(old, table=self.table):
-            files = {"BTL/TRICMN.BIN": old + self.old[1], "BTL/TRICMN.SEG": table}
+        def disc(old, table=self.table, second=self.old[1]):
+            files = {"BTL/TRICMN.BIN": old + second, "BTL/TRICMN.SEG": table}
             return SimpleNamespace(read=files.__getitem__)
         other = b"X" + self.old[0][1:]
         self.package.check(disc(self.old[0]))
         self.package.check(disc(other), tables=True)
-        with self.assertRaisesRegex(ValueError, r"TRICMN\. Bake them again"):
+        with self.assertRaisesRegex(ValueError, r"TRICMN:0: run .*make_packs\.py"):
             self.package.check(disc(other))
-        with self.assertRaisesRegex(ValueError, r"TRICMN\. Bake them again"):
+        with self.assertRaisesRegex(ValueError, "TRICMN:1: run"):
+            self.package.check(disc(self.old[0], second=b"X" * 64))
+        with self.assertRaisesRegex(ValueError, "TRICMN:0: run"):
             self.package.check(disc(self.old[0]), [other + self.old[1]])
         with self.assertRaisesRegex(ValueError, "another edition"):
             self.package.check(disc(self.old[0], bytes(12)), tables=True)
+
+    def test_check_names_what_the_package_is_older_than(self):
+        disc = SimpleNamespace(read={"BTL/TRICMN.SEG": self.table}.__getitem__)
+        rules, drawing = "docs/battle-wide-re1/wide_cases.py", data.DRAWINGS + "/strips/none.png"
+        self.package.sources[drawing] = "0"                                         # one this checkout has not
+        self.package.check(disc, tables=True)
+        self.package.sources[rules] = "0"
+        with self.assertRaisesRegex(ValueError, rf"older than {rules}: run .*make_packs\.py"):
+            self.package.check(disc, tables=True)
+        del self.package.sources[rules]
+        with self.assertRaisesRegex(ValueError, rules):
+            self.package.check(disc, tables=True)
+
+    def test_a_package_of_the_old_format_is_refused(self):
+        with tempfile.NamedTemporaryFile() as f:
+            f.write(b"SRWZBW01")
+            f.flush()
+            with self.assertRaisesRegex(ValueError, r"make_packs\.py"):
+                data.Package(f.name)
+
+
+@unittest.skipUnless(codec._rust_compressor_path().is_file(), "build the Rust codec first")
+class PackTests(unittest.TestCase):
+    """pack() of a disc with one archive of two members, the first of them changed by the bake."""
+    rows = 2  # of them in the table
+
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(data, "LEVEL", ()))
+        self.enterContext(patch.object(data, "MOVED", ("TRICMN",)))
+        self.old, self.new = [b"a" * 64, b"b" * 64], [b"a" * 64 + b"c" * 16, b"b" * 64]
+        files = {"BTL/TRICMN.BIN": b"".join(self.old), "BTL/TRICMN.SEG": struct.pack("<3I", 0, 64, 128)}
+        self.disc = SimpleNamespace(read=files.__getitem__)
+        (self.folder / "own").mkdir()
+        (self.folder / "own/TRICMN0000.dat").write_bytes(self.new[0])
+
+    def pack(self, **changes):
+        rows = [{"archive": "TRICMN", "member": n, "changed": int(a != b), "sha256": data.sha(b), "note": "",
+                 "old_sha256": data.sha(a)} for n, (a, b) in enumerate(zip(self.old, self.new))]
+        rows[0] |= changes
+        with (self.folder / "own.csv").open("w") as f:
+            writer = csv.DictWriter(f, rows[0])
+            writer.writeheader()
+            writer.writerows(rows[:self.rows])
+        with redirect_stdout(StringIO()):
+            data.pack(self.disc, self.folder / "out.pack", [self.folder / "own"], {"made": "by"})
+        return data.Package(self.folder / "out.pack")
+
+    def test_pack(self):
+        package = self.pack()
+        self.assertEqual(package.sources, {"made": "by"})
+        self.assertEqual(package.patch("TRICMN", b"".join(self.old), self.disc.read("BTL/TRICMN.SEG"))[0], b"".join(self.new))
+
+    def test_what_was_not_baked_from_the_disc_is_refused(self):
+        self.rows = 1                                                               # one that would stay
+        with self.assertRaisesRegex(ValueError, "not baked from this disc: TRICMN:1$"):
+            self.pack()
+        self.rows = 2
+        for changes, message in (
+                ({"old_sha256": data.sha(b"another disc's")}, "not baked from this disc: TRICMN:0$"),
+                ({"sha256": data.sha(b"another bake's")}, "not what its table lists: .*TRICMN0000.dat"),
+                ({"note": "too large"}, "TRICMN:0 cannot be packed: too large"),
+                ({"note": "too many nodes"}, "TRICMN:0 cannot be packed: too many nodes"),
+                ({"archive": "TICI"}, "TICI:0 cannot be packed: its archive stays")):
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.pack(**changes)
+        with self.assertRaises(FileNotFoundError):
+            data.baked([self.folder / "forgotten"])
+        self.assertFalse((self.folder / "out.pack").exists())
+
+
+@unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("PIL") and shutil.which("clang"),
+                     "the baker needs NumPy, Pillow and clang")
+class SourcesTests(unittest.TestCase):
+    def test_every_file_the_baker_uses_is_bound(self):
+        modules = subprocess.run([sys.executable, "-c", "import sys, bake_wide_backgrounds, bake_wide_library\n"
+                                  "print(*(getattr(m, '__file__', None) or '' for m in list(sys.modules.values())), sep='\\n')"],
+                                 cwd=ROOT / "docs/battle-wide-re1", capture_output=True, text=True, check=True).stdout.split("\n")
+        matching = ROOT / "decomp/sp/matching"
+        parts = [name for unit in ("wide_bake", "wide_keys") for name in subprocess.run(
+            ["clang", "-MM", "-I.", "-Ibattle", f"tests/{unit}.c"], cwd=matching, capture_output=True, text=True,
+            check=True).stdout.replace("\\\n", " ").split()[1:]]
+        used = {path.resolve() for path in [*map(Path, filter(None, modules)), *(matching / name for name in parts)]}
+        used = {str(path.relative_to(ROOT)) for path in used if path.is_relative_to(ROOT)}
+        used = {name for name in used if not name.startswith(("tools/", ".venv/"))}
+        # test_turns.py only says where it lies
+        self.assertEqual(used - {"decomp/sp/matching/test_turns.py"},
+                         {name for name in data.sources() if name.endswith((".py", ".c", ".h"))})
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 """Build an ISO with optional widescreen output from a multilingual Z disc, preserving its other features."""
 
 import argparse
-import json
 import hashlib
+import json
 import re
 import struct
 import subprocess
@@ -15,6 +15,7 @@ sys.path.insert(0, str(TOOLS))
 from build_builtin_cheats import MENU_BASE, symbols  # noqa: E402
 from special_disc.vocal_bgm.build_image import make_header_room  # noqa: E402
 from special_disc.iso_relocation import append_members, verify_relocation  # noqa: E402
+from widescreen.disc import HEAPS, LanguagePatch, check_clear, heap_words  # noqa: E402
 from zh_hant import assemble_dual as dual  # noqa: E402
 from zh_hant.editions import EDITIONS, edition_inc  # noqa: E402
 
@@ -38,24 +39,30 @@ def branch(address, link=True):
     return (0x0C000000 if link else 0x08000000) | (address >> 2)
 
 
-def check_variants(source, params, spans):
-    # Both regional patch streams are applied after boot. Reject a write into
-    # either hook site or the new program before producing any output.
+def language_patch(source, lba, sectors):
     with source.open("rb") as stream:
-        for prefix in ("PATCH", "PATCH2"):
-            stream.seek(params[prefix + "_LBA"] * 2048)
-            data = stream.read(params[prefix + "_SECTORS"] * 2048)
-            if data[:4] != b"ZHTP":
-                raise ValueError("language build refers to the wrong patch extents")
-            rows, count = struct.unpack_from("<II", data, 8)
-            pos = 32 + rows * 12
-            for _ in range(count):
-                addr, size = struct.unpack_from("<II", data, pos)
-                if any(addr < end and addr + size > start for start, end in spans):
-                    raise ValueError(
-                        f"regional write overlaps widescreen code at {addr:#x}"
-                    )
-                pos += 8 + size + (-size % 4)
+        stream.seek(lba * 2048)
+        return LanguagePatch(lba, stream.read(sectors * 2048))
+
+
+def tool(name, *args):
+    return subprocess.check_output(["mipsel-linux-gnu-" + name, *map(str, args)], text=True)
+
+
+def assemble(work, defs, origin, *, includes=(), entry=None, hud=None):
+    """viewport.S with `defs`, linked at `origin`: (program, HUD placed at `hud`, symbols)."""
+    source, linked = Path(__file__).with_name("viewport.S"), work / "wide.elf"
+    (work / "wide.inc").write_text("".join(f".equ {k},{v:#x}\n" for k, v in defs.items()))
+    folders = [arg for folder in (work, *includes, source.parent) for arg in ("-I", folder)]
+    tool("as", "-EL", "-mips3", "-mabi=o64", "--fatal-warnings", *folders, "-o", work / "wide.o", source)
+    placed = [f"--section-start=.wide_hud={hud:#x}"] if hud else []
+    tool("ld", "-EL", f"-Ttext={origin:#x}", *placed, "-e", entry or hex(origin), "-o", linked, work / "wide.o")
+
+    def section(name, output):
+        tool("objcopy", "-O", "binary", "-j", name, linked, work / output)
+        return (work / output).read_bytes()
+    return (section(".text", "wide.bin"), section(".wide_hud", "hud.bin") if hud else b"",
+            symbols(tool("nm", linked)))
 
 
 def caption_layout(elf, edition):
@@ -138,37 +145,29 @@ def graphics_layout(edition):
 
 
 def reserve(elf, edition, size_bytes):
-    # These two native heap setup paths and the image-end pointer must agree.
-    if edition == "sp":
-        second, pointer = 0x1410F4, 0x44E734
-    else:
-        second = 0x140644
-        pointer = 0x3F4734 if edition == "best" else 0x3F3FB4
-    pairs = [(0x1001D0, 0x1001D8), (second, second + 12)]
-    base = elf.word(pointer)
-    stock = {"original": 0x789D00, "best": 0x78A500, "sp": 0x81C600}[edition]
-    if base not in (stock, 0x8C0000 if edition == "sp" else 0x7A0000):
+    # The two native heap setup paths and the image-end pointer must agree.
+    heap = HEAPS[edition]
+    base = elf.word(heap.end)
+    if base not in (heap.stock, heap.segment):
         raise ValueError(f"unsupported heap boundary {base:#x}")
     if any(
         v < base + size_bytes and v + size > base for _, _, v, _, _, size, _, _ in elf.loads
     ):
         raise ValueError("payload overlaps a loaded segment")
-    end = base + size_bytes
-    writes = {pointer: end}
-    for hi, lo in pairs:
+    for hi, lo in heap.setup:
         upper, lower = elf.word(hi), elf.word(lo)
         if upper >> 16 != 0x3C04 or lower >> 16 != 0x2484:
             raise ValueError("unrecognized heap initializer")
         old = ((upper & 65535) << 16) + struct.unpack(
             "<h", struct.pack("<H", lower & 65535)
         )[0]
-        if old != base and not (edition == "sp" and old == base - 65536):
+        if old not in (base, base - heap.spare):
             raise ValueError("inconsistent heap boundary")
-        # Keep initialization (including the SP scratch area) above the payload.
-        writes[hi] = 0x3C040000 | ((end + 32768) >> 16)
-        writes[lo] = 0x24840000 | (end & 65535)
-    if edition == "sp" and base != stock:
-        writes[pointer] = end + 65536
+    # Keep initialization (including the SP scratch area) above the payload.
+    end = base + size_bytes
+    writes = heap_words(heap, end)
+    if base == heap.stock:
+        writes[heap.end] = end
     return base, writes
 
 
@@ -256,15 +255,8 @@ def build(edition, source, output, work, lang_build, *, replace=False):
             r"\.equ\s+(\w+),\s*(\w+)", (lang_build / "params.inc").read_text()
         )
     }
-    protected = [(a, a + 4) for a in (*checks, *heap_writes)]
-    protected.extend([(segment_base, segment_base + segment_size), (start, end),
-                      (compass_vector, compass_vector + 4)])
-    check_variants(source, params, protected)
     if extra:
         defs["SHARED_LANG"] = old["lang"]  # existing cheat and language consumers
-    (work / "wide.inc").write_text(
-        "".join(f".equ {k},{v:#x}\n" for k, v in defs.items())
-    )
     (work / "edition.inc").write_text(edition_inc(ed))
     books = {
         k: TOOLS.parent / "config" / folder / "zh-release-font-assignments.json"
@@ -274,15 +266,7 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     (work / "messages.inc").write_text(dual.codebook_messages(books))
     lines = []
     for lang, path in books.items():
-        codes = dict(dual.STOCK_CODES)
-        ledger = json.loads(path.read_text())
-        for group in (
-            "primary_assignments",
-            "surface_alias_assignments",
-            "source_compatibility_assignments",
-        ):
-            for row in ledger[group]:
-                codes.setdefault(row["character"], row["code"])
+        codes = dual.codebook_codes(path)
         items = [
             (f"aspect_label_{lang}", "画面比例：" if lang == "sc" else "畫面比例：")
         ]
@@ -296,44 +280,8 @@ def build(edition, source, output, work, lang_build, *, replace=False):
             lines.append(f"{label}: .byte " + ",".join(map(str, raw + b"\0")))
     (work / "aspect_text.inc").write_text("\n".join(lines) + "\n")
 
-    def tool(name, *args):
-        return subprocess.check_output(
-            ["mipsel-linux-gnu-" + name, *map(str, args)], text=True
-        )
-
-    asm = Path(__file__).with_name("viewport.S")
-    tool(
-        "as",
-        "-EL",
-        "-mips3",
-        "-mabi=o64",
-        "--fatal-warnings",
-        "-I",
-        work,
-        "-I",
-        lang_build,
-        "-I",
-        TOOLS / "zh_hant",
-        "-I",
-        asm.parent,
-        "-o",
-        work / "wide.o",
-        asm,
-    )
-    tool(
-        "ld",
-        "-EL",
-        f"-Ttext={start:#x}",
-        *([f"--section-start=.wide_hud={pixel_base + len(pixels):#x}"] if hud_budget else []),
-        "-e",
-        "lang_hook",
-        "-o",
-        work / "wide.elf",
-        work / "wide.o",
-    )
-    tool("objcopy", "-O", "binary", "-j", ".text", work / "wide.elf", work / "wide.bin")
-    sy = symbols(tool("nm", work / "wide.elf"))
-    payload = (work / "wide.bin").read_bytes()
+    payload, hud, sy = assemble(work, defs, start, includes=(lang_build, TOOLS / "zh_hant"), entry="lang_hook",
+                                hud=pixel_base + len(pixels) if hud_budget else None)
     if len(payload) > end - start:
         raise ValueError("payload exceeds reserved RAM")
     if extra:
@@ -390,6 +338,9 @@ def build(edition, source, output, work, lang_build, *, replace=False):
         *((addr, *target) for addr, target in graphics_hooks.items()),
     ]:
         writes[addr] = branch(sy[label], link)
+    check_clear([language_patch(source, params[p + "_LBA"], params[p + "_SECTORS"]) for p in ("PATCH", "PATCH2")],
+                [*((a, a + 4) for a in (*checks, *writes, compass_vector)),
+                 (segment_base, segment_base + segment_size), (start, end)])
     for address, word in writes.items():
         elf.putw(address, word)
     ph = struct.unpack_from("<I", elf.b, 28)[0]
@@ -397,12 +348,9 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     headers = [struct.unpack_from("<8I", elf.b, ph + 32 * i) for i in range(count)]
     image, _ = make_header_room(elf.b, ph, count, headers)
     segment = descriptor_tag + struct.pack("<II", sy["wide_enabled"], 0) + pixels
-    if hud_budget:
-        tool("objcopy", "-O", "binary", "-j", ".wide_hud", work / "wide.elf", work / "hud.bin")
-        hud = (work / "hud.bin").read_bytes()
-        if not 0 < len(hud) <= hud_budget:
-            raise ValueError("HUD exceeds reserved RAM")
-        segment += hud
+    if hud_budget and not 0 < len(hud) <= hud_budget:
+        raise ValueError("HUD exceeds reserved RAM")
+    segment += hud
     offset = len(image) + (segment_base - len(image)) % 4096
     image.extend(bytes(offset - len(image)) + segment)
     struct.pack_into("<8I", image, ph + 32 * count, 1, offset, segment_base,

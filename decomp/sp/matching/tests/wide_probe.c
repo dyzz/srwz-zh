@@ -36,11 +36,17 @@ int wide_texel(int bank, int m2, int m3, int x, int y, int *out) {
   return info->format * 10000 + info->width;
 }
 
+/* What a frame's pictures ask in the full screen: out has room for 4,096. */
+int bake_frame(const Inst *inst, int n, float face, BakeDraw *out) {
+  int count = frame_asks(inst, n, face, WIDE_HALF169, 0, 0, frame_out);
+  for (int i = 0; i < count; i++)
+    out[i] = frame_out[i].full;
+  return count;
+}
+
 Aim play_aim; /* what wide_figure said of the last frame */
 /* wide_figure for one frame. */
 int figure_frame(const Inst *inst, int n, float face) {
-  if (n > MAXINST)
-    return 0;
   collect(inst, n, face);
   wide_figure(&wide_renderer, scan_bins, &play_aim);
   return play_aim.figure;
@@ -74,31 +80,25 @@ int edge_numbers(int bank, const u8 *m, int axis, int at, int from, int to,
  * gets the track, the rule, the page, the source rectangle. */
 int strip_frame(const Inst *inst, int n, float face, int *out, int max) {
   WideShot view = play_view;
-  int count = n > MAXINST ? 0 : collect(inst, n, face), k, found = 0;
+  int count = collect(inst, n, face), k, found = 0;
   for (k = 0; k < count; k++) {
     Draw *d = &draws[k];
-    Transform t = d->pose;
-    Icon icon;
-    const Sprite *p = &icon.image;
+    const Icon *icon = &scan_icons[k];
+    const Sprite *p = &icon->image;
     float x[4], y[4], dx, dy;
     int rule = 0, side;
-    memset(&icon, 0, sizeof icon);
-    icon.image = d->img;
-    icon.bank = d->bank;
     if (B_TRIANGLE(p->b) || (p->b & B_EXPLICIT) || p->u <= 0 || p->v <= 0)
       continue;
-    t.world.m.f[3][0] += WIDE_CENTRE;
-    t.world.m.f[3][1] += WIDE_CENTRE;
     view.bin = &scan_bins[d->bin];
-    footprint(&t, p->cx, p->cy, p->cx + p->u, p->cy + p->v, x, y);
+    footprint(&scan_poses[k], p->cx, p->cy, p->cx + p->u, p->cy + p->v, x, y);
     if (crosses(p, x, y) != 3)
       continue;
-    if (half_of_strip(&view, &icon, x, y))
+    if (half_of_strip(&view, icon, x, y))
       rule = 1;
-    if (half_of_wash(&view, &icon))
+    if (half_of_wash(&view, icon))
       rule |= 4;
     for (side = 0; side < 2; side++)
-      if (end_of_row(&view, &icon, x, y, side, &dx, &dy))
+      if (end_of_row(&view, icon, x, y, side, &dx, &dy))
         rule |= 2;
     if (!rule || found >= max)
       continue;

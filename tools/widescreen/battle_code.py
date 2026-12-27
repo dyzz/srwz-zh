@@ -1,10 +1,10 @@
 """The 16:9 battle code: compiled once, linked for each disc.
 
 decomp/sp/wide needs the game's own compiler (docker). battle/ holds what it
-made: a relocatable object for Special Disc, one for the original Z and The
-Best, whose structures differ from SP's but not from each other, and a link
-script for each edition. manifest.json binds them to the sources, and a build
-only needs GNU ld.
+made: a relocatable object for Special Disc and one for the original Z and The
+Best, whose structures differ from SP's but not from each other. manifest.json
+binds them to the sources. A build only needs GNU ld, with the addresses of the
+decomp tables.
 
 usage: battle_code.py [--check]
 """
@@ -34,14 +34,12 @@ def digest(path):
 
 
 def sources():
-    paths = [*WIDE.glob("*.[chS]"), *MATCHING.glob("*.h"), *(MATCHING / "battle").glob("*.h"),
-             *(MATCHING / "battle" / name for name in ("symbols.ld", "layout.tsv", "tables.tsv")),
-             *(MAIN / name for name in ("imports.tsv", "layout.tsv", "tables.tsv"))]
+    paths = [*WIDE.glob("*.[chS]"), *MATCHING.glob("*.h"), *(MATCHING / "battle").glob("*.h")]
     return {str(path.relative_to(ROOT)): digest(path) for path in sorted(paths)}
 
 
 def outputs():
-    return {name: digest(PREBUILT / name) for name in sorted({*OBJECTS.values(), *(e + ".ld" for e in OBJECTS)})}
+    return {name: digest(PREBUILT / name) for name in sorted(set(OBJECTS.values()))}
 
 
 def check():
@@ -98,24 +96,24 @@ def compile_code():
             tool("ld", "-EL", "-r", "--no-warn-mismatch", "entry.o", "long.o", *(u + ".o" for u in UNITS),
                  "-o", output, cwd=directory)
             shutil.copyfile(directory / output, PREBUILT / output)
-    for edition in OBJECTS:
-        (PREBUILT / f"{edition}.ld").write_text(
-            "\n".join(f"{name} = {address:#x};" for name, address in addresses(edition).items())
-            + "\nSECTIONS { . = code_base; .code : { *(.text*) *(.rodata*) . = ALIGN(16); wide_data = .;"
-              " *(.data*) *(.sdata*) *(.sbss*) *(.bss*) *(COMMON) . = ALIGN(16); }"
-              " /DISCARD/ : { *(.comment) *(.mwcats*) *(.reginfo) *(.pdr) *(.MIPS*) *(.gnu*) } }\n")
     if sources() != before:
         raise ValueError("the battle sources changed during the build")
     (PREBUILT / "manifest.json").write_text(
         json.dumps({"sources": before, "outputs": outputs()}, indent=1) + "\n")
 
 
+SECTIONS = ("SECTIONS { . = code_base; .code : { *(.text*) *(.rodata*) . = ALIGN(16); wide_data = .;"
+            " *(.data*) *(.sdata*) *(.sbss*) *(.bss*) *(COMMON) . = ALIGN(16); }"
+            " /DISCARD/ : { *(.comment) *(.mwcats*) *(.reginfo) *(.pdr) *(.MIPS*) *(.gnu*) } }\n")
+
+
 def link(edition, base, switch, keep=None):
     """(code, symbols: ours and the game's) for `base`, with `switch` the address of wide_enabled."""
     check()
     with tempfile.TemporaryDirectory() as directory:
-        elf, binary = Path(directory) / "wide.elf", Path(directory) / "wide.bin"
-        tool("ld", "-EL", "-T", PREBUILT / f"{edition}.ld", "--no-warn-mismatch", f"--defsym=code_base={base:#x}",
+        script, elf, binary = (Path(directory) / name for name in ("wide.ld", "wide.elf", "wide.bin"))
+        script.write_text("".join(f"{k} = {v:#x};\n" for k, v in addresses(edition).items()) + SECTIONS)
+        tool("ld", "-EL", "-T", script, "--no-warn-mismatch", f"--defsym=code_base={base:#x}",
              f"--defsym=wide_enabled={switch:#x}", PREBUILT / OBJECTS[edition], "-o", elf)
         tool("objcopy", "-O", "binary", "-j", ".code", elf, binary)
         symbols = {row.split()[2]: int(row.split()[0], 16)
@@ -135,7 +133,7 @@ def jump(target, link=False):
 
 
 def layer_call(symbols):
-    """battle_tick, per layer: jal battle_layer (viewport.S)."""
+    """battle_tick, per layer: jal battle_layer (hud.S)."""
     return symbols["battle_tick"] + 0x480
 
 

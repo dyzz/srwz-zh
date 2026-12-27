@@ -29,13 +29,21 @@ class Strips(unittest.TestCase):
                 self.assertLess(index.max(), len(colours))
 
 
+class Reach(unittest.TestCase):
+    def test_up_and_down(self):
+        """A side may reach above and below its picture."""
+        row = {"rect": (0, 0, 64, 50), "left": 8, "right": 9, "top": 0, "bottom": 0, "up": 5, "down": 7}
+        self.assertEqual(wide_strips.box(row, "left"), (-8, -5, 8, 62))
+        self.assertEqual(wide_strips.box(row, "right"), (64, -5, 9, 62))
+
+
 class FourBits(unittest.TestCase):
     def test_tex2(self):
         """emit_sprite takes every picture for 8-bit until TEX2 says otherwise."""
         s = np.zeros(1, KEYS)["s"][0]
         s["b"], s["u"], s["v"] = 0x13080, 64, 64
         s["m"][0], s["color"][3] = wide_strips.PLAIN, 128
-        row = {"rect": (0, 0, 64, 64), "pads": {}, "right": 8, "up": 0}
+        row = {"rect": (0, 0, 64, 64), "pads": {}, "right": 8, "up": 0, "down": 0}
         for m2, m3, skips in ((None, 0, True), (16, 1, False)):
             part = wide_strips.Part(64, 0, 8, 8, m2, m3, 0, 0, 1)
             q = wide_strips.sprite(row, s, part, lambda _: True, "right")
@@ -46,7 +54,7 @@ class Beside(unittest.TestCase):
     def setUp(self):
         self.s = np.zeros(1, KEYS)["s"][0]
         self.s["u"], self.s["v"], self.s["m"][0], self.s["color"][3] = 64, 64, wide_strips.PLAIN, 128
-        self.row = {"rect": (0, 0, 64, 64), "pads": {}, "left": 8, "right": 8, "up": 0}
+        self.row = {"rect": (0, 0, 64, 64), "pads": {}, "left": 8, "right": 8, "up": 0, "down": 0}
 
     def test_trim(self):
         """Half clear, a part must not lie on the picture's last line too."""

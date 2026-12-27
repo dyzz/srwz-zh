@@ -14,6 +14,7 @@ import numpy as np
 from script_assets import Archive, commands, decode, fmt, parent, require, resource, tracks
 from wide_textures import Textures
 from wide_tracks import compiled
+import write_wide_shots
 
 HALF169 = 1280 / 3  # scene X of the 16:9 edge
 BG = 70, 70, 90
@@ -21,6 +22,7 @@ BG = 70, 70, 90
 
 class Scanner:
     def __init__(self, tmp, name="wide_bake"):
+        require(write_wide_shots.HEADER.read_text() == write_wide_shots.text(), "shot_keys.h: run write_wide_shots.py")
         self.c = compiled(tmp, name)
         for f, a in (
             (self.c.load_seq, [ct.c_char_p, ct.POINTER(ct.c_int), ct.c_void_p, ct.c_char_p, ct.c_int, ct.c_int]),
@@ -30,7 +32,7 @@ class Scanner:
             f.argtypes, f.restype = a, ct.c_int
         p, i, f = ct.c_void_p, ct.c_int, ct.c_float
         self.c.shot_frame.argtypes = [p, i, f, i, f, i, i, p, p]
-        self.c.shot_corners.argtypes = [p, i, f, f, p, i]
+        self.c.shot_corners.argtypes = [p, i, f, p, i]
         self.bound = []
 
     def bind(self, archives):
@@ -60,7 +62,8 @@ class Inst(ct.Structure):
 # slot = member. Banks 0/1 (TRB actors), 7/8 (cut-ins) and 10 (TBA barrier
 # sparks, chosen by the target's barrier type) stay external here.
 TRIPLE = 100  # added to bank 2 of TRICMN 2-4 beside a TWP's own banks
-FRAMES = 3000  # safety cap per top sequence
+FRAMES = 3000  # more than any top sequence has
+INSTS = 48  # MAXINST
 
 
 class Library:
@@ -248,6 +251,7 @@ class Timeline:
                 delta = 0
             root.time += delta
             f += 1
+        require(root.time >= top["length"], "a sequence that does not end")
 
 
 archive = lru_cache(None)(Archive)
@@ -283,8 +287,8 @@ def frame_at(lib, seq, clock):
 
 
 def instances(frame):
-    insts = (Inst * 48)()
-    frame = frame[:48]
+    require(len(frame) <= INSTS, "a frame's parts")
+    insts = (Inst * INSTS)()
     for i, q in enumerate(frame):
         insts[i].handle, insts[i].time, insts[i].owner, insts[i].owner_track = q[:4]
     return insts, len(frame)

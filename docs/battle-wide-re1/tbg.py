@@ -201,25 +201,17 @@ class Background:
                                   : owner.offset + owner.total_size], np.uint8).reshape(-1, 4)
         order = np.array([_csm1_palette_offset(k) for k in range(256)])
         self.luts = [clut[p * 256 + order].astype(np.float32) for p in range(len(clut) // 256)]
-        self.clut = bytes(clut.tobytes())
-        self.pixels, self.raw, self.widths = {}, [], []
+        self.pixels = {}
         for i, p in enumerate(pics):
             raw = data[p.offset + p.header_size : p.offset + p.header_size + p.image_size]
-            self.raw.append(bytes(raw))
-            self.widths.append(p.width)
             self.pixels[i] = np.frombuffer(bytes(unswizzle_psmt8(raw, p.width, p.height)),
                                            np.uint8).reshape(p.height, p.width)
         opaque = [m for m in self.layers if m.blend == 0x44 and (m.rgba[3] >= 128 or wide_only(m))]
         self.top = min(m.y for m in opaque)
         self.bottom = max(m.y + m.h * m.ny for m in opaque)
-        # The outermost backdrop edge whose outer line is covered (under a
-        # quarter clear), on a layer that no earlier layer of its pass
-        # reaches past.
+        # Whether a layer's outer line is under a quarter clear.
         self.covered = {(id(m), top): self.edge_clear(m, top) < 0.25
                         for m in opaque for top in (1, 0)}
-        self.cap_top = min((m.y for m in opaque if self.covered[id(m), 1]), default=None)
-        self.cap_bottom = max((m.y + m.h * m.ny for m in opaque if self.covered[id(m), 0]),
-                              default=None)
         caps = cap_layers(self.layers,
                           lambda m, top: m in opaque and self.covered[id(m), top])
         self.capped = {(id(self.layers[i]), t) for i, t in caps}

@@ -9,7 +9,6 @@ beside the input: from the assembled disc to this one.
 usage: battle.py EDITION INPUT.iso OUTPUT.iso PACKAGE [--replace]     (EDITION: original, best, sp)
 """
 import argparse
-from dataclasses import dataclass
 import hashlib
 import json
 import struct
@@ -23,22 +22,11 @@ sys.path[:0] = [str(TOOLS), str(TOOLS / "widescreen")]
 from battle_code import hooks, layer_call, link, native  # noqa: E402
 from battle_data import LEVEL, MAGIC, Package  # noqa: E402
 from special_disc.iso_relocation import append_members, verify_relocation, verify_untouched  # noqa: E402
+from widescreen.disc import HEAPS, LanguagePatch, check_clear, heap_words  # noqa: E402
 from zh_hant import assemble_dual as dual  # noqa: E402
 
 TAG = b"SRWZAR01"  # build.py's segment: tag, address of wide_enabled, panels, on SP the HUD code
 
-
-@dataclass(frozen=True)
-class Heap:
-    segment: int  # where build.py put its segment, the heap behind it
-    end: int      # the word that says where the heap begins
-    setup: tuple  # lui a0 / addiu a0 with the segment's end
-    spare: int    # what lies between the two
-
-
-MAIN_SETUP = (0x1001D0, 0x1001D8), (0x140644, 0x140650)
-HEAPS = {"original": Heap(0x7A0000, 0x3F3FB4, MAIN_SETUP, 0), "best": Heap(0x7A0000, 0x3F4734, MAIN_SETUP, 0),
-         "sp": Heap(0x8C0000, 0x44E734, ((0x1001D0, 0x1001D8), (0x1410F4, 0x141100)), 0x10000)}
 CUTINS, COMMON = "BTL/TCI.BIN", "BTL/TRICMN.BIN"  # COMMON has translated pictures: a copy per language
 SECTOR = 2048
 HEAP_UNIT = 4096  # vocal_bgm/build_image.py expects the heap whole units after the panels
@@ -50,13 +38,6 @@ def target(word):
 
 def sector_count(size):
     return -(-size // SECTOR)
-
-
-def heap_words(heap, end):
-    words = {heap.end: end + heap.spare}
-    for upper, lower in heap.setup:
-        words |= {upper: 0x3C040000 | (end + 0x8000) >> 16, lower: 0x24840000 | end & 0xFFFF}
-    return words
 
 
 def install_code(edition, data):
@@ -95,39 +76,6 @@ def install_code(edition, data):
     elf.b += bytes(base - segment - size) + code
     struct.pack_into("<2I", elf.b, header + 16, *[base - segment + len(code)] * 2)
     return bytes(elf.b), writes, base, code
-
-
-class LanguagePatch:
-    """A patch the boot code applies for another language: rows that repoint
-    members, then the writes into the executable."""
-
-    def __init__(self, lba, data):
-        self.lba, (_, self.rows, self.records, size, total) = lba, struct.unpack_from("<5I", data, 4)
-        self.data = bytearray(data[:32 + size])
-        if self.sum() != total:
-            raise ValueError("damaged language patch")
-
-    def sum(self):
-        return sum(struct.unpack(f"<{len(self.data) // 4 - 8}I", self.data[32:])) & 0xFFFFFFFF
-
-    def writes(self):
-        at = 32 + 12 * self.rows
-        for _ in range(self.records):
-            address, size = struct.unpack_from("<2I", self.data, at)
-            yield address, address + size
-            at += 8 + size + -size % 4
-
-    def row(self, key):
-        """(offset of its extent in the patch, sector, sectors) of a member's row."""
-        for at in range(32, 32 + 12 * self.rows, 12):
-            row, lba, count = struct.unpack_from("<3I", self.data, at)
-            if row == key:
-                return at + 4, lba, count
-        return None
-
-    def repoint(self, at, lba, count):
-        struct.pack_into("<2I", self.data, at, lba, count)
-        struct.pack_into("<I", self.data, 20, self.sum())
 
 
 def language_patches(disc):
@@ -170,9 +118,7 @@ def build(edition, source, output, package, *, replace=False):
     disc, data, wide = dual.Disc(source), Package(package), wide_receipt(edition, source)
     executable, writes, base, code = install_code(edition, disc.read(exe))
     patches = language_patches(disc)
-    ours = [(a, a + len(b)) for a, b in writes.items()] + [(base, base + len(code))]
-    if any(a < end and start < b for patch in patches for start, end in patch.writes() for a, b in ours):
-        raise ValueError("a language patch writes over the battle code")
+    check_clear(patches, [(base, base + len(code)), *((a, a + len(b)) for a, b in writes.items())])
 
     spots = {}  # what changes in place: sector -> [(offset, bytes)]
     for name in LEVEL:

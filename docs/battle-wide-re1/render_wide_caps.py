@@ -11,16 +11,14 @@ blended with ALPHA_1 in layer order, and the frame is sampled through the
 
 Each PNG: top the 4:3 path seen through the 16:9 frame (black where nothing
 is drawn), bottom emit_mesh_wide; grey ticks mark the 4:3 edges. Caps draw
-across the whole output (the harness checks that nothing narrows
-SCISSOR_1). By default the clock picked keeps 4:3 inside the capped edges;
---inside picks one where 4:3 sees past one, so the caps enter the 4:3
-window.
+across the whole output. By default the clock picked keeps 4:3 inside the
+capped edges; --inside picks one where 4:3 sees past one, so the caps enter
+the 4:3 window.
 """
 
 import argparse
 import ctypes as ct
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -29,40 +27,11 @@ from PIL import Image, ImageDraw
 from wide_player import Scanner, library, media
 from script_assets import ROOT
 from tbg import Background, wide_only
+from test_mesh_wide import HALF169, Mesh, Sprite
 
-MATCHING = ROOT / "decomp/sp/matching"
-HALF169 = 640 / 3
 STRIDE = 256
 SCALE = 2  # output pixels per scene unit (640 x 448 for 4:3)
 W, H = round(2 * HALF169 * SCALE), 224 * SCALE
-FULL = (0, 639)  # SCISSOR_1 columns as recorded
-
-
-class Sprite(ct.Structure):
-    _fields_ = [
-        ("x", ct.c_short), ("y", ct.c_short), ("z", ct.c_short), ("w", ct.c_short),
-        ("sx", ct.c_float), ("sy", ct.c_float), ("rot", ct.c_float),
-        ("color", ct.c_ubyte * 4), ("a", ct.c_uint), ("b", ct.c_uint),
-        ("u", ct.c_short), ("v", ct.c_short), ("du", ct.c_short), ("dv", ct.c_short),
-        ("cx", ct.c_short), ("cy", ct.c_short), ("m", ct.c_ubyte * 8),
-    ]
-
-
-def mesh_lib(folder):
-    path = Path(folder) / "mesh_wide.so"
-    subprocess.run(
-        ["clang", "-std=c11", "-O2", "-I.", "-Ibattle", "-I../wide", "-shared", "-fPIC",
-         "-w", "-ffp-contract=off", "-fno-strict-aliasing", "tests/mesh_wide.c", "-o",
-         str(path)], cwd=MATCHING, check=True)
-    lib = ct.CDLL(str(path))
-    f = ct.c_float
-    lib.mesh_blend.argtypes = [ct.c_int]
-    lib.mesh_setup.argtypes = [ct.c_int]
-    lib.mesh_band.argtypes = [ct.c_int] * 2
-    lib.mesh_probe.argtypes = [ct.POINTER(Sprite), f] + [ct.c_int] * 6 + [
-        f, f, f, ct.POINTER(f), ct.c_int, ct.POINTER(ct.c_short)]
-    lib.mesh_clips.argtypes = [ct.POINTER(ct.c_int), ct.c_int]
-    return lib
 
 
 def tiles(lib, bg, m, cam, face, half):
@@ -77,10 +46,7 @@ def tiles(lib, bg, m, cam, face, half):
                        half, out, cap, bounds)
     if n < 0 or n > cap:
         raise ValueError(f"mesh_probe {n}")
-    clips = (ct.c_int * (2 * cap))()
-    if lib.mesh_clips(clips, cap) != n:
-        raise ValueError("mesh_clips")
-    return [out[8 * i : 8 * i + 8] + [tuple(clips[2 * i : 2 * i + 2])] for i in range(n)]
+    return [out[8 * i : 8 * i + 8] for i in range(n)]
 
 
 def paint(canvas, bg, m, rects, origin, wide):
@@ -89,9 +55,7 @@ def paint(canvas, bg, m, rects, origin, wide):
     if wide and wide_only(m):
         col[3] = 128
     a, b_, c, d = m.blend & 3, m.blend >> 2 & 3, m.blend >> 4 & 3, m.blend >> 6 & 3
-    for x0, y0, x1, y1, u0, v0, u1, v1, clip in rects:
-        if clip != FULL:
-            raise ValueError(f"SCISSOR_1 narrowed to {clip}")
+    for x0, y0, x1, y1, u0, v0, u1, v1 in rects:
         u0, u1, v0, v1 = int(u0), int(u1), int(v0), int(v1)
         lo, hi = min(v0, v1), max(v0, v1)
         cx, cu = divmod(u0, STRIDE)
@@ -185,7 +149,7 @@ def main():
         sc = Scanner(tmp)
         sc.c.view_seq.argtypes = [ct.c_int, ct.c_int, ct.c_float, ct.c_float, ct.c_void_p]
         sc.c.seq_camera.argtypes = [ct.c_int, ct.c_int, ct.POINTER(Sprite)]
-        lib = mesh_lib(tmp)
+        lib = Mesh(tmp).lib
         for case in args.cases:
             slot, archive, twp, bank, seq, face, *clock = case.split(":")
             slot, twp, bank, seq, face = int(slot), int(twp), int(bank), int(seq), float(face)

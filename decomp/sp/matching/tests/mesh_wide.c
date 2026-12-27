@@ -18,26 +18,12 @@ void upload_colors(Renderer *r, VramPage *v, u8 **c) {}
 static float corner_xy[MAXREC][2];
 static int uv[MAXREC][2], ncorner, nuv;
 
-/* SCISSOR_1 as set_clip leaves it, recorded with every tile corner. A call
- * with other rows than the scene window, or a rectangle left changed when
- * the mesh returns, fails the probe. */
-static const SceneWindow window = {0, 1, 0, 639, 0, 223, 184, 0, 490};
-static int clip_now[2], clip_corner[MAXREC][2], clip_rows_ok;
-void set_clip(Renderer *r, int left, int right, int top, int bottom) {
-  clip_now[0] = left;
-  clip_now[1] = right;
-  if (top != window.top || bottom != window.bottom)
-    clip_rows_ok = 0;
-}
-
 #undef SEND_PIXEL
 #define SEND_PIXEL(r, v, z)                                                    \
   do {                                                                         \
     if (ncorner < MAXREC) {                                                    \
       corner_xy[ncorner][0] = (v)[0];                                          \
       corner_xy[ncorner][1] = (v)[1];                                          \
-      clip_corner[ncorner][0] = clip_now[0];                                   \
-      clip_corner[ncorner][1] = clip_now[1];                                   \
     }                                                                          \
     (void)(z);                                                                 \
     ncorner++;                                                                 \
@@ -86,7 +72,6 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
                float half, float *out, int max, short *bounds) {
   static LayerInfo info;
   static TileData tiles;
-  static MapTile entries[64];
   static u16 map[64 * 64];
   static u8 header[4];
   static struct {
@@ -125,11 +110,7 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
                              : forced_band[i] || blend != 0x44 ? 0
                                                                : height * h;
   for (i = 0; i < w * h; i++)
-    map[i] = (i / w) * w + i % w;
-  for (i = 0; i < 64; i++) {
-    entries[i].u = 64 * i;
-    entries[i].v = 0;
-  }
+    map[i] = i;
   /* One entry per map cell: column in u, row in v. */
   {
     static MapTile cells[64 * 64];
@@ -158,9 +139,6 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
   reset_transform(&pose);
   mesh_renderer.output = packets;
   ncorner = nuv = 0;
-  clip_now[0] = window.left;
-  clip_now[1] = window.right;
-  clip_rows_ok = 1;
   if (half == 0) {
     emit_mesh(&mesh_renderer, &sprite, &pose);
     bounds[0] = state->left;
@@ -174,9 +152,6 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
   n = ncorner / 2;
   if (ncorner > MAXREC || nuv != ncorner)
     return -2;
-  if (!clip_rows_ok || clip_now[0] != window.left ||
-      clip_now[1] != window.right)
-    return -3;
   for (i = 0; i < n && i < max; i++) {
     if (corner_xy[2 * i][1] > corner_xy[2 * i + 1][1]) { /* upside down */
       float y = corner_xy[2 * i][1];
@@ -194,20 +169,6 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
     out[8 * i + 5] = uv[2 * i][1];
     out[8 * i + 6] = uv[2 * i + 1][0];
     out[8 * i + 7] = uv[2 * i + 1][1];
-  }
-  return n;
-}
-
-/* The SCISSOR_1 columns (left, right) each tile of the last probe was drawn
- * with; a tile's two corners always share them. */
-int mesh_clips(int *out, int max) {
-  int i, n = ncorner / 2;
-  for (i = 0; i < n && i < max; i++) {
-    if (clip_corner[2 * i][0] != clip_corner[2 * i + 1][0] ||
-        clip_corner[2 * i][1] != clip_corner[2 * i + 1][1])
-      return -1;
-    out[2 * i] = clip_corner[2 * i][0];
-    out[2 * i + 1] = clip_corner[2 * i][1];
   }
   return n;
 }

@@ -5,7 +5,7 @@ HERE = Path(__file__).resolve().parent
 LIST = HERE / "shots.txt"
 HEADER = HERE.parents[1] / "decomp/sp/wide/rules/shot_keys.h"
 NONE = 127       # no highest row: 508, below any picture
-FIXED = -128     # plus 60 (zoom - 1), 3..20; the row then counts in halves
+FIXED = -128     # plus 60 (zoom - 1), 1..20; the row then counts in halves
 LAYERS = {"right": 0, "stretch": 1}  # with an enlargement of 1
 FADES = {"in": 1, "out": 2}  # FIGURE_FADES_*
 
@@ -21,6 +21,8 @@ def focus(kind, rest):
     else:
         zoom = {"zoom": lambda: float(rest[0]), "top": lambda: 4 / 3}[kind]()
         pair = [FIXED + round(60 * (zoom - 1)), round(2 * float(rest[-1]))]
+        if not FIXED < pair[0] <= FIXED + 20:  # find_focus takes others for rows
+            raise ValueError(rest)
     if len(pair) != 2 or not all(-128 <= v <= 127 for v in pair):
         raise ValueError(rest)
     return pair
@@ -44,9 +46,9 @@ def table(values, wide):
     return ",\n".join("    " + ", ".join(values[i:i + wide]) for i in range(0, len(values), wide))
 
 
-def main():
+def text():
     figures, rows = lists()
-    HEADER.write_text(f"""/* Written by docs/battle-wide-re1/write_wide_shots.py from shots.txt. */
+    return f"""/* Written by docs/battle-wide-re1/write_wide_shots.py from shots.txt. */
 
 /* Pictures whose face or machine ends at a 4:3 border, and FIGURE_FADES_* of
  * each. */
@@ -66,9 +68,8 @@ static const u32 focus_keys[FOCUSES] = {{
 #define FOCUS_FIXED -128
 static const s8 focus_rows[FOCUSES][2] = {{
 {table([f"{{{a}, {b}}}" for a, b in rows.values()], 6)}}};
-""")
-    print(len(figures), "figures,", len(rows), "with rows")
+"""
 
 
 if __name__ == "__main__":
-    main()
+    HEADER.write_text(text())

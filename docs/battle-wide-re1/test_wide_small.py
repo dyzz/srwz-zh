@@ -75,7 +75,7 @@ class SmallScenes(unittest.TestCase):
                     if clock not in clocks:
                         continue
                     out = np.zeros((4000, 11), "<f4")
-                    drawn = out[:b.sc.c.shot_corners(*instances(frame), 1.0, 1.0, out.ctypes.data, len(out))]
+                    drawn = out[:b.sc.c.shot_corners(*instances(frame), 1.0, out.ctypes.data, len(out))]
                     added = drawn[drawn[:, 10] == 0, :8]
                     self.assertGreater(len(added), 0, (n, clock))
                     self.assertLess(np.abs(added).max(), 2048, (n, clock))

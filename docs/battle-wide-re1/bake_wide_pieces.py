@@ -15,25 +15,21 @@ down as new type-0 tracks that 4:3 passes over (WIDE_OTHER in wide.h):
             itself is marked for 4:3 only.
   a note    how far a close-up is enlarged and moved, per clock (view_note).
   strips    what was drawn by hand past the border of the pictures listed in
-            wide-strips.csv (wide_strips.py). Their files need no note.
+            wide-strips.csv (wide_strips.py). A sequence that shows one is not
+            enlarged; the other close-ups of its file still are.
 
-wide_cases.py lists what is different in single files.
-
-    bake_wide_pieces.py TWP:N|TCI:N|TICI:N|TRICMN:N ... [--out DIR]
+wide_cases.py lists what is different in single files. bake_wide_library.py
+runs it.
 """
 
-import argparse
 from collections import Counter, defaultdict
 import ctypes as ct
-from pathlib import Path
 import struct
-import sys
-from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from script_assets import HEAD, ROOT, parent, require, sp_number, tracks, words
-from wide_cases import (CASES, FAN, FAR, LEAVE, MASKED, OVER, STRETCH, SURE, VEIL, VIEWS, WRAPS, Again, Aside, Case, Ends, Fold, HOLD, Longer, MIRROR,
+from script_assets import HEAD, parent, require, sp_number, tracks, words
+from wide_cases import (CASES, FAN, FAR, LEAVE, MASKED, OVER, OVER_RIGHT, STRETCH, SURE, VEIL, VIEWS, WRAPS, Again, Aside, Case, Ends, Fold, HOLD, Longer, MIRROR,
                         corner_view, cutin_views, push_at, unit_pushes)
 from wide_files import block, rebuild, require_plain, require_plain_block, require_split, split
 from wide_player import HALF169, TRIPLE, Inst, Library, Scanner, Timeline, archive, common, instances, media, tops
@@ -93,11 +89,9 @@ def scanner(tmp, name="wide_bake"):
     require((c.bake_draw_size(), c.bake_piece_size(), c.shot_view_size(), c.bake_lay_size()) ==
             (DRAW.itemsize, PIECE.itemsize, ct.sizeof(View), ct.sizeof(Lay)), "layouts")
     p, i, f, h = ct.c_void_p, ct.c_int, ct.c_float, ct.c_uint16
-    c.bake_frame.argtypes = [p, i, f, p, i]
     c.bake_ask.argtypes = [p, i, f, f, i]
     c.bake_asked.argtypes = [p]
     c.bake_once.argtypes = [p, i, p]
-    c.bake_pieces.argtypes = [p, i, p, p, p, p, p, p, i]
     c.bake_strays.argtypes = [p, p, p, f]
     c.bake_tried.argtypes = [p, i, p, p, p, p, p, p]
     c.bake_kinds.argtypes = [p, i, p, p, p, i, p, p, p, p, i, p, p, p]
@@ -111,7 +105,7 @@ def scanner(tmp, name="wide_bake"):
     c.bake_copy.argtypes = [p]
     c.bake_copies.argtypes = [p, i]
     c.step_view.argtypes = [p, i, f, i]
-    c.node_matrix.argtypes = [i, i, p]
+    c.node_matrix.argtypes = [p, i, f, i, i, p]
     c.sample_key.argtypes = [p, p, h, h, h, p]
     return sc
 
@@ -380,7 +374,7 @@ class Picture:
     unseen: clocks where 16:9 has none of it. odd: see odd_lines."""
 
     def __init__(self, c, sq, track, recs, how, stats, most, unseen, odd):
-        self.c, self.stats, self.over, self.most = c, stats, how == OVER, most
+        self.c, self.stats, self.over, self.most = c, stats, 1 if how == OVER else 2 if how == OVER_RIGHT else 0, most
         self.tracks = []
         self.s, self.n, self.times = sq.sample(track), sq.length, sq.times(track)
         self.bank = sq.bank
@@ -615,12 +609,13 @@ class Picture:
 class Baker:
     timeline = Timeline
 
-    def __init__(self, tmp, name="wide_bake"):
-        self.sc = scanner(tmp, name)
+    code = "wide_bake"  # of decomp/sp/matching/tests; what is made from this class may need more
+
+    def __init__(self, tmp):
+        self.sc = scanner(tmp, self.code)
         self.common = common()
         self.stages = [media("TRICMN", n)[0] for n in (2, 3, 4)]
-        self.buf, self.pushes = np.zeros(4096, DRAW), unit_pushes()
-        self.drawn, self.views, self.most = wide_strips.listed(), cutin_views(), FAR_MOST[1]
+        self.pushes, self.drawn, self.views = unit_pushes(), wide_strips.listed(), cutin_views()
         self.seen = View.in_dll(self.sc.c, "play_view")  # what the next frame is seen by
         self.start("TWP")
 
@@ -633,16 +628,18 @@ class Baker:
         # The one view of a cut-in, which has no camera.
         self.place = None if name in ("TWP", "TRICMN") else VIEWS["right"] if name == "TICI" else \
             VIEWS["centre"] if self.rows else self.views[twin]
-        self.still = bool(self.rows) and not self.place  # no shot is enlarged
         # Triple attacks fill the screen; what is drawn by hand reaches no further than that.
         self.small = small and name == "TWP" and not self.rows
+        self.most = FAR_MOST[1]
         self.faint = {}  # {(handle, track): the clocks it is half clear}
-        for flag, on in (("bake_still", self.still), ("bake_low", self.case.low),
+        self.art = {}  # {handle: the clocks it shows a picture that is drawn on by hand}, see drawn_in
+        for flag, on in (("bake_still", self.rows and not self.place), ("bake_low", self.case.low),
                          ("play_cutin", self.place and self.place[0] > 1)):
             ct.c_int.in_dll(self.sc.c, flag).value = bool(on)
 
     def library(self, d, blocks):
         self.sc.c.clear_seqs()
+        self.art = {}
         sources = [(d, blocks)] + ([] if self.place else [self.common])
         if self.name == "TWP":
             sources += [(s, [(TRIPLE + n, 0, len(s))]) for n, s in enumerate(self.stages)]
@@ -666,9 +663,8 @@ class Baker:
     def ask(self, frame):
         """Keep what the draws of a frame ask, for once."""
         insts, n = instances(frame)
-        n = self.sc.c.bake_ask(insts, n, HALF169 / 2, HALF169 / 2 / SMALL if self.small else 0,
-                               self.name != "TRICMN")  # see bake_common
-        require(n >= 0, "a frame's draws")
+        self.sc.c.bake_ask(insts, n, HALF169 / 2, HALF169 / 2 / SMALL if self.small else 0,
+                           self.name != "TRICMN")  # see bake_common
 
     def once(self):
         """The records asked, sorted and each once."""
@@ -690,12 +686,28 @@ class Baker:
     def view(self):
         return self.seen.zoom, self.seen.shift, self.seen.lift
 
+    def drawn_in(self, frame):
+        """Does a frame show a picture that is drawn on by hand?"""
+        for handle, time, *_, seq in frame:
+            if handle not in self.art:
+                sq = Sequence(self.sc.c, seq)
+                self.art[handle] = {t for track in range(len(seq["cmds"])) for t, s in enumerate(sq.sample(track))
+                                    if any(wide_strips.holds(row, s) for row in self.rows)}
+            if time in self.art[handle]:
+                return True
+        return False
+
     def play(self, lib, key):
         """(clock, frame, view) of one top sequence; self.seen is set to it."""
-        for k, (clock, frame) in enumerate(self.timeline(lib).play(lib.seq(*key))):
+        def frames():
+            return self.timeline(lib).play(lib.seq(*key))
+
+        # Such a shot fills 16:9 as it is.
+        still = self.rows and not self.place and any(self.drawn_in(frame) for _, frame in frames())
+        for k, (clock, frame) in enumerate(frames()):
             if self.place and self.place[0] == 1:  # shots.txt frames an enlarged one
                 self.look(self.place)
-            elif self.still:
+            elif still:
                 self.look()
             elif key in self.case.corner:
                 self.look(corner_view(*self.case.corner[key], clock))
@@ -753,7 +765,7 @@ class Baker:
         s = sq.sample(track)
         faint = self.faint.get((int(recs["handle"][0]), track), ())
         at, cuts = {int(r["time"]): r["m"] for r in recs}, {}
-        cut = any((t in faint or wide_strips.soft(s[t])) and set(wide_strips.shows(row, s[t], m)) & {"left", "right"}
+        cut = any((t in faint or wide_strips.soft(s[t]) or row["clean"]) and set(wide_strips.shows(row, s[t], m)) & {"left", "right"}
                   for t, m in at.items() for row in self.rows)
         roles = []  # [(want, show)]: the first strip of each clock, the second, ...
         every, w = defaultdict(set), np.zeros((), PIECE)
@@ -779,7 +791,7 @@ class Baker:
             for i, strip in enumerate(laid):
                 if i == len(roles):
                     roles.append((np.zeros(sq.length, SPRITE), np.zeros(sq.length, int)))
-                w["p"] = strip  # not where a corner is out of the GS's range: see Picture.strays
+                w["p"] = strip  # not where a corner is out of the GS's range: see bake_strays
                 off = any(self.sc.c.bake_strays(m, w.tobytes(), view, GS_MOST) for m, view in every[t])
                 roles[i][0][t], roles[i][1][t] = strip, not off
         shown = np.array([any(wide_strips.shows(row, q, at.get(t)) for row in self.rows) for t, q in enumerate(s)])
@@ -820,8 +832,7 @@ class Baker:
         for r in recs:
             t = int(r["time"])
             frame[0].handle, frame[0].time, frame[0].owner = sq.seq["handle"], t, -1
-            self.sc.c.bake_frame(frame, 1, 1.0, self.buf.ctypes.data, len(self.buf))
-            self.sc.c.node_matrix(0, up, m)
+            self.sc.c.node_matrix(frame, 1, 1.0, 0, up, m)
             up_x, up_y = np.array(m[:4]).reshape(2, 2)
             require(abs(up_x[0] * up_y[0] / 4 + up_x[1] * up_y[1]) < 1e-2, "a leaning parent")  # a row is two units
             back = np.linalg.inv(np.array([up_x, up_y]))
@@ -855,8 +866,7 @@ class Baker:
 
         def write(t, far):
             frame[0].handle, frame[0].time, frame[0].owner = seq["handle"], t, -1
-            c.bake_frame(frame, 1, 1.0, self.buf.ctypes.data, len(self.buf))
-            c.node_matrix(0, up, m)
+            c.node_matrix(frame, 1, 1.0, 0, up, m)
             xx, xy, yx, yy = (2, 0, 0, 1) if int(s["b"][t]) & UPRIGHT else m[:4]
             area = xx * yy - xy * yx
             s["cx"][t], s["cy"][t] = round(far * yy / area), round(-far * xy / area)
@@ -973,8 +983,14 @@ class Baker:
             require_split(disc, old, d, blocks)
         lib = self.library(d, blocks)
         recs, views = self.asks(lib)
+        # What is listed by hand for a place the file has not would be lost without a word.
+        met = {(*key, track) for key, seq in lib.seqs.items() if seq["data"] is d
+               for track in np.unique(of(recs, seq["handle"], "handle")["track"]).tolist()}
+        require(self.case.tracks.keys() <= met and self.case.corner.keys() <= set(tops(lib)), "a case that no frame meets")
         if self.rows:
-            d, self.parts = wide_strips.paint(d, blocks, self.rows, *self.seen_strips(lib, recs))
+            seen, ramps = self.seen_strips(lib, recs)
+            require({row["name"] for row in self.rows} <= {row for row, _ in seen}, "a drawing that no frame shows")
+            d, self.parts = wide_strips.paint(d, blocks, self.rows, seen, ramps)
             lib = self.library(d, blocks)  # the scripts are as before
             recs, views = self.asks(lib)
         self.most = FAR_MOST[bool(views)]
@@ -1026,22 +1042,3 @@ class Baker:
         table = archive("TRICMN").read(0)
         ends += [q + len(new) - len(d) for q in words(table, 0, 5)[3:]]
         return struct.pack("<5I", *ends) + table[20:], new
-
-
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("files", nargs="+", metavar="ARCHIVE:N")
-    p.add_argument("--out", type=Path, default=ROOT / "work/analysis/wide-bake")
-    args = p.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory() as tmp:
-        b = Baker(tmp)
-        for file in args.files:
-            name, n = file.split(":")
-            new, stats = b.bake(name, int(n))
-            (args.out / f"{name}{int(n):04d}.dat").write_bytes(new)
-            print(file, len(media(name, int(n))[0]), "->", len(new), {k: v for k, v in stats.items() if v})
-
-
-if __name__ == "__main__":
-    sys.exit(main())

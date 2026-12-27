@@ -35,7 +35,7 @@ import time
 import numpy as np
 
 from bake_wide_pieces import Baker
-from script_assets import ARCHIVES, EDITION, JP, ROOT, members, sp_numbers
+from script_assets import ARCHIVES, DISC, EDITION, ROOT, members, sp_numbers
 from wide_cases import push_at, push_table
 from wide_files import mounts
 from wide_player import BG, HALF169, TRIPLE, Library, Timeline, archive, instances, media, tops
@@ -81,7 +81,7 @@ class Units(Timeline):
 
 def attackers():
     """{TWP: the TRB of the unit whose weapon it is}."""
-    with open(JP, "rb") as f:
+    with open(DISC, "rb") as f:
         def read(name):
             f.seek(members()[name].extent_lba * 2048)
             return np.frombuffer(f.read(members()[name].size), np.uint8)
@@ -93,19 +93,20 @@ def attackers():
     return {n: c.most_common(1)[0][0] for n, c in found.items()}
 
 
-def start(owners):
+def start(owners, folder=None):
     global B, ONLY, OWNERS, TRB, TMP
     TMP = TemporaryDirectory()
-    B, OWNERS, TRB = Baker(TMP.name), owners, archive("TRB")
+    B, OWNERS, TRB = Baker(folder or TMP.name), owners, archive("TRB")
     B.timeline = Units
     ONLY = ct.c_ulonglong.in_dll(B.sc.c, "shot_only")
 
 
-def library(n, target=TARGETS[0]):
-    """The script with its units."""
-    d, blocks = media("TWP", n)
+def library(n, target=TARGETS[0], data=None):
+    """The script with its units. data: in place of the disc's."""
+    d, blocks = media("TWP", n) if data is None else (data, list(archive("TWP").resources(n, data)))
     if not blocks:
         return None
+    B.start("TWP", n)
     B.sc.c.clear_seqs()
     sources = [(d, blocks), B.common] + [(s, [(TRIPLE + k, 0, len(s))]) for k, s in enumerate(B.stages)]
     for member, bank in ((OWNERS.get(n, TARGETS[0]), 0), (target, 1)):
@@ -118,11 +119,11 @@ def shots(lib):
     """(key, its frames as (clock, frame)). Among three attackers the first
     place is enough: the three fire the same units."""
     for key in tops(lib):
-        yield key, ((c, f[:48]) for c, f, _ in B.play(lib, key))
+        yield key, ((c, f) for c, f, _ in B.play(lib, key))
     B.look()
     for key, frames in B.triples(lib):
         if key[2] == 0:
-            yield key, ((c, f[:48]) for c, f in frames)
+            yield key, frames
 
 
 def units(frame):
@@ -214,8 +215,7 @@ def look(frame, other, r):
 
 def node(frame, r):
     m = (ct.c_float * 6)()
-    B.sc.c.bake_frame(*instances(frame), 1.0, B.buf.ctypes.data, len(B.buf))
-    B.sc.c.node_matrix(*frame[r][2:4], m)
+    B.sc.c.node_matrix(*instances(frame), 1.0, *frame[r][2:4], m)
     return m
 
 
@@ -262,10 +262,7 @@ def turns(frame, view, shown, other, how):
 def one(n):
     frames, found, plays = 0, [], {}
     for target in TARGETS:
-        try:
-            lib = library(n, target)
-        except (KeyError, ValueError):
-            break
+        lib = library(n, target)
         if not lib:
             break
         # The attacker is the same each time.

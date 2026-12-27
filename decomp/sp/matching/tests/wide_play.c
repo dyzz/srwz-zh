@@ -83,14 +83,6 @@ int seq_bank(int handle, int bank) {
   return 0;
 }
 
-/* The matrix of a node of the last frame as {xx, xy, yx, yy, x, y}, in GS units from the
- * middle of the screen. */
-void node_matrix(int instance, int track, float *out) {
-  const Transform *t = &poses[instance][track];
-  for (int k = 0; k < 6; k++)
-    out[k] = t->world.m.f[k < 4 ? k / 2 : 3][k % 2];
-}
-
 /* The map-space quadrilateral measure_view sees, per clock. Same facing_transform and corner projection as measure_view, but all four
  * corners are kept so rotated views are exact. Corners are (-half,-112),
  * (half,-112), (-half,112), (half,112), out[2k], out[2k+1] = x, y. */
@@ -232,10 +224,11 @@ static void collect_part(const Inst *inst, int n, int j, float face) {
     /* tick_child draws every type it has no case for. */
     if (i > base && s->kinds[i] != 1 &&
         (s->kinds[i] < 128 || s->kinds[i] > 133) && img.a == 0 &&
-        (!(img.b & WIDE_HIDDEN) || (img.b & WIDE_OTHER)) &&
-        collected < 4096) {
+        (!(img.b & WIDE_HIDDEN) || (img.b & WIDE_OTHER))) {
       Draw *d = &found_draws[collected];
       int bin = (int)(512.0f + pose->world.m.f[3][2]);
+      if (collected == 4096)
+        abort();
       if (img.b & 0x20000000u)
         bin += img.z;
       d->img = img;
@@ -256,6 +249,8 @@ static int collect(const Inst *inst, int n, float face) {
   static Inst last[MAXINST];
   static float last_face;
   static int last_n, order[4096];
+  if (n > MAXINST)
+    abort();
   if (posed && n == last_n && face == last_face && !memcmp(inst, last, n * sizeof *inst))
     return collected;
   memcpy(last, inst, n * sizeof *inst);
@@ -285,6 +280,15 @@ static int collect(const Inst *inst, int n, float face) {
   return collected;
 }
 
+/* The matrix of a node of a frame as {xx, xy, yx, yy, x, y}, in GS units from
+ * the middle of the screen. */
+void node_matrix(const Inst *inst, int n, float face, int instance, int track, float *out) {
+  const Transform *t = &poses[instance][track];
+  collect(inst, n, face);
+  for (int k = 0; k < 6; k++)
+    out[k] = t->world.m.f[k < 4 ? k / 2 : 3][k % 2];
+}
+
 /* The view a frame is seen by. step_view sets it, or the caller. */
 static const WideShot plain = {.at = {.zoom = 1}, .half = WIDE_HALF169};
 WideShot play_view = {.at = {.zoom = 1}, .half = WIDE_HALF169};
@@ -302,7 +306,7 @@ void step_view(const Inst *inst, int n, float face, int first) {
     memset(&last, 0, sizeof last);
     shot_zoom(-1, 1);
   }
-  if (n > MAXINST || !collect(inst, n, face))
+  if (!collect(inst, n, face))
     return;
   wide_figure(&wide_renderer, scan_bins, &now);
   if (play_cutin)
@@ -316,45 +320,76 @@ void step_view(const Inst *inst, int n, float face, int first) {
 
 /* ---- Pictures of whole frames. ---- */
 
-/* The palette texel at (s, t) of a textured draw, 0..1 across its quad:
- * emit_sprite's UV endpoints and CLAMP_1. */
-static int shot_texel(const Icon *q, int bank, float s, float t, float *rgba) {
+/* Where a textured draw takes its texels: emit_sprite's UV endpoints and
+ * CLAMP_1. */
+typedef struct {
+  const Picture *info;
+  const u8 *pixels, *clut;
+  int order;
+  float from[2], span[2];
+  int low[2], high[2], mask[2], fix[2]; /* mask: -1 where it does not repeat */
+} Texels;
+static int shot_source(const Icon *q, int bank, Texels *o) {
   const Sprite *p = &q->image;
   u32 b = p->b;
   Texture *tex = &wide_renderer.textures[bank].slot[p->m[3] & 3];
   TextureEntry *e = &tex->pictures[(p->m[3] >> 2) & 15];
-  Picture *info = e->info;
-  const u8 *clut = tex->palettes[p->m[2] & 7], *pixels = e->pixels, *c;
-  int first[2] = {p->du & 511, p->dv & 511}, last[2], at[2], k;
-  float where[2] = {s, t};
-  if (!info || !clut || !pixels || (info->format != 4 && info->format != 5))
+  int first[2] = {p->du & 511, p->dv & 511}, last[2];
+  o->info = e->info;
+  o->pixels = e->pixels;
+  o->clut = tex->palettes[p->m[2] & 7];
+  o->order = p->m[2] >> 3 & 31;
+  if (!o->info || !o->clut || !o->pixels || (o->info->format != 4 && o->info->format != 5))
     return 0;
   last[0] = b & B_EXPLICIT ? q->right : first[0] + p->u;
   last[1] = b & B_EXPLICIT ? q->bottom : first[1] + p->v;
-  for (k = 0; k < 2; k++) {
-    float from = first[k], to = last[k];
-    if (!(b & B_EXPLICIT) && (b & B_FLIP(k))) {
-      from = last[k];
-      to = first[k];
-    }
-    at[k] = (int)floorf(from + where[k] * (to - from));
-    if (B_MODE(b) == 1 && (b & B_REPEAT(k)))
-      at[k] = (at[k] & (p->m[4 + 2 * k] - 1)) | p->m[5 + 2 * k];
-    else {
-      int low = first[k], high = last[k] - 1;
-      if (B_MODE(b) == 1) {
-        low += p->m[4 + 2 * k];
-        high = last[k] - p->m[5 + 2 * k];
-      }
-      at[k] = at[k] < low ? low : at[k] > high ? high : at[k];
+  for (int k = 0; k < 2; k++) {
+    int back = !(b & B_EXPLICIT) && (b & B_FLIP(k));
+    o->from[k] = back ? last[k] : first[k];
+    o->span[k] = back ? (float)first[k] - last[k] : (float)last[k] - first[k];
+    o->mask[k] = -1;
+    o->fix[k] = 0;
+    o->low[k] = first[k];
+    o->high[k] = last[k] - 1;
+    if (B_MODE(b) == 1 && (b & B_REPEAT(k))) {
+      o->mask[k] = p->m[4 + 2 * k] - 1;
+      o->fix[k] = p->m[5 + 2 * k];
+      o->low[k] = -(1 << 30);
+      o->high[k] = 1 << 30;
+    } else if (B_MODE(b) == 1) {
+      o->low[k] += p->m[4 + 2 * k];
+      o->high[k] = last[k] - p->m[5 + 2 * k];
     }
   }
-  if (at[0] < 0 || at[1] < 0 || at[0] >= info->width || at[1] >= info->height)
-    return 0;
-  c = texel(info, pixels, clut, p->m[2] >> 3 & 31, at[0], at[1]);
-  for (k = 0; k < 4; k++)
-    rgba[k] = c[k];
   return 1;
+}
+
+/* The palette texel at (s, t), 0..1 across the quad; none outside the picture. */
+static const u8 *shot_texel(const Texels *o, float s, float t) {
+  float where[2] = {s, t};
+  int at[2];
+  for (int k = 0; k < 2; k++) {
+    int v = (int)floorf(o->from[k] + where[k] * o->span[k]);
+    v = v < o->low[k] ? o->low[k] : v > o->high[k] ? o->high[k] : v;
+    at[k] = o->mask[k] == -1 ? v : (v & o->mask[k]) | o->fix[k];
+  }
+  if (at[0] < 0 || at[1] < 0 || at[0] >= o->info->width || at[1] >= o->info->height)
+    return 0;
+  return texel(o->info, o->pixels, o->clut, o->order, at[0], at[1]);
+}
+
+/* The columns x0..x1 where from + step * column can lie in 0..1, a pixel over. */
+static void shot_span(float from, float step, int *x0, int *x1) {
+  float a, b;
+  if (fabsf(step) < 1e-7f) {
+    if (from < -0.01f || from > 1.01f)
+      *x1 = *x0 - 1;
+    return;
+  }
+  a = -from / step;
+  b = (1 - from) / step;
+  *x0 = (int)fmaxf(*x0, floorf(fminf(a, b)) - 1);
+  *x1 = (int)fminf(*x1, ceilf(fmaxf(a, b)) + 1);
 }
 
 /* Blend one sprite into an nx by ny RGB picture of x -half..half, with the
@@ -364,7 +399,7 @@ static int shot_texel(const Icon *q, int bank, float s, float t, float *rgba) {
  * to front. */
 #define SHOT_MAX (1024 * 448)
 /* A corner further out than half of this comes in again from the other side. */
-int gs_range = 4096;
+#define GS_RANGE 4096
 static float shot_alpha[SHOT_MAX];
 
 /* Where a point lies in triangle c, c + 1, c + 2 of a strip whose corners the
@@ -382,16 +417,27 @@ static int shot_strip(const float *x, const float *y, int c, float px, float py,
   return 1;
 }
 
-static void shot_paint(const Icon *q, const Transform *pose, int bank, int nx,
-                       int ny, float half, float *rgb) {
+/* The part of the scene a picture shows: columns from x = left on, `wide` units
+ * in all; the rows are always -112..112. planes: how many pictures lie in rgb,
+ * each over another colour. */
+typedef struct {
+  float left, wide;
+  int nx, ny, planes;
+} Canvas;
+static void shot_paint(const Icon *q, const Transform *pose, int bank,
+                       const Canvas *at, float range, float *rgb) {
+  int nx = at->nx, ny = at->ny, deep = 3 * at->planes;
+  float wide = at->wide, left = at->left;
   const Sprite *p = &q->image;
   u32 b = p->b;
   int A = p->m[0] & 3, B = (p->m[0] >> 2) & 3, C = (p->m[0] >> 4) & 3,
       D = (p->m[0] >> 6) & 3, tri = B_TRIANGLE(b), solid = (b & B_SOLID) != 0;
-  float vx[4], vy[4], one[4], two[4], ex, ey, fx, fy, det;
+  float vx[4], vy[4], one[4], two[4], begin[4], ramp[4], ex, ey, fx, fy, det;
   float lx = 1e9f, hx = -1e9f, ly = 1e9f, hy = -1e9f;
-  float range = gs_range * half / (2 * WIDE_HALF169); /* smaller scenes: more */
   int wraps = 0;
+  Texels source;
+  if (!solid && !shot_source(q, bank, &source))
+    return;
   for (int c = 0; c < 4; c++) {
     Vector v = {.v = {p->cx + (c & 1 ? p->u : 0), p->cy + (c & 2 ? p->v : 0), 0, 1}};
     transform_point((Matrix *)&pose->world.m, &v);
@@ -408,71 +454,88 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank, int nx,
              ((b & B_TINT) && !(B_MODE(b) == 2 && !solid) ? p->color[c] : 128);
     two[c] = pose->world.rgba.v[c] * p->m[4 + c];
   }
+  for (int c = 0; c < 4; c++) {
+    int fades = B_MODE(b) == 2;
+    begin[c] = fades && !(b & B_REVERSE) ? two[c] : one[c];
+    ramp[c] = !fades ? 0 : b & B_REVERSE ? two[c] - one[c] : one[c] - two[c];
+  }
   ex = vx[1] - vx[0]; ey = vy[1] - vy[0];
   fx = vx[2] - vx[0]; fy = vy[2] - vy[0];
   det = ex * fy - ey * fx;
   if (fabsf(det) < 1e-6f && !wraps)
     return;
-  int x0 = (int)fmaxf(0, ceilf((lx + half) * nx / (2 * half) - 0.51f));
-  int x1 = (int)fminf(nx - 1, floorf((hx + half) * nx / (2 * half) - 0.51f));
+  int x0 = (int)fmaxf(0, ceilf((lx - left) * nx / wide - 0.51f));
+  int x1 = (int)fminf(nx - 1, floorf((hx - left) * nx / wide - 0.51f));
   int y0 = (int)fmaxf(0, ceilf((ly + 112) * ny / 224.0f - 0.51f));
   int y1 = (int)fminf(ny - 1, floorf((hy + 112) * ny / 224.0f - 0.51f));
-  for (int cy = y0; cy <= y1; cy++)
-    for (int cx = x0; cx <= x1; cx++) {
+  for (int cy = y0; cy <= y1; cy++) {
+    int from = x0, to = x1;
+    if (!wraps) {
+      float dx = left + 0.51f * wide / nx - vx[0], dy = -112 + (cy + 0.51f) * 224.0f / ny - vy[0];
+      shot_span((dx * fy - dy * fx) / det, wide / nx * fy / det, &from, &to);
+      shot_span((ex * dy - ey * dx) / det, wide / nx * -ey / det, &from, &to);
+    }
+    for (int cx = from; cx <= to; cx++) {
       /* A little off the pixel's centre: an edge at a whole unit would run
        * through it, and rounding leave the pixel to neither neighbour. */
-      float dx = -half + (cx + 0.51f) * 2 * half / nx - vx[0];
+      float dx = left + (cx + 0.51f) * wide / nx - vx[0];
       float dy = -112 + (cy + 0.51f) * 224.0f / ny - vy[0];
       float s = (dx * fy - dy * fx) / det, t = (ex * dy - ey * dx) / det;
-      float src[4], coef, *px = rgb + 3 * (cy * nx + cx);
+      float src[4], coef, *px = rgb + deep * (cy * nx + cx);
       if (wraps ? !shot_strip(vx, vy, 0, dx + vx[0], dy + vy[0], &s, &t) &&
                       !shot_strip(vx, vy, 1, dx + vx[0], dy + vy[0], &s, &t)
                 : s < 0 || s >= 1 || t < 0 || t >= 1 || (tri == 1 && s + t > 1) ||
                       (tri == 2 && s + t < 1))
         continue;
-      if (!solid && !shot_texel(q, bank, s, t, src))
-        continue;
+      if (!solid) {
+        const u8 *c = shot_texel(&source, s, t);
+        if (!c)
+          continue;
+        for (int k = 0; k < 4; k++)
+          src[k] = c[k];
+      }
       for (int c = 0; c < 4; c++) {
-        float v = one[c];
-        if (B_MODE(b) == 2) {
-          float w = b & B_ALONGX ? s : t;
-          float r0 = b & B_REVERSE ? one[c] : two[c];
-          v = r0 + ((b & B_REVERSE ? two[c] : one[c]) - r0) * w;
-        }
-        if (solid)
-          src[c] = v;
-        else if (B_TFX(b) != 1)
-          src[c] *= v / 128.0f;
-        if (src[c] > 255)
-          src[c] = 255;
+        float v = begin[c] + ramp[c] * (b & B_ALONGX ? s : t);
+        v = solid ? v : B_TFX(b) != 1 ? src[c] * v / 128.0f : src[c];
+        src[c] = v > 255 ? 255 : v;
       }
       coef = C == 0 ? src[3] : C == 2 ? p->m[1] : shot_alpha[cy * nx + cx];
-      for (int c = 0; c < 3; c++) {
-        float in[4] = {src[c], px[c], 0, 0};
-        float v = (in[A] - in[B]) * coef / 128.0f + in[D];
-        px[c] = v < 0 ? 0 : v > 255 ? 255 : v;
+      coef /= 128.0f;
+      if (coef != 0 || D != 1) {
+        float mine = coef * ((A == 0) - (B == 0)) + (D == 0);
+        float there = coef * ((A == 1) - (B == 1)) + (D == 1);
+        for (int c = 0; c < deep; c++) {
+          float v = src[c % 3] * mine + px[c] * there;
+          px[c] = v < 0 ? 0 : v > 255 ? 255 : v;
+        }
       }
       shot_alpha[cy * nx + cx] =
           (b & 0x8000u) && src[3] < 128 ? src[3] + 128 : src[3]; /* FBA_1 */
     }
+  }
 }
 
 /* Not 0: shot_frame paints only the instances with their bit set. */
 unsigned long long shot_only = 0;
 
+/* How 16:9 sees the frame collected: by its own note, else by play_view. */
+static WideView frame_view(void) {
+  WideView view;
+  view_note(scan_bins, &view);
+  return view.zoom == 1 && view.shift == 0 && view.lift == 0 ? play_view.at : view;
+}
+
 /* One frame over the colour bg, x -half..half, rows -112..112, into
- * rgb[3 * nx * ny]. wide: as 16:9 shows it, by the frame's own note where it
- * has one, else by play_view. */
+ * rgb[3 * nx * ny]. wide: as 16:9 shows it. */
 int shot_frame(const Inst *inst, int n, float face, int wide, float half,
                int nx, int ny, const float *bg, float *rgb) {
   WideView view;
+  Canvas canvas = {-half, 2 * half, nx, ny, 1};
   int count;
-  if (n > MAXINST || nx * ny > SHOT_MAX)
+  if (nx * ny > SHOT_MAX)
     return -1;
   count = collect(inst, n, face);
-  view_note(scan_bins, &view);
-  if (view.zoom == 1 && view.shift == 0 && view.lift == 0)
-    view = play_view.at;
+  view = frame_view();
   for (int i = 0; i < nx * ny; i++)
     shot_alpha[i] = 128;
   for (int i = 0; i < 3 * nx * ny; i++)
@@ -489,24 +552,17 @@ int shot_frame(const Inst *inst, int n, float face, int wide, float half,
       seen.world.m.f[3][0] -= WIDE_CENTRE;
       seen.world.m.f[3][1] -= WIDE_CENTRE;
     }
-    shot_paint(icon, &seen, d->bank, nx, ny, half, rgb);
+    shot_paint(icon, &seen, d->bank, &canvas, GS_RANGE * half / (2 * WIDE_HALF169) /* smaller scenes: more */, rgb);
   }
   return count;
 }
 
 /* Where the corners of what 16:9 draws of a frame lie from the middle of the
- * screen, `scale` its size: x, y of each, then the instance, the track, and 1
- * if it is one of the disc's own. At most max of them. */
-int shot_corners(const Inst *inst, int n, float face, float scale, float *out,
-                 int max) {
-  WideView view;
-  int count, k, c, found = 0;
-  if (n > MAXINST)
-    return -1;
-  count = collect(inst, n, face);
-  view_note(scan_bins, &view);
-  if (view.zoom == 1 && view.shift == 0 && view.lift == 0)
-    view = play_view.at;
+ * screen: x, y of each, then the instance, the track, and 1 if it is one of
+ * the disc's own. At most max of them. */
+int shot_corners(const Inst *inst, int n, float face, float *out, int max) {
+  int count = collect(inst, n, face), k, c, found = 0;
+  WideView view = frame_view();
   for (k = 0; k < count && found < max; k++) {
     const Sprite *p = &draws[k].img;
     Transform moved, *t = placed(&moved, &scan_poses[k], &view);
@@ -515,8 +571,8 @@ int shot_corners(const Inst *inst, int n, float face, float scale, float *out,
     for (c = 0; c < 4; c++) {
       Vector v = {.v = {p->cx + (c & 1 ? p->u : 0), p->cy + (c & 2 ? p->v : 0), 0, 1}};
       transform_point((Matrix *)&t->world.m, &v);
-      out[2 * c] = (v.v[0] - WIDE_CENTRE) * scale;
-      out[2 * c + 1] = (v.v[1] - WIDE_CENTRE) * scale;
+      out[2 * c] = v.v[0] - WIDE_CENTRE;
+      out[2 * c + 1] = v.v[1] - WIDE_CENTRE;
     }
     out[8] = draws[k].inst;
     out[9] = draws[k].track;

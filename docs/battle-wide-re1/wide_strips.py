@@ -11,16 +11,18 @@ stay in work/. For bake_wide_pieces.py:
 Column `half`: from that row on a side is stored at half its size and drawn
 twice as large, for smooth shading in a file with little room. `four`,
 side:row:palette: from that row on the side goes into the 4-bit picture
-instead, in the 16 colours it has most, laid in a palette row nothing reads. `up`: how
-many rows above the picture its left and right sides begin. `free`: a part of
+instead, in the 16 colours it has most, laid in a palette row nothing reads. `up`,
+`down`: how many rows above and below the picture its left and right sides
+reach. `clean`: 16:9 leaves out the picture's `pads` and the line before them,
+which show specks of the art next to it. `free`: a part of
 the picture itself that is clear and gets drawn too. `inside`: the sides go
 while 4:3 shows where the picture ends.
 
 A key that shows less than the whole picture, as in a zoom, first goes on with
 the rest of it, unless 4:3 shows that end.
 
-A shot whose pictures all go on by themselves needs no enlargement, so the
-files listed here have none.
+A shot whose pictures all go on by themselves needs no enlargement, so those
+that show a picture listed here have none (Baker.drawn_in).
 """
 from collections import Counter, defaultdict, namedtuple
 import csv
@@ -40,7 +42,7 @@ SIDES = "left", "right", "top", "bottom"
 PLAIN = 0x44  # ALPHA_1 of a plain blend
 Part = namedtuple("Part", "x y w h m2 m3 u v size")  # x, y from the picture's corner; m2 None: the picture's
 SHADE, RUN = 2, 5  # how far off, and for how many rows, a seam has to be
-LEAST = 0.6  # of the picture a key has to show to be taken for it
+LEAST = 0.5  # of the picture a key has to show to be taken for it
 CROP = 80  # and what it may leave out on a side
 
 
@@ -53,7 +55,8 @@ def listed():
             r["pads"] = {k: int(v) for k, v in (q.split(":") for q in r["pads"].split())}
             r.update((k, int(r[k])) for k in SIDES)
             r["half"] = int(r["half"] or 9999)
-            r["up"] = int(r["up"] or 0)
+            r["up"], r["down"] = int(r["up"] or 0), int(r["down"] or 0)
+            r["clean"] = r["clean"] == "on"
             r["free"] = tuple(map(int, r["free"].split(","))) if r["free"] else None
             r["inside"] = r["inside"] == "off"
             r["four"] = [(q[0], int(q[1]), int(q[2])) for q in (v.split(":") for v in r["four"].split())]
@@ -62,16 +65,23 @@ def listed():
     return dict(out)
 
 
+def holds(row, s):
+    """Does a key show this picture, or most of it?"""
+    b, m3 = int(s["b"]), int(s["m"][3])
+    if b & (HIDDEN | SOLID | EXPLICIT) or (m3 ^ int(row["texture"][2:], 16)) & 63:
+        return False
+    x0, y0, w0, h0 = row["rect"]
+    x, y, w, h = source(s)
+    return x >= x0 and y >= y0 and x + w <= x0 + w0 + 3 and y + h <= y0 + h0 + 3 and w >= LEAST * w0 and h >= LEAST * h0
+
+
 def shows(row, s, m=None):
     """The drawn sides that a key goes on with, if it shows this picture. m:
     where it hangs; a side it leaves out in part counts if 4:3 cuts it."""
-    b, m3 = int(s["b"]), int(s["m"][3])
-    if b & (HIDDEN | SOLID | EXPLICIT) or (m3 ^ int(row["texture"][2:], 16)) & 63:
+    if not holds(row, s):
         return ()
     x0, y0, w0, h0 = row["rect"]
     x, y, w, h = source(s)
-    if x < x0 or y < y0 or x + w > x0 + w0 + 3 or y + h > y0 + h0 + 3 or w < LEAST * w0 or h < LEAST * h0:
-        return ()
     near = [CROP if m is not None and not ends_inside(s, m, k) else 0 for k in ("left", "right")]
     ends = x - x0 <= near[0], x0 + w0 - x - w <= near[1], y == y0, y + h >= y0 + h0
     return tuple(k for k, on in zip(SIDES, ends) if on and row[k])
@@ -100,8 +110,8 @@ def box(row, side):
     if side == "free":
         return row["free"]
     _, _, w, h = row["rect"]
-    n, up = row[side], row["up"]
-    return {"left": (-n, -up, n, h + up), "right": (w, -up, n, h + up), "top": (0, -n, w, n), "bottom": (0, h, w, n)}[side]
+    n, up, tall = row[side], row["up"], row["up"] + h + row["down"]
+    return {"left": (-n, -up, n, tall), "right": (w, -up, n, tall), "top": (0, -n, w, n), "bottom": (0, h, w, n)}[side]
 
 
 def ends_inside(s, m, side):

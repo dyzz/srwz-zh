@@ -25,6 +25,9 @@ JP = ROOT.parent / "srwz-zh/build/iso/sources" / {
     "sp": "Super Robot Taisen Z - Special Disc [J].iso", "original": "original.iso", "best": "best.iso"}[EDITION]
 # The disc the archives are read from; a Chinese one where it has other members.
 DISC = Path(os.environ.get("SRWZ_DISC", JP))
+# To look at what was baked before it is on a disc: the folder of bake_wide_library.py --files, whose members stand
+# in for the disc's. Or some, with a colon between: the first that has a member gives it.
+BAKED = [Path(p) for p in os.environ.get("SRWZ_BAKED", "").split(os.pathsep) if p]
 
 
 def require(ok, where):
@@ -77,7 +80,8 @@ class Archive:
         require(
             directory.size == 4 * len(self.offsets)
             and self.offsets[0] == 0
-            and self.offsets[-1] == blob.size,
+            # The Chinese discs keep the other languages' copies behind it.
+            and (self.offsets[-1] == blob.size or name == "TRICMN" and self.offsets[-1] < blob.size),
             "archive bounds",
         )
         require(
@@ -91,6 +95,9 @@ class Archive:
 
     def read(self, index):
         require(0 <= index < len(self.offsets) - 1, "archive index")
+        for folder in BAKED:
+            if (baked := folder / f"{self.name}{index:04d}.dat").exists():
+                return baked.read_bytes()
         start, end = self.offsets[index : index + 2]
         with DISC.open("rb") as fp:
             fp.seek(self.base + start)

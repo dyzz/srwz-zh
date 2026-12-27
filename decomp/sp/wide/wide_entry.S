@@ -4,7 +4,8 @@
 .set noat
 .text
 # battle_tick 0x30EC30, per layer. a0 = renderer, s2 = the SceneLayer.
-# hud.S's battle_layer jumps here (BATTLE_DRAW) after setting map_drawn.
+# battle_code.py's hooks turn the 16:9 jump of hud.S's battle_layer to
+# submit_bins into one to here; its 4:3 jump stays.
 .globl wide_layer_entry
 wide_layer_entry:
  j submit_wide

@@ -10,15 +10,22 @@ changes. emit_mesh_wide repeats the band there, in mirror image.
 
 Background 80 also gets its sky (add_background_sky.py).
 
-usage: bake_wide_backgrounds.py OUT [SLOT ...]
-       (writes decoded members OUT/TBGnnn.bin; game data, keep in work/)
+usage: bake_wide_backgrounds.py OUT [SLOT ...] [--workers 8] [--but CSV]
+       (writes decoded members OUT/TBGnnn.bin and lists them in OUT.csv, as
+       bake_wide_library.py does; game data, keep in work/)
+--but: leaves out those that CSV has, baked from the same bytes.
 """
 
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+from hashlib import sha256
+import multiprocessing
 import struct
-import sys
 from pathlib import Path
 
 from add_background_sky import SKY, SLOT, add_sky
+from bake_wide_library import read_table, row, write_table
 from script_assets import ARCHIVES, Archive
 from tbg import EMPTY, Background
 
@@ -38,15 +45,29 @@ def bake(data, slot, bg=None):
     return bytes(out)
 
 
+def work(out, known, slot):
+    old = Archive("TBG").read(slot)
+    if known.get(("TBG", slot), {}).get("old_sha256") == sha256(old).hexdigest():
+        return None
+    new = bake(add_sky(old, SKY.read_bytes()) if slot == SLOT else old, slot)
+    (out / f"TBG{slot:03d}.bin").write_bytes(new)
+    return row("TBG", slot, old, new)
+
+
 def main():
-    out = Path(sys.argv[1])
-    out.mkdir(parents=True, exist_ok=True)
-    tbg = Archive("TBG")
-    for slot in map(int, sys.argv[2:]) if sys.argv[2:] else range(ARCHIVES["TBG"]):
-        data = tbg.read(slot)
-        if slot == SLOT:
-            data = add_sky(data, SKY.read_bytes())
-        (out / f"TBG{slot:03d}.bin").write_bytes(bake(data, slot))
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("out", type=Path)
+    p.add_argument("slots", type=int, nargs="*")
+    p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--but", type=Path, metavar="CSV")
+    args = p.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    known = read_table(args.but) if args.but else {}
+    with ProcessPoolExecutor(args.workers, multiprocessing.get_context("spawn")) as pool:
+        rows = list(pool.map(partial(work, args.out, known), args.slots or range(ARCHIVES["TBG"])))
+    rows = [r for r in rows if r]
+    write_table(f"{args.out}.csv", rows)
+    print(len(rows), "backgrounds,", sum(r[4] for r in rows), "changed")
 
 
 if __name__ == "__main__":

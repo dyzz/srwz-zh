@@ -209,8 +209,8 @@ D=docs/battle-wide-re1
 "$P" -B "$D/render_wide_frames.py" TWP:72:603004:12                  # 原盘与烘焙后的同一帧
 "$P" -B "$D/bake_wide_library.py" work/analysis/wide-library.csv     # 全部文件的哈希，约 1 分钟
 "$P" -B "$D/scan_wide_units.py"                                      # 重写 unit-pushes.csv
-"$P" -B -m unittest discover -s "$D" -p "test_wide_[crs]*.py"
+"$P" -B -m unittest discover -s "$D" -p "test_wide_[crst]*.py"
 "$P" -B -m unittest discover -s decomp/sp/matching -p test_mesh_wide.py
 ~~~
 
-需要 clang、日版 SP 和 `work/widesim/v4media` 解码缓存（没有时从 ISO 读取）。
+需要 clang 和日版 SP。

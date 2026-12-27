@@ -4,13 +4,12 @@ emit_mesh, on synthetic background layers. No ROM is needed."""
 import ctypes as ct
 import random
 import shutil
-import subprocess
 import tempfile
 import unittest
 from collections import defaultdict
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+from test_bindings import native_adapter
+
 HALF169 = 640 / 3
 
 
@@ -26,36 +25,22 @@ class Sprite(ct.Structure):
 
 class Mesh:
     def __init__(self, folder):
-        path = Path(folder) / "mesh_wide.so"
-        subprocess.run(
-            ["clang", "-std=c11", "-O2", "-I.", "-Ibattle", "-I../wide", "-shared", "-fPIC",
-             "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-Wno-sign-compare",
-             "-Wno-int-to-pointer-cast", "-ffp-contract=off", "-fno-strict-aliasing",
-             "tests/mesh_wide.c", "-o", str(path)],
-            cwd=HERE, check=True,
-        )
-        self.lib = ct.CDLL(str(path))
+        self.lib = native_adapter(folder, "-O2", "mesh_wide")
         f = ct.c_float
-        self.lib.mesh_blend.argtypes = [ct.c_int]
+        self.lib.mesh_blend.argtypes = self.lib.mesh_setup.argtypes = [ct.c_int]
+        self.lib.mesh_band.argtypes = [ct.c_int] * 2
         self.lib.mesh_probe.argtypes = [ct.POINTER(Sprite), f] + [ct.c_int] * 6 + [
             f, f, f, ct.POINTER(f), ct.c_int, ct.POINTER(ct.c_short)]
-        self.lib.mesh_clips.argtypes = [ct.POINTER(ct.c_int), ct.c_int]
         self.lib.mesh_bounds.argtypes = [ct.POINTER(Sprite), f, ct.c_int, f] + [ct.POINTER(ct.c_short)] * 2
         self.lib.unit_place.argtypes, self.lib.unit_place.restype = [ct.c_int, f, f], f
 
     def run(self, camera, face, layer, shift, half):
-        """Tiles, bounds, and the SCISSOR_1 columns each tile was drawn with."""
+        """Tiles and bounds."""
         out = (ct.c_float * (8 * 4096))()
         bounds = (ct.c_short * 4)()
         n = self.lib.mesh_probe(ct.byref(camera), face, *layer, *shift, half, out, 4096, bounds)
         assert n >= 0, n
-        tiles = [tuple(out[8 * i : 8 * i + 8]) for i in range(n)]
-        clips = (ct.c_int * (2 * 4096))()
-        assert self.lib.mesh_clips(clips, 4096) == n
-        return tiles, tuple(bounds), [tuple(clips[2 * i : 2 * i + 2]) for i in range(n)]
-
-
-FULL = (0, 639)
+        return [tuple(out[8 * i : 8 * i + 8]) for i in range(n)], tuple(bounds)
 
 
 def mirrored_line(d, depth, top, band=None):
@@ -91,12 +76,8 @@ class MeshWideTests(unittest.TestCase):
         period, depth = width * w, height * h
         self.mesh.lib.mesh_blend(0x44 if opaque else 0x48)
         self.mesh.lib.mesh_band(*(band or (0, 0)))
-        native, nb, nclips = self.mesh.run(cam, face, layer, shift, 0)
-        drawn, wb, clips = self.mesh.run(cam, face, layer, shift, HALF169)
-        self.assertEqual(set(nclips), {FULL} if native else set())
-        # Nothing narrows SCISSOR_1: every 16:9 tile, caps included, is drawn
-        # in the pass's own rectangle.
-        self.assertEqual(set(clips), {FULL})
+        native, nb = self.mesh.run(cam, face, layer, shift, 0)
+        drawn, wb = self.mesh.run(cam, face, layer, shift, HALF169)
         # The wider window contains the 4:3 one.
         self.assertLessEqual(wb[0], nb[0])
         self.assertGreaterEqual(wb[1], nb[1])

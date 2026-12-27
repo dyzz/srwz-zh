@@ -33,8 +33,9 @@ typedef struct {
 } BakeDraw;
 int bake_draw_size(void) { return sizeof(BakeDraw); }
 enum { BAKE_RAYS = 3 };
-/* No shot of the file is enlarged: also a solid thing that is no backdrop (a
- * gun, a hull) may have an empty line or two before the art that runs out. */
+/* The file has drawn borders, whose shots are not enlarged: also a solid thing
+ * that is no backdrop (a gun, a hull) may have an empty line or two before the
+ * art that runs out. */
 int bake_still;
 int bake_low; /* see above_box */
 #define RIM 3 /* lines a drawn edge takes: half clear, then a bright outline */
@@ -201,16 +202,14 @@ typedef struct {
  * get no answer. half: how far out the pictures must reach. small: the same
  * for the smaller scene of paired and split turns, which shows more, or 0.
  * own: leave out what is of another file than the first (its texture bank). */
-static int frame_asks(const Inst *inst, int n, float face, float half, float small, int own, BakeAsked *out, int max) {
+static int frame_asks(const Inst *inst, int n, float face, float half, float small, int own, BakeAsked *out) {
   WideShot view = play_view;
-  int count = n > MAXINST ? 0 : collect(inst, n, face), found = 0;
-  if (count > max)
-    return -1;
+  int count = collect(inst, n, face), found = 0;
   for (int q = 0; q < count; q++) {
     Draw *d = &draws[q];
-    Transform t = d->pose;
-    Icon icon;
-    Sprite *p = &icon.image;
+    Transform t = scan_poses[q];
+    Icon *icon = &scan_icons[q];
+    const Sprite *p = &icon->image;
     BakeAsked *both = &out[found];
     BakeDraw *o = &both->full;
     float x[4], y[4], ox, oy, ex[2], ey[2], det;
@@ -218,11 +217,6 @@ static int frame_asks(const Inst *inst, int n, float face, float half, float sma
     if (own && d->bank)
       continue;
     found++;
-    memset(&icon, 0, sizeof icon);
-    icon.image = d->img;
-    icon.bank = d->bank;
-    t.world.m.f[3][0] += WIDE_CENTRE;
-    t.world.m.f[3][1] += WIDE_CENTRE;
     view.bin = &scan_bins[d->bin];
     footprint(&t, p->cx, p->cy, p->cx + p->u, p->cy + p->v, x, y);
     backdrop = crosses(p, x, y);
@@ -230,7 +224,7 @@ static int frame_asks(const Inst *inst, int n, float face, float half, float sma
     if (view.layer && backdrop) {
       int all = view.layer == AIM_STRETCH;
       if (all ? backdrop == 2 && !is_light(p)
-              : picture_key(&wide_renderer, &icon) == focus_keys[view.layer - 1]) {
+              : picture_key(&wide_renderer, icon) == focus_keys[view.layer - 1]) {
         o->moved = all ? 1 : 2;
         for (int k = 0; k < 4 && all; k++)
           t.world.m.f[k][0] *= WIDE_ZOOM;
@@ -269,32 +263,22 @@ static int frame_asks(const Inst *inst, int n, float face, float half, float sma
       range4(x, &x0, &x1);
       for (int side = 0; side < 2; side++)
         if ((side ? x1 >= WIDE_INNER_RIGHT - SLACK : x0 <= WIDE_INNER_LEFT + SLACK) &&
-            end_of_row(&view, &icon, x, y, side, &dx, &dy)) {
+            end_of_row(&view, icon, x, y, side, &dx, &dy)) {
           o->row[side][0] = (dx * ey[1] - dy * ex[1]) / det;
           o->row[side][1] = (ex[0] * dy - ey[0] * dx) / det;
         }
-      if (half_of_strip(&view, &icon, x, y) || half_of_wash(&view, &icon))
+      if (half_of_strip(&view, icon, x, y) || half_of_wash(&view, icon))
         backdrop = 2;
     }
     view.half = half;
-    ask_sides(&view, &icon, &t, x, y, ex, ey, ox, oy, backdrop, o->side);
+    ask_sides(&view, icon, &t, x, y, ex, ey, ox, oy, backdrop, o->side);
     if (small) {
       view.half = small;
       memcpy(both->row, o->row, sizeof o->row);
-      ask_sides(&view, &icon, &t, x, y, ex, ey, ox, oy, backdrop, both->side);
+      ask_sides(&view, icon, &t, x, y, ex, ey, ox, oy, backdrop, both->side);
     }
   }
   return found;
-}
-
-/* The same for one size. */
-float bake_half = WIDE_HALF169;
-static BakeAsked frame_out[4096];
-int bake_frame(const Inst *inst, int n, float face, BakeDraw *out, int max) {
-  int count = frame_asks(inst, n, face, bake_half, 0, 0, frame_out, max < 4096 ? max : 4096);
-  for (int i = 0; i < count; i++)
-    out[i] = frame_out[i].full;
-  return count;
 }
 
 /* What the frames of a file have asked so far, each once, and where each lies
@@ -325,9 +309,10 @@ static int same_asked(const BakeAsked *one) {
   places[at] = asked_count;
   return 0;
 }
+static BakeAsked frame_out[4096];
 /* Add what a frame asks: see frame_asks. */
 int bake_ask(const Inst *inst, int n, float half, float small, int own) {
-  int count = frame_asks(inst, n, 1, half, small, own, frame_out, 4096);
+  int count = frame_asks(inst, n, 1, half, small, own, frame_out);
   for (int i = 0; i < count; i++) {
     frame_out[i].full.inst = frame_out[i].full.order = 0; /* which part plays it says nothing */
     if (!same_asked(&frame_out[i]))
@@ -430,9 +415,9 @@ int bake_copies(Sprite *p, int n) {
  * (-1: not past that axis). kind and inset hold all four sides. A held side
  * reaches reach[k] units in one piece, a mirrored one copies[k] units in
  * copies, the last of which may end early. Returns how many. */
-int bake_pieces(const Sprite *from, int bank, const int *out, const int *kind,
-                const int *inset, const int *reach, const int *copies,
-                BakePiece *to, int max) {
+static int bake_pieces(const Sprite *from, int bank, const int *out, const int *kind,
+                       const int *inset, const int *reach, const int *copies,
+                       BakePiece *to, int max) {
   Icon icon;
   Transform t;
   Plan plan;
@@ -749,7 +734,7 @@ int bake_tried(const BakeLay *q, int roles, u8 *gone, u8 *shut, u8 *lost, int *w
             state |= q->side[j] >= 0 ? q->state[i][small][q->side[j]] : 0;
           if (q->how[t] & 1)
             state &= ~(1 << BAKE_KEEP | 1 << BAKE_AWAY);
-          if (q->over && (!q->side[0] || !q->side[1]))
+          if ((q->side[0] >= 0 && q->over >> q->side[0] & 1) || (q->side[1] >= 0 && q->over >> q->side[1] & 1))
             in43 = 0;
           if (in43 && lost && !role && (state & 1 << BAKE_WANT))
             lost[t] = 1;
@@ -803,7 +788,7 @@ int bake_tracks(const BakeAsked *r, int n, int (*out)[4]) {
 }
 
 /* A copy of a track's records, which come clock by clock, as a case has them.
- * over: its left side goes on wherever it ends; masked: nothing is folded off;
+ * over: a bit for each side that goes on wherever it ends; masked: nothing is folded off;
  * fan: rays, not mirrored copies. plain: what the full screen asks; near: the
  * clocks (length of them) where no frame asks anything of a side at 0.8. */
 void bake_ready(const BakeAsked *in, int n, int length, int over, int masked, int fan, BakeAsked *out,
@@ -817,7 +802,7 @@ void bake_ready(const BakeAsked *in, int n, int length, int over, int masked, in
       at[t] = i;
     for (int k = 0; k < 4; k++) {
       BakeSide *q = &r->full.side[k], *far = &r->side[k];
-      if (over && !k && (q->state == BAKE_SHOWN || q->state == BAKE_AWAY))
+      if (over >> k & 1 && (q->state == BAKE_SHOWN || q->state == BAKE_AWAY))
         q->state = BAKE_WANT;
       if (masked && q->kind == EDGE_MIRROR)
         q->inset = 0;

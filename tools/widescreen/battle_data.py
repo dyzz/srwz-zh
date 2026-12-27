@@ -1,25 +1,21 @@
 """The 16:9 battle data of one edition as a frozen patch of its archives.
 
-docs/battle-wide-re1 bakes the scripts, cut-ins and backgrounds, which takes
-minutes, a compiler and the drawings. `pack` lays the result into the archives
-once and keeps, member by member, what differs from the disc's bytes; `patch`
-needs nothing but that file. The scripts and backgrounds keep their places. If
-one outgrows its room, the ones after it are packed tighter and move until the
-archive is level again. The cut-ins and common pictures (MOVED) take the room
-they need, and battle.py puts the archive elsewhere.
+docs/battle-wide-re1/make_packs.py bakes the scripts, cut-ins and backgrounds,
+which takes minutes, a compiler and the drawings, and `pack` lays the result
+into the archives once. It keeps, member by member, what differs from the disc's
+bytes, and the hashes of what baked it; `patch` needs nothing but that file. The
+scripts and backgrounds keep their places. If one outgrows its room, the ones
+after it are packed tighter and move until the archive is level again. The
+cut-ins and common pictures (MOVED) take the room they need, and battle.py puts
+the archive elsewhere.
 
-usage: battle_data.py pack DISC.iso OUT.pack --files DIR [DIR ...] --own DIR --japanese JP.iso
-       DISC: a Chinese disc. DIR: baked members, decoded, NAMEnnnn.dat or
-       TBGnnn.bin; a later DIR wins. Every member that DISC has changed must be
-       in one that was baked from DISC (SRWZ_DISC), named by --own.
-       battle_data.py check DISC.iso PACK [--tables]
-       Does PACK fit DISC? --tables: only that it is the same edition, which
-       the Japanese disc can tell. A member that changed since is named; bake
-       it again from DISC and pack:
-         SRWZ_EDITION=... SRWZ_DISC=DISC.iso bake_wide_library.py OUT.csv --files DIR --only TWP:630 TRICMN
-         (backgrounds: bake_wide_backgrounds.py DIR 80)
+usage: battle_data.py DISC.iso PACK [--tables]
+       Is PACK made by the present baker, and from the members DISC has? One
+       that changed since is named. --tables: of DISC only that it is the same
+       edition, which the Japanese disc can tell.
 """
 import argparse
+import csv
 import hashlib
 import json
 import lzma
@@ -29,17 +25,39 @@ import sys
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
+ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 from srwz import codec  # noqa: E402
 
-MAGIC = b"SRWZBW01"
+MAGIC = b"SRWZBW02"
+MAKE = "docs/battle-wide-re1/make_packs.py"
 LEVEL = "TWP", "TBG"
 MOVED = "TCI", "TRICMN"
 PLAIN = "TRICMN"  # not compressed
 
+# What decides how a member is baked, by folder; the disc formats in tools/srwz, which only read and write, do not.
+BAKER = {
+    "docs/battle-wide-re1": ("bake_wide_*.py", "wide_*.py", "script_assets.py", "tbg.py", "add_background_sky.py",
+                             "write_wide_shots.py", "shots.txt", "cutin-sides.csv", "unit-pushes*.csv",
+                             "wide-mainline.csv", "wide-strips.csv", "wide-unseen.csv", "scan_wide_units.py"),
+    "decomp/sp/wide": ("wide.h", "wide_view.h", "rules/*.[ch]"),
+    "decomp/sp/matching": ("test_key_streams.py", "test_bindings.py", "sp.h"),
+    "decomp/sp/matching/tests": tuple(f"wide_{name}.c" for name in ("bake", "geometry", "keys", "play")),
+    "decomp/sp/matching/battle": ("ak.h", "ee_math.h", "frame_types.h", *(f"{name}.c" for name in (
+        "append_pose", "apply_color", "basis", "blend_key", "combine_matrix", "sprite_pose", "transform_point", "view_bounds"))),
+}
+DRAWINGS = "work/codex-handoff"  # not in git
+
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def sources():
+    """{path: hash} of the baker's own files, its tables and the drawings."""
+    folders = BAKER | {DRAWINGS: ("strips/*.png", "strips/palettes.json", "final/background-0080.idx")}
+    return {str(path.relative_to(ROOT)): sha(path.read_bytes())
+            for folder, names in folders.items() for name in names for path in sorted((ROOT / folder).glob(name))}
 
 
 def offsets(segments):
@@ -59,29 +77,34 @@ class Package:
     def __init__(self, path):
         data = Path(path).read_bytes()
         if data[:8] != MAGIC:
-            raise ValueError("no battle package")
+            raise ValueError(f"no battle package of today's format: run {MAKE}")
         try:
             data = lzma.decompress(data[8:])
         except lzma.LZMAError as error:
             raise ValueError("damaged battle package") from error
         size = int.from_bytes(data[:4], "little")
-        self.index, self.literals = json.loads(data[4:4 + size]), data[4 + size:]
+        head, self.literals = json.loads(data[4:4 + size]), data[4 + size:]
+        self.sources, self.index = head["sources"], head["archives"]
 
     def check(self, disc, common=(), *, tables=False):
-        """Refuse a disc the package was not made for; `tables`: another edition's.
+        """Refuse a package that other rules or drawings made, or for another disc; `tables`: another edition's.
         `common`: the other languages' copies of TRICMN."""
+        now = sources()
+        changed = sorted(k for k in now.keys() | self.sources.keys() if now.get(k) != self.sources.get(k)
+                         and (k in now or not k.startswith(DRAWINGS)))  # a checkout need not have the drawings
+        if changed:
+            raise ValueError(f"the battle package is older than {', '.join(changed)}: run {MAKE}")
         for name, entry in self.index.items():
             segments = disc.read(f"BTL/{name}.SEG")
             if sha(segments) != entry["segments"]:
                 raise ValueError(f"{name}.SEG is not the one the battle package was made for: another edition's?")
-        stale = [] if tables else list(dict.fromkeys(  # named as bake_wide_library.py --only wants it
-            name if name == PLAIN else f"{name}:{m['member']}" for name, entry in self.index.items()
+        stale = [] if tables else list(dict.fromkeys(
+            f"{name}:{n}" for name, entry in self.index.items()
             for archive in [disc.read(f"BTL/{name}.BIN"), *(common if name == PLAIN else ())]
-            for old in [slots(archive, offsets(disc.read(f"BTL/{name}.SEG")))]
-            for m in entry["members"] if not same(m, old[m["member"]])))
+            for n, (m, old) in enumerate(zip(entry["members"], slots(archive, offsets(disc.read(f"BTL/{name}.SEG")))))
+            if not same(m, old)))
         if stale:
-            raise ValueError(f"changed since the battle package was made: {' '.join(stale)}. Bake them again from "
-                             "this disc and pack: see tools/widescreen/battle_data.py")
+            raise ValueError(f"changed since the battle package was made: {' '.join(stale)}: run {MAKE}")
 
     def patch(self, name, archive, segments):
         """(new archive, new segment table, changed spans of the archive)."""
@@ -89,9 +112,8 @@ class Package:
         if sha(segments) != entry["segments"]:
             raise ValueError(f"{name}.SEG is not the one the battle package was made for")
         table, out, spans = entry["table"], bytearray(), []
-        members = {m["member"]: m for m in entry["members"]}
         for n, old in enumerate(slots(archive, offsets(segments))):
-            new = self.member(name, members[n], old) if n in members else old
+            new = self.member(f"{name}:{n}", entry["members"][n], old)
             if len(out) != table[n] or len(new) != table[n + 1] - table[n]:
                 raise ValueError(f"{name}:{n} does not fit its place")
             if archive[len(out):len(out) + len(new)] != new:
@@ -101,20 +123,24 @@ class Package:
 
     def member(self, name, m, old):
         if not same(m, old):
-            raise ValueError(f"{name}:{m['member']} is not the one the battle package was made for: pack it again")
+            raise ValueError(f"{name} is not the one the battle package was made for: run {MAKE}")
+        if "copies" not in m:
+            return old
         out, literal = bytearray(), m["literal"]
         for skip, start, length in zip(*[iter(m["copies"])] * 3):
             out += self.literals[literal:literal + skip] + old[start:start + length]
             literal += skip
         out += self.literals[literal:literal + m["new"] - len(out)]
         if sha(out[:len(out) - m["tail"]]) != m["new_sha256"]:
-            raise ValueError(f"{name}:{m['member']} comes out wrong")
+            raise ValueError(f"{name} comes out wrong")
         return bytes(out)
 
 
-def difference(name, n, old, new, literals):
+def difference(name, old, new, literals):
+    if old == new:
+        return {"old": len(old), "tail": 0, "old_sha256": sha(old)}
     copies, at = [], 0
-    m = {"member": n, "old": len(old), "new": len(new), "literal": len(literals), "tail": 0}
+    m = {"old": len(old), "new": len(new), "literal": len(literals), "tail": 0}
     for start, source, length in codec.copied_ranges(old, new):
         copies += start - at, source, length
         literals += new[at:start]
@@ -161,33 +187,40 @@ def lay(name, old, new, pool):
     return out
 
 
-def baked(folders, name, n):
-    for folder in reversed(folders):
-        for path in (folder / f"{name}{n:04d}.dat", folder / f"{name}{n:03d}.bin"):
-            if path.exists():
-                return path
-    return None
+def content_sha(task):
+    name, slot = task
+    return sha(slot if name == PLAIN else codec.decode_production(slot).output)
 
 
-def pack(disc, source, out, folders, own):
-    index, literals = {}, bytearray()
+def baked(folders):
+    """{(archive, member, hash of the bytes it was baked from): (hash, its file or None if it stays)} from the
+    table FOLDER.csv of each folder; a later one wins."""
+    out = {}
+    for folder in folders:
+        with open(f"{folder}.csv") as f:
+            for r in csv.DictReader(f):
+                name, n, changed = r["archive"], int(r["member"]), int(r["changed"])
+                if r["note"].startswith("too ") or changed and name not in (*LEVEL, *MOVED):
+                    raise ValueError(f"{name}:{n} cannot be packed: {r['note'] or 'its archive stays as it is'}")
+                path = folder / (f"TBG{n:03d}.bin" if name == "TBG" else f"{name}{n:04d}.dat")
+                out[name, n, r["old_sha256"]] = r["sha256"], path if changed else None
+    return out
+
+
+def pack(disc, out, folders, made_by):
+    """made_by: sources(), as the bake found them."""
+    known, index, literals = baked(folders), {}, bytearray()
     with multiprocessing.get_context("spawn").Pool(4) as pool:
         for name in (*LEVEL, *MOVED):
             segments = disc.read(f"BTL/{name}.SEG")
-            table = offsets(segments)
-            if segments != source.read(f"BTL/{name}.SEG"):
-                raise ValueError(f"{name}.SEG differs from the Japanese disc")
-            old = slots(disc.read(f"BTL/{name}.BIN"), table)
-            new = {}
-            for n, japanese in enumerate(slots(source.read(f"BTL/{name}.BIN"), table)):
-                path = baked([*folders, *own], name, n)
-                if path is None:
-                    continue
-                if old[n] != japanese and path.parent not in own:
-                    raise ValueError(f"{name}:{n} is another one on this disc: bake it from there (--own)")
-                data = path.read_bytes()
-                if data != (old[n] if name == PLAIN else codec.decode_production(old[n]).output):
-                    new[n] = data
+            old = slots(disc.read(f"BTL/{name}.BIN"), offsets(segments))
+            rows = [known.get((name, n, was)) for n, was in enumerate(pool.map(content_sha, [(name, s) for s in old], 8))]
+            if None in rows:
+                raise ValueError("not baked from this disc: " + " ".join(f"{name}:{n}" for n, r in enumerate(rows) if not r))
+            new = {n: path.read_bytes() for n, (_, path) in enumerate(rows) if path}
+            wrong = [str(rows[n][1]) for n, data in new.items() if sha(data) != rows[n][0]]
+            if wrong:
+                raise ValueError("not what its table lists: " + ", ".join(wrong))
             if name in LEVEL:
                 laid = lay(name, old, new, pool)
             else:
@@ -200,10 +233,9 @@ def pack(disc, source, out, folders, own):
             for slot in laid:
                 ends.append(ends[-1] + len(slot))
             index[name] = {"segments": sha(segments), "table": ends,
-                           "members": [difference(name, n, a, b, literals)
-                                       for n, (a, b) in enumerate(zip(old, laid)) if a != b]}
-            print(name, len(new), "members baked,", len(index[name]["members"]), "slots changed,", len(literals), "bytes kept so far")
-    head = json.dumps(index, separators=(",", ":")).encode()
+                           "members": [difference(name, a, b, literals) for a, b in zip(old, laid)]}
+            print(name, len(new), "members baked,", len(literals), "bytes kept so far")
+    head = json.dumps({"sources": made_by, "archives": index}, separators=(",", ":")).encode()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(MAGIC + lzma.compress(len(head).to_bytes(4, "little") + head + bytes(literals), preset=6))
     package = Package(out)
@@ -216,21 +248,10 @@ def main():
     sys.path.insert(0, str(TOOLS / "widescreen"))
     from zh_hant.assemble_dual import Disc
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True)
-    for name in "pack", "check":
-        command = commands.add_parser(name)
-        command.add_argument("disc", type=Path)
-        command.add_argument("package", type=Path)
-        if name == "check":
-            command.add_argument("--tables", action="store_true")
-            continue
-        command.add_argument("--files", type=Path, nargs="+", required=True)
-        command.add_argument("--own", type=Path, nargs="*", default=[])
-        command.add_argument("--japanese", type=Path, required=True)
+    parser.add_argument("disc", type=Path)
+    parser.add_argument("package", type=Path)
+    parser.add_argument("--tables", action="store_true")
     args = parser.parse_args()
-    if args.command == "pack":
-        pack(Disc(args.disc), Disc(args.japanese), args.package, args.files, args.own)
-        return
     try:
         disc, common = Disc(args.disc), []
         if not args.tables:

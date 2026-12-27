@@ -16,6 +16,7 @@ from bake_wide_pieces import ASKED, DRAW, HOLD, MIRROR, PLAIN, WANT, Baker, beyo
 from script_assets import DOC, JP
 from wide_cases import CASES
 from wide_player import HALF169, Timeline, archive, frame_at, instances, library, media, shot
+import wide_strips
 from wide_textures import Textures
 from wide_tracks import SPRITE
 
@@ -205,6 +206,17 @@ class WideRules(unittest.TestCase):
             for got, want in zip(views[clock], (1.2, 0.2 * HALF169, 0.2 * 112)):
                 self.assertAlmostEqual(got, want, 3)
 
+    @unittest.skipUnless(wide_strips.ART.is_dir(), "the drawings stay out of the repository")
+    def test_drawn_shots_are_not_enlarged(self):
+        # 886: the pilot whose shoulder is drawn fills 16:9 as it is; the ship
+        # of another shot, which has no drawing, stays enlarged.
+        with TemporaryDirectory() as tmp:
+            b = Baker(tmp)
+            b.start("TWP", 886)
+            lib = b.library(*media("TWP", 886))
+            for key, enlarged in (((2, 6), False), ((2, 0), True)):
+                self.assertEqual(any(view != PLAIN for _, _, view in b.play(lib, key)), enlarged, key)
+
     def test_out_of_range(self):
         # Light so large that a corner of it leaves the GS's coordinates: what
         # comes in again beside the screen is lost in 4:3 and so in 16:9, and
@@ -291,9 +303,10 @@ class WideRules(unittest.TestCase):
     def test_continued_or_not(self):
         # How the sides (left, right, top, bottom) of a layer (texture page, x
         # and y in it) go on in one frame.
+        self.sc.c.bake_frame.argtypes = [ct.c_void_p, ct.c_int, ct.c_float, ct.c_void_p]
         found, s = np.zeros(4096, DRAW), np.zeros(4096, SPRITE)
         for where, page, at, want in CONTINUED:
-            count = self.sc.c.bake_frame(*instances(self.frame(*where)), 1.0, found.ctypes.data, len(found))
+            count = self.sc.c.bake_frame(*instances(self.frame(*where)), 1.0, found.ctypes.data)
             got = []
             for d in found[:count]:
                 self.sc.c.bake_samples(int(d["handle"]), int(d["track"]), int(d["time"]) + 1, s.ctypes.data)

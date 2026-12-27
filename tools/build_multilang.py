@@ -12,7 +12,7 @@ announce their components. The three discs are laid out at the same time once ev
 nothing is published before that.
 
 A release goes on with the 16:9 display and battles: multilang-<edition>-wide.iso. The battles come out of
-packages made beforehand (build/battle-wide, tools/widescreen/battle_data.py). SP is meanwhile built once more
+packages made beforehand (build/battle-wide, docs/battle-wide-re1/make_packs.py). SP is meanwhile built once more
 per language to read its text back. When all of that has passed, the built-in music player makes the final disc:
 multilang-<edition>-release.iso.
 
@@ -223,8 +223,8 @@ def check_battle(editions: list[str]) -> None:
     """What a release needs for its 16:9 battles, as far as it can be told before there is a disc."""
     missing = [str(path) for path in map(battle_package, editions) if not path.is_file()]
     if missing:
-        raise SystemExit(f"no 16:9 battle data: make {', '.join(missing)} with "
-                         "tools/widescreen/battle_data.py pack (its usage says from what)")
+        raise SystemExit(f"no 16:9 battle data ({', '.join(missing)}): build the discs without --release-version, "
+                         "then run docs/battle-wide-re1/make_packs.py")
     run("battle-code", [language_python(), str(ROOT / "tools/widescreen/battle_code.py"), "--check"])
     for edition in editions:
         profile = json.loads((ROOT / f"config/editions/{edition}/edition.json").read_text(encoding="utf-8"))
@@ -232,7 +232,7 @@ def check_battle(editions: list[str]) -> None:
 
 
 def check_battle_data(edition: str, disc: Path, *options: str) -> None:
-    run(f"battle-check-{edition}", [language_python(), str(ROOT / "tools/widescreen/battle_data.py"), "check",
+    run(f"battle-check-{edition}", [language_python(), str(ROOT / "tools/widescreen/battle_data.py"),
                                     str(disc), str(battle_package(edition)), *options])
 
 

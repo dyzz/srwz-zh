@@ -1,11 +1,12 @@
-"""What bake_wide_pieces.py cannot tell from the scripts themselves, looked at
-one by one, by file: pictures that go on another way than the rules say, units
-that need a push, and where a cut-in stands. Files go by SP's numbers. The
+"""What bake_wide_pieces.py cannot tell from the scripts themselves, by file:
+pictures that go on another way than the rules say and where a cut-in stands,
+looked at one by one, and the pushes of units, which scan_wide_units.py finds.
+Files go by SP's numbers. The
 original Z and The Best have the same tracks at the places named here."""
 
 import csv
 from collections import defaultdict, namedtuple
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from script_assets import DOC, EDITION, sp_numbers
 from wide_player import HALF169
@@ -16,6 +17,7 @@ HOLD, MIRROR = 0, 1  # what goes on: the last line drawn out, or the picture tur
 LEAVE = "leave"      # not at all: it ends in the frame
 SURE = "sure"        # it is cut in a few frames and whole in most: in those few
 OVER = "over"        # from its left edge too, which 4:3 shows once it slides in
+OVER_RIGHT = "over right"  # the same from its right edge
 STRETCH = "stretch"  # by being drawn as wide as 16:9
 FAN = "fan"          # light that spreads from the middle: outwards, not mirrored
 FAR = "far"          # wide enough in the full screen, where a few clocks do not see it: what 0.8 needs
@@ -63,15 +65,27 @@ COUNTER = Case(each(OVER, 7, 0, 10, 110, 127, 132, 135), longer=True)
 CASES = {
     ("TWP", 52): Case(each(Fold(320), 2, 0, *range(75, 82))),
     ("TWP", 76): Case(trim=True),
-    ("TWP", 87): Case(each(Ends({0: (MIRROR, 1)}), 2, 3, 2) | each(Ends({0: (MIRROR, 1)}), 2, 4, 2)),
+    ("TWP", 87): Case(each(Ends({0: (MIRROR, 1)}), 2, 3, 2) | each(Ends({0: (MIRROR, 1)}), 2, 4, 2)
+                       | each(Ends({1: (MIRROR, 3)}), 3, 0, 173)),
     ("TWP", 110): Case(trim=True),
     ("TWP", 68): Case(each(WRAPS, 3, 10, 26) | each(WRAPS, 3, 12, 26)),
     ("TWP", 116): Case(each(Ends({2: (MIRROR, 4)}, False), 2, 3, 3)),
     ("TWP", 158): Case({(2, sq, track): Ends({1: (HOLD, 14)})
                         for sq in range(1, 13) for track in ((58, 65, 66) if sq < 5 else (12, 19, 20))}),
+    ("TWP", 229): Case(each(Ends({0: (MIRROR, 0)}), 3, 2, 13)),
     ("TWP", 226): Case(each(Ends({0: (MIRROR, 9), 1: (MIRROR, 9)}), 2, 8, 75), trim=True),
+    ("TWP", 408): Case(trim=True),
+    ("TWP", 464): Case(each(Ends({1: (MIRROR, 0)}), 2, 0, 55)),
+    ("TWP", 475): Case(each(Ends({0: (MIRROR, 0)}), 2, 2, 45)),
+    ("TWP", 489): Case({(2, sq, track): LEAVE for sq, track in ((15, 38), (16, 37), (17, 38), (18, 37))}),  # the small gun
+    ("TWP", 492): Case(each(Ends({0: (MIRROR, 0)}), 2, 2, 47)),
+    ("TWP", 485): Case(each(Ends({0: (MIRROR, 0)}), 2, 1, 6), trim=True),
+    ("TWP", 506): Case(each(Ends({0: (MIRROR, 0)}), 2, 7, 10)),
     ("TWP", 481): Case(each(Ends({0: (HOLD, 3), 1: (HOLD, 3)}), 2, 5, 7)),
     ("TWP", 524): Case(each(Ends({1: (MIRROR, 3)}), 2, 0, 157)),
+    ("TWP", 581): Case(each(OVER_RIGHT, 2, 0, 169)),
+    ("TWP", 631): Case(each(OVER_RIGHT, 2, 4, 116)),
+    ("TWP", 658): Case(each(Ends({2: (MIRROR, 0)}), 2, 3, 165)),
     ("TWP", 663): Case(trim=True),
     ("TWP", 679): Case(each(Ends({0: (MIRROR, 5), 1: (MIRROR, 5)}), 2, 1, 205), trim=True),
     ("TWP", 680): Case(each(Ends({0: (None, 0), 1: (None, 3), 2: (None, 0), 3: (None, 0)}), 2, 3, 17)),
@@ -112,7 +126,22 @@ CASES = {
 }
 # Units with the same weapon: the same pictures in the same tracks.
 CASES.update({("TWP", twin): CASES["TWP", n]
-              for twin, n in ((105, 87), (193, 158), (250, 246), (575, 572), (670, 663), (688, 679), (689, 680), (1245, 1242))})
+              for twin, n in ((105, 87), (193, 158), (250, 246), (575, 572), (674, 658), (670, 663), (688, 679), (689, 680), (1245, 1242))})
+
+
+def unseen():
+    """{file: {(bank, sequence, track): LEAVE}}: what is added there lies behind
+    other pictures in every frame, and the renderer has no nodes left for it
+    (wide_nodes.py). find_wide_unseen.py writes the table."""
+    out = defaultdict(dict)
+    with (DOC / "wide-unseen.csv").open() as f:
+        for r in csv.DictReader(f):
+            out["TWP", int(r["file"])].update(each(LEAVE, int(r["bank"]), int(r["sequence"]), *map(int, r["tracks"].split())))
+    return out
+
+
+for file, tracks in unseen().items():
+    CASES[file] = replace(CASES.get(file, Case()), tracks=tracks | CASES.get(file, Case()).tracks)
 
 # (enlargement, right, down) of a cut-in. At a side it moves out as far as the
 # 16:9 border is from the 4:3 one; enlarged it is about row -56.
