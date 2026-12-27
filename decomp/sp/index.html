@@ -106,7 +106,7 @@
         <summary>三版宽屏修改位置与源码<span>10 处战斗逻辑，2 处外层输出</span></summary>
         <div id="wx-hooks"></div>
       </details>
-      <div class="links"><a href="../../docs/battle-wide-re1/RE1-X.md">分析和复现 ↗</a><a href="../../docs/battle-wide-re1/wide-switches.csv">切换清单 ↗</a><a href="../../docs/battle-wide-re1/wide-transitions.csv">实测坐标 ↗</a><a href="../../docs/battle-wide-re1/wide-sites.csv">地址与原指令 ↗</a><a href="../../docs/battle-wide-sp-v21/README.md">v21 画面样本 ↗</a></div>
+      <div class="links"><a href="../../docs/BATTLE_WIDE_ENGINE.md#从对象到画面">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/wide-switches.csv">切换清单 ↗</a><a href="../../docs/battle-wide-re1/wide-transitions.csv">实测坐标 ↗</a><a href="../../docs/battle-wide-re1/wide-sites.csv">地址与原指令 ↗</a><a href="../../docs/battle-wide-re1/weapons.csv">v21 画面样本 ↗</a></div>
     </div>
     <div id="ed-compare">
       <p class="ed-fine">以下标签比较初版与 SP 原盘的代码差异。各版重编结果与本版原盘的比对见<a href="#completion">反编译完成度</a>。</p>
@@ -124,7 +124,7 @@
       <div id="ed-battles" aria-label="选择实战记录"></div>
       <div id="ed-encounter" aria-live="polite"></div>
       <p class="ed-fine">ARMSX2 原盘实战，每组独立起档两次。用原机输入和外部调用返回值运行恢复的 C，按字节检查初始化、准备完成和打开动画时的数据。只覆盖这些执行路径。</p>
-      <div class="links"><a href="../../docs/battle-wide-re1/RE1-W.md">武器选择与阵形 ↗</a><a href="../../docs/battle-wide-re1/RE1-V.md">准备阶段 ↗</a><a href="../../docs/battle-wide-re1/choices.csv">输入输出摘要 ↗</a><a href="../../docs/battle-wide-re1/check_map_setup.py">复算与检查 ↗</a><a href="../battle/setup/map_setup.h">数据结构 ↗</a></div>
+      <div class="links"><a href="../../docs/BATTLE_WIDE_ENGINE.md#武器怎样对到动画">武器选择与阵形 ↗</a><a href="../../docs/BATTLE_WIDE_ENGINE.md#从开战到结束">准备阶段 ↗</a><a href="../../docs/battle-wide-re1/choices.csv">输入输出摘要 ↗</a><a href="../../docs/battle-wide-re1/check_map_setup.py">复算与检查 ↗</a><a href="../battle/setup/map_setup.h">数据结构 ↗</a></div>
     </div>
     <div id="ed-runs" hidden>
       <div id="ed-cases" aria-label="切换实测路径"></div>
@@ -139,7 +139,7 @@
       <div id="ed-seeks"></div>
       <div id="ed-state" aria-live="polite"></div>
       <p class="ed-fine">帧号从确认反击起算。遮罩列记录该次更新实际提交的透明度，128 表示全黑。计时在退出判断后读取。同帧可能先绘制再推进计时，外层最终合成画面未在这里检验。</p>
-      <div class="links"><a href="../../docs/battle-wide-re1/RE1-U.md">ARMSX2 实测方法 ↗</a><a href="../../docs/battle-wide-re1/mainline.csv">完整时间序列 ↗</a><a href="../../docs/battle-wide-re1/check_mainline.py">C 复算与检查 ↗</a></div>
+      <div class="links"><a href="../../docs/BATTLE_WIDE_ENGINE.md#从开战到结束">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/mainline.csv">完整时间序列 ↗</a><a href="../../docs/battle-wide-re1/check_mainline.py">C 复算与检查 ↗</a></div>
     </div>
     <div id="ed-services" hidden>
       <p>共享依赖在动画本体外也有调用者。下表按主程序的直接 J / JAL 指令位置计数。首页的完成度按函数计数，同一入口只计一次。</p>
@@ -237,7 +237,7 @@
     </div>
     <p id="binding-proof"></p>
     <p>主机复算台词顺序时沿用每次选词函数返回的状态和台词类型。实测覆盖了普通及三机组合攻击。角色指针、请求参数、首帧和影子对象分别核对。</p>
-    <p class="links"><a href="#fn-2eef50">解析机体标记</a><a href="#fn-306c60">影子初始化</a><a href="#fn-3057b0">标准台词</a><a href="#fn-2f1bf0">选词与入队</a><a href="../../docs/battle-wide-re1/RE1-S.md">验证方法 ↗</a><a href="../../docs/battle-wide-re1/bindings.csv">普通鉴赏记录 ↗</a><a href="../../docs/battle-wide-re1/attachments.csv">父子关系 ↗</a><a href="../../docs/battle-wide-re1/cue-requests.csv">台词请求 ↗</a></p>
+    <p class="links"><a href="#fn-2eef50">解析机体标记</a><a href="#fn-306c60">影子初始化</a><a href="#fn-3057b0">标准台词</a><a href="#fn-2f1bf0">选词与入队</a><a href="../../docs/BATTLE_WIDE_ENGINE.md#动画脚本">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/bindings.csv">普通鉴赏记录 ↗</a><a href="../../docs/battle-wide-re1/attachments.csv">父子关系 ↗</a><a href="../../docs/battle-wide-re1/cue-requests.csv">台词请求 ↗</a></p>
   </details>
   <section id="subsystems" class="box">
     <div class="row section-title"><div><div class="kicker">ENGINE　/　EE</div><h2>战斗引擎各部分</h2></div>
@@ -278,7 +278,7 @@
       </div>
       <p id="demo-total"></p>
       <p>两个边界样本可直接跳转到<a href="#phases-st9">来源数为 0 的行动</a>和<a href="#phases-st21">第四目标覆盖计数</a>。所有记录使用从 1 开始的序号，内存索引从 0 开始。</p>
-      <p class="links"><a href="#turns">普通鉴赏回合表</a><a href="../../docs/battle-wide-re1/RE1-O.md">核验方式 ↗</a><a href="../../docs/battle-wide-re1/demo-lists.csv">31 组离线结果 ↗</a><a href="../../docs/battle-wide-re1/phase-routes.csv">回调实测 ↗</a></p>
+      <p class="links"><a href="#turns">普通鉴赏回合表</a><a href="../../docs/BATTLE_WIDE_ENGINE.md#从开战到结束">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/demo-lists.csv">31 组离线结果 ↗</a><a href="../../docs/battle-wide-re1/phase-routes.csv">回调实测 ↗</a></p>
     </details>
     <details id="turns">
       <summary>战斗资料如何生成回合表<span id="turn-count"></span></summary>
@@ -291,7 +291,7 @@
       <p id="turn-note" aria-live="polite"></p>
       <p id="turn-stats"></p>
       <p>ARMSX2 使用普通鉴赏即时档，采集到首次进入战斗主循环。主机分别以两档优化编译还原的 C 函数，从 4,296 字节上下文和生成前的表重算，逐字节比到表尾。这里只核对回合资料，未检查画面。</p>
-      <p class="links"><a href="#queues-owner-30e190">查看开场指令</a><a href="#fn-2eee30">HP 反应条件</a><a href="../../docs/battle-wide-re1/RE1-N.md">测试方法 ↗</a><a href="../../docs/battle-wide-re1/turns.csv">输入与输出摘要 ↗</a></p>
+      <p class="links"><a href="#queues-owner-30e190">查看开场指令</a><a href="#fn-2eee30">HP 反应条件</a><a href="../../docs/BATTLE_WIDE_ENGINE.md#回合表">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/turns.csv">输入与输出摘要 ↗</a></p>
     </details>
     <details id="queues">
       <summary>哪些函数排入了这些指令<span id="queue-summary"></span></summary>
@@ -366,7 +366,7 @@
       </div>
       <div class="tile-compare rounding"><div id="nearest"></div><div id="toward-zero"></div></div>
       <p>六组共 22,742 次绘制。按最接近值舍入时，166 次绘制指令不同，其中 8 次切换了分支。改为向零舍入后，两档主机编译都复现了原版四角坐标、页表和 5,915,552 字节绘制指令。未比较最终像素。</p>
-      <p class="links"><a href="matching/battle/emit_sprite.c">重编源码 ↗</a><a href="matching/battle/sprite-branches.tsv">原盘分支 ↗</a><a href="../../docs/battle-wide-re1/RE1-R.md">核验方法 ↗</a><a href="../../docs/battle-wide-re1/sprite-writers.csv">离线组合 ↗</a><a href="../../docs/battle-wide-re1/sprite-routes.csv">实测组 ↗</a><a href="../../docs/battle-wide-re1/sprite-rounding.csv">舍入对照 ↗</a></p>
+      <p class="links"><a href="matching/battle/emit_sprite.c">重编源码 ↗</a><a href="matching/battle/sprite-branches.tsv">原盘分支 ↗</a><a href="../../docs/BATTLE_WIDE_ENGINE.md#图元">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/sprite-writers.csv">离线组合 ↗</a><a href="../../docs/battle-wide-re1/sprite-routes.csv">实测组 ↗</a><a href="../../docs/battle-wide-re1/sprite-rounding.csv">舍入对照 ↗</a></p>
     </details>
     <details id="tiles">
       <summary>背景从地图索引到绘制指令<span>155 个区段 · 4,343 层</span></summary>
@@ -394,7 +394,7 @@
       </div>
       <p>离线取景固定 Y 为 ±112。X 从 ±160 增至 ±214 后，41 个背景合计多提交 480 块。旋转组另用 90°、平移取样 (−17, 33) 和独立边界。四组共对照 183,610 个图块，计数只表示提交量，无法判断最终可见像素。</p>
       <p>原盘<a href="#tiles-37">背景 37</a>、<a href="#tiles-38">背景 38</a> 的首层各有 8 格引用了编号 3。图块表只有 0 至 2 三项。实测中每次有 4 格进入镜头，原版把网格前 8 个零字节当作第四项，实际提交了第 0 张图的左上角。这发生在原版 4∶3，不能直接归因于宽屏。</p>
-      <p class="links"><a href="#views">镜头边界</a><a href="#fn-2fe1a0">显存页选择</a><a href="#tiles-39">新增 46 块的样本</a><a href="#tiles-88">空区段</a><a href="../../docs/battle-wide-re1/RE1-Q.md">核验方法 ↗</a><a href="../../docs/battle-wide-re1/backgrounds.csv">区段数据 ↗</a><a href="../../docs/battle-wide-re1/tile-routes.csv">原盘实测 ↗</a></p>
+      <p class="links"><a href="#views">镜头边界</a><a href="#fn-2fe1a0">显存页选择</a><a href="#tiles-39">新增 46 块的样本</a><a href="#tiles-88">空区段</a><a href="../../docs/BATTLE_WIDE_ENGINE.md#背景">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/backgrounds.csv">区段数据 ↗</a><a href="../../docs/battle-wide-re1/tile-routes.csv">原盘实测 ↗</a></p>
     </details>
     <details id="views">
       <summary>镜头范围与分屏裁剪<span>原盘布局表 · 0x487830</span></summary>
@@ -528,12 +528,12 @@
       <p class="note">日版原盘同一即时档。追踪普通鉴赏按键和对象内存，三条对照路径与上表重复，单独统计。返回时间以按下启动键为第 0 帧。</p>
       <table class="routes"><thead><tr><th>按键</th><th>输入检查</th><th>计时锁定</th><th>头像上传</th><th>返回帧</th></tr></thead><tbody id="node-list"></tbody></table>
       <p id="node-note"></p>
-      <p class="links"><a href="../../docs/battle-wide-re1/RE1-D.md">核对方法 ↗</a><a href="../../docs/battle-wide-re1/nodes.csv">对象记录 ↗</a><a href="matching/battle/playback.c">按键源码 ↗</a><a href="matching/battle/scene_tail.c">影子初始化 ↗</a></p>
+      <p class="links"><a href="../../docs/BATTLE_WIDE_ENGINE.md#从对象到画面">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/nodes.csv">对象记录 ↗</a><a href="matching/battle/playback.c">按键源码 ↗</a><a href="matching/battle/scene_tail.c">影子初始化 ↗</a></p>
     </details>
     <details class="box" id="cutins"><summary>场景命令与特写挂接 <span id="cutin-count"></span></summary>
       <p>与世界阶段相同的 11 条普通鉴赏路径。排入命令 7 或 18 后，只有资源装入并绑定到场景部件才计作挂接。此处核对了命令与对象内存，未做画面验收。</p>
       <table class="routes"><thead><tr><th>路径</th><th>标准排队</th><th>标准跳过</th><th>标准挂接</th><th>分屏挂接</th></tr></thead><tbody id="cutin-list"></tbody></table>
-      <p class="links"><a href="../../docs/battle-wide-re1/RE1-F.md">核对方法 ↗</a><a href="../../docs/battle-wide-re1/cutins.csv">特写追踪 ↗</a><a href="matching/battle/cutin_actions.c">特写加载 ↗</a><a href="matching/battle/scene_assets.c">图层开关 ↗</a></p>
+      <p class="links"><a href="../../docs/BATTLE_WIDE_ENGINE.md#场景命令和特写">引擎说明 ↗</a><a href="../../docs/battle-wide-re1/cutins.csv">特写追踪 ↗</a><a href="matching/battle/cutin_actions.c">特写加载 ↗</a><a href="matching/battle/scene_assets.c">图层开关 ↗</a></p>
     </details>
     <details class="box" id="range"><summary>统计范围与复现方法</summary>
       <div id="method"></div>
@@ -541,7 +541,7 @@
       <p>分派器使用 51 项跳转表。编号 4 与越界输入共用断言分支，处理函数按 50 个计算。命中次数受等待时长影响，不能衡量工作量或分支覆盖率。</p>
       <p>世界脚本调用场景层分派器。场景层的 34 个命令中，15、30、31 共用同一函数，按 32 个入口计数。两组分派均包含在战斗引擎内。</p>
       <p>日版 SP 没有可用的原始函数符号表。函数名和模块划分根据行为推断。区间外的共享函数、武器脚本、图像资源和画面验收均不计入进度。</p>
-      <p class="links"><a href="matching/battle/core.tsv">原盘函数边界 ↗</a><a href="matching/battle/README.md">战斗核心 ↗</a><a href="matching/README.md">鉴赏入口历史 ↗</a><a href="matching/COMPILER.md">编译器实验 ↗</a><a href="../../docs/battle-wide-re1/RE1-C.md">运行记录 ↗</a></p>
+      <p class="links"><a href="matching/battle/core.tsv">原盘函数边界 ↗</a><a href="matching/battle/README.md">战斗核心 ↗</a><a href="matching/README.md">鉴赏入口历史 ↗</a><a href="matching/COMPILER.md">编译器实验 ↗</a><a href="../../docs/BATTLE_WIDE_ENGINE.md#从开战到结束">引擎说明 ↗</a></p>
     </details>
   </section>
 </main>

@@ -29,7 +29,7 @@ def main(lib, ram):
             p = lib.combo_entry(ee, u, s, 0) if flags & 8 else 0
             pilot = struct.unpack_from("<h", ram, p + 6)[0] if p else None
             index[n].append((u, s, record, flags, pilot, s in valid))
-    with (ROOT / "docs/battle-wide-sp-v21/weapons.csv").open(
+    with (ROOT / "docs/battle-wide-re1/weapons.csv").open(
         encoding="utf-8-sig"
     ) as fp:
         ids = [

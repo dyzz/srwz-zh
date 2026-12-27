@@ -13,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 R = HERE.parents[2]
-DOCS = R / "docs/battle-wide-offline"
+DOCS = HERE / "inputs"
 RE1 = R / "docs/battle-wide-re1"
 sys.path.extend((str(RE1), str(R / "decomp/sp/matching"), str(R / "tools")))
 if not __debug__:
@@ -102,7 +102,7 @@ def csv_rows(path):
 
 
 def csvs(name):
-    return csv_rows(R / ("docs/battle-wide-sp-" + name))
+    return csv_rows(DOCS / name)
 
 
 def serial(fn, items):

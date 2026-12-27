@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 import evaluate
-from common import DOCS, csv_rows, csvs, guard, sha256, table
+from common import DOCS, RE1, csv_rows, csvs, guard, sha256, table
 from judge import signal, summary
 from labels import getrow, metrics, sources
 from screen import actor, edge, secondary, trigger
@@ -343,7 +343,7 @@ def main():
     cases, stats = fresh()
     data = dict(cases=cases, stats=stats)
     data["labels"] = {
-        int(r["TWP"][3:]): r["机体"] for r in csvs("v21/weapons.csv") if r.get("机体")
+        int(r["TWP"][3:]): r["机体"] for r in csv_rows(RE1 / "weapons.csv") if r.get("机体")
     }
     if "fresh" not in sys.argv:
         data["cases"] += legacy()

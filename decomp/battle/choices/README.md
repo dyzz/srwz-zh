@@ -1,6 +1,6 @@
 # RE1-W　武器选择与战斗动画边界
 
-[三版进度](../../sp/index.html#completion) · [函数地址](layout.tsv) · [逐项摘要](baseline.tsv) · [调用位置](calls.tsv) · [共享目标](services.tsv) · [构建核验](build.json) · [实战复算](../../../docs/battle-wide-re1/RE1-W.md)
+[三版进度](../../sp/index.html#completion) · [函数地址](layout.tsv) · [逐项摘要](baseline.tsv) · [调用位置](calls.tsv) · [共享目标](services.tsv) · [构建核验](build.json) · [实战复算](../../../docs/BATTLE_WIDE_ENGINE.md#武器怎样对到动画)
 
 从 [RE1-V](../setup/README.md) 的战斗准备和播放函数出发，扫描每版主程序中的直接 J、JAL。上次留在外部的目标中，有三个函数的直接调用者都在本体内。每个函数均只有一处直接调用。三版在相同的逻辑位置使用它们。加入后重扫，所有剩余外部目标都有来自本体以外的直接调用。SP 唯一一处 JALR 位于 0x2E9EFC，已按阶段指针核对三个回调。这个边界不排除程序其他位置的间接引用，也不把贴图、脚本数据量或武器数算作函数数量。
 

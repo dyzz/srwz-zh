@@ -27,7 +27,7 @@ LIMITS = {157: 1950, 227: 1500, 245: 2450, 249: 2250}
 IDS = tuple(LIMITS)
 POINTS = (0x300B80, 0x300B98, 0x300BA0, 0x30129C, 0x3012B8, 0x3012C0)
 SPEC = importlib.util.spec_from_file_location(
-    "wide21", ROOT / "docs/battle-wide-sp-v21/replay.py"
+    "wide21", ROOT / "decomp/battle/offline/inputs/v21/replay.py"
 )
 wide = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(wide)

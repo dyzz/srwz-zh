@@ -1,7 +1,6 @@
 # 语料与二进制写回契约
 
-> 技术参考：本文保留生产 writer 必须遵守的前像、边界、指针和归档契约；当前
-> 发布命令以 `BUILD_AND_RUNTIME.md` 为准。
+生产 writer 必须遵守的前像、边界、指针和归档规则。构建命令见 [构建与发布](BUILD_EDITIONS.md)。
 
 ## 语料记录
 
@@ -75,7 +74,7 @@ todo -> draft -> reviewed -> final -> runtime_verified
 - 每个变更块必须严格解码并逐 ID 回读目标译文。
 
 STAGE 与 SRVC 的具体扩容单位、当前阻断项和运行 canary 见
-`TEXT_CAPACITY_EXPANSION.md`。
+[TEXT_CAPACITY_EXPANSION.md](TEXT_CAPACITY_EXPANSION.md)。
 
 ### SLPS／COMPDATA
 

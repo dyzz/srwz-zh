@@ -5,7 +5,7 @@
 预览和两关文本只作为构建基线，保存在 `work/build/special-disc/baselines/` 的哈希锁定差分中；
 构建时临时还原，进程退出自动清除。原盘、组件、语料、截图和历史回执保留。
 
-这是从 Claude Opus 的工作目录整理出的开发工具集合，目录契约见 [LAYOUT.md](../../docs/special-disc/LAYOUT.md)。原图片预览已接入 11 个组件；另有当前译稿全量文本候选和保留的两关候选入口，详见 `首批候选`（已删除，原文见提交 eb9c1f90）。
+这是从 Claude Opus 的工作目录整理出的开发工具集合，目录见 [构建与发布](../../docs/BUILD_EDITIONS.md#目录)。原图片预览已接入 11 个组件；另有当前译稿全量文本候选和保留的两关候选入口，详见 `首批候选`（已删除，原文见提交 eb9c1f90）。
 
 | 目录／入口 | 用途与写入范围 |
 | --- | --- |
@@ -55,5 +55,5 @@ python3 tools/special_disc/writeback/build_preview.py
 ## 事件演出（特别剧场）
 
 `event_gallery/` 为 SP 统一构建的最后一个可执行阶段，见其 [README](event_gallery/README.md)；
-成员追加与目录同步在 `iso_relocation.py`。鉴赏内容与本篇原关卡的对齐记录见
-`docs/SP_EVENT_FIDELITY_20261014.md`。
+成员追加与目录同步在 `iso_relocation.py`。场景内容和与本篇的差异见
+[名场面集](../../docs/SP_EVENT_GALLERY.md)。

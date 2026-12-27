@@ -11,9 +11,9 @@ import numpy as np
 from PIL import Image
 
 from bench import R, cases, hold, vw, windows
-from common import csvs
+from common import DOCS, csvs
 
-sys.path.insert(0, str(R / "docs/battle-wide-sp-v21"))
+sys.path.insert(0, str(DOCS / "v21"))
 from metrics import evaluate, scores  # noqa: E402
 
 seq = (
@@ -98,7 +98,7 @@ def sha():
     d.update({(4, r["k"]): r["sw"][0] for r in json.load((v4 / "results.json").open())})
     controls = list(
         csv.reader(
-            (R / "docs/battle-wide-sp-v21/controls.csv").open(encoding="utf-8-sig")
+            (DOCS / "v21/controls.csv").open(encoding="utf-8-sig")
         )
     )[1:]
     assert all(len(r) == 11 and len(r[-1]) == 64 and len(r[-2]) == 64 for r in controls)

@@ -45,7 +45,7 @@ def dis(code, pc):
 
 def replay(v):
     s = importlib.util.spec_from_file_location(
-        "patch" + str(v), R / f"docs/battle-wide-sp-v{v}/replay.py"
+        "patch" + str(v), R / f"decomp/battle/offline/inputs/v{v}/replay.py"
     )
     p = importlib.util.module_from_spec(s)
     s.loader.exec_module(p)

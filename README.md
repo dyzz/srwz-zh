@@ -71,32 +71,23 @@ python3 tools/build_editions.py --force-rebuild
 三合一镜像与对应的 `.receipt.json` 位于 `build/iso/test/`，镜像名为
 `multilang-original.iso`、`multilang-best.iso` 和 `multilang-sp.iso`。
 简体、台湾繁体、香港繁体译文分别维护在 `corpus/zh`、`corpus/zh-hant`、`corpus/zh-hant-hk`。三份译文分别人工维护。覆盖检查发现缺少文件、条目或译文字段时会停止，需在所属语料中补写。港台共用图片的来源见 `config/zh-hant/hk-uses-taiwan.json`。SP 从日文原盘和锁定补丁并行生成三区资源，最后写一张三合一 ISO。只指定 SP 时，本篇只编译供 SP 继承的资源成员。日常构建可复用已校验的地区资源。`--force-rebuild` 会重建组件，内容寻址的压缩缓存仍可命中。
-合盘和回读流程见 [三合一技术说明](docs/MULTILANG_DISC_TECH_20261119.md)。
+合盘和回读流程见 [三合一技术说明](docs/MULTILANG_DISC.md)。
 
 SP 需要日文原盘、xdelta3 和锁定的字体／基线组件；准备方法、输出路径、缓存规则与
 验证命令见 [三版本构建](docs/BUILD_EDITIONS.md)。本篇原盘身份及运行验证边界见
-[当前 BEST 构建](docs/BEST_CURRENT_BUILD.md)。统一入口内部调用的分步工具
+[当前 BEST 构建](docs/BEST_DIFFERENCES.md#best-版怎样构建)。统一入口内部调用的分步工具
 （`rebuild_zh_font.py`、`build_iso.py`、`verify_full_story_iso_content.py` 等）
-只用于排错和资源维护，见 [构建与运行验收](docs/BUILD_AND_RUNTIME.md)。
+只用于排错和资源维护，见 [构建与运行验收](docs/BUILD_EDITIONS.md#分步工具)。
 
-本地完整 ISO 用于开发和运行验证。release 固定包含
-Original、The Best 和 SP，三版全部内置方块 skip，每版一份补丁。先冻结同一批次的
-三版已验证的简体单语镜像并回读 skip hook，再生成发布包：
+本地完整 ISO 用于开发和运行验证。发布时每版一份补丁，都从对应的日文原盘还原并核对哈希：
 
 ```bash
-python3 tools/build_editions.py --single-language --release-version <x.y.z>
-python3 tools/freeze_release.py --manifest work/editions/<摘要>/original-best-sp.json --version <x.y.z>
+python3 tools/build_editions.py --release-version <x.y.z>
+python3 tools/freeze_release.py --multilang-dir build/iso/test --version <x.y.z>
 python3 tools/build_release.py --config config/release/v<x.y.z>.json
 ```
 
-可分发补丁位于 `build/release/v<x.y.z>/`，文件名分别以 `-original.xdelta`、`-best.xdelta`、
-`-sp.xdelta` 结尾。发布工具逐个从对应日文原盘实际还原并验证成品哈希，目录中只保留
-三个 xdelta、说明、清单和 SHA-256 校验值。SP 补丁必须用于 SP 日文原盘。
-v0.4.2 的历史四补丁配置仍可重建，流程见 [v0.4.2 构建与发布记录](docs/RELEASE_BUILD_V0.4.2.md)。
-
-当前构建采用固定原版和一次性组件组合，不应在旧汉化镜像上重复打补丁。首次环境
-准备、原版成员提取、构建缓存和详细验证规则见
-[构建与运行验收](docs/BUILD_AND_RUNTIME.md)。
+补丁位于 `build/release/v<x.y.z>/`。环境准备、缓存、目录和完整步骤见[构建与发布](docs/BUILD_EDITIONS.md)，画面验证见[运行测试](docs/RUNTIME_TESTING.md)。不要在旧汉化镜像上重复打补丁。
 
 ## 致谢
 
@@ -141,7 +132,7 @@ MIT 许可证发布，见 [LICENSE](LICENSE)。源自原作的游戏文本与语
 本项目是非官方、非商业的爱好者项目，与原作权利方不存在隶属或授权关系。
 《超级机器人大战 Z》及相关作品、角色和名称的权利归各自权利方所有。
 
-发布镜像的精确身份和验收范围见 [v0.5.2.1 构建与发布记录](docs/RELEASE_BUILD_V0.5.2.1.md)。
+发布镜像的精确身份和验收范围见 [v0.5.2.1 发布清单](manifests/releases/v0.5.2.1/)。
 
 开发、构建与验证资料见 [项目文档](docs/README.md)，参与贡献前请阅读
 [贡献与发布约定](CONTRIBUTING.md)。

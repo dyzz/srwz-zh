@@ -156,7 +156,7 @@ def replay(read, build, switches):
 
 
 def report(read, build):
-    ref = DOC.parent / "battle-wide-sp-v21" / "weapons.csv"
+    ref = DOC / "weapons.csv"
     receipt = sha256()
     for name in ("nodes", "routes", "sites", "switches", "transitions"):
         receipt.update((DOC / f"wide-{name}.csv").read_bytes())

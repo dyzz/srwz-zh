@@ -54,4 +54,4 @@ python3 -m unittest discover -s "$M"
 python3 decomp/sp/progress.py --check
 ~~~
 
-ARMSX2 实际关卡的采集、两种主机优化级别的 C 复算及证据边界见[普通战斗记录](../../../docs/battle-wide-re1/RE1-U.md)。
+ARMSX2 实际关卡的采集、两种主机优化级别的 C 复算及证据边界见[普通战斗记录](../../../docs/BATTLE_WIDE_ENGINE.md#从开战到结束)。

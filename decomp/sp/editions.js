@@ -140,7 +140,7 @@ function initEditions(data,rows,ui){
       f.state==="relocated"?"与 SP 的差别均可由重定位解释。":"初版与 SP 字节相同。");
     panel.append(small(info));
     const witness=sp.setup&&setup.runs.find(r=>r.edition==="sp"&&r.counts[f.name]);
-    const inspect=sp.setup?(witness?link("实战调用次数","#editions-setup-"+witness.case):link("离线验证 ↗","../../docs/battle-wide-re1/RE1-W.md")):
+    const inspect=sp.setup?(witness?link("实战调用次数","#editions-setup-"+witness.case):link("离线验证 ↗","../../docs/BATTLE_WIDE_ENGINE.md#武器怎样对到动画")):
       link("SP 调用关系",sp.core?bodyLink(sp.pc):"#animation-"+sp.pc.slice(2));
     const extra=makeLinks(inspect);
     if(platform[sp.pc])extra.append(link(platform[sp.pc]+" 辅助代码 ↗","matching/battle/ee_math.h"));

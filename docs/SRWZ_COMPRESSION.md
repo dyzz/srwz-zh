@@ -1,9 +1,8 @@
 # SRWZ 压缩格式与生产约束
 
-> 技术参考：本文保留压缩格式与预算依据。v0.3.0 生产链统一使用仓库内 Rust codec，
-> 当前可执行命令以 `BUILD_AND_RUNTIME.md` 为准。
+压缩格式与预算依据。生产统一使用仓库内的 Rust codec，构建命令见 [构建与发布](BUILD_EDITIONS.md)。
 
-## 最终结论
+## 要点
 
 - `STAGE.BIN`、`COMPDATA.BN`、`MTV_PROS.BIN` 和 VT1 使用同一类游戏原生压缩
   流；仓库已有严格 clean-room decoder 和确定性 encoder。
@@ -100,17 +99,15 @@ VT1 中存在“压缩流前缀 + 非零外层尾部”和非当前格式段；w
 ## Encoder 门禁
 
 生产 Rust codec 使用原生 block／token 语法、compact distance seed 和真实序列化
-成本。生产 profile 统一使用 `rust-fit`，一旦满足目标预算即可停止；
-`rust-maximum` 仅保留为研究和小样本比较，不进入生产链：
+成本。有两种策略：
 
-```text
-backend:           rust-only
-strategy:          rust-fit
-budget:            profile max_output_size / member sectors
-```
+- `rust-fit`：满足目标预算即停止，是默认选择。
+- `rust-maximum`：用 0–8 九个惰性偏置各编码一遍，取最短的一份。各位置的匹配只搜索
+  一次，由九遍共用。SP 的 STAGE 在 `rust-fit` 放不下原槽位时改用它，部分 SP 固定槽位
+  直接使用它。
 
-具体 match 参数由 profile 锁定。`rust-maximum`、旧 greedy 和 Python maximum
-只作小样本回归参考，不能进入生产组件。
+预算来自 profile 的 `max_output_size` 或成员扇区，match 参数由 profile 锁定。旧 greedy
+和 Python maximum 只作小样本回归参考，不能进入生产组件。更换压缩器程序会使压缩缓存全部失效。
 
 encoder 或 suffix writer 超过 `max_output_size` 时必须抛出 `SrwzEncodeError`，
 不得截断、修改 declared size、丢弃 decoded tail 或依靠移动 LBA 规避预算。

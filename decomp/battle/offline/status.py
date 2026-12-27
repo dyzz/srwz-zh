@@ -53,7 +53,7 @@ def read(path):
 
 
 def collect(root, d):
-    plan = root / "docs/battle-wide-offline/plan.csv"
+    plan = root / "decomp/battle/offline/inputs/plan.csv"
     with plan.open(encoding="utf-8") as f:
         expected = {r["n"] for r in csv.DictReader(f)}
 

@@ -2,7 +2,7 @@
 
 [战斗动画进度](../index.html) · [初版、The Best 和 SP 对照](../../z/matching/README.md) · [SP 动画独立构建](animation/README.md) · [战斗引擎增量与联合链接](battle/README.md)。本页保留 RE1-B 的 183 个函数基线。
 
-日版 SP 原盘 `SLPS_259.20` 的 [183 个函数](layout.tsv)全部从 C/C++ 重编并联合链接到原地址。最后一个差异 [`0x411790 clear_position`](clear_position.c) 已消除。[编译器实验](COMPILER.md) 和 [ARMSX2 普通鉴赏记录](../../../docs/battle-wide-re1/RE1-B.md) 分别说明重编条件和实际运行路径。
+日版 SP 原盘 `SLPS_259.20` 的 [183 个函数](layout.tsv)全部从 C/C++ 重编并联合链接到原地址。最后一个差异 [`0x411790 clear_position`](clear_position.c) 已消除。[编译器实验](COMPILER.md) 和 [ARMSX2 普通鉴赏记录](../../../docs/BATTLE_WIDE_ENGINE.md#反编译范围) 分别说明重编条件和实际运行路径。
 
 | 核验对象 | 结果 |
 | --- | ---: |
@@ -86,7 +86,7 @@ python3 "$M/match.py" --strict --elf "$ELF" --with-catalog --with-focus --out wo
 
 ## RE1-A 历史基线
 
-`210a6a31` 的 [30 个函数](controls/re1a.tsv) 共 2,176 字节，18 个目标文件构成 11 个区间，含对齐共 2,260 字节。当时采用 b22 `-O3,p -sdatathreshold 0`，[旧编译器对照](toolchains.tsv) 只覆盖首批函数。扩展后的选择见 [RE1-B 编译器实验](COMPILER.md)。[8 组回卷记录](../../../docs/battle-wide-re1/README.md#re1-a-回卷复核) 仍使用这份冻结清单。
+`210a6a31` 的 [30 个函数](controls/re1a.tsv) 共 2,176 字节，18 个目标文件构成 11 个区间，含对齐共 2,260 字节。当时采用 b22 `-O3,p -sdatathreshold 0`，[旧编译器对照](toolchains.tsv) 只覆盖首批函数。扩展后的选择见 [RE1-B 编译器实验](COMPILER.md)。[8 组回卷记录](../../../docs/BATTLE_WIDE_ENGINE.md#动画脚本) 仍使用这份冻结清单。
 
 ### 首批七个差异的来源
 
