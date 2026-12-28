@@ -61,7 +61,7 @@
     {
       "stage": 7,
       "ordinals": [6],
-      "acquisitions": ["{{display-name/unit/0049/name}}與{{display-name/unit/0064/name}}加入；相關成員歸隊。"],
+      "acquisitions": ["{{display-name/unit/0039/name}}、{{display-name/unit/0049/name}}、{{display-name/unit/0064/name}}與2臺{{display-name/unit/0112/name}}加入；相關成員歸隊。"],
       "upgrades": ["{{display-name/unit/0249/name}}解鎖{{weapon/0565}}；{{display-name/unit/0250/name}}解鎖{{weapon/0572}}。"]
     },
     {
@@ -73,7 +73,7 @@
     {
       "stage": 8,
       "ordinals": [16],
-      "acquisitions": ["{{display-name/unit/0145/name}}、{{display-name/unit/0147/name}}與{{display-name/unit/0273/name}}加入；過關後另得1臺{{display-name/unit/0145/name}}。"]
+      "acquisitions": ["{{display-name/unit/0145/name}}、{{display-name/unit/0147/name}}與{{display-name/unit/0273/name}}加入。"]
     },
     {
       "stage": 9,
@@ -119,12 +119,14 @@
     {
       "stage": 19,
       "ordinals": [27],
-      "acquisitions": ["{{display-name/unit/0225/name}}與{{unit/saviour-gundam}}加入；滿足交易所條件時可提前取得百式的新武器。"]
+      "acquisitions": ["{{display-name/unit/0225/name}}與{{unit/saviour-gundam}}加入；滿足交易所條件時可提前取得百式的新武器。"],
+      "upgrades": ["取得新武器時，{{display-name/unit/0109/name}}同時EN+30、運動性+5。"]
     },
     {
       "stage": 19,
       "ordinals": [31],
       "acquisitions": ["{{display-name/unit/0027/name}}、{{people/speaker-0809e902288f}}機與{{unit/saviour-gundam}}等太平洋隊成員歸隊。"],
+      "availability": ["{{unit/big-o}}暫時離隊。"],
       "upgrades": ["{{people/shinn}}解鎖SEED能力。"]
     },
     {
@@ -159,7 +161,7 @@
     {
       "stage": 26,
       "ordinals": [39],
-      "acquisitions": ["取得{{display-name/unit/0110/name}}。"]
+      "acquisitions": ["滿足隱藏條件時取得{{display-name/unit/0110/name}}。"]
     },
     {
       "stage": 26,
@@ -169,7 +171,7 @@
     {
       "stage": 27,
       "ordinals": [40],
-      "acquisitions": ["{{display-name/unit/0147/name}}與{{display-name/unit/0250/name}}歸隊。"],
+      "temporary": ["{{display-name/unit/0147/name}}參戰，過關後離隊。"],
       "upgrades": ["{{display-name/unit/0142/name}}：HP+200、EN+20、運動性+5、移動力+1，獲得飛行能力並解鎖{{weapon/0274}}。"]
     },
     {
@@ -195,12 +197,12 @@
     {
       "stage": 30,
       "ordinals": [43],
-      "acquisitions": ["{{display-name/unit/0131/name}}與{{display-name/unit/0206/name}}歸隊。"]
+      "temporary": ["本話母艦只有{{display-name/unit/0064/name}}出擊。"]
     },
     {
       "stage": 30,
       "ordinals": [61],
-      "acquisitions": ["{{unit/freedom-gundam}}、{{display-name/unit/0208/name}}、{{display-name/unit/0201/name}}與{{display-name/unit/0166/name}}加入。"],
+      "temporary": ["{{unit/freedom-gundam}}、{{display-name/unit/0208/name}}、{{display-name/unit/0201/name}}與{{display-name/unit/0166/name}}參戰，過關後離隊。"],
       "upgrades": ["{{people/renton}}成為{{display-name/unit/0297/name}}主駕駛；{{people/eureka}}的PP轉移給{{people/renton}}。"]
     },
     {
@@ -217,8 +219,8 @@
     {
       "stage": 33,
       "ordinals": [46],
-      "acquisitions": ["{{display-name/unit/0107/name}}、{{display-name/unit/0106/name}}與{{display-name/unit/0140/name}}加入；交易所新增{{display-name/unit/0119/name}}。"],
-      "upgrades": ["{{display-name/unit/0109/name}}預設解鎖{{weapon/0235}}。"]
+      "acquisitions": ["{{display-name/unit/0107/name}}、{{display-name/unit/0106/name}}、{{display-name/unit/0140/name}}與花駕駛的{{display-name/unit/0113/name}}加入；交易所新增{{display-name/unit/0119/name}}。"],
+      "upgrades": ["{{display-name/unit/0109/name}}預設解鎖{{weapon/0235}}，EN+30、運動性+5。"]
     },
     {
       "stage": 33,
@@ -228,7 +230,7 @@
     {
       "stage": 33,
       "ordinals": [64],
-      "acquisitions": ["{{display-name/unit/0163/name}}與{{display-name/unit/0166/name}}加入。"],
+      "acquisitions": ["{{display-name/unit/0163/name}}加入，{{display-name/unit/0166/name}}歸隊。"],
       "upgrades": ["解鎖{{display-name/unit/0162/name}}合體形態。"]
     },
     {
@@ -240,18 +242,20 @@
     {
       "stage": 34,
       "ordinals": [50],
-      "upgrades": ["{{display-name/unit/0040/name}}EN+20並解鎖{{weapon/0119}}；魔神系解鎖{{weapon/0009}}。"]
+      "upgrades": ["{{display-name/unit/0040/name}}：HP+300、EN+20、命中+5、運動性+5、裝甲+100，並解鎖{{weapon/0119}}；魔神系解鎖{{weapon/0009}}。"]
     },
     {
       "stage": 34,
       "ordinals": [65],
-      "acquisitions": ["{{display-name/unit/0072/name}}與{{display-name/unit/0081/name}}加入。"],
-      "upgrades": ["{{unit/big-o}}命中+5、移動力+1，並解鎖{{weapon/0552}}與{{weapon/0551}}。"]
+      "acquisitions": ["{{unit/big-o}}歸隊。"],
+      "temporary": ["{{display-name/unit/0072/name}}與{{display-name/unit/0081/name}}以友軍身份參戰，不會入隊；被擊墜即失敗。"],
+      "upgrades": ["{{unit/big-o}}解鎖{{weapon/0552}}與{{weapon/0551}}。"]
     },
     {
       "stage": 34,
       "ordinals": [68],
-      "acquisitions": ["{{unit/big-o}}、{{display-name/unit/0163/name}}與{{display-name/unit/0166/name}}歸隊。"],
+      "acquisitions": ["{{unit/big-o}}與{{display-name/unit/0166/name}}歸隊，{{display-name/unit/0163/name}}加入。"],
+      "availability": ["{{organization/gekkostate}}隊過關後暫時離隊，第35話歸隊。"],
       "upgrades": ["解鎖{{display-name/unit/0162/name}}合體形態。"]
     },
     {
@@ -262,6 +266,7 @@
     {
       "stage": 35,
       "ordinals": [66, 69],
+      "acquisitions": ["{{people/renton}}與{{display-name/unit/0297/name}}歸隊。"],
       "upgrades": ["補齊{{unit/big-o}}與{{display-name/unit/0027/name}}的第33/34話強化。"],
       "akurasu_text_corrections": ["Akurasu Timeline 的巴爾帝歐斯武器英文名存在拼寫問題；本頁按全局術語表統一。"]
     },
@@ -280,7 +285,7 @@
     {
       "stage": 39,
       "ordinals": [73],
-      "acquisitions": ["{{display-name/unit/0072/name}}加入；{{display-name/unit/0297/name}}升級為{{display-name/unit/0298/name}}。"],
+      "acquisitions": ["{{display-name/unit/0297/name}}升級為{{display-name/unit/0298/name}}。"],
       "upgrades": ["解鎖{{weapon/0170}}。"]
     },
     {
@@ -289,7 +294,7 @@
     },
     {
       "stage": 41,
-      "acquisitions": ["{{display-name/unit/0081/name}}預設加入；交易所新增{{display-name/unit/0228/name}}。"],
+      "acquisitions": ["先由{{people/kei}}、再由{{people/olson}}說得{{people/athena}}後，{{display-name/unit/0081/name}}加入；交易所新增{{display-name/unit/0228/name}}。"],
       "upgrades": ["未提前取得時，{{display-name/unit/0002/name}}解鎖{{weapon/0022}}；魔神系解鎖{{weapon/0009}}。"]
     },
     {
@@ -312,7 +317,7 @@
     },
     {
       "stage": 46,
-      "acquisitions": ["{{display-name/unit/0197/name}}、{{display-name/unit/0196/name}}、{{display-name/unit/0200/name}}與{{display-name/unit/0208/name}}正式加入；{{people/speaker-a1763505f7f3}}駕駛{{display-name/unit/0174/name}}加入。"],
+      "acquisitions": ["{{display-name/unit/0197/name}}、{{display-name/unit/0196/name}}、{{display-name/unit/0200/name}}與{{display-name/unit/0208/name}}參戰，{{display-name/unit/0147/name}}歸隊；{{people/speaker-a1763505f7f3}}駕駛{{display-name/unit/0174/name}}加入。"],
       "akurasu_corrections": ["Akurasu Timeline 在同一格重複列出{{display-name/unit/0197/name}}；本頁只計一次正式換乘與加入。"]
     },
     {
@@ -340,7 +345,7 @@
     {
       "stage": 49,
       "ordinals": [84],
-      "upgrades": ["{{unit/big-o}}解鎖{{weapon/0553}}；魔神系與蓋特解鎖{{weapon/0010}}。"]
+      "upgrades": ["{{unit/big-o}}解鎖{{weapon/0553}}，命中+5、移動力+1；魔神系與蓋特解鎖{{weapon/0010}}。"]
     },
     {
       "stage": 49,
@@ -357,14 +362,14 @@
     {
       "stage": 50,
       "ordinals": [91],
-      "acquisitions": ["滿足條件時{{people/speaker-68642f8dc73f}}成為{{display-name/unit/0161/name}}副駕駛，並可取得{{weapon/0310}}。"],
+      "acquisitions": ["滿足條件時{{people/speaker-68642f8dc73f}}成為{{display-name/unit/0161/name}}副駕駛，並可取得{{weapon/0310}}。", "{{people/lancerow}}駕駛{{display-name/unit/0172/name}}加入。"],
       "upgrades": ["{{display-name/unit/0142/name}}：HP+400、EN+40、命中+5、全武器攻擊力+200，並解鎖{{weapon/0275}}。"],
       "akurasu_text_corrections": ["Akurasu Timeline 將{{people/speaker-68642f8dc73f}}寫作 Tifa、將{{display-name/unit/0161/name}}寫作 Gundam XX；本頁已按全局術語統一。"]
     },
     {
       "stage": 51,
       "ordinals": [86],
-      "acquisitions": ["{{display-name/unit/0196/name}}、{{display-name/unit/0197/name}}、{{display-name/unit/0200/name}}、{{display-name/unit/0208/name}}與{{display-name/unit/0209/name}}歸隊；滿足隱藏條件時取得{{display-name/unit/0191/name}}與{{display-name/unit/0129/name}}。"],
+      "acquisitions": ["{{display-name/unit/0196/name}}、{{display-name/unit/0197/name}}、{{display-name/unit/0200/name}}、{{display-name/unit/0208/name}}與{{display-name/unit/0209/name}}歸隊；{{display-name/unit/0129/name}}加入；滿足隱藏條件時取得{{display-name/unit/0191/name}}。"],
       "upgrades": ["{{display-name/unit/0196/name}}與{{display-name/unit/0197/name}}解鎖流星組合攻擊；{{display-name/unit/0200/name}}解鎖{{part/shiranui}}換裝；滿足條件時{{display-name/unit/0107/name}}提前強化。"]
     },
     {
@@ -376,7 +381,7 @@
     {
       "stage": 52,
       "ordinals": [87],
-      "acquisitions": ["滿足條件時{{people/speaker-68642f8dc73f}}成為{{display-name/unit/0161/name}}副駕駛，並可取得{{weapon/0310}}。"],
+      "acquisitions": ["滿足條件時{{people/speaker-68642f8dc73f}}成為{{display-name/unit/0161/name}}副駕駛，並可取得{{weapon/0310}}。", "{{people/lancerow}}駕駛{{display-name/unit/0172/name}}加入。"],
       "upgrades": ["{{display-name/unit/0142/name}}獲得月光蝶強化。"],
       "akurasu_text_corrections": ["Akurasu Timeline 延續 Tifa/Gundam XX 的非遊戲內寫法；本頁按術語表統一。"]
     },
@@ -396,7 +401,7 @@
       "stage": 53,
       "ordinals": [94],
       "acquisitions": ["{{display-name/unit/0252/name}}與{{unit/aquarion-alpha}}加入。"],
-      "upgrades": ["{{display-name/unit/0040/name}}解鎖{{weapon/0120}}；{{unit/big-o}}補得{{weapon/0553}}，魔神系與蓋特補得{{weapon/0010}}。"]
+      "upgrades": ["{{display-name/unit/0040/name}}解鎖{{weapon/0120}}；{{unit/big-o}}補得{{weapon/0553}}與命中+5、移動力+1，魔神系與蓋特補得{{weapon/0010}}。"]
     },
     {
       "stage": 54,
@@ -404,6 +409,7 @@
     },
     {
       "stage": 55,
+      "acquisitions": ["過關後{{display-name/unit/0209/name}}與{{display-name/unit/0154/name}}歸隊，{{people/poe}}駕駛{{display-name/unit/0146/name}}加入。"],
       "upgrades": ["{{display-name/unit/0251/name}}與{{display-name/unit/0252/name}}解鎖{{weapon/0583}}。"]
     },
     {
@@ -424,7 +430,7 @@
     },
     {
       "stage": 58,
-      "upgrades": ["走通常路線且此前未取得時，{{unit/big-o}}預設解鎖{{weapon/0553}}。"]
+      "upgrades": ["走通常路線且此前未取得時，{{unit/big-o}}預設解鎖{{weapon/0553}}，命中+5、移動力+1。"]
     },
     {
       "stage": 59,
@@ -483,10 +489,12 @@
     {
       "stage": 13,
       "temporary": ["魔神系、桑波特3、比亞路I世、空雷王與{{unit/god-gravion}}等隊伍按劇情參戰。"],
-      "availability": ["整備結束後除主人公外，其他成員暫時離隊。"]
+      "availability": ["整備結束後除主人公外，其他成員暫時離隊。"],
+      "upgrades": ["{{display-name/unit/0039/name}}合體為{{display-name/unit/0040/name}}。"]
     },
     {
       "stage": 14,
+      "acquisitions": ["再得1臺{{display-name/unit/0145/name}}。"],
       "temporary": ["{{unit/freeden}}、王者凱納隊、鋼鐵母艦隊與{{unit/turn-a-gundam}}隊按劇情臨時參戰。"]
     },
     {
@@ -508,12 +516,12 @@
     {
       "stage": 18,
       "ordinals": [30],
-      "acquisitions": ["{{unit/aquarion}}E編組加入。"]
+      "temporary": ["{{unit/aquarion}}以E編組參戰；過關後再次離隊，第23話歸隊。"]
     },
     {
       "stage": 19,
       "ordinals": [27],
-      "temporary": ["{{people/kira}}駕駛{{unit/freedom-gundam}}、安德魯駕駛村雨，{{display-name/unit/0206/name}}按劇情參戰。"]
+      "temporary": ["{{people/kira}}駕駛{{unit/freedom-gundam}}、安德魯駕駛村雨，{{display-name/unit/0208/name}}按劇情參戰。"]
     },
     {
       "stage": 20,
@@ -532,7 +540,7 @@
     },
     {
       "stage": 23,
-      "availability": ["西薇亞、皮耶爾、純與庫羅耶加入{{unit/aquarion}}副駕駛陣容，並開放A、B、D、E編組。"]
+      "availability": ["西薇亞、皮耶爾、純與鶇加入{{unit/aquarion}}副駕駛陣容，並開放A、B、D、E編組。"]
     },
     {
       "stage": 25,
@@ -560,7 +568,8 @@
     },
     {
       "stage": 31,
-      "temporary": ["{{people/leben}}與{{people/speaker-c2810db52aa2}}按主人公路線參戰。"]
+      "temporary": ["{{people/leben}}與{{people/speaker-c2810db52aa2}}按主人公路線參戰。"],
+      "availability": ["蘭德路線過關後，{{people/renton}}與{{display-name/unit/0297/name}}暫時離隊。"]
     },
     {
       "stage": 32,
@@ -597,7 +606,8 @@
     {
       "stage": 38,
       "ordinals": [72],
-      "availability": ["{{people/kira}}、{{unit/freedom-gundam}}與{{display-name/unit/0206/name}}暫時離隊。"]
+      "acquisitions": ["過關後{{display-name/unit/0072/name}}加入。"],
+      "availability": ["{{people/kira}}、{{unit/freedom-gundam}}與{{display-name/unit/0208/name}}暫時離隊。"]
     },
     {
       "stage": 39,
@@ -615,7 +625,7 @@
     {
       "stage": 43,
       "temporary": ["本話使用劇情限定編成；前後半會依次切換母艦與各陣營單位。"],
-      "availability": ["{{people/shinn}}換乘{{display-name/unit/0193/name}}，雷換乘{{display-name/unit/0194/name}}；{{people/athrun}}與美玲暫時離隊；{{unit/freedom-gundam}}退出，{{people/kira}}換乘{{display-name/unit/0196/name}}。脈衝鋼彈開放換乘，預設駕駛員改為露娜瑪莉亞。"]
+      "availability": ["{{people/shinn}}換乘{{display-name/unit/0193/name}}，雷換乘{{display-name/unit/0194/name}}；{{people/athrun}}與美玲暫時離隊；{{unit/freedom-gundam}}退出，{{people/kira}}換乘{{display-name/unit/0196/name}}。脈衝鋼彈開放換乘，預設駕駛員改為露娜瑪莉亞。", "過關後{{people/kira}}、{{display-name/unit/0196/name}}與{{display-name/unit/0209/name}}暫時離隊。"]
     },
     {
       "stage": 44,
@@ -629,7 +639,7 @@
     {
       "stage": 46,
       "temporary": ["{{unit/freeden}}、鋼鐵母艦、{{people/athrun}}與歐普友軍按劇情參戰。"],
-      "availability": ["{{unit/saviour-gundam}}退出，{{people/athrun}}換乘{{display-name/unit/0197/name}}並解鎖SEED。"]
+      "availability": ["{{unit/saviour-gundam}}退出，{{people/athrun}}換乘{{display-name/unit/0197/name}}並解鎖SEED。", "過關後{{people/kira}}、{{people/athrun}}、尼歐與{{display-name/unit/0208/name}}暫時離隊：ZAFT路線第48話、ZEUTH路線第51話歸隊。"]
     },
     {
       "stage": 47,
@@ -697,7 +707,7 @@
     {
       "stage": 57,
       "acquisitions": ["席魯斯回歸{{unit/aquarion}}副駕駛陣容，理娜加入。"],
-      "availability": ["{{unit/aquarion-angel}}退出，{{unit/aquarion-mars}}恢復；{{people/eureka}}暫離{{display-name/unit/0298/name}}副駕駛席。艾露琪與{{people/speaker-d337215d0c0f}}回歸鋼鐵母艦，{{people/speaker-d337215d0c0f}}不能再用PP培養。"],
+      "availability": ["{{unit/aquarion-angel}}退出，{{unit/aquarion-mars}}恢復；{{people/eureka}}暫離{{display-name/unit/0298/name}}副駕駛席。艾露琪與{{people/speaker-d337215d0c0f}}回歸鋼鐵母艦，{{unit/freeden}}歸隊，{{people/speaker-d337215d0c0f}}不能再用PP培養。"],
       "upgrades": ["戰鬥中恢復A編組；過關後恢復C編組，{{unit/aquarion-alpha}}補齊A、C、D、E編組。"]
     },
     {

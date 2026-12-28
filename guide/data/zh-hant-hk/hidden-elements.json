@@ -68,11 +68,11 @@
       "summary": "五項前置取四項；不足四項時可用“至少兩項＋40以上SR點數”補足。",
       "term_refs": ["people/speaker-68642f8dc73f", "people/enil", "people/shagia", "people/olba", "people/garrod", "people/speaker-73fc8638fc0c", "unit/patulia", "part/black-box-f", "system/sr-point"],
       "steps": [
-        {"stage": 7, "ordinals": [15], "text": "蘭德路線：擊墜{{people/enil}}，並擊墜{{people/shagia}}或{{people/olba}}，共兩項。", "evidence_level": "stage-static"},
+        {"stage": 7, "ordinals": [15], "text": "蘭德路線：擊墜{{people/enil}}；{{people/shagia}}與{{people/olba}}兩人都擊墜。共兩項。", "evidence_level": "stage-static"},
         {"stage": 14, "text": "用{{people/garrod}}説得{{people/enil}}，且不要擊墜她的機體，共兩項。", "evidence_level": "stage-static"},
         {"stage": 27, "ordinals": [58], "text": "蘭德路線：由{{people/garrod}}或{{people/speaker-73fc8638fc0c}}擊墜{{unit/patulia}}；五項中達成四項會開放{{part/black-box-f}}。", "evidence_level": "cross-stage"},
-        {"stage": 50, "ordinals": [91], "text": "ZAFT路線第50話後半，五項達成四項即可加入；若僅達成至少兩項，則還需超過40 {{system/sr-point}}。", "evidence_level": "cross-stage"},
-        {"stage": 52, "ordinals": [87], "text": "ZEUTH路線第52話後半採用同一判定：四項，或至少兩項且超過40 {{system/sr-point}}。", "evidence_level": "cross-stage"}
+        {"stage": 50, "ordinals": [91], "text": "ZAFT路線第50話後半，五項達成四項即可加入；若僅達成至少兩項，則還需40以上{{system/sr-point}}。", "evidence_level": "cross-stage"},
+        {"stage": 52, "ordinals": [87], "text": "ZEUTH路線第52話後半採用同一判定：四項，或至少兩項且有40以上{{system/sr-point}}。", "evidence_level": "cross-stage"}
       ]
     },
     {
@@ -152,7 +152,7 @@
       "term_refs": ["people/speaker-d3320f02b47d", "unit/rush-rod", "part/om-scrap", "part/overcoat"],
       "steps": [
         {"stage": 15, "text": "選擇加利亞大陸路線。", "evidence_level": "cross-stage"},
-        {"stage": 18, "ordinals": [30], "text": "基拿、紀因、高富利、莎拉、比洛和雅甸都的總擊墜數超過100。", "evidence_level": "cross-stage"},
+        {"stage": 18, "ordinals": [30], "text": "基拿、紀因、高富利、莎拉、比洛和雅甸都的總擊墜數達到100。", "evidence_level": "cross-stage"},
         {"stage": 18, "ordinals": [30], "text": "過關後在交易所購買{{part/om-scrap}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品組合不屬於戰鬥STAGE文本。"},
         {"stage": 22, "text": "過關後購買{{part/overcoat}}，與{{part/om-scrap}}合成{{unit/rush-rod}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品組合不屬於戰鬥STAGE文本。"},
         {"stage": 47, "ordinals": [82], "text": "持有{{unit/rush-rod}}時，{{people/speaker-d3320f02b47d}}過關後正式加入。", "evidence_level": "cross-stage"}
@@ -214,7 +214,7 @@
       "term_refs": ["unit/rush-rod", "part/om-scrap", "part/overcoat"],
       "steps": [
         {"stage": 15, "text": "選擇加利亞大陸路線。", "evidence_level": "cross-stage"},
-        {"stage": 18, "ordinals": [30], "text": "指定六人的總擊墜數超過100，過關後購買{{part/om-scrap}}。", "evidence_level": "cross-file", "evidence_note": "擊墜計數跨關保存；商品組合在交易所系統。"},
+        {"stage": 18, "ordinals": [30], "text": "指定六人的總擊墜數達到100，過關後購買{{part/om-scrap}}。", "evidence_level": "cross-file", "evidence_note": "擊墜計數跨關保存；商品組合在交易所系統。"},
         {"stage": 22, "text": "過關後購買{{part/overcoat}}，與{{part/om-scrap}}合成{{unit/rush-rod}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品組合不屬於戰鬥STAGE文本。"}
       ]
     },
@@ -246,11 +246,11 @@
       "id": "unit-aquarion-alpha",
       "category": "unit",
       "title": "{{unit/aquarion-alpha}}",
-      "summary": "先擊墜Omega與Delta，再處理雙翅／Alpha；漏掉時第53話自動取得。",
+      "summary": "先擊墜Omega與Delta，再擊墜Alpha；漏掉時第53話自動取得。",
       "term_refs": ["unit/aquarion-alpha", "people/moroha", "part/vector-machine"],
       "steps": [
-        {"stage": 48, "ordinals": [83], "text": "ZEUTH路線：先擊墜機械天使Omega與Delta，再擊墜{{people/moroha}}的敵機或{{unit/aquarion-alpha}}。", "evidence_level": "stage-static"},
-        {"stage": 51, "ordinals": [92], "text": "ZAFT路線執行同一擊墜順序。", "evidence_level": "stage-static"},
+        {"stage": 48, "ordinals": [83], "text": "ZEUTH路線：先擊墜機械天使Omega與Delta，再擊墜{{unit/aquarion-alpha}}。", "evidence_level": "stage-static"},
+        {"stage": 51, "ordinals": [92], "text": "ZAFT路線：先擊墜機械天使Omega與Delta，再擊墜{{people/moroha}}、詩翅的敵機或{{unit/aquarion-alpha}}中任意一部。", "evidence_level": "stage-static"},
         {"when": "過關後", "text": "在交易所購買{{part/vector-machine}}後取得{{unit/aquarion-alpha}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品組合不屬於戰鬥STAGE文本。"},
         {"stage": 53, "ordinals": [88, 94], "text": "未達成條件時在第53話自動取得。", "evidence_level": "stage-static"}
       ]
@@ -318,11 +318,11 @@
       "category": "weapon",
       "title": "{{ability/bio-sensor}}強化",
       "summary": "Z高達追加能力與兩招；對應路線關卡可提前，漏掉第56話補取。",
-      "term_refs": ["ability/bio-sensor", "people/kamille"],
+      "term_refs": ["ability/bio-sensor", "people/kamille", "people/speaker-71fbb7dba7d3"],
       "steps": [
         {"stage": 49, "ordinals": [90], "text": "ZAFT路線：讓{{people/kamille}}駕駛Z高達擊墜亞贊。", "evidence_level": "stage-static"},
         {"stage": 51, "ordinals": [86], "text": "ZEUTH路線執行同一條件。", "evidence_level": "stage-static"},
-        {"stage": 56, "ordinals": [97, 99], "text": "漏掉時讓嘉美尤駕駛Z高達出擊並存活，在擊墜亞贊時補取。", "evidence_level": "stage-static"}
+        {"stage": 56, "ordinals": [97, 99], "text": "漏掉時讓嘉美尤駕駛Z高達出擊並存活，在擊墜{{people/speaker-71fbb7dba7d3}}時補取。", "evidence_level": "stage-static"}
       ]
     },
     {
@@ -341,13 +341,13 @@
       "id": "weapon-g-bits",
       "category": "weapon",
       "title": "{{weapon/0310}}",
-      "summary": "與荻花共用五項前置；黑箱F可免去高SR點數補救線。",
+      "summary": "先滿足荻花的加入條件；黑箱F可代替50以上SR點數。",
       "term_refs": ["weapon/0310", "part/black-box-f", "people/enil", "people/shagia", "people/olba", "people/garrod", "people/speaker-73fc8638fc0c", "unit/patulia", "system/sr-point"],
       "steps": [
-        {"stage": 7, "ordinals": [15], "text": "蘭德路線：擊墜{{people/enil}}，並擊墜{{people/shagia}}或{{people/olba}}。", "evidence_level": "stage-static"},
+        {"stage": 7, "ordinals": [15], "text": "蘭德路線：擊墜{{people/enil}}；{{people/shagia}}與{{people/olba}}兩人都擊墜。", "evidence_level": "stage-static"},
         {"stage": 14, "text": "用{{people/garrod}}説得{{people/enil}}，且不要擊墜她。", "evidence_level": "stage-static"},
         {"stage": 27, "ordinals": [58], "text": "蘭德路線由{{people/garrod}}或{{people/speaker-73fc8638fc0c}}擊墜{{unit/patulia}}；五項中達成四項後購買{{part/black-box-f}}。", "evidence_level": "cross-file", "evidence_note": "戰鬥前置在STAGE；黑箱F購買在交易所系統。"},
-        {"stage": 50, "ordinals": [91], "text": "ZAFT路線：持有{{part/black-box-f}}即可開放{{weapon/0310}}；否則至少完成兩項且結算時超過50 {{system/sr-point}}。", "evidence_level": "cross-stage"},
+        {"stage": 50, "ordinals": [91], "text": "ZAFT路線：先滿足荻花的加入條件，再持有{{part/black-box-f}}或有50以上{{system/sr-point}}，即可開放{{weapon/0310}}。", "evidence_level": "cross-stage"},
         {"stage": 52, "ordinals": [87], "text": "ZEUTH路線採用同一最終判定。", "evidence_level": "cross-stage"}
       ]
     },
@@ -403,8 +403,8 @@
         {"stage": 20, "text": "過關後購買{{part/signed-disc}}。", "evidence_level": "cross-file", "evidence_note": "交易所步驟。"},
         {"stage": 32, "ordinals": [63], "text": "選擇搜尋{{people/renton}}路線。", "evidence_level": "cross-stage"},
         {"stage": 35, "ordinals": [66], "text": "過關後購買{{part/rare-wheel}}。", "evidence_level": "cross-file", "evidence_note": "交易所步驟。"},
-        {"stage": 50, "ordinals": [91], "text": "ZAFT路線第50話後從交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步驟。"},
-        {"stage": 52, "ordinals": [87], "text": "ZEUTH路線第52話後從交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步驟。"}
+        {"stage": 50, "ordinals": [85], "text": "ZEUTH路線第50話後從交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步驟。"},
+        {"stage": 52, "ordinals": [93], "text": "ZAFT路線第52話後從交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步驟。"}
       ]
     },
     {
@@ -431,8 +431,8 @@
         {"stage": 7, "ordinals": [6], "text": "節子：珍寶3登場時，{{people/kappei}}擊墜數至少5，＋1。", "evidence_level": "stage-static"},
         {"stage": 8, "ordinals": [7], "text": "節子：擊墜{{people/speaker-a52075c737b1}}，＋5。", "evidence_level": "stage-static"},
         {"stage": 15, "text": "{{people/kappei}}與{{people/speaker-a52075c737b1}}交戰，＋1；擊墜{{people/speaker-a52075c737b1}}，再＋1。", "evidence_level": "stage-static"},
-        {"stage": 18, "ordinals": [30], "text": "加利亞路線：敵方增援到達前擊墜至少2機，＋1。", "evidence_level": "stage-static"},
-        {"stage": 28, "ordinals": [41], "text": "節子：{{faction/zeravire}}出現前清光所有機械獸，＋1。", "evidence_level": "stage-static"},
+        {"stage": 18, "ordinals": [30], "text": "加利亞路線：敵方增援到達前（2回合內）擊墜至少2個小隊，＋1。", "evidence_level": "stage-static"},
+        {"stage": 28, "ordinals": [41], "text": "節子：{{faction/zeravire}}出現前擊墜所有裝甲怪獸，且不能讓其抵達地圖邊緣，＋1。", "evidence_level": "stage-static"},
         {"stage": 33, "ordinals": [49], "text": "節子周邊警戒路線：完成關卡，＋3。", "evidence_level": "stage-static"},
         {"stage": 40, "ordinals": [56], "text": "節子：擊墜{{people/speaker-a52075c737b1}}，＋1。", "evidence_level": "stage-static"},
         {"stage": 40, "ordinals": [74], "text": "蘭德：擊墜{{people/speaker-a52075c737b1}}，＋2。", "evidence_level": "stage-static"},
@@ -456,7 +456,7 @@
         {"stage": 35, "ordinals": [48], "text": "節子直布羅陀路線：完成關卡，＋1。", "evidence_level": "stage-static"},
         {"stage": 36, "ordinals": [52], "text": "節子：滿足史汀娜加入條件，＋1。", "evidence_level": "cross-stage"},
         {"stage": 36, "ordinals": [70], "text": "蘭德：{{people/shinn}}與{{people/stella}}交戰，＋1；NPC真擊墜史汀娜，＋2；基拉擊墜史汀娜，－1。", "evidence_level": "stage-static"},
-        {"stage": 38, "ordinals": [54], "text": "節子：基拉仍在場時真被擊墜，＋2；真從未與基拉交戰就擊墜基拉，＋1。", "evidence_level": "stage-static"},
+        {"stage": 38, "ordinals": [54], "text": "節子：基拉仍在場時真被擊墜，＋2；除真以外無人與基拉交戰，並由真擊墜基拉，＋1。", "evidence_level": "stage-static"},
         {"stage": 38, "ordinals": [72], "text": "蘭德：以擊墜真完成關卡，＋1；基拉被擊墜，－1。", "evidence_level": "stage-static"},
         {"stage": 43, "text": "拖到第4回合完成關卡，＋1；真擊墜亞斯蘭，－1。", "evidence_level": "stage-static"},
         {"stage": 47, "ordinals": [81], "text": "節子：9點以上，或7–8點且至少36 {{system/sr-point}}，自動進入ZEUTH；10點以上且至少36 SR點數時給出選擇。", "evidence_level": "cross-stage"},
@@ -473,7 +473,7 @@
         {"stage": 41, "text": "奇拉姆增援前，除埃曼艦外不擊墜其他埃曼單位：＋1；全滅其他埃曼單位：－1；{{people/olson}}説得{{people/athena}}：＋1。", "evidence_level": "stage-static"},
         {"stage": 42, "text": "亞紀生存：＋1。", "evidence_level": "cross-stage"},
         {"stage": 43, "text": "拖到第4回合完成關卡：＋1；尼爾擊墜亞斯蘭：－1。", "evidence_level": "stage-static"},
-        {"stage": 44, "text": "露比娜成功撤離：＋1；{{unit/sol-gravion}}登場後2回合內擊墜人工太陽：＋1；用機械天使擊墜雙翅：＋1。", "evidence_level": "stage-static"},
+        {"stage": 44, "text": "露比娜成功撤離：＋1；{{unit/sol-gravion}}登場後3回合內（含登場當回合）擊墜人工太陽：＋1；用機械天使擊墜兩翅：＋1。", "evidence_level": "stage-static"},
         {"stage": 45, "text": "{{people/holland}}或{{people/jiron}}到達標記點：＋1；中立增援無人被擊墜：＋1。", "evidence_level": "stage-static"},
         {"stage": 46, "text": "4回合內擊墜至少12個敵方小隊：＋1。", "evidence_level": "stage-static"},
         {"stage": 47, "ordinals": [81], "text": "節子：4回合內擊墜丹賽爾和托比，＋1。", "evidence_level": "stage-static"},
@@ -485,12 +485,12 @@
         {"stage": 50, "ordinals": [85], "text": "ZEUTH路線擊墜{{people/moroha}}：＋1；葛林被擊墜：－1；席魯斯存活到過關：－1。", "evidence_level": "stage-static"},
         {"stage": 50, "ordinals": [91], "text": "ZAFT路線同時擊墜{{people/shagia}}和{{people/olba}}，＋1。", "evidence_level": "stage-static"},
         {"stage": 51, "ordinals": [86], "text": "ZEUTH路線莉哥亞交戰且雙方存活：＋1。", "evidence_level": "stage-static"},
-        {"stage": 51, "ordinals": [92], "text": "ZAFT路線擊墜雙翅：＋1；葛林被擊墜：－1。", "evidence_level": "stage-static"},
+        {"stage": 51, "ordinals": [92], "text": "ZAFT路線擊墜兩翅：＋1；葛林被擊墜：－1。", "evidence_level": "stage-static"},
         {"stage": 52, "ordinals": [87], "text": "ZEUTH路線同時擊墜沙亞與歐巴：＋1；把金卡拉姆HP降到50%以下：＋1。", "evidence_level": "stage-static"},
         {"stage": 53, "ordinals": [94], "text": "ZAFT路線把風見博士的艦打到2000 HP以下觸發救援：＋1。", "evidence_level": "stage-static"},
         {"stage": 55, "text": "分別擊墜{{people/ghingham}}、{{people/shagia}}、{{people/olba}}，各＋1。", "evidence_level": "stage-static"},
         {"stage": 56, "ordinals": [99], "text": "ZAFT路線：真仍在場時由莉古絲説得露娜瑪利亞，＋1；擊墜哈曼，＋1；露娜瑪利亞被擊墜，－1。", "evidence_level": "stage-static"},
-        {"stage": 57, "ordinals": [98, 100], "text": "兩條路線同時擊墜音翅與頭翅，＋1。", "evidence_level": "stage-static"},
+        {"stage": 57, "ordinals": [98, 100], "text": "兩條路線：音翅與頭翅都擊墜（不必同時），＋1。", "evidence_level": "stage-static"},
         {"stage": 58, "text": "選擇“留在{{place/paradigm-city}}生活”，結局點數－15。", "evidence_level": "stage-static"},
         {"stage": 59, "ordinals": [102, 104], "text": "6點及以下，選“無法自行決定”進入黑歷史結局，選“希望世界穩定”進入不穩定世界結局。7–17點沒有選項，固定進入較穩定結局。18點及以上，選“希望世界穩定”讓多元世界完全穩定，選“希望一切恢復原樣”讓各個世界恢復原狀。", "evidence_level": "cross-stage"}
       ]

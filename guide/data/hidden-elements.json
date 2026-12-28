@@ -68,11 +68,11 @@
       "summary": "五项前置取四项；不足四项时可用“至少两项＋40以上SR点数”补足。",
       "term_refs": ["people/speaker-68642f8dc73f", "people/enil", "people/shagia", "people/olba", "people/garrod", "people/speaker-73fc8638fc0c", "unit/patulia", "part/black-box-f", "system/sr-point"],
       "steps": [
-        {"stage": 7, "ordinals": [15], "text": "兰德路线：击坠{{people/enil}}，并击坠{{people/shagia}}或{{people/olba}}，共两项。", "evidence_level": "stage-static"},
+        {"stage": 7, "ordinals": [15], "text": "兰德路线：击坠{{people/enil}}；{{people/shagia}}与{{people/olba}}两人都击坠。共两项。", "evidence_level": "stage-static"},
         {"stage": 14, "text": "用{{people/garrod}}说得{{people/enil}}，且不要击坠她的机体，共两项。", "evidence_level": "stage-static"},
         {"stage": 27, "ordinals": [58], "text": "兰德路线：由{{people/garrod}}或{{people/speaker-73fc8638fc0c}}击坠{{unit/patulia}}；五项中达成四项会开放{{part/black-box-f}}。", "evidence_level": "cross-stage"},
-        {"stage": 50, "ordinals": [91], "text": "ZAFT路线第50话后半，五项达成四项即可加入；若仅达成至少两项，则还需超过40 {{system/sr-point}}。", "evidence_level": "cross-stage"},
-        {"stage": 52, "ordinals": [87], "text": "ZEUTH路线第52话后半采用同一判定：四项，或至少两项且超过40 {{system/sr-point}}。", "evidence_level": "cross-stage"}
+        {"stage": 50, "ordinals": [91], "text": "ZAFT路线第50话后半，五项达成四项即可加入；若仅达成至少两项，则还需40以上{{system/sr-point}}。", "evidence_level": "cross-stage"},
+        {"stage": 52, "ordinals": [87], "text": "ZEUTH路线第52话后半采用同一判定：四项，或至少两项且有40以上{{system/sr-point}}。", "evidence_level": "cross-stage"}
       ]
     },
     {
@@ -152,7 +152,7 @@
       "term_refs": ["people/speaker-d3320f02b47d", "unit/rush-rod", "part/om-scrap", "part/overcoat"],
       "steps": [
         {"stage": 15, "text": "选择加利亚大陆路线。", "evidence_level": "cross-stage"},
-        {"stage": 18, "ordinals": [30], "text": "盖纳、该隐、高富利、莎拉、贝罗和阿蒂特的总击坠数超过100。", "evidence_level": "cross-stage"},
+        {"stage": 18, "ordinals": [30], "text": "盖纳、该隐、高富利、莎拉、贝罗和阿蒂特的总击坠数达到100。", "evidence_level": "cross-stage"},
         {"stage": 18, "ordinals": [30], "text": "过关后在交易所购买{{part/om-scrap}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品组合不属于战斗STAGE文本。"},
         {"stage": 22, "text": "过关后购买{{part/overcoat}}，与{{part/om-scrap}}合成{{unit/rush-rod}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品组合不属于战斗STAGE文本。"},
         {"stage": 47, "ordinals": [82], "text": "持有{{unit/rush-rod}}时，{{people/speaker-d3320f02b47d}}过关后正式加入。", "evidence_level": "cross-stage"}
@@ -214,7 +214,7 @@
       "term_refs": ["unit/rush-rod", "part/om-scrap", "part/overcoat"],
       "steps": [
         {"stage": 15, "text": "选择加利亚大陆路线。", "evidence_level": "cross-stage"},
-        {"stage": 18, "ordinals": [30], "text": "指定六人的总击坠数超过100，过关后购买{{part/om-scrap}}。", "evidence_level": "cross-file", "evidence_note": "击坠计数跨关保存；商品组合在交易所系统。"},
+        {"stage": 18, "ordinals": [30], "text": "指定六人的总击坠数达到100，过关后购买{{part/om-scrap}}。", "evidence_level": "cross-file", "evidence_note": "击坠计数跨关保存；商品组合在交易所系统。"},
         {"stage": 22, "text": "过关后购买{{part/overcoat}}，与{{part/om-scrap}}合成{{unit/rush-rod}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品组合不属于战斗STAGE文本。"}
       ]
     },
@@ -246,11 +246,11 @@
       "id": "unit-aquarion-alpha",
       "category": "unit",
       "title": "{{unit/aquarion-alpha}}",
-      "summary": "先击坠Omega与Delta，再处理双翅／Alpha；漏掉时第53话自动取得。",
+      "summary": "先击坠Omega与Delta，再击坠Alpha；漏掉时第53话自动取得。",
       "term_refs": ["unit/aquarion-alpha", "people/moroha", "part/vector-machine"],
       "steps": [
-        {"stage": 48, "ordinals": [83], "text": "ZEUTH路线：先击坠机械天使Omega与Delta，再击坠{{people/moroha}}的敌机或{{unit/aquarion-alpha}}。", "evidence_level": "stage-static"},
-        {"stage": 51, "ordinals": [92], "text": "ZAFT路线执行同一击坠顺序。", "evidence_level": "stage-static"},
+        {"stage": 48, "ordinals": [83], "text": "ZEUTH路线：先击坠机械天使Omega与Delta，再击坠{{unit/aquarion-alpha}}。", "evidence_level": "stage-static"},
+        {"stage": 51, "ordinals": [92], "text": "ZAFT路线：先击坠机械天使Omega与Delta，再击坠{{people/moroha}}、诗翅的敌机或{{unit/aquarion-alpha}}中任意一台。", "evidence_level": "stage-static"},
         {"when": "过关后", "text": "在交易所购买{{part/vector-machine}}后取得{{unit/aquarion-alpha}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品组合不属于战斗STAGE文本。"},
         {"stage": 53, "ordinals": [88, 94], "text": "未达成条件时在第53话自动取得。", "evidence_level": "stage-static"}
       ]
@@ -318,11 +318,11 @@
       "category": "weapon",
       "title": "{{ability/bio-sensor}}强化",
       "summary": "Z高达追加能力与两招；对应路线关卡可提前，漏掉第56话补取。",
-      "term_refs": ["ability/bio-sensor", "people/kamille"],
+      "term_refs": ["ability/bio-sensor", "people/kamille", "people/speaker-71fbb7dba7d3"],
       "steps": [
         {"stage": 49, "ordinals": [90], "text": "ZAFT路线：让{{people/kamille}}驾驶Z高达击坠亚赞。", "evidence_level": "stage-static"},
         {"stage": 51, "ordinals": [86], "text": "ZEUTH路线执行同一条件。", "evidence_level": "stage-static"},
-        {"stage": 56, "ordinals": [97, 99], "text": "漏掉时让卡缪驾驶Z高达出击并存活，在击坠亚赞时补取。", "evidence_level": "stage-static"}
+        {"stage": 56, "ordinals": [97, 99], "text": "漏掉时让卡缪驾驶Z高达出击并存活，在击坠{{people/speaker-71fbb7dba7d3}}时补取。", "evidence_level": "stage-static"}
       ]
     },
     {
@@ -341,13 +341,13 @@
       "id": "weapon-g-bits",
       "category": "weapon",
       "title": "{{weapon/0310}}",
-      "summary": "与蒂珐共用五项前置；黑箱F可免去高SR点数补救线。",
+      "summary": "先满足蒂珐的加入条件；黑箱F可代替50以上SR点数。",
       "term_refs": ["weapon/0310", "part/black-box-f", "people/enil", "people/shagia", "people/olba", "people/garrod", "people/speaker-73fc8638fc0c", "unit/patulia", "system/sr-point"],
       "steps": [
-        {"stage": 7, "ordinals": [15], "text": "兰德路线：击坠{{people/enil}}，并击坠{{people/shagia}}或{{people/olba}}。", "evidence_level": "stage-static"},
+        {"stage": 7, "ordinals": [15], "text": "兰德路线：击坠{{people/enil}}；{{people/shagia}}与{{people/olba}}两人都击坠。", "evidence_level": "stage-static"},
         {"stage": 14, "text": "用{{people/garrod}}说得{{people/enil}}，且不要击坠她。", "evidence_level": "stage-static"},
         {"stage": 27, "ordinals": [58], "text": "兰德路线由{{people/garrod}}或{{people/speaker-73fc8638fc0c}}击坠{{unit/patulia}}；五项中达成四项后购买{{part/black-box-f}}。", "evidence_level": "cross-file", "evidence_note": "战斗前置在STAGE；黑箱F购买在交易所系统。"},
-        {"stage": 50, "ordinals": [91], "text": "ZAFT路线：持有{{part/black-box-f}}即可开放{{weapon/0310}}；否则至少完成两项且结算时超过50 {{system/sr-point}}。", "evidence_level": "cross-stage"},
+        {"stage": 50, "ordinals": [91], "text": "ZAFT路线：先满足蒂珐的加入条件，再持有{{part/black-box-f}}或有50以上{{system/sr-point}}，即可开放{{weapon/0310}}。", "evidence_level": "cross-stage"},
         {"stage": 52, "ordinals": [87], "text": "ZEUTH路线采用同一最终判定。", "evidence_level": "cross-stage"}
       ]
     },
@@ -403,8 +403,8 @@
         {"stage": 20, "text": "过关后购买{{part/signed-disc}}。", "evidence_level": "cross-file", "evidence_note": "交易所步骤。"},
         {"stage": 32, "ordinals": [63], "text": "选择搜寻{{people/renton}}路线。", "evidence_level": "cross-stage"},
         {"stage": 35, "ordinals": [66], "text": "过关后购买{{part/rare-wheel}}。", "evidence_level": "cross-file", "evidence_note": "交易所步骤。"},
-        {"stage": 50, "ordinals": [91], "text": "ZAFT路线第50话后从交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步骤。"},
-        {"stage": 52, "ordinals": [87], "text": "ZEUTH路线第52话后从交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步骤。"}
+        {"stage": 50, "ordinals": [85], "text": "ZEUTH路线第50话后从交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步骤。"},
+        {"stage": 52, "ordinals": [93], "text": "ZAFT路线第52话后从交易所取得{{part/haro}}。", "evidence_level": "cross-file", "evidence_note": "交易所步骤。"}
       ]
     },
     {
@@ -431,8 +431,8 @@
         {"stage": 7, "ordinals": [6], "text": "节子：赞波特3登场时，{{people/kappei}}击坠数至少5，＋1。", "evidence_level": "stage-static"},
         {"stage": 8, "ordinals": [7], "text": "节子：击坠{{people/speaker-a52075c737b1}}，＋5。", "evidence_level": "stage-static"},
         {"stage": 15, "text": "{{people/kappei}}与{{people/speaker-a52075c737b1}}交战，＋1；击坠{{people/speaker-a52075c737b1}}，再＋1。", "evidence_level": "stage-static"},
-        {"stage": 18, "ordinals": [30], "text": "加利亚路线：敌方增援到达前击坠至少2机，＋1。", "evidence_level": "stage-static"},
-        {"stage": 28, "ordinals": [41], "text": "节子：{{faction/zeravire}}出现前清光所有机械兽，＋1。", "evidence_level": "stage-static"},
+        {"stage": 18, "ordinals": [30], "text": "加利亚路线：敌方增援到达前（2回合内）击坠至少2个小队，＋1。", "evidence_level": "stage-static"},
+        {"stage": 28, "ordinals": [41], "text": "节子：{{faction/zeravire}}出现前击坠所有装甲怪兽，且不能让其抵达地图边缘，＋1。", "evidence_level": "stage-static"},
         {"stage": 33, "ordinals": [49], "text": "节子周边警戒路线：完成关卡，＋3。", "evidence_level": "stage-static"},
         {"stage": 40, "ordinals": [56], "text": "节子：击坠{{people/speaker-a52075c737b1}}，＋1。", "evidence_level": "stage-static"},
         {"stage": 40, "ordinals": [74], "text": "兰德：击坠{{people/speaker-a52075c737b1}}，＋2。", "evidence_level": "stage-static"},
@@ -456,7 +456,7 @@
         {"stage": 35, "ordinals": [48], "text": "节子直布罗陀路线：完成关卡，＋1。", "evidence_level": "stage-static"},
         {"stage": 36, "ordinals": [52], "text": "节子：满足史黛拉加入条件，＋1。", "evidence_level": "cross-stage"},
         {"stage": 36, "ordinals": [70], "text": "兰德：{{people/shinn}}与{{people/stella}}交战，＋1；NPC真击坠史黛拉，＋2；基拉击坠史黛拉，－1。", "evidence_level": "stage-static"},
-        {"stage": 38, "ordinals": [54], "text": "节子：基拉仍在场时真被击坠，＋2；真从未与基拉交战就击坠基拉，＋1。", "evidence_level": "stage-static"},
+        {"stage": 38, "ordinals": [54], "text": "节子：基拉仍在场时真被击坠，＋2；除真以外无人与基拉交战，并由真击坠基拉，＋1。", "evidence_level": "stage-static"},
         {"stage": 38, "ordinals": [72], "text": "兰德：以击坠真完成关卡，＋1；基拉被击坠，－1。", "evidence_level": "stage-static"},
         {"stage": 43, "text": "拖到第4回合完成关卡，＋1；真击坠阿斯兰，－1。", "evidence_level": "stage-static"},
         {"stage": 47, "ordinals": [81], "text": "节子：9点以上，或7–8点且至少36 {{system/sr-point}}，自动进入ZEUTH；10点以上且至少36 SR点数时给出选择。", "evidence_level": "cross-stage"},
@@ -473,7 +473,7 @@
         {"stage": 41, "text": "奇拉姆增援前，除埃曼舰外不击坠其他埃曼单位：＋1；全灭其他埃曼单位：－1；{{people/olson}}说得{{people/athena}}：＋1。", "evidence_level": "stage-static"},
         {"stage": 42, "text": "亚纪生存：＋1。", "evidence_level": "cross-stage"},
         {"stage": 43, "text": "拖到第4回合完成关卡：＋1；雷击坠阿斯兰：－1。", "evidence_level": "stage-static"},
-        {"stage": 44, "text": "露比娜成功撤离：＋1；{{unit/sol-gravion}}登场后2回合内击坠人工太阳：＋1；用机械天使击坠双翅：＋1。", "evidence_level": "stage-static"},
+        {"stage": 44, "text": "露比娜成功撤离：＋1；{{unit/sol-gravion}}登场后3回合内（含登场当回合）击坠人工太阳：＋1；用机械天使击坠两翅：＋1。", "evidence_level": "stage-static"},
         {"stage": 45, "text": "{{people/holland}}或{{people/jiron}}到达标记点：＋1；中立增援无人被击坠：＋1。", "evidence_level": "stage-static"},
         {"stage": 46, "text": "4回合内击坠至少12个敌方小队：＋1。", "evidence_level": "stage-static"},
         {"stage": 47, "ordinals": [81], "text": "节子：4回合内击坠丹泽尔和托比，＋1。", "evidence_level": "stage-static"},
@@ -485,12 +485,12 @@
         {"stage": 50, "ordinals": [85], "text": "ZEUTH路线击坠{{people/moroha}}：＋1；格伦被击坠：－1；西利乌斯存活到过关：－1。", "evidence_level": "stage-static"},
         {"stage": 50, "ordinals": [91], "text": "ZAFT路线同时击坠{{people/shagia}}和{{people/olba}}，＋1。", "evidence_level": "stage-static"},
         {"stage": 51, "ordinals": [86], "text": "ZEUTH路线蕾柯亚交战且双方存活：＋1。", "evidence_level": "stage-static"},
-        {"stage": 51, "ordinals": [92], "text": "ZAFT路线击坠双翅：＋1；格伦被击坠：－1。", "evidence_level": "stage-static"},
+        {"stage": 51, "ordinals": [92], "text": "ZAFT路线击坠两翅：＋1；格伦被击坠：－1。", "evidence_level": "stage-static"},
         {"stage": 52, "ordinals": [87], "text": "ZEUTH路线同时击坠夏基亚与奥尔巴：＋1；把金卡拉姆HP降到50%以下：＋1。", "evidence_level": "stage-static"},
         {"stage": 53, "ordinals": [94], "text": "ZAFT路线把风见博士的舰打到2000 HP以下触发救援：＋1。", "evidence_level": "stage-static"},
         {"stage": 55, "text": "分别击坠{{people/ghingham}}、{{people/shagia}}、{{people/olba}}，各＋1。", "evidence_level": "stage-static"},
         {"stage": 56, "ordinals": [99], "text": "ZAFT路线：真仍在场时由拉克丝说得露娜玛丽亚，＋1；击坠哈曼，＋1；露娜玛丽亚被击坠，－1。", "evidence_level": "stage-static"},
-        {"stage": 57, "ordinals": [98, 100], "text": "两条路线同时击坠音翅与头翅，＋1。", "evidence_level": "stage-static"},
+        {"stage": 57, "ordinals": [98, 100], "text": "两条路线：音翅与头翅都击坠（不必同时），＋1。", "evidence_level": "stage-static"},
         {"stage": 58, "text": "选择“留在{{place/paradigm-city}}生活”，结局点数－15。", "evidence_level": "stage-static"},
         {"stage": 59, "ordinals": [102, 104], "text": "6点及以下，选“无法自行决定”进入黑历史结局，选“希望世界稳定”进入不稳定世界结局。7–17点没有选项，固定进入较稳定结局。18点及以上，选“希望世界稳定”让多元世界完全稳定，选“希望一切恢复原样”让各个世界恢复原状。", "evidence_level": "cross-stage"}
       ]

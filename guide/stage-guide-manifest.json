@@ -19,10 +19,10 @@
     "progression_entry_count": 135,
     "progression_stage_card_count": 101,
     "progression_verification_counts": {
-      "guide-supplement": 63,
+      "guide-supplement": 65,
       "source-correction": 1,
-      "stage-script": 60,
-      "stage-script-partial": 85
+      "stage-script": 68,
+      "stage-script-partial": 91
     },
     "reference_bazaar_part_count": 28,
     "reference_bazaar_unit_count": 15,
@@ -36,24 +36,24 @@
     "reference_rare_pilot_skill_count": 12,
     "reference_team_attack_count": 12,
     "reference_upgrade_carryover_count": 20,
-    "used_global_term_count": 379
+    "used_global_term_count": 386
   },
   "edition": "zh",
   "editions": {
     "zh": {
       "html": "srwz-z-flow-guide.html",
-      "sha256": "c453627838e69ba25bf86ab174a51dc117585d3be87c35edfededea27793f581",
-      "used_global_term_count": 379
+      "sha256": "48ada2b0e9985d568a9a07928c16aee5b44ffda5b5291839bd5f860c6ae9eed3",
+      "used_global_term_count": 386
     },
     "zh-hant": {
       "html": "srwz-z-flow-guide-tw.html",
-      "sha256": "7f8c95f8ea9770d1d4f20c07bdbf3bc2d65d1acbae302955f4dd935548612d45",
-      "used_global_term_count": 379
+      "sha256": "241f0e3c3c9733a504f6c3e8e6a352f01be5b74e51f70ffc7e6977bf36689d9e",
+      "used_global_term_count": 386
     },
     "zh-hant-hk": {
       "html": "srwz-z-flow-guide-hk.html",
-      "sha256": "74ec7ab845b33992629b96f83018fbef04f9707687d9f7aac4809bc7b2de1629",
-      "used_global_term_count": 379
+      "sha256": "eb9283f54a7977fe4df1b6da0425b16130b906ca96dc5d78c2e28017ce2431ea",
+      "used_global_term_count": 386
     }
   },
   "generator": "guide/build.py",
@@ -207,16 +207,16 @@
       "size": 103278
     },
     "guide/data/hidden-elements.json": {
-      "sha256": "eb09a4cc3d15498e6225951153322e86cb1286ff4156f5c437027bf51a48cae1",
-      "size": 42071
+      "sha256": "3cabb23649c48b7f7b66e4726d05c7ed6730fcc10c063edaf168c9187ab316c8",
+      "size": 42328
     },
     "guide/data/progression.json": {
-      "sha256": "ec8a7a157364f53edd29741c9fcd7cf427d8bf9d495269fcd4d023d98f136e69",
-      "size": 33131
+      "sha256": "f790ea20ea99a22ec42174eb25ef1661f261ce73b143b3a7c6effd1050247e02",
+      "size": 34843
     },
     "guide/data/reference.json": {
-      "sha256": "de00efeec1891fbf38fae3deb168fb0562191372e0e4c447f71636f6be05d030",
-      "size": 23646
+      "sha256": "2a27b35f711bdb31527a1fdf921ab0a68b3990ddbbb4a5efc116c620cf90bf08",
+      "size": 23785
     },
     "vendor/upstream-python/project/tbl_all.json": {
       "sha256": "843b43293d65543c065e2847dfa1d2a39aa6ea563f1461729b3ff2c5f6d3d69c",
@@ -2208,6 +2208,8 @@
       "display-name/unit/0109/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0110/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0111/name": "corpus/zh/display-names/units-full.json",
+      "display-name/unit/0112/name": "corpus/zh/display-names/units-full.json",
+      "display-name/unit/0113/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0119/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0120/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0121/name": "corpus/zh/display-names/units-full.json",
@@ -2221,8 +2223,10 @@
       "display-name/unit/0142/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0143/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0145/name": "corpus/zh/display-names/units-full.json",
+      "display-name/unit/0146/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0147/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0150/name": "corpus/zh/display-names/units-full.json",
+      "display-name/unit/0154/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0156/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0157/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0161/name": "corpus/zh/display-names/units-full.json",
@@ -2230,6 +2234,7 @@
       "display-name/unit/0163/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0165/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0166/name": "corpus/zh/display-names/units-full.json",
+      "display-name/unit/0172/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0174/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0176/name": "corpus/zh/display-names/units-full.json",
       "display-name/unit/0178/name": "corpus/zh/display-names/units-full.json",
@@ -2380,6 +2385,7 @@
       "people/moroha": "corpus/glossary/story-conditions-v1.json",
       "people/olba": "corpus/glossary/story-conditions-v1.json",
       "people/olson": "corpus/glossary/story-conditions-v1.json",
+      "people/poe": "corpus/glossary/story-conditions-v1.json",
       "people/quattro": "corpus/glossary/battle-lines-v1.json",
       "people/rand": "corpus/glossary/terms-v1.json",
       "people/ray": "corpus/glossary/battle-lines-v1.json",
@@ -2408,6 +2414,7 @@
       "people/speaker-58ffc6397f82": "corpus/glossary/story-speakers-v1.json",
       "people/speaker-5b924f0e102e": "corpus/glossary/global-variants-v1.json",
       "people/speaker-68642f8dc73f": "corpus/glossary/story-speakers-v1.json",
+      "people/speaker-71fbb7dba7d3": "corpus/glossary/story-speakers-v1.json",
       "people/speaker-73fc8638fc0c": "corpus/glossary/global-variants-v1.json",
       "people/speaker-7e722f885dfc": "corpus/glossary/global-variants-v1.json",
       "people/speaker-98397dd93972": "corpus/glossary/global-variants-v1.json",
@@ -2589,6 +2596,8 @@
       "display-name/unit/0109/name",
       "display-name/unit/0110/name",
       "display-name/unit/0111/name",
+      "display-name/unit/0112/name",
+      "display-name/unit/0113/name",
       "display-name/unit/0119/name",
       "display-name/unit/0120/name",
       "display-name/unit/0121/name",
@@ -2602,8 +2611,10 @@
       "display-name/unit/0142/name",
       "display-name/unit/0143/name",
       "display-name/unit/0145/name",
+      "display-name/unit/0146/name",
       "display-name/unit/0147/name",
       "display-name/unit/0150/name",
+      "display-name/unit/0154/name",
       "display-name/unit/0156/name",
       "display-name/unit/0157/name",
       "display-name/unit/0161/name",
@@ -2611,6 +2622,7 @@
       "display-name/unit/0163/name",
       "display-name/unit/0165/name",
       "display-name/unit/0166/name",
+      "display-name/unit/0172/name",
       "display-name/unit/0174/name",
       "display-name/unit/0176/name",
       "display-name/unit/0178/name",
@@ -2761,6 +2773,7 @@
       "people/moroha",
       "people/olba",
       "people/olson",
+      "people/poe",
       "people/quattro",
       "people/rand",
       "people/ray",
@@ -2789,6 +2802,7 @@
       "people/speaker-58ffc6397f82",
       "people/speaker-5b924f0e102e",
       "people/speaker-68642f8dc73f",
+      "people/speaker-71fbb7dba7d3",
       "people/speaker-73fc8638fc0c",
       "people/speaker-7e722f885dfc",
       "people/speaker-98397dd93972",
