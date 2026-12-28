@@ -79,11 +79,11 @@
       "id": "character-rey-talia",
       "category": "character",
       "title": "{{people/rey-za-burrel-short}}／{{people/speaker-aa16fea188ec}}",
-      "summary": "必须先进入ZEUTH路线；第56话按交战、说得、击坠的固定顺序完成。",
+      "summary": "必须先进入ZEUTH路线；第56话先完成基拉的交战和真的说得，再由真击坠。",
       "term_refs": ["people/rey-za-burrel-short", "people/speaker-aa16fea188ec", "people/kira", "people/shinn", "display-name/unit/0194/name"],
       "steps": [
         {"stage": 47, "ordinals": [81, 82], "text": "第47话结束时进入ZEUTH路线。", "evidence_level": "cross-stage"},
-        {"stage": 56, "ordinals": [97], "text": "让{{people/kira}}和{{people/shinn}}都与{{people/rey-za-burrel-short}}交战，再由{{people/shinn}}说得{{people/rey-za-burrel-short}}，最后由{{people/shinn}}击坠{{display-name/unit/0194/name}}；过关后{{people/rey-za-burrel-short}}与{{people/speaker-aa16fea188ec}}加入。", "evidence_level": "stage-static"}
+        {"stage": 56, "ordinals": [97], "text": "让{{people/kira}}与{{people/rey-za-burrel-short}}交战，并由{{people/shinn}}说得{{people/rey-za-burrel-short}}，两项先后不限；都完成后再由{{people/shinn}}击坠{{display-name/unit/0194/name}}；过关后{{people/rey-za-burrel-short}}与{{people/speaker-aa16fea188ec}}加入。", "evidence_level": "stage-static"}
       ]
     },
     {
