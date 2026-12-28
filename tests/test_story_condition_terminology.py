@@ -18,6 +18,29 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 class StoryConditionTerminologyTest(unittest.TestCase):
+    def test_ginn_regional_names_survive_story_breaks(self) -> None:
+        def load(path):
+            return json.loads((PROJECT_ROOT / path).read_text(encoding="utf-8"))
+
+        edits = load("config/editorial/ginn-name-20261222.json")["changes"]
+        for locale, layout, name in (
+            ("zh", "text-layout", "基恩"),
+            ("zh-hant", "zh-hant/text-layout", "基恩"),
+            ("zh-hant-hk", "zh-hant/text-layout-hk", "捷武"),
+        ):
+            with self.subTest(locale=locale):
+                glossary = "glossary" if locale == "zh" else f"glossary-{locale}"
+                terms = load(f"corpus/{glossary}/story-conditions-v1.json")["terms"]
+                self.assertEqual([t["translation"] for t in terms if t["id"] == "unit/ginn"], [name])
+                words = load(f"config/{layout}/zh-story-unbroken-words.json")
+                self.assertIn(name, words["proper_names"])
+                stage = load(f"corpus/{locale}/story-dialogue/stage-010.json")
+                lines = {e["id"]: e["translation"] for e in stage["entries"]}
+                targets = {e["id"] for e in edits if e["corpus"] == locale and e["id"].startswith("story/")}
+                self.assertEqual(len(targets), 6)
+                for target in targets:
+                    self.assertIn(name, lines[target], target)
+
     def test_coralian_and_scub_coral_keep_distinct_names_in_one_source(self) -> None:
         registry = load_global_glossary(PROJECT_ROOT / "corpus/glossary")
         active = relevant_glossary_terms("コーラリアンとスカブコーラル", registry)
