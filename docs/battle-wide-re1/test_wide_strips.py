@@ -4,8 +4,9 @@ import unittest
 
 import numpy as np
 
+import check_wide_strips
 import wide_strips
-from wide_tracks import ALONGX, FLIP, KEYS, REVERSE, SKIP_TEX2, SOLID, TINT
+from wide_tracks import ALONGX, FLIP, KEYS, REVERSE, SKIP_TEX2, SOLID, SPRITE, TINT
 
 
 @unittest.skipUnless(wide_strips.ART.is_dir(), "the drawings stay out of the repository")
@@ -135,6 +136,47 @@ class Seam(unittest.TestCase):
 
 
 class Packing(unittest.TestCase):
+    def test_slit(self):
+        part = wide_strips.Part(x=-58, y=40, w=58, h=100, m2=0, m3=0, u=8, v=16, size=1)
+        whole = wide_strips.between(part, 0, 256)
+        self.assertEqual(whole, part)
+        some = wide_strips.between(part, 60, 30)
+        self.assertEqual((some.y, some.v, some.h), (60, 36, 30))
+        self.assertEqual((some.x, some.u, some.w), (part.x, part.u, part.w))
+        self.assertEqual(wide_strips.between(part, 130, 90).h, 10)
+        self.assertIsNone(wide_strips.between(part, 0, 40))
+        self.assertIsNone(wide_strips.between(part, 140, 20))
+
+    def test_lacks(self):
+        row = {"rect": (0, 0, 64, 64), "left": 0, "right": 10, "up": 0, "down": 0, "slit": False}
+        s = np.zeros((), SPRITE)
+        s["m"][0], s["color"][3], s["v"] = wide_strips.PLAIN, 128, 64
+        m, solid = np.array([1, 0, 0, 1, 0, 0], float), np.full((64, 4), 255)
+        until = lambda x: [(0, 0), (x, 0), (x, 64), (0, 64)]  # what 16:9 shows of the picture
+        lacks = lambda x, line, s=s: check_wide_strips.lacks(row, s, m, "right", until(x), line)
+        self.assertEqual(lacks(70, solid), 0)  # does not reach the end
+        self.assertIn(lacks(94, solid), (20, 21))
+        self.assertEqual(lacks(94, solid * [1, 1, 1, 0]), 0)  # the outline has closed
+        few = solid.copy()
+        few[4:, 3] = 0
+        self.assertEqual(lacks(94, few), 0)  # too short an end to see
+        dark = solid * [0, 0, 0, 1]
+        self.assertGreater(lacks(94, dark), 0)
+        s["m"][0] = 0x48
+        self.assertEqual(lacks(94, dark), 0)  # light that has faded out
+
+    def test_differs(self):
+        a = np.zeros((224, 640, 3), np.uint8)
+        b = a.copy()
+        b[100:104, 600:603] = 200
+        self.assertFalse(check_wide_strips.differs(a, b, "right", False))
+        b[100:110, 600:603] = 200
+        self.assertTrue(check_wide_strips.differs(a, b, "right", False))
+        c = a.copy()
+        c[200:220, 600:603] = 200  # behind the message window
+        self.assertFalse(check_wide_strips.differs(a, c, "right", False))
+        self.assertTrue(check_wide_strips.differs(a, c, "right", True))
+
     def test_no_overlap(self):
         used = np.zeros((256, 256), bool)
         used[:, :100] = True

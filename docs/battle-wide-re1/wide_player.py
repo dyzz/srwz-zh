@@ -13,7 +13,7 @@ import numpy as np
 
 from script_assets import Archive, commands, decode, fmt, parent, require, resource, tracks
 from wide_textures import Textures
-from wide_tracks import compiled
+from wide_tracks import SPRITE, compiled
 import write_wide_shots
 
 HALF169 = 1280 / 3  # scene X of the 16:9 edge
@@ -33,6 +33,7 @@ class Scanner:
         p, i, f = ct.c_void_p, ct.c_int, ct.c_float
         self.c.shot_frame.argtypes = [p, i, f, i, f, i, i, p, p]
         self.c.shot_corners.argtypes = [p, i, f, p, i]
+        self.c.play_samples.argtypes = [i, i, i, p]
         self.bound = []
 
     def bind(self, archives):
@@ -62,6 +63,9 @@ class Inst(ct.Structure):
 # slot = member. Banks 0/1 (TRB actors), 7/8 (cut-ins) and 10 (TBA barrier
 # sparks, chosen by the target's barrier type) stay external here.
 TRIPLE = 100  # added to bank 2 of TRICMN 2-4 beside a TWP's own banks
+# TRICMN 2-4: 16 cameras each, four stages with four outcomes of the hits. The
+# attackers' pictures are the same for every outcome that has any.
+TRIPLE_TOPS = 0, 1, 4, 5, 8, 9, 12, 13
 FRAMES = 3000  # more than any top sequence has
 INSTS = 48  # MAXINST
 
@@ -264,6 +268,65 @@ def media(name, n):
 @lru_cache(None)
 def common():
     return media("TRICMN", 1)
+
+
+class Sequence:
+    """The sprites of one sequence's tracks."""
+
+    def __init__(self, c, seq):
+        self.c, self.seq, self.length = c, seq, seq["length"]
+        self.samples = {}
+
+    def sample(self, track):
+        """The track's sprite at every clock."""
+        if track not in self.samples:
+            s = np.zeros(self.length, SPRITE)
+            self.bank = self.c.play_samples(self.seq["handle"], track, self.length, s.ctypes.data)
+            self.samples[track] = s
+        return self.samples[track]
+
+    def times(self, track):
+        return [t for t, _ in self.seq["cmds"][track]]
+
+
+class Player:
+    """Plays one file after another as the game does, with what it borrows."""
+    timeline = Timeline
+
+    code = "wide_play"  # of decomp/sp/matching/tests; what is made from this class may need more
+
+    def __init__(self, tmp):
+        self.sc = self.scanner(tmp)
+        self.common = common()
+        self.stages = [media("TRICMN", n)[0] for n in (2, 3, 4)]
+
+    def scanner(self, tmp):
+        return Scanner(tmp, self.code)
+
+    def start(self, name):
+        self.name, self.cutin = name, name not in ("TWP", "TRICMN")  # a cut-in has no camera
+
+    def library(self, d, blocks):
+        self.sc.c.clear_seqs()
+        sources = [(d, blocks)] + ([] if self.cutin else [self.common])
+        if self.name == "TWP":
+            sources += [(s, [(TRIPLE + n, 0, len(s))]) for n, s in enumerate(self.stages)]
+        return Library(self.sc, sources)
+
+    def triples(self, lib):
+        """((stage bank, sequence, attacker), its frames) of the triple attacks
+        that play this TWP, for each place it can have among the three: TRICMN
+        2 to 4 mount groups 0 to 5 of its bank 3, and it has no camera of its
+        own. The weapons flagged for triple attacks (COMPDATA) name just these
+        files."""
+        if self.name != "TWP" or 3 not in lib.res or tops(lib):
+            return
+        for stage in range(len(self.stages)):
+            for index in TRIPLE_TOPS:
+                for member in range(3):
+                    frames = self.timeline(lib)
+                    frames.member = member
+                    yield (TRIPLE + stage, index, member), frames.play(lib.seq(TRIPLE + stage, index))
 
 
 def library(sc, d, blocks, more=None):

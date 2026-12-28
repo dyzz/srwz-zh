@@ -33,8 +33,17 @@ def require_language(language: str) -> None:
         raise EditionError(f"unknown build language: {language} (known: {', '.join(sorted(VIEWS))})")
 
 
-def _answer_key(root: Path, language: str, candidate: bool) -> Path:
-    """The components of the same batch's Original build in ``language`` ("" = Simplified)."""
+def early_frontend(frontends: Path, language: str) -> dict:
+    """What the Original build in ``language`` announced in ``frontends`` when its components were final."""
+    return load_json(Path(frontends) / f"{language or 'zh'}.json")
+
+
+def _answer_key(root: Path, language: str, candidate: bool, frontends: Path | None = None) -> Path:
+    """The components of the same batch's Original build in ``language`` ("" = Simplified).
+    ``frontends``: a directory of early receipts to go by instead, that build's image not being there yet."""
+    if frontends:
+        return project_path(root, early_frontend(frontends, language)["workspace"], "build/editions") / \
+            "work/build/zh-release-full-story/components"
     name = ("candidate" if candidate else "current") + (f"-{language}" if language else "")
     receipt = root / f"manifests/editions/original/{name}.json"
     if not receipt.is_file():
@@ -82,7 +91,8 @@ def shared_episode_titles(root):
     return [row for row in source["entries"] if row["category"] == "episode-title"]
 
 
-def view_identity(root: Path, language: str, editions: tuple[str, ...], *, candidate: bool = False) -> str:
+def view_identity(root: Path, language: str, editions: tuple[str, ...], *, candidate: bool = False,
+                  frontends: Path | None = None) -> str:
     """What a view depends on besides the captured inputs: for SP, the Original builds it reads."""
     if "sp" not in editions:
         return ",".join(editions)
@@ -93,6 +103,12 @@ def view_identity(root: Path, language: str, editions: tuple[str, ...], *, candi
         parts.append(hashlib.sha256(data).hexdigest())
     for region in frontend_regions(VIEWS[language][1]):
         other = "" if region == "sc" else "zh-hant-" + region
+        if frontends:
+            import hashlib
+            early = early_frontend(frontends, other)
+            members = hashlib.sha256(json.dumps(early["files"], sort_keys=True).encode()).hexdigest()
+            parts.append(f"{other}:{early['input_digest']}:members {members}")
+            continue
         name = ("candidate" if candidate else "current") + (f"-{other}" if other else "")
         receipt = root / f"manifests/editions/original/{name}.json"
         if not receipt.is_file():
@@ -102,7 +118,8 @@ def view_identity(root: Path, language: str, editions: tuple[str, ...], *, candi
     return ",".join(editions) + " " + " ".join(parts)
 
 
-def make_view(root: Path, language: str, editions: tuple[str, ...], *, candidate: bool = False):
+def make_view(root: Path, language: str, editions: tuple[str, ...], *, candidate: bool = False,
+              frontends: Path | None = None):
     """The callable freeze_inputs applies to its private copy of the inputs. It returns the frozen dependencies
     outside the source trees as the view names them (SP's locked baseline inputs)."""
     tool, variant = VIEWS[language]
@@ -111,7 +128,7 @@ def make_view(root: Path, language: str, editions: tuple[str, ...], *, candidate
         command = [language_python(root), str(root / tool), str(project),
                    "--variant", variant, "--editions", ",".join(editions)]
         if "sp" in editions:
-            keys = {r: _answer_key(root, "" if r == "sc" else "zh-hant-" + r, candidate)
+            keys = {r: _answer_key(root, "" if r == "sc" else "zh-hant-" + r, candidate, frontends)
                     for r in frontend_regions(variant)}
             command += frontend_options(variant, keys)
         environment = os.environ.copy()

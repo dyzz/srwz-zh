@@ -25,8 +25,8 @@ import struct
 from pathlib import Path
 
 from add_background_sky import SKY, SLOT, add_sky
-from bake_wide_library import read_table, row, write_table
-from script_assets import ARCHIVES, Archive
+from bake_wide_library import row, write_table
+from script_assets import ARCHIVES, Archive, read_table
 from tbg import EMPTY, Background
 
 MOST = {1: 176, 0: 112}  # twice what emit_mesh_wide fills with them

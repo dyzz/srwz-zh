@@ -16,7 +16,10 @@ instead, in the 16 colours it has most, laid in a palette row nothing reads. `up
 reach. `clean`: 16:9 leaves out the picture's `pads` and the line before them,
 which show specks of the art next to it. `free`: a part of
 the picture itself that is clear and gets drawn too. `inside`: the sides go
-while 4:3 shows where the picture ends.
+while 4:3 shows where the picture ends. `slit`: keys show some rows of the
+picture only, and its left and right the same. `short`: for
+check_wide_strips.py, how many texels a side may lack; looked at, and either on
+the last lines of the screen or in the few clocks of a cross fade.
 
 A key that shows less than the whole picture, as in a zoom, first goes on with
 the rest of it, unless 4:3 shows that end.
@@ -52,13 +55,14 @@ def listed():
     with LIST.open() as f:
         for r in csv.DictReader(f):
             r["rect"], r["origin"] = (tuple(map(int, r[k].split(","))) for k in ("rect", "origin"))
-            r["pads"] = {k: int(v) for k, v in (q.split(":") for q in r["pads"].split())}
+            r["pads"], r["short"] = ({k: int(v) for k, v in (q.split(":") for q in r[c].split())} for c in ("pads", "short"))
             r.update((k, int(r[k])) for k in SIDES)
             r["half"] = int(r["half"] or 9999)
             r["up"], r["down"] = int(r["up"] or 0), int(r["down"] or 0)
             r["clean"] = r["clean"] == "on"
             r["free"] = tuple(map(int, r["free"].split(","))) if r["free"] else None
             r["inside"] = r["inside"] == "off"
+            r["slit"] = r["slit"] == "on"
             r["four"] = [(q[0], int(q[1]), int(q[2])) for q in (v.split(":") for v in r["four"].split())]
             for n in [r["file"], *r["also"].split()]:
                 out[r["archive"], int(n)].append(r)
@@ -72,7 +76,8 @@ def holds(row, s):
         return False
     x0, y0, w0, h0 = row["rect"]
     x, y, w, h = source(s)
-    return x >= x0 and y >= y0 and x + w <= x0 + w0 + 3 and y + h <= y0 + h0 + 3 and w >= LEAST * w0 and h >= LEAST * h0
+    return x >= x0 and y >= y0 and x + w <= x0 + w0 + 3 and y + h <= y0 + h0 + 3 and w >= LEAST * w0 and \
+        (h >= LEAST * h0 or row.get("slit", False))
 
 
 def shows(row, s, m=None):
@@ -436,6 +441,14 @@ def trim(row, side, part):
     return part._replace(y=y + size * a, v=v + a, h=h - a - b) if h > a + b else None
 
 
+def between(part, top, tall):
+    """The part's rows from `top` of the picture on; None: it has none of them."""
+    require(part.size == 1, "a slit in a side of half the size")
+    skip = max(0, top - part.y)
+    h = min(part.y + part.h, top + tall) - part.y - skip
+    return part._replace(y=part.y + skip, v=part.v + skip, h=h) if h > 0 else None
+
+
 def held(q, side):
     """Key q, shaded from end to end, in the colour of the end that `side` is on."""
     axis = 0 if side in ("left", "right") else 1
@@ -455,6 +468,10 @@ def sprite(row, s, part, child, side, faint=False, joined=False):
     makes the picture half clear. joined: the picture ends where the part begins."""
     if side in SIDES and not joined and (faint or soft(s)):
         part = trim(row, side, part)
+        if not part:
+            return None
+    if row.get("slit") and side in ("left", "right"):
+        part = between(part, int(s["dv"] & 511) - row["rect"][1], int(s["v"]))
         if not part:
             return None
     q = held(s, side) if side in SIDES else s.copy()

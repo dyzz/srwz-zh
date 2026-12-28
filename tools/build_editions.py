@@ -515,7 +515,7 @@ def build_sp(context: BuildContext, snapshot, *, force_rebuild: bool = False) ->
 
 def build(root: Path, config: str, requested: tuple[str, ...], *, plan: bool = False, legacy_equivalence: bool = False, force_rebuild: bool = False, candidate: bool = False,
           language: str = "", badge_text: str | None = None, frontend_only=False,
-          frontend_ready: Path | None = None) -> dict:
+          frontend_ready: Path | None = None, frontends: Path | None = None) -> dict:
     started = time.perf_counter()
     started_at = datetime.now(timezone.utc).isoformat()
     root = root.resolve()
@@ -560,13 +560,13 @@ def build(root: Path, config: str, requested: tuple[str, ...], *, plan: bool = F
             stack.enter_context(edition_lock(project_path(root, f"work/cache/editions/{profile.edition_id}{suffix}/build.lock", "work/cache")))
         additional = locked_sp_inputs(root) if "sp" in build_profiles else ()
         def language_view(project: Path) -> tuple[str, ...]:
-            frozen = make_view(root, language, tuple(build_profiles), candidate=candidate)(project)
+            frozen = make_view(root, language, tuple(build_profiles), candidate=candidate, frontends=frontends)(project)
             if badge_text is not None:
                 # the title menu config is one of the files a language replaces: its badge follows this build
                 from freeze_title_version import refresh_current_badge
                 refresh_current_badge(project, text=badge_text, disc_root=root)
             return frozen
-        identity = (f"{view_identity(root, language, tuple(build_profiles), candidate=candidate)} badge={badge_text}"
+        identity = (f"{view_identity(root, language, tuple(build_profiles), candidate=candidate, frontends=frontends)} badge={badge_text}"
                     if language else "")
         snapshot = freeze_inputs(root, additional, language=language, view=language_view, view_identity=identity)
         if load_release_profiles(snapshot.project_root, config, tuple(build_profiles)) != tuple(build_profiles.values()):
@@ -727,6 +727,7 @@ def main() -> int:
     parser.add_argument("--sp-frontend-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--frozen-badge", help=argparse.SUPPRESS)
     parser.add_argument("--frontend-receipt", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--sp-frontends", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--config", default=DEFAULT_CONFIG)
     parser.add_argument("--editions", default="original,best,sp", help="Comma-separated target editions (default: original,best,sp); Best uses Original as a private frontend unless Original is explicitly requested.")
     parser.add_argument("--candidate", action="store_true", help="Build isolated test ISOs and candidate receipts; leave production outputs unchanged.")
@@ -764,7 +765,7 @@ def main() -> int:
         result = build(PROJECT_ROOT, args.config, tuple(x.strip() for x in args.editions.split(",")),
                        plan=args.plan, legacy_equivalence=args.require_legacy_equivalence, force_rebuild=args.force_rebuild, candidate=args.candidate,
                        language=args.language, badge_text=badge_text if args.language else None, frontend_only=args.sp_frontend_only,
-                       frontend_ready=args.frontend_receipt)
+                       frontend_ready=args.frontend_receipt, frontends=args.sp_frontends)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (EditionError, OSError, ValueError, subprocess.SubprocessError) as error:

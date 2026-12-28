@@ -3,7 +3,8 @@
 What a script draws itself, a robot in flight, a sword, smoke, often stops just
 past the 4:3 border, or waits there for its turn. wide-parked.csv lists those
 that a look at the pictures of scan_wide_parked.py found out of place; each row
-names one picture of the drawing. All that touches it out there goes with it.
+names one picture of the drawing. All that touches it out there goes with it, unless
+its row says "alone": a chain that hangs on it, say, that goes on inside 4:3.
 From the clock it has left the 4:3 picture it goes on, no slower than it left,
 till it is past the 16:9 border; the same backwards before it comes in. What no
 frame of the shot has in 4:3 is out all the time.
@@ -62,6 +63,12 @@ def moved(a, b, names):
     """How far the drawing went between two frames: what most of its parts did."""
     both = [n for n in names if n in a and n in b]
     return np.median(middle(b, both) - middle(a, both), 0) if both else np.zeros(2)
+
+
+def flashes(a, b):
+    """Is one of these over three times the other, both ways? Then it did not go from there to here."""
+    (w, h), (x, y) = ((q[5] - q[4] + 1, q[7] - q[6] + 1) for q in (a, b))
+    return min(w / x, h / y) > 3 or max(w / x, h / y) < 1 / 3
 
 
 def together(a, b, names, kept):
@@ -123,24 +130,26 @@ def ramp(frames, bodies, ks, speed, side):
     return np.array(out)
 
 
-def pushes(frames, seed, first, last):
-    """{frame: (names, push)} for one drawing in one shot."""
+def pushes(frames, seed, first, last, alone=False):
+    """{frame: (names, push)} for one drawing in one shot. alone: for the seed only."""
+    joined = (lambda shows, begin: set(begin) & {seed}) if alone else drawing
     ks = [k for k, (clock, shows, _) in enumerate(frames) if first <= clock <= last and seed in shows and not shows[seed][2]]
     if not ks:
         return {}
     mid = ks[len(ks) // 2]
-    rest = drawing(frames[mid][1], {seed})
+    rest = joined(frames[mid][1], {seed})
     for k in ks:  # what only passes by, or changes its shape there, is not of it
         rest = together(frames[mid][1], frames[k][1], rest, {seed})
-    rest |= same_way(frames, seed, mid, ks[0], ks[-1])
+    if not alone:
+        rest |= same_way(frames, seed, mid, ks[0], ks[-1])
     beside = frames[max(mid - 1, 0)][1], frames[min(mid + 1, len(frames) - 1)][1]
-    bodies, ends = {mid: together(*beside, drawing(frames[mid][1], rest), rest)}, []
+    bodies, ends = {mid: together(*beside, joined(frames[mid][1], rest), rest)}, []
     for step in (-1, 1):
         k, how = mid, "cut"
         while 0 <= k + step < len(frames) and abs(frames[k + step][0] - frames[k][0]) <= 4:
             here, there = frames[k][1], frames[k + step][1]
             same = bodies[k] & there.keys()
-            if not same or np.abs(moved(here, there, same)).max() > JUMP:
+            if not same or np.abs(moved(here, there, same)).max() > JUMP or seed in same and flashes(here[seed], there[seed]):
                 break
             own = {seed} & here.keys() & there.keys()
             go = not own or np.abs(moved(here, there, own)).max() > 1
@@ -150,7 +159,7 @@ def pushes(frames, seed, first, last):
                 break
             k += step
             same = {n for n in same if not there[n][2]} or same
-            bodies[k] = together(here, there, drawing(there, same), same)
+            bodies[k] = together(here, there, joined(there, same), same)
         ends.append(how)
     ks = sorted(bodies)
     side = 1 if sum(sum(frames[mid][1][n][4:6]) for n in bodies[mid]) > 0 else -1
@@ -231,9 +240,9 @@ def one(name, n, seeds):
                 shows[i[4], i[5]["bank"], i[5]["index"], int(q[1])] = q
             frames.append((clock, shows, (frame, view[0])))
         found = {}  # {frame: {picture: push}}
-        for bank, index, track, first, last in seeds:
+        for bank, index, track, first, last, alone in seeds:
             for seed in {q for _, shows, _ in frames for q in shows if q[1:] == (bank, index, track)}:
-                for k, (names, far) in pushes(frames, seed, first, last).items():
+                for k, (names, far) in pushes(frames, seed, first, last, alone).items():
                     met.add((bank, index, track, first))
                     for q in names:
                         if astray(np.array(frames[k][1][q][4:]), far):  # the other side's drawing met it
@@ -293,7 +302,11 @@ def main():
                 print(*told, sep="\n", end="\n" if told else "")
     print(len({r[:2] for r in rows}), "files,", len({r[:5] for r in rows}), "pictures,", len(rows), "rows")
     if args.write:
-        with picture_table(EDITION).open("w", newline="") as f:
+        table = picture_table(EDITION)
+        if args.only and table.exists():  # the others' stay
+            with table.open(newline="") as f:
+                rows += [(r[0], *map(int, r[1:])) for r in list(csv.reader(f))[1:] if int(r[1]) not in args.only]
+        with table.open("w", newline="") as f:
             csv.writer(f, lineterminator="\n").writerows([FIELDS, *sorted(rows)])
 
 

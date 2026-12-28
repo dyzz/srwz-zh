@@ -17,9 +17,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 import check_wide_picture as check
-from bake_wide_pieces import Sequence
 from script_assets import ARCHIVES
-from wide_player import archive, instances, media
+from wide_player import Sequence, archive, instances, media
 from wide_tracks import HIDDEN, WIDE, compiled
 
 LEAST, STEP = 20, 6     # rows; clocks
@@ -47,7 +46,7 @@ def probe(name, n, seed, data=None):
     dropped, drop = ct.c_int.in_dll(c, "dropped"), (ct.c_ubyte * 1024).in_dll(c, "drop")
     dropped.value = 0
     before = me.check(name, n, data)
-    me.start(name, n)
+    me.start(name)
     lib = me.library(data, list(archive(name).resources(n, data))) if data else me.library(*media(name, n))
     frames = [f for f in me.frames(lib, STEP) if f[3] == check.ALL]
     one, every = [], []

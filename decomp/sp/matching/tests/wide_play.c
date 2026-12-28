@@ -4,6 +4,9 @@
  * painted, without a rasterizer's exactness, for pictures of whole frames.
  * Sprites only: no actors but those loaded as scripts, no background, HUD or
  * dialogue. */
+#ifndef WIDE_PLAY /* wide_parked.c has it twice */
+#define WIDE_PLAY
+#include <stdlib.h>
 #include "wide_geometry.c"
 #include "../wide/rules/wide_rules.c"
 
@@ -118,6 +121,40 @@ int seq_camera(int handle, int clock, Sprite *out) {
 
 static Renderer wide_renderer;
 
+/* The pictures as they were read last, a palette entry (or half of one) for each
+ * texel in its row: where a texel is stored takes longer to work out than to
+ * read. By the address of the pixels, until another file is bound. */
+#define PLAINS 256
+static struct {
+  const u8 *pixels;
+  int width, height;
+  u8 *index;
+} plains[PLAINS];
+static void forget_plains(void) {
+  for (int i = 0; i < PLAINS; i++)
+    free(plains[i].index);
+  memset(plains, 0, sizeof plains);
+}
+static const u8 *plain_of(const Picture *info, const u8 *pixels) {
+  int i = ((size_t)pixels >> 4) * 2654435761u >> 24 & (PLAINS - 1), w = info->width, h = info->height, nibble;
+  if (plains[i].pixels == pixels && plains[i].width == w && plains[i].height == h)
+    return plains[i].index;
+  free(plains[i].index);
+  plains[i].pixels = pixels;
+  plains[i].width = w;
+  plains[i].height = h;
+  plains[i].index = malloc((size_t)w * h);
+  for (int y = 0; y < h; y++)
+    for (int x = 0; x < w; x++)
+      if (info->format == 5)
+        plains[i].index[y * w + x] = csm1(pixels[psmt8_offset(x, y, w)]);
+      else {
+        int at = psmt4_offset(x, y, w, &nibble);
+        plains[i].index[y * w + x] = pixels[at] >> 4 * nibble & 15;
+      }
+  return plains[i].index;
+}
+
 /* Bind one TIM2 pack as bind_texture does: picture i's header at
  * data + headers[i], its pixels after the header, palettes every 1024 bytes
  * of picture 0's CLUT (clut, clut_size bytes). */
@@ -129,6 +166,7 @@ int bind_pack(int bank, int group, const u8 *data, const int *headers,
   t = &wide_renderer.textures[bank].slot[group];
   memset(t, 0, sizeof *t);
   forget_edges();
+  forget_plains();
   for (int i = 0; i < count; i++) {
     const u8 *h = data + headers[i];
     t->pictures[i].info = (Picture *)h;
@@ -144,6 +182,7 @@ int bind_pack(int bank, int group, const u8 *data, const int *headers,
 void unbind_packs(void) {
   memset(wide_renderer.textures, 0, sizeof wide_renderer.textures);
   forget_edges();
+  forget_plains();
 }
 
 /* ---- One frame. ---- */
@@ -318,6 +357,13 @@ void step_view(const Inst *inst, int n, float face, int first) {
   aim_zoom(&last, zoom, &play_view);
 }
 
+/* The sprite of a track at each of its first n clocks. Returns its bank. */
+int play_samples(int handle, int track, int n, Sprite *out) {
+  for (int t = 0; t < n; t++)
+    sample_at(&loaded[handle], track, t, &out[t]);
+  return loaded[handle].bank;
+}
+
 /* ---- Pictures of whole frames. ---- */
 
 /* Where a textured draw takes its texels: emit_sprite's UV endpoints and
@@ -327,6 +373,7 @@ typedef struct {
   const u8 *pixels, *clut;
   int order;
   float from[2], span[2];
+  const u8 *plain; /* see plain_of */
   int low[2], high[2], mask[2], fix[2]; /* mask: -1 where it does not repeat */
 } Texels;
 static int shot_source(const Icon *q, int bank, Texels *o) {
@@ -341,6 +388,7 @@ static int shot_source(const Icon *q, int bank, Texels *o) {
   o->order = p->m[2] >> 3 & 31;
   if (!o->info || !o->clut || !o->pixels || (o->info->format != 4 && o->info->format != 5))
     return 0;
+  o->plain = plain_of(o->info, o->pixels);
   last[0] = b & B_EXPLICIT ? q->right : first[0] + p->u;
   last[1] = b & B_EXPLICIT ? q->bottom : first[1] + p->v;
   for (int k = 0; k < 2; k++) {
@@ -375,7 +423,8 @@ static const u8 *shot_texel(const Texels *o, float s, float t) {
   }
   if (at[0] < 0 || at[1] < 0 || at[0] >= o->info->width || at[1] >= o->info->height)
     return 0;
-  return texel(o->info, o->pixels, o->clut, o->order, at[0], at[1]);
+  int index = o->plain[at[1] * o->info->width + at[0]];
+  return o->clut + 4 * (o->info->format == 5 ? index : csm1((o->order * 16 + index) & 255));
 }
 
 /* The columns x0..x1 where from + step * column can lie in 0..1, a pixel over. */
@@ -393,14 +442,18 @@ static void shot_span(float from, float step, int *x0, int *x1) {
 }
 
 /* Blend one sprite into an nx by ny RGB picture of x -half..half, with the
- * registers emit_sprite sends. TEST_1 never drops a pixel (a zero alpha fails
- * to FB_ONLY), so every pixel also writes its alpha, which later draws may
- * use as a stencil (ALPHA_1 C = Ad). Depth is not modelled: the bins run back
- * to front. */
+ * registers emit_sprite sends. TEST_1 drops a pixel of alpha 0,
+ * unless told not to; any other also writes its alpha, which later draws may use
+ * as a stencil (ALPHA_1 C = Ad), and its depth. The bins run back to front, but a sprite's w counts for the depth alone: with it even a clear
+ * picture keeps out what is drawn after it. shot_clear first. */
 #define SHOT_MAX (1024 * 448)
 /* A corner further out than half of this comes in again from the other side. */
 #define GS_RANGE 4096
-static float shot_alpha[SHOT_MAX];
+static float shot_alpha[SHOT_MAX], shot_depth[SHOT_MAX];
+static void shot_clear(int n) {
+  for (int i = 0; i < n; i++)
+    shot_alpha[i] = 128, shot_depth[i] = -1e9f;
+}
 
 /* Where a point lies in triangle c, c + 1, c + 2 of a strip whose corners the
  * GS has wrapped: its s and t in the picture. */
@@ -468,49 +521,60 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank,
   int x1 = (int)fminf(nx - 1, floorf((hx - left) * nx / wide - 0.51f));
   int y0 = (int)fmaxf(0, ceilf((ly + 112) * ny / 224.0f - 0.51f));
   int y1 = (int)fminf(ny - 1, floorf((hy + 112) * ny / 224.0f - 0.51f));
+  int along = (b & B_ALONGX) != 0, plain = !solid && B_TFX(b) == 1, high = (b & 0x8000u) != 0; /* FBA_1 */
+  float depth = b & 0x20000u ? 1e9f /* over all */ : pose->world.m.f[3][2] + p->w + (b & 0x20000000u ? p->z : 0);
+  float leaves = pose->world.m.f[3][2] + p->w + (b & 0x20000000u ? p->z : 0);
+  float mine_of = (A == 0) - (B == 0), there_of = (A == 1) - (B == 1), over = D == 0, under = D == 1;
   for (int cy = y0; cy <= y1; cy++) {
     int from = x0, to = x1;
+    float dy = -112 + (cy + 0.51f) * 224.0f / ny - vy[0], ty = dy * fx, sy = ex * dy;
+    float *alpha = shot_alpha + cy * nx, *behind = shot_depth + cy * nx, *row = rgb + deep * cy * nx;
     if (!wraps) {
-      float dx = left + 0.51f * wide / nx - vx[0], dy = -112 + (cy + 0.51f) * 224.0f / ny - vy[0];
-      shot_span((dx * fy - dy * fx) / det, wide / nx * fy / det, &from, &to);
-      shot_span((ex * dy - ey * dx) / det, wide / nx * -ey / det, &from, &to);
+      float dx = left + 0.51f * wide / nx - vx[0];
+      shot_span((dx * fy - ty) / det, wide / nx * fy / det, &from, &to);
+      shot_span((sy - ey * dx) / det, wide / nx * -ey / det, &from, &to);
     }
     for (int cx = from; cx <= to; cx++) {
       /* A little off the pixel's centre: an edge at a whole unit would run
        * through it, and rounding leave the pixel to neither neighbour. */
       float dx = left + (cx + 0.51f) * wide / nx - vx[0];
-      float dy = -112 + (cy + 0.51f) * 224.0f / ny - vy[0];
-      float s = (dx * fy - dy * fx) / det, t = (ex * dy - ey * dx) / det;
-      float src[4], coef, *px = rgb + deep * (cy * nx + cx);
-      if (wraps ? !shot_strip(vx, vy, 0, dx + vx[0], dy + vy[0], &s, &t) &&
-                      !shot_strip(vx, vy, 1, dx + vx[0], dy + vy[0], &s, &t)
-                : s < 0 || s >= 1 || t < 0 || t >= 1 || (tri == 1 && s + t > 1) ||
-                      (tri == 2 && s + t < 1))
+      float s = (dx * fy - ty) / det, t = (sy - ey * dx) / det;
+      float src[4], coef, by, *px = row + deep * cx;
+      if (depth < behind[cx] ||
+          (wraps ? !shot_strip(vx, vy, 0, dx + vx[0], dy + vy[0], &s, &t) &&
+                       !shot_strip(vx, vy, 1, dx + vx[0], dy + vy[0], &s, &t)
+                 : s < 0 || s >= 1 || t < 0 || t >= 1 || (tri == 1 && s + t > 1) || (tri == 2 && s + t < 1)))
         continue;
-      if (!solid) {
+      by = along ? s : t;
+      if (solid)
+        for (int c = 0; c < 4; c++)
+          src[c] = begin[c] + ramp[c] * by;
+      else {
         const u8 *c = shot_texel(&source, s, t);
         if (!c)
           continue;
         for (int k = 0; k < 4; k++)
           src[k] = c[k];
+        if (!plain)
+          for (int k = 0; k < 4; k++)
+            src[k] = src[k] * (begin[k] + ramp[k] * by) / 128.0f;
       }
-      for (int c = 0; c < 4; c++) {
-        float v = begin[c] + ramp[c] * (b & B_ALONGX ? s : t);
-        v = solid ? v : B_TFX(b) != 1 ? src[c] * v / 128.0f : src[c];
-        src[c] = v > 255 ? 255 : v;
-      }
-      coef = C == 0 ? src[3] : C == 2 ? p->m[1] : shot_alpha[cy * nx + cx];
+      for (int c = 0; c < 4; c++)
+        src[c] = src[c] > 255 ? 255 : src[c];
+      if (src[3] < 1 && !(b & 0x10000u))
+        continue;
+      coef = C == 0 ? src[3] : C == 2 ? p->m[1] : alpha[cx];
       coef /= 128.0f;
       if (coef != 0 || D != 1) {
-        float mine = coef * ((A == 0) - (B == 0)) + (D == 0);
-        float there = coef * ((A == 1) - (B == 1)) + (D == 1);
-        for (int c = 0; c < deep; c++) {
-          float v = src[c % 3] * mine + px[c] * there;
-          px[c] = v < 0 ? 0 : v > 255 ? 255 : v;
-        }
+        float mine = coef * mine_of + over, there = coef * there_of + under;
+        for (; px < row + deep * (cx + 1); px += 3)
+          for (int c = 0; c < 3; c++) {
+            float v = src[c] * mine + px[c] * there;
+            px[c] = v < 0 ? 0 : v > 255 ? 255 : v;
+          }
       }
-      shot_alpha[cy * nx + cx] =
-          (b & 0x8000u) && src[3] < 128 ? src[3] + 128 : src[3]; /* FBA_1 */
+      alpha[cx] = high && src[3] < 128 ? src[3] + 128 : src[3];
+      behind[cx] = leaves;
     }
   }
 }
@@ -536,8 +600,7 @@ int shot_frame(const Inst *inst, int n, float face, int wide, float half,
     return -1;
   count = collect(inst, n, face);
   view = frame_view();
-  for (int i = 0; i < nx * ny; i++)
-    shot_alpha[i] = 128;
+  shot_clear(nx * ny);
   for (int i = 0; i < 3 * nx * ny; i++)
     rgb[i] = bg[i % 3];
   for (int k = 0; k < count; k++) {
@@ -582,3 +645,4 @@ int shot_corners(const Inst *inst, int n, float face, float *out, int max) {
   }
   return found;
 }
+#endif

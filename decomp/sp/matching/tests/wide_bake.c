@@ -874,10 +874,3 @@ void bake_halved(const Sprite *s, const BakeAsked *r, int recs, const int *far, 
   }
   free(least);
 }
-
-/* The sprite of a track at each of its first n clocks. Returns its bank. */
-int bake_samples(int handle, int track, int n, Sprite *out) {
-  for (int t = 0; t < n; t++)
-    sample_at(&loaded[handle], track, t, &out[t]);
-  return loaded[handle].bank;
-}

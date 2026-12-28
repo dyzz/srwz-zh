@@ -15,14 +15,22 @@ from srwz.tim2 import parse_tim2
 from srwz.tim2_writeback import _csm1_palette_offset, _psmt8_stored_offset
 
 
+def pictures_at(data, at):
+    """The pictures of the pack there. TWP 183 to 185 name one more than they hold."""
+    for count in range(int.from_bytes(data[at + 6 : at + 8], "little"), 0, -1)[:2]:
+        try:
+            return parse_tim2(data[: at + 6] + count.to_bytes(2, "little") + data[at + 8 :], offset=at).pictures
+        except ValueError:
+            pass
+
+
 class Textures:
     def __init__(self, data):
         self.packs = {}
         at = data.find(b"TIM2")
         while at >= 0:
-            try:
-                pictures = parse_tim2(data, offset=at).pictures
-            except ValueError:
+            pictures = pictures_at(data, at)
+            if not pictures:
                 at = data.find(b"TIM2", at + 4)
                 continue
             owner = pictures[0]

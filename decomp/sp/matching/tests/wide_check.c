@@ -2,7 +2,8 @@
  * margins of a frame are composed in memory, over black and over grey, and
  * looked at along every line where the art can break. Knows nothing of the
  * rules that made the pieces. */
-#include "wide_bake.c"
+#pragma clang diagnostic ignored "-Wunused-function" /* of the rules, which only a bake asks */
+#include "wide_play.c"
 
 #define LINE43 320.0f
 #define EDGE (2 * WIDE_HALF169)  /* 426.7: the screen's */
@@ -30,7 +31,7 @@ typedef struct {
   int disc, up, right;           /* the disc's own picture; which margin */
   int rows, steps, ridges, both; /* length seen; of it broken by a step, by a line, by a step over either ground */
   int other, on;                 /* the most a line beside it is broken; it goes on inside 4:3 */
-  float x, y, much, thin, bare;  /* the middle, and the mean step; of a front: see there */
+  float x, y, much, thin, bare;  /* the middle, and the mean step; on how much of it a picture stops, see stops; of a front: see there */
   float score, beside, bulk;     /* of a piece: how clear; how clear the best beside it; see bulk_of */
 } Break;
 
@@ -39,6 +40,7 @@ static float margin[MW * MH * INKS];
 static float whole[INSIDE * MH * INKS];
 static Transform seen_poses[4096];
 static WideView check_view;
+static const float *check_given; /* a view to see the frame by: zoom, shift, lift */
 static int check_count;
 int dropped;        /* a sequence's handle and one, for a fault made on purpose: */
 u8 drop[1024];      /* these of its tracks show what the disc has */
@@ -61,8 +63,7 @@ static int shown(int k) {
 
 static void compose(const Canvas *at, float *rgb) {
   int n = at->nx * at->ny;
-  for (int i = 0; i < n; i++)
-    shot_alpha[i] = 128;
+  shot_clear(n);
   for (int i = 0; i < n; i++)
     for (int c = 0; c < INKS; c++)
       rgb[i * INKS + c] = c < 3 ? 0 : GREY;
@@ -74,6 +75,8 @@ static void compose(const Canvas *at, float *rgb) {
 static int pose_frame(const Inst *inst, int n) {
   check_count = collect(inst, n, 1);
   view_note(scan_bins, &check_view);
+  if (check_given)
+    check_view.zoom = check_given[0], check_view.shift = check_given[1], check_view.lift = check_given[2];
   for (int k = 0; k < check_count; k++) {
     Transform moved;
     bare[k] = inst[draws[k].inst].handle == dropped - 1 && draws[k].track < 1024 && drop[draws[k].track];
@@ -108,6 +111,22 @@ static float apart(const float *a, const float *b, int from) {
   return d;
 }
 
+/* Does a picture that hides the ground stop here, with nothing past it? However
+ * busy it is, which drowns a step. */
+static int stops(const float *const *q) {
+  int on[2] = {0, 0}, off[2] = {0, 0};
+  for (int k = 0; k < 2 * REACH; k++) {
+    if (k == REACH - 1 || k == REACH)
+      continue;
+    float d = 0;
+    for (int c = 0; c < 3; c++)
+      d = fmaxf(d, fmaxf(fabsf(q[k][c]), fabsf(q[k][3 + c] - GREY)));
+    off[k >= REACH] += d < 2;
+    on[k >= REACH] += q[k][4] - q[k][1] < GREY / 4 && d > 24;
+  }
+  return (off[0] == REACH - 1 && on[1] >= REACH - 2) || (off[1] == REACH - 1 && on[0] >= REACH - 2);
+}
+
 /* Along the segment, in the picture at: how long it is seen, and how much of
  * it is broken. lo, hi: the columns to look at; every: of how many units one. */
 static void along(const float *rgb, const Canvas *at, float x0, float y0, float x1, float y1,
@@ -117,7 +136,7 @@ static void along(const float *rgb, const Canvas *at, float x0, float y0, float 
   float sum = 0, thin = 0;
   int seen = 0;
   out->rows = out->steps = out->ridges = out->both = 0;
-  out->x = out->y = out->much = out->thin = 0;
+  out->x = out->y = out->much = out->thin = out->bare = 0;
   out->up = up;
   for (int i = every / 2; i < n; i += every) {
     float t = (i + 0.5f) / n, x = x0 + dx * t, y = y0 + dy * t;
@@ -145,6 +164,7 @@ static void along(const float *rgb, const Canvas *at, float x0, float y0, float 
       l -= a + 1.5f * near;
       line = p ? fminf(line, l) : l;
     }
+    out->bare += stops(q);
     if (fmaxf(step[0], step[1]) > STEP) {
       out->steps++;
       sum += fmaxf(step[0], step[1]);
@@ -414,38 +434,50 @@ static float mean(int y, int x, int w, int c) { return (sums[y / 2][x + w][c] - 
 
 #define TOP 6
 #define ROWS (LOW + 112 - TOP)
+#define BAR 0.75f  /* how much of the rows a bar takes, */
+#define OPEN 0.4f  /* which may be few where white light lies over it, */
+#define FULL 250
+#define FRONT 0.6f /* and a front */
 /* An upright bar, `w` wide, that is lighter or darker than what is beside it. */
 static void bars(int right, Break *out) {
-  static const int wide[] = {1, 2, 3, 4, 6, 8, 11, 15};
+  static const int wide[] = {1, 2, 3, 4, 6, 8, 11, 15, 20, 26};
+  const int all = ROWS / 2 * PLANES;
   memset(out, 0, sizeof *out);
-  for (int i = 0; i < 8; i++) {
+  out->rows = all;
+  for (int i = 0; i < (int)(sizeof wide / sizeof *wide); i++) {
     int w = wide[i], from = right ? LINE43 - INNER - 2 : 8, to = right ? MW - 8 - w : MW - (LINE43 - INNER) + 2 - w;
     for (int x = from; x < to; x++) {
-      int n[2] = {0, 0};
+      int n[2] = {0, 0}, left = all, white = 0;
       float sum = 0;
-      for (int y = TOP; y < TOP + ROWS; y += 2)
+      for (int y = TOP; y < TOP + ROWS; y += 2, left -= PLANES) {
+        int can = (n[0] > n[1] ? n[0] : n[1]) + left;
+        if (can * out->rows <= out->steps * (all - white) || can < BAR * (all - white))
+          break; /* neither the longest nor long enough any more */
         for (int p = 0; p < PLANES; p++) {
-          float best = 0;
+          float best = 0, dark = 255;
           for (int c = 3 * p; c < 3 * p + 3; c++) {
             float m = mean(y, x, w, c), a = m - mean(y, x - 5, 4, c), b = m - mean(y, x + w + 1, 4, c);
             float d = a > 0 && b > 0 ? fminf(a, b) : a < 0 && b < 0 ? fmaxf(a, b) : 0;
             best = fabsf(d) > fabsf(best) ? d : best;
+            dark = fminf(dark, m);
           }
+          white += dark > FULL && fabsf(best) <= 5;
           if (fabsf(best) > 5) {
             n[best > 0] += 1;
             sum += fabsf(best);
           }
         }
+      }
       int rows = n[0] > n[1] ? n[0] : n[1];
-      if (rows > out->steps) {
+      if (left == 0 && all - white >= OPEN * all && rows * out->rows > out->steps * (all - white)) {
         out->steps = rows;
+        out->rows = all - white;
         out->other = w;
         out->x = (right ? INNER : -INNER - MW) + x + w / 2.0f;
         out->much = sum / (n[0] + n[1]);
       }
     }
   }
-  out->rows = ROWS / 2 * PLANES;
   out->side = 5;
 }
 
@@ -474,6 +506,8 @@ static void fronts(int right, Break *out) {
       int run = 0, sign = 0, gap = 0;
       float sum = 0;
       for (int y = TOP; y < TOP + ROWS; y += 2) {
+        if (run + (TOP + ROWS - y) / 2 < FRONT * (ROWS / 2))
+          break; /* it cannot get long enough any more */
         int at = x + slant * (y - TOP - ROWS / 2) / 12;
         float d = at < from || at >= to ? 0 : apart_at[y / 2][at];
         int s = d > 24 ? 1 : d < -24 ? -1 : 0;
@@ -499,7 +533,7 @@ static void fronts(int right, Break *out) {
    * goes on past its own edges, a picture that stops leaves a plain ground.
    * bare: how much more of the ground shows past it, 0 to 1. Light adds to the
    * ground and hides none of it. */
-  if (out->steps) {
+  if (out->steps >= FRONT * (ROWS / 2)) {
     float sum[2] = {0, 0}, bare[2] = {0, 0};
     int n[2] = {0, 0}, mid = (int)(out->x - (right ? INNER : -INNER - MW));
     for (int y = TOP; y < TOP + ROWS; y += 2) {
@@ -552,7 +586,7 @@ int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int ma
         b->part = 0;
         b->disc = b->up = 1;
         b->right = s;
-        found += b->steps >= b->rows * (k ? 0.6f : 0.75f);
+        found += b->steps >= b->rows * (k ? FRONT : BAR);
       }
     }
     for (int k = -1; k < check_count; k++) {
@@ -570,10 +604,10 @@ int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int ma
         if (s ? fmaxf(x[i], x[j]) < from : fminf(x[i], x[j]) > to)
           continue;
         along(margin, &at, x[i], y[i], x[j], y[j], from, to, 4, b);
-        if (4 * (b->steps + b->ridges) < least / 2)
+        if (4 * (b->steps + b->ridges) < least / 2 && 4 * b->bare < least / 2)
           continue;
         along(margin, &at, x[i], y[i], x[j], y[j], from, to, 1, b);
-        if (b->steps + b->ridges < least)
+        if (b->steps + b->ridges < least && b->bare < least)
           continue;
         b->handle = k < 0 ? -1 : inst[draws[k].inst].handle;
         b->track = k < 0 ? -1 : draws[k].track;
@@ -708,4 +742,195 @@ int check_inside(const Inst *inst, int n, int handle, int track, int side, int p
     }
   }
   return best;
+}
+
+/* ---- A chain, a rope, a rod whose end lies in a margin. Too slim for a line of
+ * LEAST rows, and it stops as bluntly. ---- */
+#define SLIM 14.0f /* units across at most, */
+#define LONG 8.0f  /* and so many times as long */
+typedef struct {
+  int handle, track;
+  float x, y, much;
+} Slim;
+static const float *spot(const float *rgb, const Canvas *at, float x, float y) {
+  int cx = (int)(x - at->left), cy = (int)(y + 112) / 2;
+  return cx < 0 || cx >= at->nx || cy < 0 || cy >= at->ny ? 0 : rgb + (cy * at->nx + cx) * INKS;
+}
+int slim_ends(const Inst *inst, int n, Slim *out, int max) {
+  static float rgb[48 * MH * INKS];
+  int found = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count && found < max; k++) {
+    float x[4], y[4];
+    if (!shown(k) || draws[k].img.b & WIDE_HIDDEN)
+      continue;
+    drawn_corners(k, x, y);
+    float a = hypotf(x[1] - x[0], y[1] - y[0]), b = hypotf(x[2] - x[0], y[2] - y[0]);
+    int lies = a > b;
+    if (fminf(a, b) > SLIM || fmaxf(a, b) < LONG * fmaxf(fminf(a, b), 6))
+      continue;
+    for (int e = 0; e < 2 && found < max; e++) {
+      int i = lies ? e : 2 * e, j = i + (lies ? 2 : 1), p = lies ? 1 - e : 2 - 2 * e, q = p + (lies ? 2 : 1);
+      float ex = (x[i] + x[j]) / 2, ey = (y[i] + y[j]) / 2, far = fmaxf(a, b);
+      float dx = ((x[p] + x[q]) / 2 - ex) / far, dy = ((y[p] + y[q]) / 2 - ey) / far; /* inwards */
+      if (fabsf(ex) < LINE43 || fabsf(ex) > EDGE - 12 || ex * dx > 0 || fabsf(dx) < 0.3f || ey < -106 || ey > LOW - 8)
+        continue;
+      Canvas at = {ex - 24, 48, 48, MH, PLANES};
+      const float *past, *c;
+      float much = 0;
+      int solid = 0;
+      shot_clear(48 * MH);
+      for (int o = 0; o < 48 * MH * INKS; o++)
+        rgb[o] = o % INKS < 3 ? 0 : GREY;
+      shot_paint(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb);
+      for (int o = 2; o <= 10; o++) /* it hides both grounds, up to its end */
+        solid += (c = spot(rgb, &at, ex + dx * o, ey + dy * o)) && apart(c, c + 3, 0) < GREY / 4;
+      if (solid < 3)
+        continue;
+      compose(&at, rgb);
+      much = 1e9f;
+      for (int o = 3; o <= 9; o += 3) { /* the next piece has dark lines, too: it goes on if any spot of it fits */
+        float most = 0;
+        if (!(past = spot(rgb, &at, ex - dx * o, ey - dy * o)))
+          continue;
+        for (int l = 2; l <= 10; l++)
+          if ((c = spot(rgb, &at, ex + dx * l, ey + dy * l)))
+            most = fmaxf(most, fmaxf(apart(c, past, 0), apart(c, past, 3)));
+        much = fminf(much, apart(past, past + 3, 0) < GREY / 4 ? most * 2 / 3 : most);
+      }
+      if (much >= 40 && much < 1e9f)
+        out[found++] = (Slim){inst[draws[k].inst].handle, draws[k].track, ex, ey, much};
+    }
+  }
+  return found;
+}
+
+/* The whole of 16:9 above the message window, as means over cells of 8 by 8
+ * units. view: how the frame is seen, zoom, shift and lift; given one, by that,
+ * else that of its own note goes there. */
+#define CW 107
+#define CH 23
+void frame_cells(const Inst *inst, int n, int given, float *view, u8 (*out)[3]) {
+  static float rgb[2 * CW * MH * 3];
+  Canvas at = {-EDGE, 2 * EDGE, 2 * CW, MH, 1};
+  check_given = given ? view : 0;
+  pose_frame(inst, n);
+  check_given = 0;
+  view[0] = check_view.zoom, view[1] = check_view.shift, view[2] = check_view.lift;
+  shot_clear(2 * CW * MH);
+  for (int i = 0; i < 2 * CW * MH * 3; i++)
+    rgb[i] = GREY;
+  for (int k = 0; k < check_count; k++)
+    if (shown(k))
+      shot_paint(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb);
+  for (int y = 0; y < CH; y++)
+    for (int x = 0; x < CW; x++)
+      for (int c = 0; c < 3; c++) {
+        float sum = 0;
+        for (int i = 0; i < 8; i++)
+          sum += rgb[((4 * y + i / 2) * 2 * CW + 2 * x + i % 2) * 3 + c];
+        out[y * CW + x][c] = sum / 8;
+      }
+}
+
+/* ---- What waits past the 4:3 border: scan_wide_waits.py. ---- */
+#define PW 160 /* cells of 5.3 by 4 GS units */
+#define PH 56
+typedef struct {
+  int inst, track, bank, inside, left, right, x0, x1, y0, y1, wide;
+} Lone;
+
+static float ground[PW * PH * 3], lone[PW * PH * 3], entire[PW * PH * 3];
+static void paint_all(int but, float *rgb) {
+  Canvas at = {-EDGE, 2 * EDGE, PW, PH, 1};
+  shot_clear(PW * PH);
+  for (int i = 0; i < PW * PH * 3; i++)
+    rgb[i] = GREY;
+  for (int k = 0; k < check_count; k++)
+    if (but < 0 ? k == -1 - but : k != but && shown(k))
+      shot_paint(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb);
+}
+static int differs(const float *a, const float *b, int i, int least) {
+  return fabsf(a[3 * i] - b[3 * i]) > least || fabsf(a[3 * i + 1] - b[3 * i + 1]) > least ||
+         fabsf(a[3 * i + 2] - b[3 * i + 2]) > least;
+}
+/* Those that show past the border and nowhere inside it, each drawn alone;
+ * wide: only 16:9 shows it. */
+int lone_pictures(const Inst *inst, int n, int least, Lone *out, int max) {
+  int found = 0;
+  pose_frame(inst, n);
+  for (int i = 0; i < PW * PH * 3; i++)
+    ground[i] = GREY;
+  for (int k = 0; k < check_count && found < max; k++) {
+    float x[4], y[4], far = 0;
+    Lone q = {draws[k].inst, draws[k].track, draws[k].bank, 0, 0, 0, PW, 0, PH, 0, !!(draws[k].img.b & WIDE_HIDDEN)};
+    if (!shown(k))
+      continue;
+    corners_of(k, x, y);
+    for (int c = 0; c < 4; c++)
+      far = fmaxf(far, fabsf(x[c]));
+    if (far < LINE43 + 8)
+      continue;
+    paint_all(-1 - k, lone);
+    for (int r = 0; r < PH * (LOW + 112) / 224; r++)
+      for (int c = 0; c < PW; c++)
+        if (differs(lone, ground, r * PW + c, 24)) {
+          int side = c < 20 ? 0 : c >= PW - 20 ? 1 : 2;
+          *(side == 2 ? &q.inside : side ? &q.right : &q.left) += 1;
+          q.x0 = c < q.x0 ? c : q.x0, q.x1 = c >= q.x1 ? c + 1 : q.x1;
+          q.y0 = r < q.y0 ? r : q.y0, q.y1 = r >= q.y1 ? r + 1 : q.y1;
+        }
+    if (!q.inside && q.left + q.right >= least)
+      out[found++] = q;
+  }
+  return found;
+}
+/* Instance and track of all that a frame draws. */
+int all_shown(const Inst *inst, int n, int (*out)[2], int max) {
+  int found = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count && found < max; k++)
+    if (shown(k))
+      out[found][0] = draws[k].inst, out[found++][1] = draws[k].track;
+  return found;
+}
+/* All that a frame draws: how many cells each covers inside the 4:3 border and
+ * past it, drawn alone, and its box in GS units from the middle. What shows only
+ * through the alpha others left (ALPHA_1 C = Ad): what it adds to the frame. */
+int all_apart(const Inst *inst, int n, float (*out)[8], int max) {
+  int found = 0;
+  pose_frame(inst, n);
+  for (int i = 0; i < PW * PH * 3; i++)
+    ground[i] = GREY;
+  for (int k = 0; k < check_count && found < max; k++) {
+    float x[4], y[4], *q = out[found];
+    if (!shown(k))
+      continue;
+    corners_of(k, x, y);
+    q[0] = draws[k].inst, q[1] = draws[k].track, q[2] = q[3] = 0;
+    int through = (scan_icons[k].image.m[0] >> 4 & 3) == 1;
+    q[4] = fminf(fminf(x[0], x[1]), fminf(x[2], x[3])), q[5] = fmaxf(fmaxf(x[0], x[1]), fmaxf(x[2], x[3]));
+    q[6] = fminf(fminf(y[0], y[1]), fminf(y[2], y[3])), q[7] = fmaxf(fmaxf(y[0], y[1]), fmaxf(y[2], y[3]));
+    found++;
+    if (through)
+      paint_all(check_count, entire);
+    paint_all(through ? k : -1 - k, lone);
+    for (int i = 0; i < PW * PH * (LOW + 112) / 224; i++)
+      if (differs(lone, through ? entire : ground, i, 24))
+        q[i % PW < 20 || i % PW >= PW - 20 ? 3 : 2]++;
+  }
+  return found;
+}
+/* How many cells of the picture change without one that lone_pictures found. */
+int lone_seen(const Inst *inst, int n, int which, int track) {
+  int seen = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count; k++)
+    if (draws[k].inst == which && draws[k].track == track && shown(k)) {
+      paint_all(check_count, ground);
+      paint_all(k, lone);
+      for (int i = 0; i < PW * PH * (LOW + 112) / 224; i++)
+        seen += differs(lone, ground, i, 16);
+    }
+  return seen;
 }

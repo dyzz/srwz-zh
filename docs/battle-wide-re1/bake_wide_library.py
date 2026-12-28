@@ -30,7 +30,7 @@ import scan_wide_units
 from wide_player import archive, media
 from wide_nodes import nodes
 from wide_tracks import compiled, native
-from script_assets import ARCHIVES, BAKED, DISC, JP, sp_numbers
+from script_assets import ARCHIVES, BAKED, DISC, JP, read_table, sp_numbers
 
 COLUMNS = "archive member old new changed sha256 note old_sha256 nodes".split()
 FAILS = "too large", "too many nodes"
@@ -45,11 +45,6 @@ def write_table(path, rows):
         w = csv.writer(f, lineterminator="\n")
         w.writerow(COLUMNS)
         w.writerows(rows)
-
-
-def read_table(path):
-    with open(path) as f:
-        return {(r["archive"], int(r["member"])): r for r in csv.DictReader(f)}
 
 
 def members():

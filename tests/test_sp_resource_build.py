@@ -123,3 +123,42 @@ class SpSchedulingTests(unittest.TestCase):
                 build.build_discs(args, ["original", "best", "sp"], ["zh-hant-tw", "zh-hant-hk"])
         self.assertEqual(outcome, ["cancelled"])
         assembly.assert_not_called()
+
+    def test_a_release_reads_sp_back_as_soon_as_its_language_is_announced(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import threading
+        import build_multilang as build
+
+        events, read = [], threading.Event()
+
+        def one(edition, language, badge, force, frontend_only=False, early=False, frontends=None):
+            if edition == "sp":
+                events.append(("sp", language, frontends))
+                if language == "zh-hant-tw":
+                    read.set()
+            elif language == "zh-hant-tw":        # announces its components, and ends only when SP was read back
+                build.early_frontend(language).touch()
+                self.assertTrue(read.wait(10))
+                events.append(("original", language))
+
+        args = SimpleNamespace(force_rebuild=False, out_dir=Path("/test"), release_version="1.2.3")
+        with (
+            patch("freeze_title_version.refresh_current_badge", return_value="v-test"),
+            patch.object(build, "check_battle", return_value=True),
+            patch.object(build, "battle_data_fits", return_value=True),
+            patch.object(build, "widescreen"),
+            patch.object(build, "build", side_effect=one),
+            patch.object(build, "build_sp_early", return_value=True),
+            patch.object(build, "check_authored", side_effect=lambda *a, **k: events.append(("checked",))),
+            patch.object(build, "run"),
+            patch.object(build, "assemble"),
+            patch.object(Path, "unlink"),
+        ):
+            build.build_discs(args, ["original", "best", "sp"], ["zh-hant-tw", "zh-hant-hk"])
+        checked = events.index(("checked",))
+        early = events.index(("sp", "zh-hant-tw", build.EARLY_FRONTENDS))
+        self.assertLess(early, events.index(("original", "zh-hant-tw")))
+        # Those that no build announced are read back once every build is done, each once.
+        later = [e for e in events[checked:] if e[0] == "sp"]
+        self.assertCountEqual(later, [("sp", "", None), ("sp", "zh-hant-hk", None)])

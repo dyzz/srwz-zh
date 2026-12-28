@@ -30,6 +30,12 @@ DISC = Path(os.environ.get("SRWZ_DISC", JP))
 BAKED = [Path(p) for p in os.environ.get("SRWZ_BAKED", "").split(os.pathsep) if p]
 
 
+def read_table(path):
+    """A table of bake_wide_library.py, by member."""
+    with open(path) as f:
+        return {(r["archive"], int(r["member"])): r for r in csv.DictReader(f)}
+
+
 def require(ok, where):
     if not ok:
         raise ValueError(where)
@@ -66,15 +72,15 @@ def sp_number(name, n):
 
 
 @lru_cache(None)
-def members():
-    return member_map(scan_iso9660(DISC))
+def members(disc=DISC):
+    return member_map(scan_iso9660(disc))
 
 
 class Archive:
-    def __init__(self, name):
-        self.name = name
-        directory, blob = (members()[f"BTL/{name}.{k}"] for k in ("SEG", "BIN"))
-        with DISC.open("rb") as fp:
+    def __init__(self, name, disc=DISC):
+        self.name, self.disc = name, disc
+        directory, blob = (members(disc)[f"BTL/{name}.{k}"] for k in ("SEG", "BIN"))
+        with disc.open("rb") as fp:
             fp.seek(directory.extent_lba * 2048)
             self.offsets = words(fp.read(directory.size), 0, ARCHIVES[name] + 1)
         require(
@@ -100,7 +106,7 @@ class Archive:
             if (baked := folder / f"{self.name}{index:04d}.dat").exists():
                 return baked.read_bytes()
         start, end = self.offsets[index : index + 2]
-        with DISC.open("rb") as fp:
+        with self.disc.open("rb") as fp:
             fp.seek(self.base + start)
             raw = fp.read(end - start)
         require(len(raw) == end - start, "short archive read")

@@ -31,7 +31,7 @@ class PackageTests(unittest.TestCase):
         self.pictures = len(pictures)
         ends = [0, len(self.new[0]), len(self.new[0]) + 64]
         literals = bytearray()
-        members = [data.difference("TRICMN", old, new, literals) for old, new in zip(self.old, self.new)]
+        members = [data.difference("TRICMN", old, new, data.ranges((old, new)), literals) for old, new in zip(self.old, self.new)]
         self.table = struct.pack("<3I", 0, len(self.old[0]), len(self.old[0]) + 64)
         index = {"TRICMN": {"segments": data.sha(self.table), "table": ends, "members": members}}
         head = json.dumps({"sources": data.sources(), "archives": index}).encode()
@@ -150,6 +150,24 @@ class PackTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("PIL") and shutil.which("clang"),
                      "the baker needs NumPy, Pillow and clang")
+class OnceTests(unittest.TestCase):
+    def test_the_second_pack_does_only_what_the_first_has_not(self):
+        class Pool:
+            asked = []
+
+            def map(self, work, tasks, chunk):
+                self.asked += (tasks := list(tasks))
+                return map(work, tasks)
+
+        def joined(task):
+            return task[0] + bytes([task[1]])
+
+        known, first, second = {}, [(b"a", 1), (b"b", 1)], [(b"a", 1), (b"a", 2), (b"a", 2)]
+        self.assertEqual(data.once(Pool(), joined, first, known), [b"a\1", b"b\1"])
+        self.assertEqual(data.once(Pool(), joined, second, known), [b"a\1", b"a\2", b"a\2"])
+        self.assertEqual(Pool.asked, [*first, (b"a", 2)])
+
+
 class SourcesTests(unittest.TestCase):
     def test_every_file_the_baker_uses_is_bound(self):
         modules = subprocess.run([sys.executable, "-c", "import sys, bake_wide_backgrounds, bake_wide_library\n"

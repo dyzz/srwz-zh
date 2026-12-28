@@ -30,10 +30,11 @@ import struct
 import numpy as np
 
 from script_assets import HEAD, parent, require, sp_number, tracks, words
-from wide_cases import (CASES, FAN, FAR, LEAVE, MASKED, OVER, OVER_RIGHT, STRETCH, SURE, VEIL, VIEWS, WRAPS, DRAWN, HOLD, Again, Aside, Case, Ends, Longer,
+from wide_cases import (CASES, FAN, FAR, LEAVE, MASKED, OVER, OVER_RIGHT, STRETCH, SURE, VEIL, VIEWS, WRAPS, DRAWN, HOLD, Again, Aside, Case, Ends, Links, Longer,
                         corner_view, cutin_views, picture_pushes, push_at, shadow_pushes, unit_pushes)
 from wide_files import block, rebuild, require_plain, require_plain_block, require_split, split
-from wide_player import HALF169, TRIPLE, Inst, Library, Scanner, Timeline, archive, common, instances, media, tops
+import wide_player
+from wide_player import HALF169, Inst, Scanner, archive, instances, media, tops
 from wide_tracks import (ALONGX, BOX_SLIDES, DEFAULT, EXPLICIT, FLIP, HIDDEN, MODE, REVERSE, SPRITE, UPRIGHT,
                          WIDE, for_43, is_note, keys_at, keys_of, note, write_sequence, write_track)
 import wide_strips
@@ -59,12 +60,11 @@ BAND = 1.5          # what is drawn wider next to an edge, against what is to be
 FEW = 8             # as in wide_bake.c
 MOST_DRAWN = 4      # the most of that, against the picture; more is held
 NEARLY = 1.5        # what 0.8 needs besides is one with it up to here
+NO_TEST = 0x10000    # b: TEST_1 lets a clear pixel through as well, and with it its depth
+LID_OUT = 317        # past the 4:3 border, near enough
 COMES_IN = 0.1  # of the 4:3 screen: a picture that would come in that far ends where it does
 ALIKE = 1.5         # by how much more than needed, so that what follows on it is drawn as wide
 PLACES = (0, -1), (1, -1), (-1, 0), (-1, 1), (0, 0), (0, 1), (1, 0), (1, 1)  # out at which end of X and Y
-# TRICMN 2-4: 16 cameras each, four stages with four outcomes of the hits. The
-# attackers' pictures are the same for every outcome that has any.
-TRIPLE_TOPS = 0, 1, 4, 5, 8, 9, 12, 13
 SKY = 11, 7  # the common pictures' sequence that no TWP plays
 # What configure_store gives one script, by how many are loaded together, and
 # cutin_buffer a cut-in.
@@ -109,7 +109,6 @@ def scanner(tmp, name="wide_bake"):
     c.bake_widen.argtypes = [p, i, p, i, p, i]
     c.bake_states.argtypes = [p, p, i, p, p]
     c.bake_halved.argtypes = [p, p, i, p, p, p, i, i, f, p]
-    c.bake_samples.argtypes = [i, i, i, p]
     c.bake_copy.argtypes = [p]
     c.bake_copies.argtypes = [p, i]
     c.step_view.argtypes = [p, i, f, i]
@@ -118,23 +117,8 @@ def scanner(tmp, name="wide_bake"):
     return sc
 
 
-class Sequence:
+class Sequence(wide_player.Sequence):
     """What is known of one sequence while its pieces are made."""
-
-    def __init__(self, c, seq):
-        self.c, self.seq, self.length = c, seq, seq["length"]
-        self.samples = {}
-
-    def sample(self, track):
-        """The track's sprite at every clock."""
-        if track not in self.samples:
-            s = np.zeros(self.length, SPRITE)
-            self.bank = self.c.bake_samples(self.seq["handle"], track, self.length, s.ctypes.data)
-            self.samples[track] = s
-        return self.samples[track]
-
-    def times(self, track):
-        return [t for t, _ in self.seq["cmds"][track]]
 
     def place(self, track):
         """(its number without the camera, where it begins and ends)"""
@@ -215,6 +199,92 @@ def aside(recs, far):
             want["x"][t], want["y"][t] = ways[int(np.argmax(np.round(out)))].round().clip(-32768, 32767)
         show[show == 1] = -1
         show[known] = 1
+    return edit
+
+
+def clipped(shape, axis, line, sign):
+    """A convex shape's corners on one side of an upright (axis 0) or level line."""
+    out = []
+    for a, b in zip(np.roll(shape, 1, 0), shape):
+        p, q = sign * (a[axis] - line), sign * (b[axis] - line)
+        if (p < 0) != (q < 0):
+            out.append(a + (b - a) * p / (p - q))
+        if q >= 0:
+            out.append(b)
+    return np.array(out)
+
+
+def lid_shapes(s, recs):
+    """(record, its four corners in turn) where a picture is a lid, see lid."""
+    clear = (s["w"] > 0) & (s["color"][:, 3] == 0) & (s["b"] & np.uint32(NO_TEST) != 0)
+    for r in recs[clear[recs["time"]]]:
+        q, m = s[r["time"]], r["m"].astype(float)
+        x, y = np.array([[0, 1, 1, 0], [0, 0, 1, 1]]) * [[q["u"]], [q["v"]]] + [[q["cx"]], [q["cy"]]]
+        yield r, np.stack((x, y), 1) @ m[:4].reshape(2, 2) + m[4:6]
+
+
+def lid(s, recs):
+    """The clocks at which a cut-in's lid lies aside. A lid is a picture that is
+    all clear and, by its depth (w), keeps out what is drawn after it. Two such
+    open like an eye and then wait just past the 4:3 border: 16:9 goes without
+    them there. Pushed out of its sight they would leave the GS's range."""
+    out = set()
+    for r, shape in lid_shapes(s, recs):
+        for sign in (1, -1):
+            if len(shape):
+                shape = clipped(shape, 1, -112 * sign, sign)
+        if len(shape) and (shape[:, 0].min() > LID_OUT or shape[:, 0].max() < -LID_OUT):
+            out.add(int(r["time"]))
+    return out
+
+
+def within_shape(points, shape):
+    """Which of the points lie in a convex shape."""
+    edge = np.roll(shape, -1, 0) - shape
+    off = points[..., None, :] - shape
+    turn = edge[:, 0] * off[..., 1] - edge[:, 1] * off[..., 0]
+    return (turn >= -1e-6).all(-1) | (turn <= 1e-6).all(-1)
+
+
+def third_lid(shapes):
+    """(track, {clock: push}) or None: a third lid for a cut-in, one of its two
+    again, that far off. shapes: {clock: [(record, track, corners)]} of both.
+    They meet at the 4:3 border and gape past it, which 16:9 has in sight where
+    the cut-in moves to a side: while they are shut there, so is all beyond."""
+    rows = np.arange(-108, 73, 6.0)
+    pushes = np.stack(np.meshgrid(np.arange(-990, 991, 30.0), np.arange(-240, 241, 30.0)), -1).reshape(-1, 2)
+    inner = np.stack(np.meshgrid(np.arange(-318, 319, 12.0), rows), -1).reshape(-1, 2)
+    best = {}
+    for t, lids in shapes.items():
+        zoom, shift, _ = lids[0][0]["view"].tolist()
+        for side in (-1, 1):
+            far = (side * HALF169 - shift) / zoom
+            beyond43 = np.arange(side * 322, far, side * 10.0)
+            shut = lambda points: np.any([within_shape(points, shape) for *_, shape in lids], 0)
+            if len(lids) < 2 or not len(beyond43) or not shut(np.stack((np.full(len(rows), side * 318.0), rows), 1)).all():
+                continue
+            outer = np.stack(np.meshgrid(beyond43, rows), -1).reshape(-1, 2)
+            outer, eye = outer[~shut(outer)], inner[~shut(inner)]
+            if not len(outer):
+                continue
+            for _, track, shape in lids:
+                held = (np.abs(shape + pushes[:, None]) < GS_MOST).all((1, 2))
+                hides = held & ~within_shape(eye - pushes[:, None], shape).any(1)
+                gain = np.where(hides, within_shape(outer - pushes[:, None], shape).sum(1), -1)
+                # Of those as good the nearest.
+                k = int(np.argmax(gain - np.abs(pushes).sum(1) * 1e-5))
+                if gain[k] > 0:
+                    best.setdefault(track, {})[t] = gain[k], pushes[k]
+    if not best:
+        return None
+    track = max(best, key=lambda q: sum(n for n, _ in best[q].values()))
+    return track, {t: push for t, (_, push) in best[track].items()}
+
+
+def without(clocks):
+    """Sequence.copy's edit for a picture that 16:9 does not have at these clocks."""
+    def edit(want, show):
+        show[sorted(clocks)] = 0
     return edit
 
 
@@ -439,9 +509,11 @@ class Picture:
         c.bake_ready(recs.ctypes.data, n, self.n, self.over, how == MASKED, how == FAN, self.recs.ctypes.data,
                      self.plain.ctypes.data, self.near.ctypes.data, self.at.ctypes.data)
         for k, answer in how.sides.items() if isinstance(how, Ends) else ():
+            self.over |= how.over << k
+            at = np.isin(self.recs["time"], how.clocks)
             for sides in (self.recs["side"], self.recs["far_side"], self.plain):
-                sides["state"][:, k] = SHOWN if answer[0] is None else WANT
-                sides["kind"][:, k], sides["inset"][:, k] = answer[0] or HOLD, answer[1]
+                sides["state"][at, k] = SHOWN if answer[0] is None else WANT
+                sides["kind"][at, k], sides["inset"][at, k] = answer[0] or HOLD, answer[1]
         for k, lines in trim.items():
             for sides in (self.recs["side"], self.recs["far_side"], self.plain):
                 sides["inset"][:, k][sides["state"][:, k] == WANT] = lines
@@ -810,15 +882,11 @@ class Picture:
         return tracks
 
 
-class Baker:
-    timeline = Timeline
-
+class Baker(wide_player.Player):
     code = "wide_bake"  # of decomp/sp/matching/tests; what is made from this class may need more
 
     def __init__(self, tmp):
-        self.sc = scanner(tmp, self.code)
-        self.common = common()
-        self.stages = [media("TRICMN", n)[0] for n in (2, 3, 4)]
+        super().__init__(tmp)
         self.pushes, self.drawn, self.views = unit_pushes(), wide_strips.listed(), cutin_views()
         self.parked = picture_pushes()
         for file, seqs in shadow_pushes().items():
@@ -828,14 +896,18 @@ class Baker:
         self.seen = View.in_dll(self.sc.c, "play_view")  # what the next frame is seen by
         self.start("TWP")
 
+    def scanner(self, tmp):
+        return scanner(tmp, self.code)
+
     def start(self, name, n=None, small=False):
         """What holds for one file, so that none is left over from the last.
         small: it may play at SMALL, too."""
         twin = name, n if n is None else sp_number(name, n)
-        self.name, self.case = name, CASES.get(twin, Case())
+        super().start(name)
+        self.case = CASES.get(twin, Case())
         self.rows, self.parts = self.drawn.get(twin, ()), {}  # what is drawn by hand
         # The one view of a cut-in, which has no camera.
-        self.place = None if name in ("TWP", "TRICMN") else VIEWS["right"] if name == "TICI" else \
+        self.place = None if not self.cutin else VIEWS["right"] if name == "TICI" else \
             VIEWS["centre"] if self.rows else self.views[twin]
         # Triple attacks fill the screen; what is drawn by hand reaches no further than that.
         self.small = small and name == "TWP" and not self.rows
@@ -848,27 +920,8 @@ class Baker:
             ct.c_int.in_dll(self.sc.c, flag).value = bool(on)
 
     def library(self, d, blocks):
-        self.sc.c.clear_seqs()
         self.art = {}
-        sources = [(d, blocks)] + ([] if self.place else [self.common])
-        if self.name == "TWP":
-            sources += [(s, [(TRIPLE + n, 0, len(s))]) for n, s in enumerate(self.stages)]
-        return Library(self.sc, sources)
-
-    def triples(self, lib):
-        """((stage bank, sequence, attacker), its frames) of the triple attacks
-        that play this TWP, for each place it can have among the three: TRICMN
-        2 to 4 mount groups 0 to 5 of its bank 3, and it has no camera of its
-        own. The weapons flagged for triple attacks (COMPDATA) name just these
-        files."""
-        if self.name != "TWP" or 3 not in lib.res or tops(lib):
-            return
-        for stage in range(len(self.stages)):
-            for index in TRIPLE_TOPS:
-                for member in range(3):
-                    frames = self.timeline(lib)
-                    frames.member = member
-                    yield (TRIPLE + stage, index, member), frames.play(lib.seq(TRIPLE + stage, index))
+        return super().library(d, blocks)
 
     def ask(self, frame):
         """Keep what the draws of a frame ask, for once."""
@@ -1032,6 +1085,17 @@ class Baker:
             roles.append((q, np.where(s["b"] & np.uint32(HIDDEN), 0, on)))
         return self.laid(roles, sq.times(track))
 
+    def links(self, sq, track, how):
+        """A chain that goes on at one end: its last links there, once more."""
+        s = sq.child(track)
+        q, far = s.copy(), np.array([how.reach.get(t, 0) for t in range(sq.length)], "<i2")
+        on = (far > 0) & (s["b"] & np.uint32(HIDDEN) == 0)
+        require(on.any() and (s["u"][on] >= far[on]).all() and not (s["b"][on] & np.uint32(EXPLICIT | MODE)).any(), "a plain chain")
+        flipped = s["b"] & np.uint32(FLIP[0]) != 0  # then its picture's first lines are at the right
+        q["du"] += np.where(flipped == how.left, s["u"] - far, 0).astype("<i2")
+        q["cx"], q["u"] = s["cx"] + (how.clear - far if how.left else s["u"] - how.clear), far
+        return self.laid([(q, on)], sq.times(track))
+
     @staticmethod
     def laid(roles, times):
         return [(keys, -1) for keys in (keys_of(*role, times) for role in roles) if keys is not None]
@@ -1109,12 +1173,22 @@ class Baker:
             left.append(mine[~clocks[mine["time"]]])
         if left:
             recs = np.concatenate(left)
+        lids = {track: clocks for track in (np.unique(recs["track"]).tolist() if self.cutin else ())
+                if track not in parked and (clocks := lid(sq.sample(track), of(recs, track)))}
+        shapes = defaultdict(list)
+        for track in np.unique(recs["track"]).tolist() if self.cutin else ():
+            for r, shape in lid_shapes(sq.sample(track), of(recs, track)):
+                shapes[int(r["time"])].append((r, track, shape))
+        # Lids at depths of their own part layers and hide nothing for sure.
+        depths = {sq.sample(track)["w"][t] for t, lots in shapes.items() for _, track, _ in lots}
+        third = third_lid(shapes) if len(depths) == 1 else None
+        away = lids | {track: {t for t, by in far.items() if any(by)} for track, far in parked.items()}
         tracks = np.empty((recs["track"].max(initial=0) + 1, 4), "<i4")
         for track, lo, hi, asks in tracks[:c.bake_tracks(recs.ctypes.data, len(recs), tracks.ctypes.data)].tolist():
             how, mine = hows.get(track), recs[lo:hi]
             odd = odd_lines(sq.sample(track), mine) if self.case.trim and not how else {}
             far = beyond(sq.sample(track), mine, how == WRAPS)
-            if (how == LEAVE and track not in parked) or not (asks or far or track in parked or how == STRETCH or isinstance(how, (Again, Aside, Ends, Longer))):
+            if (how == LEAVE and track not in away) or not (asks or far or track in away or how == STRETCH or isinstance(how, (Again, Aside, Ends, Links, Longer))):
                 continue
             if how == STRETCH:
                 mine = mine.copy()
@@ -1123,8 +1197,8 @@ class Baker:
             if self.case.longer and (side["kind"][side["state"] == WANT] == RAYS).any():
                 added[track] = replace(track, longer(mine))
                 continue
-            if isinstance(how, Again):
-                added[track] = self.again(sq, track, how)
+            if isinstance(how, (Again, Links)):
+                added[track] = (self.again if isinstance(how, Again) else self.links)(sq, track, how)
                 continue
             if isinstance(how, Longer):
                 added[track] = replace(track, stroke(how.by))
@@ -1134,18 +1208,24 @@ class Baker:
             stats["trimmed"] += bool(odd)
             trim = {k: lines for k, (kind, lines) in how.sides.items() if lines and kind != DRAWN} \
                 if isinstance(how, Ends) and how.cut else odd
-            edits = [aside(mine, lambda _: (how.x, 0))] if isinstance(how, Aside) else [moved(mine)] if asks & 2 else []
+            edits = [aside(mine, lambda t: (how.x * (t in how.clocks), 0))] if isinstance(how, Aside) else [moved(mine)] if asks & 2 else []
             if track in parked:
                 edits.append(aside(mine, lambda t: parked[track].get(t, (0, 0))))
+            if track in lids:
+                edits.append(without(lids[track]))
             pic = Picture(c, sq, track, mine, how, stats, self.most, trim, edits, self.nearly, self.case.held)
             if pic.copied:
                 require(track not in own, "a picture copied twice")
                 own[track] = for_43(seq["data"], *sq.place(track))
-                if track in parked and len(edits) == len(pic.tracks) == 1 and np.array_equal(pic.tracks[0][0], sq.copied(track, edits[0])):
-                    keys, rest = sq.copy_at(track, edits[0], {t for t, by in parked[track].items() if any(by)})
+                if track in away and len(edits) == len(pic.tracks) == 1 and np.array_equal(pic.tracks[0][0], sq.copied(track, edits[0])):
+                    keys, rest = sq.copy_at(track, edits[0], away[track])
                     if keys is not None and len(rest) + len(write_track(keys)) < len(own[track]) + len(write_track(pic.tracks[0][0])):
                         own[track], pic.tracks = rest, [(keys, -1)]
             added[track] = pic.tracks
+        if third:
+            track, beside = third
+            edits = aside(of(recs, track), lambda t: beside.get(t, (0, 0))), without(set(range(sq.length)) - set(beside))
+            strips[track] = strips.get(track, []) + [(sq.copied(track, lambda want, show: [one(want, show) for one in edits]), -1)]
         for track, new in strips.items():
             added[track] = added.get(track, []) + new
             stats["strips"] += len(new)

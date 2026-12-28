@@ -2,8 +2,7 @@
 has 1,280 for all that moves: one for each track of each sequence that plays. With
 none left reserve_tags goes on past the end of its list. The emulator counts the
 same: 1,291 when TWP 564 with 31 tracks more destroys TRB 283, 1,260 as on the disc.
-Not counted: the two scripts of a split turn, which play at once. The nearest known
-is TWP 149, 1,302 where the disc has 1,250, if two TRB 237 die by it and TWP 145."""
+The two scripts of a split turn, which play at once, are counted by check_split_turns.py."""
 
 import scan_wide_units as scan
 from script_assets import sp_numbers

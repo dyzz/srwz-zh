@@ -6,6 +6,9 @@ part torn off a robot, or one that goes right through the picture to the other
 side, shows here. What a continued background changes there is listed as well:
 look at the pictures.
 
+And did it tear one apart? `torn`: what of the disc's drawing goes on from
+inside 4:3 past its border ends there in 16:9, for its far part was pushed out.
+
     [SRWZ_EDITION=original|best] SRWZ_BAKED=DIR check_wide_parked.py [--only N ...] [--workers 8]
 """
 import argparse
@@ -42,18 +45,44 @@ def pictures(b, d, n, pushed):
     return out
 
 
+def torn(disc, baked):
+    """How many cells past the 4:3 border are gone that hang on what is there still and comes from inside it."""
+    old, new = (np.abs(p - GROUND[:]).max(2) > SEEN for p in (disc, baked))
+    out = 0
+    for side in (slice(None), slice(None, None, -1)):
+        was, now = old[:, side][:, W * 5 // 8:], new[:, side][:, W * 5 // 8:]  # the last three eighths
+        inside = W // 4 + 1  # 4:3's part of them
+        kept, lost = was & now, was & ~now
+        lost[:, :inside] = False
+        held = np.zeros_like(kept)
+        held[:, :inside] = kept[:, :inside]
+        for x in range(inside, kept.shape[1]):  # what goes on outwards
+            for step in range(2):
+                near = held[:, x - 1] | (held[:, x] if step else False)
+                held[:, x] = kept[:, x] & (near | np.append(near[1:], False) | np.append(False, near[:-1]))
+        gone = np.zeros_like(lost)
+        for x in range(inside, kept.shape[1]):
+            for step in range(2):
+                near = held[:, x - 1] | gone[:, x - 1] | (gone[:, x] if step else False)
+                gone[:, x] = lost[:, x] & (near | np.append(near[1:], False) | np.append(False, near[:-1]))
+        out = max(out, int(gone.sum()))
+    return out
+
+
 def one(n, pushed):
     with TemporaryDirectory() as tmp:
         b = Baker(tmp)
         b.start("TWP", n)
         disc, baked = (pictures(b, archive("TWP").read(n, own=own), n, pushed) for own in (True, False))
-    found = defaultdict(list)
+    found, apart = defaultdict(list), defaultdict(list)
     for at in disc.keys() & baked.keys():
         cells = int((np.abs(disc[at] - baked[at]).max(2) > SEEN)[:, W // 8 + 2:W * 7 // 8 - 2].sum())
         if cells >= CELLS:
             found[at[:2]].append((cells, at[2]))
-    return [f"TWP {n} {key}: {len(q)} frames, clocks {min(t for _, t in q)}-{max(t for _, t in q)}, most {max(q)[0]} cells at {max(q)[1]}"
-            for key, q in sorted(found.items())]
+        if (cells := torn(disc[at], baked[at])) >= CELLS:
+            apart[at[:2]].append((cells, at[2]))
+    return [f"{what}TWP {n} {key}: {len(q)} frames, clocks {min(t for _, t in q)}-{max(t for _, t in q)}, most {max(q)[0]} cells at {max(q)[1]}"
+            for what, rows in (("", found), ("torn ", apart)) for key, q in sorted(rows.items())]
 
 
 def main():

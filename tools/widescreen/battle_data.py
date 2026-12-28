@@ -137,12 +137,17 @@ class Package:
         return bytes(out)
 
 
-def difference(name, old, new, literals):
+def ranges(task):
+    return list(codec.copied_ranges(*task))
+
+
+def difference(name, old, new, copied, literals):
+    """copied: ranges() of the two."""
     if old == new:
         return {"old": len(old), "tail": 0, "old_sha256": sha(old)}
     copies, at = [], 0
     m = {"old": len(old), "new": len(new), "literal": len(literals), "tail": 0}
-    for start, source, length in codec.copied_ranges(old, new):
+    for start, source, length in copied:
         copies += start - at, source, length
         literals += new[at:start]
         at = start + length
@@ -167,10 +172,17 @@ def encode(task):
     return out + bytes(size - len(out) + -size % 16)
 
 
-def lay(name, old, new, pool):
+def once(pool, work, tasks, known, chunk=1):
+    """What work makes of each task; known: {of which task: what came out}, for two editions with the same files."""
+    keys = [(work.__name__, *(sha(v) if isinstance(v, bytes) else v for v in task)) for task in tasks]
+    new = {key: task for key, task in zip(keys, tasks) if key not in known}
+    known.update(zip(new, pool.map(work, new.values(), chunk)))
+    return [known[key] for key in keys]
+
+
+def lay(name, old, new, pool, done_before):
     """Every member of an archive in its place, or the ones after it moved."""
-    tasks = {n: (old[n], data, len(old[n])) for n, data in new.items()}
-    done = dict(zip(tasks, pool.map(encode, tasks.values(), 1)))
+    done = dict(zip(new, once(pool, encode, [(old[n], data, len(old[n])) for n, data in new.items()], done_before)))
     out, late = [], 0
     for n, slot in enumerate(old):
         room = len(slot) - late
@@ -208,14 +220,15 @@ def baked(folders):
     return out
 
 
-def pack(disc, out, folders, made_by):
-    """made_by: sources(), as the bake found them."""
+def pack(disc, out, folders, made_by, done_before=None):
+    """made_by: sources(), as the bake found them. done_before: a dict, for the packs of one process to share."""
     known, index, literals = baked(folders), {}, bytearray()
+    done_before = {} if done_before is None else done_before
     with multiprocessing.get_context("spawn").Pool(4) as pool:
         for name in (*LEVEL, *MOVED):
             segments = disc.read(f"BTL/{name}.SEG")
             old = slots(disc.read(f"BTL/{name}.BIN"), offsets(segments))
-            rows = [known.get((name, n, was)) for n, was in enumerate(pool.map(content_sha, [(name, s) for s in old], 8))]
+            rows = [known.get((name, n, was)) for n, was in enumerate(once(pool, content_sha, [(name, s) for s in old], done_before, 8))]
             if None in rows:
                 raise ValueError("not baked from this disc: " + " ".join(f"{name}:{n}" for n, r in enumerate(rows) if not r))
             new = {n: path.read_bytes() for n, (_, path) in enumerate(rows) if path}
@@ -223,19 +236,21 @@ def pack(disc, out, folders, made_by):
             if wrong:
                 raise ValueError("not what its table lists: " + ", ".join(wrong))
             if name in LEVEL:
-                laid = lay(name, old, new, pool)
+                laid = lay(name, old, new, pool, done_before)
             else:
                 if name != PLAIN:
-                    new = dict(zip(new, pool.map(encode, [(old[n], data, 0) for n, data in new.items()], 1)))
+                    new = dict(zip(new, once(pool, encode, [(old[n], data, 0) for n, data in new.items()], done_before)))
                 laid = [new.get(n, slot) for n, slot in enumerate(old)]
                 if any(len(slot) % 16 for slot in laid):
                     raise ValueError(f"{name} loses its alignment")
             ends = [0]
             for slot in laid:
                 ends.append(ends[-1] + len(slot))
+            changed = [(a, b) for a, b in zip(old, laid) if a != b]
+            copied = iter(once(pool, ranges, changed, done_before))
             index[name] = {"segments": sha(segments), "table": ends,
-                           "members": [difference(name, a, b, literals) for a, b in zip(old, laid)]}
-            print(name, len(new), "members baked,", len(literals), "bytes kept so far")
+                           "members": [difference(name, a, b, next(copied) if a != b else (), literals) for a, b in zip(old, laid)]}
+            print(out.stem, name, len(new), "members baked,", len(literals), "bytes kept so far")
     head = json.dumps({"sources": made_by, "archives": index}, separators=(",", ":")).encode()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(MAGIC + lzma.compress(len(head).to_bytes(4, "little") + head + bytes(literals), preset=6))

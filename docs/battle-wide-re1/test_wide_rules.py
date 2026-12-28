@@ -290,7 +290,7 @@ class WideRules(unittest.TestCase):
             count = self.sc.c.bake_frame(*instances(self.frame(*where)), 1.0, found.ctypes.data)
             got = []
             for d in found[:count]:
-                self.sc.c.bake_samples(int(d["handle"]), int(d["track"]), int(d["time"]) + 1, s.ctypes.data)
+                self.sc.c.play_samples(int(d["handle"]), int(d["track"]), int(d["time"]) + 1, s.ctypes.data)
                 q = s[d["time"]]
                 if (int(q["m"][2]) << 8 | int(q["m"][3]), (int(q["du"]) & 511, int(q["dv"]) & 511)) == (page, at):
                     got.append({k: (int(side["kind"]), int(side["inset"]))

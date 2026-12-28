@@ -13,8 +13,9 @@ nothing is published before that.
 
 A release goes on with the 16:9 display and battles: multilang-<edition>-wide.iso. The battles come out of
 packages (build/battle-wide). Where one no longer fits the discs or the code that made it, all are made again from
-the three new discs first (docs/battle-wide-re1/make_packs.py). SP is meanwhile built once more per language to read
-its text back. When all of that has passed, the built-in music player makes the final disc:
+the three new discs first (docs/battle-wide-re1/make_packs.py). SP is also built once more per language to read its
+text back, as soon as that language's Original build announces its components. When all of that has passed, the
+built-in music player makes the final disc:
 multilang-<edition>-release.iso.
 
 Usage: build_multilang.py [--editions original,best,sp] [--release-version 0.5.1]
@@ -72,13 +73,15 @@ def early_frontend(language: str) -> Path:
 
 
 def build(edition: str, language: str, badge: str, force_rebuild: bool, frontend_only: bool = False,
-          early: bool = False) -> float:
+          early: bool = False, frontends: Path | None = None) -> float:
     command = [sys.executable, "tools/build_editions.py", "--editions", edition, "--candidate",
                "--frozen-badge", badge]
     if frontend_only:
         command.append("--sp-frontend-only")
     if early:
         command += ["--frontend-receipt", str(early_frontend(language))]
+    if frontends:
+        command += ["--sp-frontends", str(frontends)]
     if force_rebuild:
         command.append("--force-rebuild")
     if language:
@@ -152,6 +155,22 @@ def build_sp_early(out: Path, badge: str, force_rebuild: bool, languages: list[s
         process.returncode, f" (failed; the SP build repeats it: {log})")
     print(f"[sp-resources-early] {time.perf_counter() - started:.2f}s{note}", flush=True)
     return process.returncode == 0
+
+
+def read_back_sp(badge: str, force_rebuild: bool, language: str, frontends_done) -> bool:
+    """The resource compiler uses sparse views. Bind their logical images to independent, single-language SP
+    candidate readbacks before allowing a release freeze. They read the Original frontends only and have their
+    own locks and workspaces, so each starts when its own language's Original build has announced its components.
+    False: it ended without."""
+    needs = {language}
+    if os.environ.get("SRWZ_FREEZE_SP_PICTURES") == "1":     # see frontend_regions
+        needs |= {"", "zh-hant-tw"} if language else set()
+    while not all(early_frontend(other).is_file() for other in needs):
+        if frontends_done.is_set():
+            return False
+        time.sleep(0.2)
+    build("sp", language, badge, force_rebuild, frontends=EARLY_FRONTENDS)
+    return True
 
 
 def assembly_inputs(edition: str) -> dict:
@@ -314,6 +333,9 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
         early = threading.Thread(target=lambda: early_result.append(
             build_sp_early(sp_out, badge, args.force_rebuild, languages, frontends_done)))
         early.start()
+    readbacks = ThreadPoolExecutor(max_workers=3)
+    read_back = {language: readbacks.submit(read_back_sp, badge, args.force_rebuild, language, frontends_done)
+                 for language in ("", *languages)} if overlap and args.release_version else {}
     try:
         with ThreadPoolExecutor(max_workers=3) as pool:
             jobs = [pool.submit(build, main, language, badge, args.force_rebuild, editions == ['sp'],
@@ -330,8 +352,14 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
         if early is not None:                     # no SP disc from a build whose other editions failed
             GO.with_name(GO.name + ".cancel").touch()
             early.join()
+        readbacks.shutdown()
         raise
     GO.touch()                                    # every other build and check has passed: SP may publish
+
+    def read_back_later(language: str) -> None:
+        if not (language in read_back and read_back[language].result()):
+            build("sp", language, badge, args.force_rebuild,
+                  frontends=ROOT / "work/cache/editions/sp-frontends" if editions == ["sp"] else None)
 
     def finish(edition: str) -> None:
         out = args.out_dir / f"multilang-{edition}.iso"
@@ -366,10 +394,7 @@ def build_discs(args, editions: list[str], languages: list[str]) -> None:
     with ThreadPoolExecutor(max_workers=6) as pool:
         jobs = [pool.submit(disc, edition) for edition in editions]
         if args.release_version and "sp" in editions:
-            # The resource compiler uses sparse views. Bind their logical images to independent,
-            # single-language SP candidate readbacks before allowing a release freeze. They read the
-            # Original frontends only and have their own locks and workspaces.
-            jobs += [pool.submit(build, "sp", language, badge, args.force_rebuild) for language in ("", *languages)]
+            jobs += [pool.submit(read_back_later, language) for language in ("", *languages)]
         for job in jobs:
             job.result()
 

@@ -27,16 +27,13 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import numpy as np
-
 import scan_wide_units as scan
 from bake_wide_pieces import Baker
 from script_assets import ARCHIVES, EDITION, sp_numbers
-from wide_player import archive, instances, media, tops
+from wide_player import archive, media
 from wide_tracks import compiled, native
+from scan_wide_waits import SEEN, runs, waits
 
-LONE = np.dtype([(k, "<i4") for k in "inst track bank inside left right x0 x1 y0 y1".split()])
-LEAST, SEEN, STEP, LEAPS = 12, 6, 0.6, 2  # clocks; cells it shows; cells a clock a unit may move; a picture has to, to go
 FIELDS = "kind", "archive", "member", "bank", "sequence", "track", "top_bank", "top", "first", "last", "side", "cells", "seen", "x0", "x1", "y0", "y1", "before", "after"
 
 
@@ -46,46 +43,7 @@ class Parked(Baker):
     def __init__(self, tmp):
         super().__init__(tmp)
         p, i = ct.c_void_p, ct.c_int
-        self.sc.c.lone_pictures.argtypes = [p, i, i, p, i]
-        self.sc.c.all_shown.argtypes = [p, i, p, i]
-        self.sc.c.lone_seen.argtypes = [p, i, i, i]
         self.sc.c.all_apart.argtypes = [p, i, p, i]
-
-
-def runs(rows, step=STEP):
-    """[(first index, last, its box)] of {index: (left, right, x0, x1, y0, y1)}
-    where it moves no faster than that on the whole."""
-    keys, out = sorted(rows), []
-    for part in np.split(keys, np.flatnonzero(np.diff(keys) > 1) + 1) if keys else ():
-        a = 0
-        box = np.array([rows[k] for k in part])
-        mid = (box[:, 2:4].sum(1) + box[:, 4:6].sum(1) * 1j) / 2
-        still = np.append(np.abs(np.diff(mid)) <= 3, False)
-        while a < len(part):  # as long as it goes no faster on the whole
-            b = a
-            while b + 1 < len(part) and still[b] and abs(mid[b + 1] - mid[a]) <= max(4 if step else 3, step * (b + 1 - a)):
-                b += 1
-            if b - a + 1 >= LEAST:
-                out.append((int(part[a]), int(part[b]), box[(a + b) // 2]))
-            a = b + 1
-    return out
-
-
-def beside(rows, frames, own, at, step):
-    """What a picture does past the end `at` of its run."""
-    k = at + step
-    if not 0 <= k < len(frames):
-        return "cut"
-    here, there = ({(q[4], q[3], q[5]["bank"], q[5]["index"]) for q in frames[i][1]} for i in (at, k))
-    if len(here & there) * 2 < len(here | there) or abs(frames[k][0] - frames[at][0]) > 4:
-        return "cut"
-    if k in rows:  # its box: did it go on at its own slow pace?
-        a, b = (np.array(rows[i][2:6], float).reshape(2, 2).mean(1) for i in (at, k))
-        return "goes" if np.abs(a - b).max() >= LEAPS else "drifts"
-    if k in own:
-        return "goes"
-    sizes = [sum(rows[i][:2]) for i in range(at, at - 6 * step, -step) if i in rows]
-    return "pops" if sizes[0] * 2 > max(sizes) else "fades"
 
 
 def script(name, n):
@@ -100,31 +58,10 @@ def script(name, n):
 
 def pictures(b, name, n, every_end=False):
     d, blocks = script(name, n)
-    if not blocks:
-        return
-    b.start(name, n)
-    lib, buf, showing = b.library(d, blocks), np.zeros(256, LONE), np.zeros((2048, 2), "<i4")
-    for key in tops(lib, b.place):
-        found, frames, every = defaultdict(dict), [], defaultdict(set)
-        for k, (clock, frame, _) in enumerate(b.play(lib, key)):
-            frames.append((clock, frame))
-            at = instances(frame)
-            for h, t in showing[:b.sc.c.all_shown(*at, showing.ctypes.data, len(showing))].tolist():
-                every[tuple(frame[h][4]), frame[h][5]["bank"], frame[h][5]["index"], t].add(k)
-            for q in buf[:b.sc.c.lone_pictures(*at, SEEN, buf.ctypes.data, len(buf))].tolist():
-                s = frame[q[0]][5]
-                if s["bank"] > 1:
-                    found[tuple(frame[q[0]][4]), s["bank"], s["index"], q[1], s["data"] is lib.data][k] = (*q[4:], q[0])
-        for (path, bank, index, track, own), rows in found.items():
-            for lo, hi, box in runs({k: v[:6] for k, v in rows.items()}, 0):
-                mid = (lo + hi) // 2
-                ends = [beside(rows, frames, every[path, bank, index, track], at, step) for at, step in ((lo, -1), (hi, 1))]
-                if not every_end and not {"pops", "goes"} & set(ends):
-                    continue
-                seen = b.sc.c.lone_seen(*instances(frames[mid][1]), rows[mid][6], track)
-                if seen >= SEEN:
-                    yield ("picture" if own else "common", name, n, bank, index, track, *key[:2], frames[lo][0], frames[hi][0],
-                           "right" if box[1] > box[0] else "left", int(box[:2].sum()), seen, *map(int, box[2:]), *ends)
+    if blocks:
+        b.start(name, n)
+        for kind, *row in waits(b, b.library(d, blocks), every_end=every_end):
+            yield kind, name, n, *row
 
 
 def units(n):

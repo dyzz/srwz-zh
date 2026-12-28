@@ -9,22 +9,23 @@ earlier bake, and battle_data.pack demands a member baked from the very bytes th
 disc has.
 
 No pack is written if a member is too large or takes too many nodes
-(bake_wide_library.py), or if the 16:9 picture is broken in a place that
-wide-picture-known.csv does not list (check_wide_picture.py). To look at one,
-bake it with bake_wide_library.py --only. What was looked at is kept beside the
-packs, in checked.json: about 5 minutes the first time and after a change to
-the checker or the baker's code, else only the members that changed.
+(bake_wide_library.py), or if two that a split turn plays at once take too many
+(check_split_turns.py): such a disc would not run. How the picture looks is not
+asked here: check_wide_discs.py does that by itself.
 
 usage: make_packs.py [DISCS] [--out DIR]
        DISCS: folder with multilang-ED.iso, as tools/build_multilang.py writes
        them (build/iso/test). Takes the Japanese discs, clang and the drawings.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 
 DOC = Path(__file__).resolve().parent
 ROOT = DOC.parents[1]
@@ -41,7 +42,10 @@ def run(edition, disc, script, *args, baked=()):
         env.pop(other, None)
     env |= {"SRWZ_DISC": str(disc)} if disc else {}
     env |= {"SRWZ_BAKED": os.pathsep.join(map(str, baked))} if baked else {}
-    if subprocess.run([sys.executable, DOC / script, *args], env=env).returncode:
+    began = time.perf_counter()
+    failed = subprocess.run([sys.executable, DOC / script, *args], env=env).returncode
+    print(f"[{script} {edition}] {time.perf_counter() - began:.1f}s", flush=True)
+    if failed:
         raise SystemExit(f"{script} for {edition}: see above; nothing is packed")
 
 
@@ -61,9 +65,17 @@ def bake(discs, folder):
     return out
 
 
-def check(discs, folders, seen):
+def check(discs, folders):
     for edition, (japanese, own, *_) in folders.items():
-        run(edition, discs[edition], "check_wide_picture.py", "--also", f"{own}.csv", "--seen", seen, baked=(own, japanese))
+        run(edition, discs[edition], "check_split_turns.py", baked=(own, japanese))
+
+
+def write(editions, discs, out, folders, made_by):
+    done = {}
+    for edition in editions:
+        began = time.perf_counter()
+        pack(Disc(discs[edition]), out / f"{edition}.pack", folders[edition], made_by, done)
+        print(f"[pack {edition}] {time.perf_counter() - began:.1f}s", flush=True)
 
 
 def main():
@@ -79,11 +91,13 @@ def main():
     (ROOT / "work").mkdir(exist_ok=True)
     with TemporaryDirectory(dir=ROOT / "work") as folder:  # about 3 GB
         folders = bake(discs, Path(folder))
-        check(discs, folders, args.out / "checked.json")
+        check(discs, folders)
         if sources() != made_by:
             raise SystemExit("the baker's sources changed meanwhile: run it again")
-        for edition, disc in discs.items():
-            pack(Disc(disc), args.out / f"{edition}.pack", folders[edition], made_by)
+        with ProcessPoolExecutor(2, get_context("spawn")) as pool:
+            for job in [pool.submit(write, editions, discs, args.out, folders, made_by)
+                        for editions in (("sp",), ("original", "best"))]:  # nearly the same files, packed once
+                job.result()
 
 
 if __name__ == "__main__":

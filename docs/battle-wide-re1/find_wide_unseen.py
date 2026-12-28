@@ -1,10 +1,11 @@
 """Which of the pieces added for 16:9 nobody ever sees, for a file with too many
-nodes (bake_wide_library.py: "too many nodes").
+nodes (bake_wide_library.py: "too many nodes"), alone or in a split turn
+(check_split_turns.py).
 
-    find_wide_unseen.py FILE [FILE ...] [--workers 8]
+    find_wide_unseen.py FILE [FILE ...] [--every] [--workers 8]
 
-Offline, for SP, whose numbers the table has. For each sequence that plays in a frame with too many: the file is baked
-without some of its pieces and every frame that plays it is drawn again, at 16:9
+Offline, for SP, whose numbers the table has. For each sequence that plays in a
+frame with too many, or with --every, for a split turn, each: the file is baked without some of its pieces and every frame that plays it is drawn again, at 16:9
 and as paired and split turns draw it. Where no pixel changes they go, else half
 of them is tried. The rows found replace those of the same sequences in
 wide-unseen.csv, which wide_cases.py reads. Takes seconds for a short sequence,
@@ -14,6 +15,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import csv
 from dataclasses import replace
+from itertools import repeat
 import multiprocessing
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -48,11 +50,11 @@ def begin(folder, owners):
     bake_wide_pieces.write_sequence = noted
 
 
-def pieces(n):
+def pieces(n, every):
     """[(file, sequence, {track: pieces})]"""
     added.clear()
     new, _ = baker.bake("TWP", n)
-    full = crowded(n, new)
+    full = added if every else crowded(n, new)
     return [(n, key, dict(tracks)) for key, tracks in added.items() if tracks and key in full]
 
 
@@ -92,6 +94,7 @@ def unseen(job):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("files", type=int, nargs="+")
+    p.add_argument("--every", action="store_true")
     p.add_argument("--workers", type=int, default=8)
     args = p.parse_args()
     require(EDITION == "sp", "run it for SP")
@@ -103,7 +106,7 @@ def main():
             compiled(folder, name)
         with ProcessPoolExecutor(args.workers, multiprocessing.get_context("spawn"), begin,
                                  (folder, scan_wide_units.attackers())) as pool:
-            jobs = [job for found in pool.map(pieces, args.files) for job in found]
+            jobs = [job for found in pool.map(pieces, args.files, repeat(args.every)) for job in found]
             for (n, key, tracks), (*_, gone) in zip(jobs, pool.map(unseen, jobs)):
                 print(f"TWP {n} {key}: {sum(tracks[t] for t in gone)} of {sum(tracks.values())} pieces unseen", flush=True)
                 if gone:
