@@ -177,6 +177,10 @@ def _glyph_arguments(
     antialias = rasterizer.get("antialias")
     if not isinstance(hinting, bool) or not isinstance(antialias, bool):
         raise FontRasterizerError("rasterizer hinting/antialias lock is invalid")
+    # Draw the larger centred dot in the existing U+00B7 cell. Only the
+    # raster source changes, never the text, codebook or advance.
+    if character == "·":
+        character = "・"
     point_size = rasterizer_point_size(character, rasterizer)
     fixed = _fixed_canvas(rasterizer)
     common = [

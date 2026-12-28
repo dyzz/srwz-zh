@@ -421,9 +421,11 @@ def main() -> int:
         rasters = rasterize_all(characters)
         print(f"[cache] release font rasters rebuilt: {raster_cache_reason}")
     else:
-        # Older proposals have the same font and allocation but inset dash ends.
-        if "—" in required_raster_characters:
-            rasters.update(rasterize_all(["—"]))
+        # Prior proposals may have inset dashes or a smaller middle dot
+        # even when their source font and allocation match.
+        refresh = sorted(required_raster_characters.intersection("—·"))
+        if refresh:
+            rasters.update(rasterize_all(refresh))
         print(
             "[cache] release font rasters reused: "
             f"characters={len(required_raster_characters)}; {raster_cache_reason}"

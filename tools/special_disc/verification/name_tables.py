@@ -89,6 +89,14 @@ def verify_encoded_glyphs(raw, font, proposal, *, extended=None, cache=None):
         if code not in (0x20, 0x8140) and (row is None or row['character'] not in (' ', '\u3000')):
             require(any(pixels), f'SP name blank glyph: {code:04X}')
         expected = (row or {}).get('raster', {}).get('pixels_4bpp_sha256')
+        if code == 0x904B:
+            # The baseline proposal predates the enlarged middle dot. Check
+            # the final cell against the locked localized dot artwork.
+            source = assignments[0x8FD5]
+            require(row is not None and row['character'] == '·' and source['character'] == '・',
+                    'SP middle dot assignment drift')
+            expected = source['raster']['pixels_4bpp_sha256']
+            require(bool(expected), 'missing SP middle dot raster digest')
         # SP deliberately restores native parentheses after the shared font.
         # verify_parentheses independently checks those exact source pixels.
         if row is not None and row['character'] in '()（）':

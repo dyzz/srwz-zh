@@ -1,4 +1,4 @@
-"""Prepare native SP parentheses and the full-width dash before sizing the font slot."""
+"""Prepare SP punctuation before sizing the font slot."""
 
 from srwz.codec import decode_production, reencode_changed_suffix
 from srwz.font import GLYPH_SIZE, decode_glyph, encode_glyph, sha256_bytes
@@ -35,6 +35,26 @@ def extend_dash(font, assignments):
     return font[:start] + encode_glyph(pixels) + font[start + GLYPH_SIZE:]
 
 
+def enlarge_middle_dot(font, assignments):
+    """Match the main font in SP's frozen baseline using the localized alias."""
+    def slot(character, code):
+        indices = [r["glyph_index"] for r in assignments
+                   if r["character"] == character and r["code"] == code]
+        if len(indices) != 1 or not 0 <= indices[0] < len(font) // GLYPH_SIZE:
+            raise ValueError(f"missing or invalid SP dot slot {code}")
+        return indices[0]
+
+    target = slot("·", "904B")
+    source = slot("・", "8FD5")  # 8145 holds the original Japanese artwork.
+    if any(r["glyph_index"] == target and r["character"] != "·" for r in assignments):
+        raise ValueError("shared SP middle dot slot")
+    start = target * GLYPH_SIZE
+    dot = font[source * GLYPH_SIZE:(source + 1) * GLYPH_SIZE]
+    if not any(dot):
+        raise ValueError("blank SP middle dot")
+    return font[:start] + dot + font[start + GLYPH_SIZE:]
+
+
 def prepare_font(font, expected_sha256, original_vt1, original_exe, assignments, codec):
     before = decode_production(font)
     if sha256_bytes(before.output) != expected_sha256:
@@ -43,7 +63,8 @@ def prepare_font(font, expected_sha256, original_vt1, original_exe, assignments,
         before.output, native_font(original_vt1, original_exe), assignments)
     extended = extend_dash(after, assignments)
     report["dash_changed"] = extended != after
-    after = extended
+    after = enlarge_middle_dot(extended, assignments)
+    report["middle_dot_changed"] = after != extended
     # Size the existing, guarded audio relocation from the final compressed font.
     packed = reencode_changed_suffix(font, after, **codec, original_result=before)
     if decode_production(packed).output != after:
@@ -60,6 +81,8 @@ def verify_parentheses(vt1, exe, original_vt1, original_exe, assignments, report
         actual, native_font(original_vt1, original_exe), assignments)
     if actual != extend_dash(actual, assignments):
         raise ValueError("SP em dash does not span its cell")
+    if actual != enlarge_middle_dot(actual, assignments):
+        raise ValueError("SP middle dot differs from the localized large dot")
     if actual != expected or copies["copies"] != report["copies"]:
         raise ValueError("SP native parenthesis pixels differ in final ISO")
     if (sha256_bytes(actual) != report["decoded_font_sha256"] or

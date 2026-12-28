@@ -16,6 +16,15 @@ RASTERIZER = {"executable": "magick", "density": 72, "point_size": 22, "hinting"
 
 @unittest.skipUnless(shutil.which("magick") and FONT.is_file(), "requires ImageMagick and the release font")
 class BatchedRasterTests(unittest.TestCase):
+    def test_middle_dot_keeps_its_key_and_uses_the_larger_dot_bitmap(self):
+        dots = font_rasterizer.rasterize_characters("magick", lambda _: FONT, "·・", RASTERIZER)
+        self.assertEqual(set(dots), {"·", "・"})
+        self.assertEqual(dots["·"], dots["・"])
+        self.assertEqual(dots["·"], font_rasterizer.rasterize_character("magick", FONT, "·", RASTERIZER))
+        ink = [i for i, value in enumerate(dots["·"][0]) if value > 64]
+        self.assertEqual({i % 24 for i in ink}, set(range(10, 14)))
+        self.assertEqual({i // 24 for i in ink}, set(range(10, 14)))
+
     def test_batches_match_single_glyph_pipeline(self):
         characters = ["机", "器", "人", " ", "战", "Ａ", "—", "-", "ー"]
         batched = font_rasterizer.rasterize_characters("magick", lambda c: FONT, characters, RASTERIZER,
