@@ -130,7 +130,7 @@ movie_level:
         # not fit. Dithering has no effect on the game's 32-bit surfaces.
         addiu   $sp,$sp,-64
         sw      $t1,20($sp)
-        li      $t9,0x1000a000          # HD copier preserves the GIF base
+        li      $t9,0x1000a000          # GIF base; bezel_append leaves t9 alone
         lui     $t2,%hi(HUD_ARENA+0x30000000)
 movie_wait_gif:
         lw      $t1,0($t9)
@@ -150,9 +150,6 @@ movie_plate_copy:                       # one packed A+D pair per register byte
         addiu   $a0,$a0,16
         bal     bezel_append
         li      $v0,1                   # movie reads 448 rows per frame
-.ifndef HD_TEXTURE
-        li      $t9,0x1000a000
-.endif
         li      $t2,HUD_ARENA
         sw      $t2,16($t9)
 .ifdef BITMAP_BEZEL
