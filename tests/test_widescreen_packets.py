@@ -68,6 +68,14 @@ class PacketTests(unittest.TestCase):
             _, code, sy = pnach.compile_program(ed, BASE, defs, hooks, {}, bitmap=True, hd=True)
             cls.programs[ed] = code, sy
 
+    def test_movie_plate_spares_resident_effects(self):
+        # GS pages 0-359 are the movie's, 361-377 the map-effect texture that
+        # the game uploads only at boot. The plate is 10 x 7 PSMCT16 pages.
+        for ed, (code, sy) in self.programs.items():
+            with self.subTest(edition=ed):
+                self.assertGreater(sy["MOVIE_PLATE"], 377)
+                self.assertLessEqual(sy["MOVIE_PLATE"] + 70, 512)
+
     def test_hd_bezel_preserves_origin_for_late_help(self):
         # The editor supplies 15 strips per field. Only packed XYZ2 values
         # should change, including when the second (movie) packet is used.
