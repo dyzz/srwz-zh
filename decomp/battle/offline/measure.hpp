@@ -184,8 +184,11 @@ struct Risk {
 };
 static FILE *results = nullptr, *bodies = nullptr;
 static Surface excluded;
+// A centre-screen owner may cast into a margin. Check the complete
+// requested instance before treating an edge mark as a detached shadow.
+static bool whole_owner = false;
 bool contribution(ActorView &v) {
-  if (!attribution || !v.parts || fabsf(v.x - 2048.f) < 276)
+  if (!attribution || !v.parts || (!whole_owner && fabsf(v.x - 2048.f) < 276))
     return false;
   // Re-rasterize WITHOUT this actor. Keeping the original depth or top
   // primitive alone would be wrong under whiteout, flashing and saturation.
@@ -197,7 +200,7 @@ bool contribution(ActorView &v) {
       if (s.b >= 0 && s.t < 358 && ((s.l < 80 && s.r >= 0) || (s.l < 640 && s.r >= 560)))
         overlaps = true;
     }
-  if (!overlaps) {
+  if (!overlaps && !whole_owner) {
     hidden.clear();
     return false;
   }
@@ -211,11 +214,11 @@ bool contribution(ActorView &v) {
   v.b = -1;
   std::fill_n(v.pixels, 3, 0);
   std::fill_n(v.weight, 3, 0);
-  for (int y = 0; y < 179; y++) {
+  for (int y = 0; y < (whole_owner ? 184 : 179); y++) {
     for (int x = 0; x < W;) {
       int i = y * W + x;
       int power = gap(surface.color[i], excluded.color[i]);
-      if (power > 8) {
+      if (power > (whole_owner ? 0 : 8)) {
         int j = x < 80 ? 0 : x >= 560 ? 2 : 1;
         int weight = (edge_only && x >= 124 && x < 518) ? actor_step * actor_step : 1;
         v.pixels[j] += weight;
@@ -282,7 +285,7 @@ void report_observation() {
     }
   }
   for (auto &v : note.bodies) {
-    if (!v.n)
+    if (!v.n || !note.requested(v.n))
       continue;
     int l0 = v.pixels[0], m0 = v.pixels[1], r0 = v.pixels[2];
     int tested = contribution(v);

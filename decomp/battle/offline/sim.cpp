@@ -98,8 +98,18 @@ u32 w2c_env_alloc_object(w2c_env *, u32 n) {
   memset(mem + p, 0, n);
   return p;
 }
-u32 w2c_env_bank_pending(w2c_env *) { return 0; }
+int current_frame;
+// The TRI stage (not its common picture bank) is loaded separately
+// from each weapon. Record the requested extent, never a fixed heap address.
+u32 tri_base = 0, tri_size = 0;
+bool full_run, verbose, invalidate;
 int wait_channel[2], wait_io;
+#ifdef SRWZ_BAKED
+#include "baked_waits.hpp"
+u32 w2c_env_bank_pending(w2c_env *) { return disc_timing.busy(); }
+#else
+u32 w2c_env_bank_pending(w2c_env *) { return 0; }
+#endif
 u32 w2c_env_channel_pending(w2c_env *, u32 i) { return i < 2 && wait_channel[i] > 0; }
 u32 w2c_env_loading(w2c_env *) { return wait_io > 0; }
 void w2c_env_clear_channel(w2c_env *, u32 i) {
@@ -110,17 +120,26 @@ void w2c_env_draw_text_run(w2c_env *, u32, u32, u32, u32) {}
 void w2c_env_end_cue(w2c_env *) {}
 void w2c_env_finish_upload(w2c_env *, u32, u32) {}
 void w2c_env_init_upload(w2c_env *, u32, u32, u32, u32, u32, u32, u32, u32) {}
-void w2c_env_load_bank(w2c_env *, u32, u32) {}
+void w2c_env_load_bank(w2c_env *, u32 slot, u32 name) {
+#ifdef SRWZ_BAKED
+  disc_timing.bank(slot, name);
+#endif
+}
 void w2c_env_load_unit_tile(w2c_env *, u32) {}
-void w2c_env_portrait_request(w2c_env *, u32, u32, u32, u32, u32, u32, u32) {}
+void w2c_env_portrait_request(w2c_env *, u32, u32, u32, u32, u32, u32, u32 count) {
+#ifdef SRWZ_BAKED
+  disc_timing.face(count);
+#endif
+}
 void w2c_env_queue_unit_tile(w2c_env *, u32) {}
 void w2c_env_release_data(w2c_env *, u32) {}
-int current_frame;
-bool full_run, verbose, invalidate;
 #include "audit.hpp"
 #include "signature.hpp"
 #include "timing.hpp"
 FILE *positions = nullptr;
+// TRICMN sequences lie outside the weapon allocation. The relative header
+// ID and this node address also appear together in the actor raster report.
+bool mounted_positions = false;
 FILE *layers = nullptr;
 bool watch(u32 a) {
   return audit.id ? audit.selected && audit.address && a - audit.address < audit.size
@@ -187,10 +206,17 @@ void w2c_env_request_data(w2c_env *, u32 id, u32 start, u32 size, u32 data, u32 
   snprintf(path, sizeof(path), "%s/%u-%u.dat", media_dir(), id, start);
   invalidate = true;
   u32 addr = load_file(path, dst);
+#ifdef SRWZ_BAKED
+  disc_timing.request(id, start, size);
+#endif
   audit.request(id, start, addr);
   signature.request(id, start, size, addr);
-  if (id == 25 && start && getenv("TRI_TRACE"))
-    fprintf(stderr, "triple %d %u\n", current_frame, start);
+  if (id == 25 && start) {
+    tri_base = addr;
+    tri_size = size;
+    if (getenv("TRI_TRACE"))
+      fprintf(stderr, "triple %d %u\n", current_frame, start);
+  }
   if (verbose)
     fprintf(stderr, "@%d %d/%u/%u %x -> %x\n", current_frame, id, start, size, data, addr);
   if (!dst) {
@@ -222,6 +248,7 @@ inline u64 pair_abs(u64 a) {
   return pair_op(a, 0, [](i32 x, i32 y) -> i32 { return x == INT32_MIN ? INT32_MAX : abs(x); });
 }
 #include "wide.inc"
+#ifndef SRWZ_BAKED
 u32 effect(u32 kind, u32 p = 0, u32 q = 0, u32 v = 0) {
   switch (mode) {
   case 19:
@@ -234,8 +261,12 @@ u32 effect(u32 kind, u32 p = 0, u32 q = 0, u32 v = 0) {
     abort();
   }
 }
+#endif
 #include "raster.hpp"
 #include "measure.hpp"
+#ifdef SRWZ_BAKED
+#include "gallery.hpp"
+#endif
 // Supplemental runs: only reuse the output of four identical alternating
 // fields. Never compare pictures to decide which reference frame is closest.
 void image_signature() {
@@ -313,6 +344,9 @@ void signature_frame() {
 void w2c_env_hook(w2c_env *, u32 k, u32 n) {
   if (!k) {
     audit.part(n);
+#ifdef SRWZ_BAKED
+    gallery.part(n);
+#endif
     const u32 seq = ref<u32>(n + 264);
     if (layers && watch(seq))
       fprintf(layers, "%d,%u,%u,%u,%u,%u,%u\n", current_frame, relative(seq), ref<u16>(n + 268),
@@ -320,6 +354,7 @@ void w2c_env_hook(w2c_env *, u32 k, u32 n) {
   }
   if (k == 2 && (analyze || signature.keys) && (mem[ref<u32>(n + 480) + 1] & ~3) == 128)
     note.prex[n] = ref<float>(n + 176);
+#ifndef SRWZ_BAKED
   if (mode < 16)
     return;
   if (!k) {
@@ -334,7 +369,9 @@ void w2c_env_hook(w2c_env *, u32 k, u32 n) {
   }
   if (k == 2 && ((type & ~3) == 128) && !(mem[n + 430] & 64))
     hudcode(1, n);
+#endif
 }
+#ifndef SRWZ_BAKED
 u32 w2c_env_project_row(w2c_env *, u32 m, u32 v, u32 dx, u32 dy, u32 start, u32 scroll, u32 z,
                         u32 rotated) {
   if (mode < 19 || z != 0x7e0c)
@@ -359,6 +396,7 @@ void w2c_env_project_column(w2c_env *, u32 v, u32 z) {
   ref<u32>(v) = ref<u32>(spare + 832);
   ref<u32>(v + 32) = ref<u32>(spare + 864);
 }
+#endif
 void hud() {
   const auto end = ref<u32>(cursor);
   if (end == begin || mode == 0)
@@ -377,18 +415,99 @@ void hud() {
   hudcode(0, chain, chain + 16);
 }
 
+#ifdef SRWZ_BAKED
+#include "baked_shadow.hpp"
+#include "baked_ground.hpp"
+// A command node can already belong to the following camera when Note
+// walks the draw list. Only retry ambiguous fields with this trace enabled.
+// Count references during submission, before the camera can recycle nodes.
+struct MountLifetime {
+  FILE *log = nullptr;
+  std::set<u32> used;
+  bool incomplete = false;
+
+  bool open() {
+    if (auto path = getenv("MOUNT_LIFETIME")) {
+      log = fopen(path, "w");
+      if (!audit.id || !log)
+        return false;
+      fprintf(log, "mount lifetime 1\n");
+    }
+    return true;
+  }
+
+  void submitted(u32 p) {
+    if (!log)
+      return;
+    u32 node = p - 400;
+    int depth = 0;
+    while (note.is_node(node)) {
+      if (++depth > 48) {
+        incomplete = true;
+        return;
+      }
+      used.insert(node);
+      node = ref<u32>(node + 4);
+    }
+  }
+
+  void finish() {
+    if (!log)
+      return;
+    for (const Show &s : draws) {
+      if (s.type != 10 || !note.is_node(s.p))
+        continue;
+      u32 now = ref<u32>(s.p + 480);
+      if (s.pose == now || now >= 0x1fffffffU || s.pose >= 0x1fffffffU)
+        continue;
+      int count = 0;
+      for (const Show &item : draws)
+        if (item.type == 10 && item.p == s.p)
+          ++count;
+      fprintf(log, "%d,%u,%u,%d,%u,%d,%d,%d,%d\n", current_frame, s.p,
+              relative(s.pose), int(mem[s.pose + 1]), relative(now), int(mem[now + 1]),
+              count, int(used.contains(s.p)), int(incomplete));
+    }
+    used.clear();
+    incomplete = false;
+  }
+
+  bool close() {
+    if (!log)
+      return true;
+    bool ok = !ferror(log);
+    return fclose(log) == 0 && ok;
+  }
+} lifetime;
+
+
+#endif
+
 void w2c_env_see(w2c_env *, u32 t, u32 p, u32 pose, u32 b, u32 e) {
+#ifdef SRWZ_BAKED
+  if (t == 0) {
+    if (note.capturing)
+      note.submit(p);
+    lifetime.submitted(p);
+    ground.submit(p);
+    gallery.texture(p, b, e);
+  }
+#endif
+#ifndef SRWZ_BAKED
   if (t == 0 && mode >= 19) {
     effect(1, p);
     e = ref<u32>(cursor);
   }
+#endif
   draws.push_back({t, p, pose, b, e});
 }
 void w2c_env_child(w2c_env *, u32 n, u32 pass) {
   u32 h = ref<u32>(n + 480);
   if ((mem[h + 1] & ~3) == 128) {
+    if (note.capturing && note.is_node(n) && mem[h + 1] <= 129)
+      note.actor(n);
     draws.push_back({10, n, h, 0, 0});
-    if (positions && watch(h))
+    if (positions && (watch(h) || (mounted_positions && audit.id && audit.selected)))
       fprintf(positions, "%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%d,%d\n", current_frame, relative(h), n,
               mem[h + 1], ref<u16>(n + 492), ref<u16>(n + 494), mem[n + 430], ref<u32>(n + 176),
               ref<u32>(n + 180), ref<u32>(n + 128), ref<i16>(n + 400), ref<i16>(n + 402));
@@ -464,11 +583,18 @@ int main(int argc, char **argv) {
   fclose(f);
   if (const char *s = getenv("RNG"))
     ref<u64>(ref<u32>(0x472e80) + 168) = strtoull(s, nullptr, 0);
+#ifdef SRWZ_BAKED
+  mode = argc > 3 ? atoi(argv[3]) : 23;
+  if (mode != 0 && mode != 23)
+    return 2;
+  ref<u32>(0x81da50) = mode != 0;
+#else
   mode = argc > 3 ? atoi(argv[3]) : 4;
   if (mode != 0 && mode != 4 && mode != 19 && mode != 20 && mode != 21)
     return 2;
   if (!mode)
     ref<u32>(0x81da50) = 0;
+#endif
   for (int i = 0; i < 2; i++)
     wait_channel[i] = (mem[0x62061e + i] || mem[0x46cc9e + i] == i) ? 120 : 0;
   wait_io = ref<u32>(0x4ed160) ? (ref<u32>(0x4ed158) + 6) / 13 : 0;
@@ -501,6 +627,17 @@ int main(int argc, char **argv) {
     if (*argv[4] == 'a')
       audit.start(atoi(argv[6]));
     w2c_sp_start_offline(&core);
+#ifdef SRWZ_BAKED
+    disc_timing.active = getenv("BAKED_LOAD_DELAYS") != nullptr;
+    if (disc_timing.active)
+      fprintf(stderr, "offline estimated loads v5\n");
+    if (const char *s = getenv("BAKED_NEAR_LAG")) {
+      if (!disc_timing.active || (strcmp(s, "-3") && strcmp(s, "-1") && strcmp(s, "1")))
+        return 18;
+      disc_timing.near_lag = atoi(s);
+      fprintf(stderr, "offline near lag %d\n", disc_timing.near_lag);
+    }
+#endif
     if (argc > 7) {
       u8 ctx[4296];
       auto g = fopen(argv[7], "rb");
@@ -515,6 +652,12 @@ int main(int argc, char **argv) {
       fwrite(mem + 0x5a2c30, 1, 4296, file);
       fclose(file);
     }
+  }
+  mounted_positions = getenv("MOUNTED_POSITIONS");
+  if (mounted_positions) {
+    if (!audit.id || !positions)
+      return 9;
+    fprintf(stderr, "offline mounted positions 1\n");
   }
   if (getenv("MEASURE")) {
     bands_only = !!getenv("BANDS_ONLY");
@@ -562,6 +705,48 @@ int main(int argc, char **argv) {
     omitted = std::make_unique<Display>();
   }
   const int parity = getenv("PARITY") ? atoi(getenv("PARITY")) : 0;
+#ifdef SRWZ_BAKED
+  // The release gallery needs the composed image at a handful of clocks.
+  // Skip provenance and detection in this pass but feed the same four
+  // fields to the deinterlacer. A missed request is an error.
+  const bool stills = getenv("BAKED_STILLS") != nullptr;
+  size_t saved = 0;
+  if (stills && (!audit.id || analyze || marks.empty()))
+    return 17;
+  const bool owners = getenv("MOUNT_OWNERS") != nullptr;
+  whole_owner = getenv("WHOLE_OWNER") != nullptr;
+  if (whole_owner && (!owners || !getenv("MOUNT_REQUESTS")))
+    return 23;
+  if (owners) {
+    if (!audit.id || !analyze || !actor_only || bands_only || edge_only || !attribution || marks.empty())
+      return 22;
+    fprintf(stderr, "offline submitted owners 1\n");
+    if (whole_owner)
+      fprintf(stderr, "offline whole owner 1\n");
+  }
+  if (const char *path = getenv("MOUNT_REQUESTS")) {
+    if (!owners)
+      return 23;
+    FILE *input = fopen(path, "r");
+    if (!input)
+      return 23;
+    int f;
+    u32 n;
+    while (fscanf(input, "%d %u", &f, &n) == 2) {
+      if (!marks.contains(f) || !note.is_node(n))
+        return 23;
+      note.requests[f].insert(n);
+    }
+    if (!feof(input) || note.requests.size() != marks.size())
+      return 23;
+    fclose(input);
+    note.restrict_nodes = true;
+    fprintf(stderr, "offline actor bounds 1\n");
+  }
+  if (!shadows.open(stills || analyze || !marks.empty() || !audit.id) || !ground.open(stills) || !lifetime.open())
+    return 20;
+  gallery.start();
+#endif
   DutyCycle budget;
   for (int i = 1; i <= atoi(argv[2]); i++) {
     if (!(i&3)) budget.tick();
@@ -572,8 +757,24 @@ int main(int argc, char **argv) {
     bindings.clear();
     note.prex.clear();
     audit.before();
+#ifdef SRWZ_BAKED
+    note.capturing = (owners && marks.contains(i)) || shadows.start(i);
+    if (ground.partner != ~0u) {
+      auto next = marks.lower_bound(i);
+      note.capturing = next != marks.end() && *next <= i + 3;
+    }
+    if (note.capturing)
+      note.start();
+    ground.before();
+    gallery.before();
+#endif
     auto stop = w2c_sp_run_frame(&core);
     audit.after();
+#ifdef SRWZ_BAKED
+    if (note.capturing)
+      note.finish();
+    lifetime.finish();
+#endif
     timing.track(i, audit.selected, audit.live, audit.point);
     hud();
     signature_frame();
@@ -587,16 +788,49 @@ int main(int argc, char **argv) {
       invalidate = false;
     }
     if (audit.id) {
+#ifdef SRWZ_BAKED
+      gallery.observe(parity);
+#endif
       bool prime = start_expected && i < start_expected && i + 3 >= start_expected;
       if (signature.keys && (prime || audit.selected))
         image_signature();
       auto nearest = marks.lower_bound(i);
+#ifdef SRWZ_BAKED
+      if (note.shadow_audit && note.capturing) {
+        field_shift = (parity + i) & 1;
+        shadows.measure();
+      }
+      if (stills && nearest != marks.end() && *nearest <= i + 3) {
+        field_shift = (parity + i) & 1;
+        surface.draw();
+        display.push(field_shift, surface.color, *nearest == i);
+        if (ground.pair)
+          ground.second(field_shift, *nearest == i);
+        if (*nearest == i) {
+          if (!audit.selected || fwrite(display.out, sizeof(display.out), 1, stdout) != 1)
+            return 18;
+          if (ground.pair && fwrite(ground.pair->out, sizeof(ground.pair->out), 1, stdout) != 1)
+            return 18;
+          ++saved;
+        }
+      }
+#endif
       if (analyze && (audit.selected || prime) && (!capture || i + 3 >= capture) &&
           (marks.empty() || (nearest != marks.end() && *nearest <= i + (actor_only ? 0 : 3)))) {
         field_shift = (parity + i) & 1;
         if (bands_only)
           analyze = false;
-        surface.draw();
+        // region() skips the colour pass when the requested actor does
+        // not touch a margin. A whole-owner comparison needs both images
+        // even for a centre-only actor or a completely empty field.
+        if (note.restrict_nodes && !whole_owner) {
+          note.bounds = true;
+          surface.draw();
+          note.bounds = false;
+          if (note.region())
+            surface.draw();
+        } else
+          surface.draw();
         if (bands_only)
           analyze = true;
         if (!actor_only)
@@ -663,6 +897,13 @@ int main(int argc, char **argv) {
       break;
     }
   }
+#ifdef SRWZ_BAKED
+  gallery.close();
+  if (!shadows.close() || !ground.close() || !lifetime.close())
+    return 21;
+  if (stills && saved != marks.size())
+    return 19;
+#endif
   if (audit.id)
     audit.finish();
   signature.close();

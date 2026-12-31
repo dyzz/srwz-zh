@@ -1,7 +1,11 @@
-// Optional diagnostic model. Uses only the SP MSH directory lengths.
+// Optional diagnostic model. Uses only the MSH directory lengths and positions.
 // No voice data or runtime telemetry is required for the estimate.
 struct Timing {
   u32 sizes[65536]{};
+#ifdef SRWZ_BAKED
+  u32 offsets[65536]{};
+  bool have_offsets = false;
+#endif
   bool from_disc = false;
   FILE *log = nullptr;
   int lag = 0;
@@ -18,9 +22,15 @@ struct Timing {
         if (fread(p, 4, 2, f) != 2)
           abort();
         sizes[i] = p[0];
+#ifdef SRWZ_BAKED
+        offsets[i] = p[1];
+#endif
       }
       fclose(f);
       from_disc = true;
+#ifdef SRWZ_BAKED
+      have_offsets = true;
+#endif
     }
     if (const char *s = getenv("VOICE_LAG"))
       lag = atoi(s);
@@ -29,9 +39,21 @@ struct Timing {
   }
   int voice(int t, u32 sound, u32 channel) {
     int frames = 120;
-    if (from_disc && sound < 65536 && sizes[sound])
-      frames = std::max(
-          1, lag + int(std::ceil(double(sizes[sound]) * 28. / 16. * 60000. / 1001. / 22050.)));
+    if (from_disc && sound < 65536 && sizes[sound]) {
+      const u32 bytes = sizes[sound];
+      // Keep the original diagnostic clock unless the optional load
+      // model is enabled. The table contains 16-byte blocks, not sound.
+      int rate = 22050, setup = 0;
+#ifdef SRWZ_BAKED
+      if (disc_timing.active) {
+        rate = 24000;
+        setup = have_offsets ? disc_timing.voice_setup(offsets[sound], bytes)
+                             : bytes >= 48 * 1024 ? 18 : 17;
+      }
+#endif
+      const double fields = double(bytes) * 28. / 16. * 60000. / 1001. / rate;
+      frames = std::max(1, setup + lag + int(std::ceil(fields)));
+    }
     if (log)
       fprintf(log, "sound,%d,%u,%u,%d\n", t, sound, channel, frames);
     return frames;

@@ -18,10 +18,24 @@ struct Binding {
   u32 at, info, px, clut;
 };
 vector<Binding> bindings;
+#ifdef SRWZ_BAKED
+// Preserve the lookup addresses separately. The existing frame digest
+// covers the resolved binding and must not depend on tracing being enabled.
+static u32 last_entry, last_palette;
+#endif
 void w2c_env_track_tile(w2c_env *, u32 tag, u32 e, u32 pal) {
+#ifdef SRWZ_BAKED
+  last_entry = e;
+  last_palette = pal;
+#endif
   bindings.push_back({tag, ref<u32>(e), ref<u32>(e + 4), ref<u32>(pal)});
 }
 static bool analyze = false, edge_only = false;
+#ifdef SRWZ_BAKED
+// For contact sheets only. Keep the exact GS sample locations on a
+// 320 x 112 grid. Measurements and full stills always use the full grid.
+static bool thumbnails = false;
+#endif
 static std::set<u32> hidden;
 static bool attribution = false, bands_only = false, include_bands = false;
 constexpr int actor_step = 4;
@@ -152,11 +166,58 @@ struct Note {
   std::map<u32, u32> outer;
   std::map<u32, float> prex;
   bool is_node(u32 n) { return (n - 0x6b0250) < 0xa0000 && ((n - 0x6b0250) & 511) == 0; }
+  // Owner lookup at field end is too late on a cut. Remember which
+  // child submitted each GS packet before the next shot can reuse a node.
+  bool capturing = false, bounds = false, restrict_nodes = false;
+  // The shadow audit consumes draw rectangles, not the approximate
+  // per-pixel owner map. Both images for a comparison use the same clip.
+  bool shadow_audit = false;
+  std::map<int, std::set<u32>> requests;
+  int left = 0, right = W, top_y = 0, bottom_y = H;
+
+  bool requested(u32 node) const {
+    return !restrict_nodes || requests.at(current_frame).contains(node);
+  }
+  // All submitted parts contribute to the bounding rectangle, even those
+  // at the centre. Intersect the scissor only after collecting geometry.
+  bool region() {
+    left = W;
+    right = 0;
+    top_y = H;
+    bottom_y = 0;
+    bool edge = false;
+    for (const auto &s : shapes) {
+      if (!s.root || !requested(bodies[s.root].n))
+        continue;
+      left = min(left, s.l - 2);
+      right = max(right, s.r + 2);
+      top_y = min(top_y, s.t / 2 - 2);
+      bottom_y = max(bottom_y, s.b / 2 + 3);
+      edge |= s.b >= 0 && s.t < 358 && ((s.l < 80 && s.r >= 0) || (s.l < 640 && s.r >= 560));
+    }
+    if (!edge)
+      return false;
+    shapes.resize(1);
+    for (auto &v : bodies)
+      v.parts = 0;
+    now = who = 0;
+    return true;
+  }
+  vector<int> owners;
+  void submit(u32 p) {
+    owners.resize(draws.size() + 1);
+    owners.back() = find(p, int(ref<u32>(p + 60)));
+  }
+  void finish() {
+    for (auto &a : bodies)
+      if (a.kind == 128 || a.kind == 129)
+        a.id = a.tag - audit.address;
+  }
   int actor(u32 n) {
     auto it = outer.find(n);
-    if (it != outer.end())
-      return it->second;
     auto hdr = ref<u32>(n + 480);
+    if (it != outer.end() && (!capturing || bodies[it->second].tag == hdr))
+      return it->second;
     auto q = mem[hdr + 1];
     ActorView a{};
     a.n = n;
@@ -216,12 +277,15 @@ struct Note {
     shapes.clear();
     bodies.clear();
     outer.clear();
+    owners.clear();
     shapes.emplace_back();
     bodies.emplace_back();
-    memset(top, 0, sizeof(top));
-    memset(body, 0, sizeof(body));
-    memset(signal, 0, sizeof(signal));
-    memset(mesh, 0, sizeof(mesh));
+    if (!shadow_audit) {
+      memset(top, 0, sizeof(top));
+      memset(body, 0, sizeof(body));
+      memset(signal, 0, sizeof(signal));
+      memset(mesh, 0, sizeof(mesh));
+    }
     now = who = 0;
     for (auto &s : draws)
       if (s.type == 10 && is_node(s.p) && mem[s.pose + 1] <= 129)
@@ -229,10 +293,16 @@ struct Note {
   }
   void shape(const Show &d, V *pt, int count, const Texture *tex, bool smooth) {
     Shape s{};
-    s.source = d.p;
+    const auto index = capturing ? size_t(&d - draws.data()) : 0;
+    // The address of an individual part is also reusable. When probing
+    // ownership, subtract precisely these draws, not a later use of d.p.
+    s.source = capturing ? u32(index + 1) : d.p;
     s.z = pt[0].z;
     s.bank = d.type == 0 ? int(ref<u32>(d.p + 60)) : -1;
-    s.root = d.type == 0 ? find(d.p, s.bank) : 0;
+    if (d.type == 0 && capturing)
+      s.root = owners.at(index);
+    else
+      s.root = d.type == 0 ? find(d.p, s.bank) : 0;
     who = s.root;
     if (who)
       bodies[who].parts++;
@@ -307,10 +377,23 @@ struct Surface {
   u32 depth[N];
   u64 regs[128];
   void clear() {
-    memset(this, 0, sizeof(*this));
+    if (note.shadow_audit) {
+      memset(regs, 0, sizeof(regs));
+      if (!note.bounds)
+        for (int y = note.top_y; y < note.bottom_y; ++y) {
+          int lo = y * W + note.left;
+          std::fill_n(color + lo, note.right - note.left, Pixel{});
+          std::fill_n(depth + lo, note.right - note.left, 0);
+        }
+    } else
+      memset(this, 0, sizeof(*this));
     regs[64] = (639ull << 16) | (223ull << 48);
   }
-  __attribute__((always_inline)) inline void shade(int index, int *ci, u32 prim, u32 z,
+  // The two surfaces have independent depth and destination colour. Only
+  // geometry and the incoming (textured) fragment can be shared. A hit
+  // in one surface never implies the fragment passes in the other.
+  template <bool paired>
+  __attribute__((always_inline)) inline void shade(Surface *other, int hit, int index, int *ci, u32 prim, u32 z,
                                                    const Texture *tex, float u, float v) {
     const int test = regs[71];
     int *c = ci;
@@ -337,7 +420,13 @@ struct Surface {
     }
     if ((test & 1) && c[3] == 0)
       return;
-    auto &dst = color[index];
+    if (hit & 1)
+      blend(index, color[index], depth[index], c, prim, z);
+    if (paired && (hit & 2))
+      blend(index, other->color[index], other->depth[index], c, prim, z);
+  }
+  __attribute__((always_inline)) inline void blend(int index, Pixel &dst, u32 &zbuf, const int *c,
+                                                   u32 prim, u32 z) {
     Pixel old = dst;
     int f = -1, frac = 128;
     int mode = regs[66] & 255;
@@ -370,11 +459,12 @@ struct Surface {
       dst.b = c[2];
     }
     dst.a = c[3];
-    depth[index] = z;
+    zbuf = z;
     if (analyze)
       note.mark(index, old, dst, frac, f);
   }
-  void raster(const Show &show, u32 prim, V *vert, int count, const Texture *tex) {
+  template <bool paired>
+  void raster(Surface *other, bool omit, const Show &show, u32 prim, V *vert, int count, const Texture *tex) {
     if (count < 2)
       return;
     bool spr = (prim & 7) == 6;
@@ -392,8 +482,10 @@ struct Surface {
     if (analyze)
       note.shape(show, vert, count, tex, prim & 8);
     auto sc = regs[64];
-    const int xl = max(0, int(sc & 2047)), xr = min(W, int(sc >> 16 & 2047) + 1);
-    const int yt = max(0, int(sc >> 32 & 2047)), yb = min(H, int(sc >> 48 & 2047) + 1);
+    if (note.bounds)
+      return;
+    const int xl = max(max(0, note.left), int(sc & 2047)), xr = min(min(W, note.right), int(sc >> 16 & 2047) + 1);
+    const int yt = max(max(0, note.top_y), int(sc >> 32 & 2047)), yb = min(min(H, note.bottom_y), int(sc >> 48 & 2047) + 1);
     for (int j = 2; j < count; ++j) {
       auto &a = vert[j - 2], &b = vert[j - 1], &c = vert[j];
       const int minx = max(xl, (int)ceilf(min({a.x, b.x, c.x})));
@@ -411,6 +503,10 @@ struct Surface {
       bool own0 = own(sx - rx, sy - ry), own1 = own(-sx, -sy), own2 = own(rx, ry);
       int test = (regs[71] >> 17 & 3);
       for (int y = miny; y < maxy; y++) {
+#ifdef SRWZ_BAKED
+        if (thumbnails && !(y & 1))
+          continue;
+#endif
         if (edge_only && !include_bands && y >= 180)
           break;
         if (bands_only && y < 182)
@@ -428,9 +524,17 @@ struct Surface {
                       : lane == 0 ? min(maxx, 124)
                       : lane == 1 ? maxx
                                   : min(maxx, 518);
+#ifdef SRWZ_BAKED
+          if (thumbnails) {
+            left |= 1;
+            d = 2;
+          }
+#endif
           for (int x = left; x < right; x += d) {
             const int i = y * W + x;
-            if (test >= 2 && c.z < depth[i])
+            const int hit = int(test < 2 || c.z >= depth[i]) |
+                            ((paired && !omit && (test < 2 || c.z >= other->depth[i])) ? 2 : 0);
+            if (!hit)
               continue;
             float m = (x - a.x) * sy - (y - a.y) * sx, n = rx * (y - a.y) - ry * (x - a.x);
             if (det > 0 ? (m < 0 || n < 0 || m + n > det) : (m > 0 || n > 0 || m + n < det))
@@ -448,16 +552,22 @@ struct Surface {
             }
             float u = a.u + f * (b.u - a.u) + g * (c.u - a.u),
                   v = a.v + f * (b.v - a.v) + g * (c.v - a.v);
-            shade(i, color, prim, c.z, tex, u, v);
+            shade<paired>(other, hit, i, color, prim, c.z, tex, u, v);
           }
         }
       }
     }
   }
-  void draw() {
+  template <bool paired = false>
+  void draw(Surface *other = nullptr) {
     clear();
+    if constexpr (paired) {
+      if (!other || other == this || analyze || !note.shadow_audit || note.bounds)
+        abort();
+      other->clear();
+    }
     size_t bind = 0, which = 0;
-    if (analyze)
+    if (analyze && !note.capturing)
       note.start();
     const u32 end = ref<u32>(cursor);
     for (u32 p = begin; p < end;) {
@@ -524,11 +634,13 @@ struct Surface {
       auto &show = draws[which];
       if (show.type == 3 || show.type == 2)
         continue;
-      if (!hidden.empty() && show.type == 0 && hidden.contains(show.p))
+      const bool omit = !hidden.empty() && show.type == 0 &&
+                        hidden.contains(note.capturing ? u32(which + 1) : show.p);
+      if (omit && !paired)
         continue;
-      if (prim & 16)
+      if ((prim & 16) && !(note.shadow_audit && note.bounds))
         tex.decode();
-      raster(show, prim, vs, j, prim & 16 ? &tex : nullptr);
+      raster<paired>(other, omit, show, prim, vs, j, prim & 16 ? &tex : nullptr);
     }
   }
 };
