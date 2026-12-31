@@ -29,6 +29,11 @@ TAG = b"SRWZAR01"  # build.py's segment: tag, address of wide_enabled, panels, o
 
 CUTINS, COMMON = "BTL/TCI.BIN", "BTL/TRICMN.BIN"  # COMMON has translated pictures: a copy per language
 SECTOR = 2048
+# Each translated TRICMN copy occupied 349 sectors on all three v0.5.3-rc
+# discs. Keep the next language and the final executable in place when a
+# shorter TRI camera frees a few sectors. The segment table ends at the
+# real last byte, before this padding.
+COMMON_SLOT_SECTORS = 349
 HEAP_UNIT = 4096  # vocal_bgm/build_image.py expects the heap whole units after the panels
 
 
@@ -38,6 +43,11 @@ def target(word):
 
 def sector_count(size):
     return -(-size // SECTOR)
+
+
+def common_slot(data):
+    sectors = max(COMMON_SLOT_SECTORS, sector_count(len(data)))
+    return data.ljust(sectors * SECTOR, b"\0")
 
 
 def install_code(edition, data):
@@ -143,9 +153,10 @@ def build(edition, source, output, package, *, replace=False):
     for at, old in common_copies(disc, patches):
         new, table, _ = data.patch("TRICMN", old, segments)
         copies[at] = len(common) // SECTOR
-        common += new + bytes(-len(new) % SECTOR)
+        slot = common_slot(new)
+        common += slot
     spots[disc.m["BTL/TRICMN.SEG"].extent_lba] = [(0, table)]
-    sectors = sector_count(len(new))
+    sectors = len(slot) // SECTOR
 
     members = {exe: executable, COMMON: common, CUTINS: cutins}
     first, last = disc.m[COMMON].extent_lba, disc.m[CUTINS].extent_lba

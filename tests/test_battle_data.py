@@ -19,6 +19,26 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/widescreen")]
 import battle_data as data  # noqa: E402
 from srwz import codec  # noqa: E402
+from widescreen.battle import common_slot  # noqa: E402
+
+
+class CommonLayout(unittest.TestCase):
+    def test_shorter_cameras_keep_both_language_addresses(self):
+        for previous in (714240, 714208):
+            short = previous - 5024 - 1968
+            first = b"A" * short
+            second = b"B" * short
+            packed = common_slot(first) + common_slot(second)
+            boundary = 349 * 2048
+            self.assertEqual(len(packed), 2 * boundary)
+            self.assertEqual(packed[:short], first)
+            self.assertEqual(packed[boundary:boundary + short], second)
+            self.assertFalse(any(packed[short:boundary] + packed[boundary + short:]))
+
+    def test_larger_copy_rounds_up_without_truncation(self):
+        full = bytes(349 * 2048)
+        self.assertEqual(common_slot(full), full)
+        self.assertEqual(common_slot(full + b"x"), full + b"x" + bytes(2047))
 
 
 @unittest.skipUnless(codec._rust_compressor_path().is_file(), "build the Rust codec first")
@@ -150,6 +170,33 @@ class PackTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("numpy") and importlib.util.find_spec("PIL") and shutil.which("clang"),
                      "the baker needs NumPy, Pillow and clang")
+class PackParallelism(unittest.TestCase):
+    def test_budget_shared_by_edition_groups(self):
+        path = ROOT / "docs/battle-wide-re1/make_packs.py"
+        spec = importlib.util.spec_from_file_location("make_battle_packs", path)
+        builder = importlib.util.module_from_spec(spec)
+        with patch.object(sys, "path", sys.path.copy()):
+            spec.loader.exec_module(builder)
+        for limit in range(1, 9):
+            jobs = builder.pack_jobs(limit)
+            self.assertEqual([group for group, _ in jobs], [("sp",), ("original", "best")])
+            self.assertEqual(sum(size for _, size in jobs[:min(2, limit)]), limit)
+            for group, size in jobs:
+                self.assertTrue(1 <= size <= 4)
+                with redirect_stdout(StringIO()), patch.object(builder, "Disc"), patch.object(builder, "pack") as compress:
+                    builder.write(group, dict.fromkeys(group), ROOT, dict.fromkeys(group), {}, size)
+                self.assertEqual([c.kwargs["workers"] for c in compress.call_args_list], [size] * len(group))
+
+    def test_inner_pool_obeys_budget(self):
+        for limit, explicit, expected in [(1, None, 1), (5, 2, 2), (8, None, 4)]:
+            with self.subTest(limit=limit, explicit=explicit), patch.dict(data.os.environ, SRWZ_WORKERS=str(limit)):
+                with patch.object(data, "baked", return_value={}), patch.object(data.multiprocessing, "get_context") as ctx:
+                    ctx.return_value.Pool.side_effect = InterruptedError
+                    with self.assertRaises(InterruptedError):
+                        data.pack(None, None, [], {}, workers=explicit)
+                    ctx.return_value.Pool.assert_called_once_with(expected)
+
+
 class OnceTests(unittest.TestCase):
     def test_the_second_pack_does_only_what_the_first_has_not(self):
         class Pool:

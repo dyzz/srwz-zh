@@ -20,6 +20,7 @@ import hashlib
 import json
 import lzma
 import multiprocessing
+import os
 import struct
 import sys
 from pathlib import Path
@@ -220,11 +221,13 @@ def baked(folders):
     return out
 
 
-def pack(disc, out, folders, made_by, done_before=None):
+def pack(disc, out, folders, made_by, done_before=None, *, workers=None):
     """made_by: sources(), as the bake found them. done_before: a dict, for the packs of one process to share."""
     known, index, literals = baked(folders), {}, bytearray()
     done_before = {} if done_before is None else done_before
-    with multiprocessing.get_context("spawn").Pool(4) as pool:
+    if workers is None:
+        workers = int(os.environ.get("SRWZ_WORKERS", "4"))
+    with multiprocessing.get_context("spawn").Pool(max(1, min(4, workers))) as pool:
         for name in (*LEVEL, *MOVED):
             segments = disc.read(f"BTL/{name}.SEG")
             old = slots(disc.read(f"BTL/{name}.BIN"), offsets(segments))

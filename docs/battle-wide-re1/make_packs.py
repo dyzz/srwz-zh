@@ -16,6 +16,7 @@ asked here: check_wide_discs.py does that by itself.
 usage: make_packs.py [DISCS] [--out DIR]
        DISCS: folder with multilang-ED.iso, as tools/build_multilang.py writes
        them (build/iso/test). Takes the Japanese discs, clang and the drawings.
+       SRWZ_WORKERS limits both baking and packing, across all editions.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -36,6 +37,10 @@ from zh_hant.assemble_dual import Disc  # noqa: E402
 EDITIONS = {"sp": "sp", "original": "original", "best": "original"}  # whose Japanese bake each starts from
 
 
+def workers():
+    return max(1, min(8, int(os.environ.get("SRWZ_WORKERS", "8"))))
+
+
 def run(edition, disc, script, *args, baked=()):
     env = os.environ | {"SRWZ_EDITION": edition}
     for other in ("SRWZ_DISC", "SRWZ_BAKED"):
@@ -43,7 +48,7 @@ def run(edition, disc, script, *args, baked=()):
     env |= {"SRWZ_DISC": str(disc)} if disc else {}
     env |= {"SRWZ_BAKED": os.pathsep.join(map(str, baked))} if baked else {}
     began = time.perf_counter()
-    failed = subprocess.run([sys.executable, DOC / script, *args], env=env).returncode
+    failed = subprocess.run([sys.executable, DOC / script, "--workers", str(workers()), *args], env=env).returncode
     print(f"[{script} {edition}] {time.perf_counter() - began:.1f}s", flush=True)
     if failed:
         raise SystemExit(f"{script} for {edition}: see above; nothing is packed")
@@ -70,11 +75,21 @@ def check(discs, folders):
         run(edition, discs[edition], "check_split_turns.py", baked=(own, japanese))
 
 
-def write(editions, discs, out, folders, made_by):
+def pack_jobs(limit):
+    """Divide the compression workers between the concurrent pack writers.
+    The original and The Best share most members and run in one writer.
+    """
+    groups = (("sp",), ("original", "best"))
+    if limit == 1:
+        return [(group, 1) for group in groups]
+    return [(groups[0], limit // 2), (groups[1], limit - limit // 2)]
+
+
+def write(editions, discs, out, folders, made_by, count):
     done = {}
     for edition in editions:
         began = time.perf_counter()
-        pack(Disc(discs[edition]), out / f"{edition}.pack", folders[edition], made_by, done)
+        pack(Disc(discs[edition]), out / f"{edition}.pack", folders[edition], made_by, done, workers=count)
         print(f"[pack {edition}] {time.perf_counter() - began:.1f}s", flush=True)
 
 
@@ -94,9 +109,10 @@ def main():
         check(discs, folders)
         if sources() != made_by:
             raise SystemExit("the baker's sources changed meanwhile: run it again")
-        with ProcessPoolExecutor(2, get_context("spawn")) as pool:
-            for job in [pool.submit(write, editions, discs, args.out, folders, made_by)
-                        for editions in (("sp",), ("original", "best"))]:  # nearly the same files, packed once
+        limit = workers()
+        with ProcessPoolExecutor(min(2, limit), get_context("spawn")) as pool:
+            for job in [pool.submit(write, editions, discs, args.out, folders, made_by, count)
+                        for editions, count in pack_jobs(limit)]:
                 job.result()
 
 
