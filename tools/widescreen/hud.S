@@ -537,6 +537,146 @@ hud_dx_center:
         ori     $t8,$t8,0x1900
         beq     $t7,$t8,hud_field_tile
 hud_scene_cover:
+.ifdef SP_EFFECTS
+        # SP 260/302 share atlas origins with local art. Check both UV
+        # endpoints and geometry before bypassing the HUD transform.
+        # hud_dx_width already required a top edge >= 640 px.
+        ld      $t7,16($a1)
+        ld      $t8,160($a1)
+        dli     $t3,0x1b0000000000   # 302 sky (0,432)..(64,496)
+        beq     $t7,$t3,hud_sp_sky
+        nop
+        # Everything except the sky must be an axis-aligned rectangle.
+        lhu     $t5,32($a1)
+        lhu     $t3,128($a1)
+        bne     $t3,$t5,hud_sp_done
+        lhu     $t3,36($a1)
+        lhu     $t6,84($a1)
+        bne     $t3,$t6,hud_sp_done
+        lhu     $t3,132($a1)
+        lhu     $t6,180($a1)
+        bne     $t3,$t6,hud_sp_done
+        lhu     $t3,80($a1)
+        lhu     $t6,176($a1)
+        bne     $t3,$t6,hud_sp_done
+        addu    $t3,$t5,$t6
+        lhu     $t6,36($a1)
+        xori    $t5,$t5,0x6800
+        bnez    $t5,hud_sp_burst
+        lui     $t5,1
+        bne     $t3,$t5,hud_sp_done   # -384..384
+        nop
+        dli     $t3,0x0e0000000000
+        bne     $t7,$t3,hud_sp_scroll
+        nop
+        dli     $t3,0x120000000400   # 302 tint, centered 768x384
+        bne     $t8,$t3,hud_sp_done
+        xori    $t6,$t6,0x7400
+        bnez    $t6,hud_sp_done
+        lhu     $t3,180($a1)
+        xori    $t3,$t3,0x8c00
+        beqz    $t3,hud_field_tile
+        nop
+        b       hud_sp_done
+        nop
+hud_sp_scroll:
+        dli     $t3,0x180000001b00   # 260 scrolling tint, 512..768 tall
+        bne     $t7,$t3,hud_sp_done
+        nop
+        dli     $t3,0x200000001f00
+        bne     $t8,$t3,hud_sp_done
+        lhu     $t3,180($a1)
+        subu    $t3,$t3,$t6
+        addiu   $t3,$t3,-8192
+        sltiu   $t3,$t3,4097
+        bnez    $t3,hud_field_tile
+        nop
+        b       hud_sp_done
+        nop
+hud_sp_burst:
+        # Odd widths round left by one pixel. All four frames center on Y=0.
+        xori    $t3,$t3,0xfff0
+        bnez    $t3,hud_sp_done
+        lhu     $t3,180($a1)
+        addu    $t3,$t3,$t6
+        bne     $t3,$t5,hud_sp_done
+        lhu     $t3,32($a1)
+        dli     $t5,0x060000000000
+        bne     $t7,$t5,hud_sp_tall
+        sltiu   $t3,$t3,0x68c0       # short frame up to 743 px
+        bnez    $t3,hud_sp_done
+        addiu   $t6,$t6,-0x7cf0      # 92..98 high
+        sltiu   $t6,$t6,49
+        beqz    $t6,hud_sp_done
+        nop
+        dli     $t5,0x098000001000
+        beq     $t8,$t5,hud_field_tile
+        nop
+        b       hud_sp_done
+        nop
+hud_sp_tall:
+        lhu     $t3,32($a1)
+        sltiu   $t3,$t3,0x6a60       # up to 691 px
+        bnez    $t3,hud_sp_done
+        addiu   $t6,$t6,-0x77b0      # 250..266 high
+        sltiu   $t6,$t6,129
+        beqz    $t6,hud_sp_done
+        nop
+        dli     $t5,0x060000002000
+        bne     $t7,$t5,hud_sp_second
+        nop
+        dli     $t5,0x0f8000001000
+        b       hud_sp_end_uv
+        nop
+hud_sp_second:
+        dli     $t5,0x098000001000
+        bne     $t7,$t5,hud_sp_third
+        nop
+        dli     $t5,0x130000000000
+        b       hud_sp_end_uv
+        nop
+hud_sp_third:
+        dli     $t5,0x0f8000001000
+        bne     $t7,$t5,hud_sp_done
+        nop
+        dli     $t5,0x190000002000
+hud_sp_end_uv:
+        beq     $t8,$t5,hud_field_tile
+        nop
+        b       hud_sp_done
+        nop
+hud_sp_sky:
+        dli     $t3,0x1f0000000400
+        bne     $t8,$t3,hud_sp_done
+        lhu     $t3,32($a1)
+        xori    $t3,$t3,0x5450       # X = -699, 187, -188, 699
+        bnez    $t3,hud_sp_done
+        lhu     $t3,80($a1)
+        xori    $t3,$t3,0x8bb0
+        bnez    $t3,hud_sp_done
+        lhu     $t3,128($a1)
+        xori    $t3,$t3,0x7440
+        bnez    $t3,hud_sp_done
+        lhu     $t3,176($a1)
+        xori    $t3,$t3,0xabb0
+        bnez    $t3,hud_sp_done
+        lhu     $t5,36($a1)
+        lhu     $t3,84($a1)
+        subu    $t3,$t3,$t5
+        addiu   $t3,$t3,4096         # top edge rises 255 or 256 px
+        sltiu   $t3,$t3,17
+        beqz    $t3,hud_sp_done
+        lhu     $t3,132($a1)
+        subu    $t3,$t3,$t5
+        xori    $t3,$t3,0x1bc0       # left edge drops 444 px
+        bnez    $t3,hud_sp_done
+        lhu     $t3,180($a1)
+        subu    $t3,$t3,$t5
+        xori    $t3,$t3,0xbc0        # opposite corner drops 188 px
+        beqz    $t3,hud_field_tile
+        nop
+hud_sp_done:
+.endif
         # Reject skew and off-centre X before matching maps or letterboxes.
         lhu     $t5,32($a1)
         lhu     $t6,36($a1)

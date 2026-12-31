@@ -205,6 +205,7 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     defs.update(BITMAP_BEZEL=1, BUILTIN_BITMAP=pixel_base)
     if hud_budget:
         defs["EXTERNAL_HUD"] = 1
+        defs["SP_EFFECTS"] = 1  # effects 260 and 302; the full HD pnach slot has no room
     compass_vector = defs["COMPASS_VECTOR"]
     if elf.get(compass_vector, 12) != struct.pack("<3f", 2.6, -88.55, -129):
         raise ValueError("unexpected compass origin")

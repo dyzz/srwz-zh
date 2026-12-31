@@ -4,6 +4,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 try:
@@ -280,6 +281,52 @@ class PacketTests(unittest.TestCase):
                               quad(-334, -128, 665, 256, 0xA00, 0)):
                     self.assertEqual(self.run_packet(local, ed=ed, expected_field=1),
                                      self.run_packet(local, False, ed))
+
+    def test_sp_name_screens_fill_the_field(self):
+        # Effects 260 and 302: tint, burst atlas frames, and 302's tilted sky.
+        uv = lambda u, v: v * 16 << 32 | u * 16
+        sky = bytearray(quad(-699, -174, 886, 188, uv(0, 432), uv(64, 496)))
+        for corner, (x, y) in enumerate(((-699, -174), (187, -429), (-188, 270), (699, 14))):
+            struct.pack_into("<I", sky, 48 + 48 * corner, 0x8000 + x * 16)
+            struct.pack_into("<I", sky, 52 + 48 * corner, 0x8000 + y * 16)
+        layers = [bytes(sky), quad(-384, -192, 768, 384, uv(0, 224), uv(64, 288))]
+        layers += [quad(-384, y, 768, h, uv(432, 384), uv(496, 512))
+                   for y, h in ((0, 512), (-354, 767), (-477, 768))]
+        layers.append(quad(-372, -49, 743, 98, uv(0, 96), uv(256, 152)))
+        layers += [quad(-327, -125, 653, 250, uv(*a), uv(*b)) for a, b in (
+            ((512, 96), (256, 248)), ((256, 152), (0, 304)),
+            ((256, 248), (512, 400)))]
+        local = [quad(-380, -192, 760, 384, uv(0, 224), uv(64, 288)),
+                 quad(-384, -190, 768, 380, uv(0, 224), uv(64, 288)),
+                 quad(-556, -10, 1112, 20, uv(0, 432), uv(64, 496)),
+                 quad(-200, -125, 400, 250, uv(512, 96), uv(256, 248))]
+        # Reusing the first UV pair must not exempt a local strip, a
+        # shifted tint, the wrong animation frame or an untilted sky.
+        local += [quad(-320, -16, 640, 32, uv(0, 96), uv(256, 152)),
+                  quad(-320, 0, 640, 40, uv(512, 96), uv(256, 248)),
+                  quad(-384, 0, 700, 24, uv(432, 384), uv(496, 512)),
+                  quad(-699, -10, 700, 20, uv(0, 432), uv(64, 496)),
+                  quad(-384, 0, 680, 384, uv(0, 224), uv(64, 288)),
+                  quad(-384, -191, 768, 384, uv(0, 224), uv(64, 288)),
+                  quad(-384, 0, 768, 511, uv(432, 384), uv(496, 512)),
+                  quad(-699, -174, 886, 188, uv(0, 432), uv(64, 496)),
+                  quad(-327, -125, 653, 250, uv(0, 96), uv(256, 152))]
+        for layer in layers:
+            changed = bytearray(layer)
+            changed[176] ^= 16  # bottom right U differs by one pixel
+            local.append(bytes(changed))
+        defs, hooks, _ = pnach.graphics_layout("sp")
+        defs.update(CAPTION_QUAD=0x821C2C, SP_EFFECTS=1)
+        _, code, sy = pnach.compile_program("sp", BASE, defs, hooks, {}, bitmap=False, hd=False)
+        with unittest.mock.patch.dict(self.programs, {"disc": (code, sy)}):
+            for layer in layers:
+                scaled = self.run_packet(layer, False, "disc")
+                self.assertNotEqual(scaled, layer)
+                self.assertEqual(self.run_packet(layer, ed="disc"), layer)
+                self.assertEqual(self.run_packet(layer, ed="best"), scaled)
+                self.assertEqual(self.run_packet(layer, ed="sp"), scaled)
+            for layer in local:
+                self.assertEqual(self.run_packet(layer, ed="disc"), self.run_packet(layer, False, "disc"))
 
     def test_dx_mattes_require_field_width(self):
         def strip(x, width, y, height, uv):
