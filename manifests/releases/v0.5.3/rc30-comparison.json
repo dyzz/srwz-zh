@@ -1,0 +1,41 @@
+{
+  "runner": "ARMSX2 headless",
+  "renderer": "sw",
+  "language": "sc",
+  "compare_to": "v0.5.3-rc RC30",
+  "titles": {
+    "best": {
+      "sha256": "3d078ae2255f1393c5903cec878705458666f8a7f6af9ad889cbc1f943d965df",
+      "version": "v0.5.3"
+    },
+    "original": {
+      "sha256": "3d078ae2255f1393c5903cec878705458666f8a7f6af9ad889cbc1f943d965df",
+      "version": "v0.5.3"
+    },
+    "sp": {
+      "sha256": "798370e8d1674fafec312dccbddee05e2fc7b5af5d7200f8c53fae0056c76e86",
+      "version": "v0.5.3"
+    }
+  },
+  "sp_16_9": {
+    "148": {
+      "cursors_sha256": "1da99b8780c6b941f51ee4f9b5bb3ed430b7d752487b5fb77a044250e5fe0261",
+      "script_sha256": "c29dfbd29d96f0f214bafb520a187097ff4e6ed2232e4a66b781cd7443643586",
+      "matching_pngs": 223,
+      "frames_sha256": "2710c4c92defc84060266b95b14bef50c0ecf9201d6df105fed72130c778d598"
+    },
+    "86": {
+      "cursors_sha256": "a320616be304f48bf86004f35b68b16c69b64b09a92f32de50f2dcf584c77752",
+      "script_sha256": "c29dfbd29d96f0f214bafb520a187097ff4e6ed2232e4a66b781cd7443643586",
+      "matching_pngs": 229,
+      "frames_sha256": "7bdc0bc0a7eea22e16f2a6a5e8ed1cfb3c7f3326a2f37dd9cc3f20d172772250"
+    },
+    "104": {
+      "cursors_sha256": "2a6e95b51fe5c72484b6a8fbbf5bbc84c3941a1a4d8e08fe6db53b4299f001a6",
+      "script_sha256": "ee10b0aaf4d38a55fe47a7a114699f34ec1ec2d499a831bf16bbb7a5d7f64241",
+      "matching_pngs": 229,
+      "frames_sha256": "b4f03f8ad05d7c2b95497add2f13f1a5e570e5450ce8df44863d041d9d38312a"
+    }
+  },
+  "frame_digest_format": "SHA-256 of ascending lines of decimal frame number, one space, lowercase PNG SHA-256, LF"
+}

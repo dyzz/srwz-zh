@@ -1,0 +1,2353 @@
+{
+  "batch": {
+    "candidate": true,
+    "input_digest": "db09e26f3fc4f4f67d15500400739890936d8f4c3edd3a1fcf701b315b09b606",
+    "input_snapshot": "work/build/shared/db09e26f3fc4f4f67d15500400739890936d8f4c3edd3a1fcf701b315b09b606/inputs.json",
+    "language": "zh-hant-hk",
+    "release_config": "config/release/dual-current.json",
+    "requested_editions": [
+      "original",
+      "best"
+    ],
+    "results": [
+      {
+        "adapter": "original-production-v1",
+        "base_output": {
+          "path": "build/iso/zh-release-full-story/current-original.iso",
+          "sha256": "70cc2079416e1cf9d2844bd82ba4902e4772f6e55025958a807aaf7806121a84",
+          "size": 3758358528
+        },
+        "battle_square_skip": {
+          "all_replacements_exact": true,
+          "already_applied": true,
+          "cave_file_offset": "0x2F7A80",
+          "cave_preimage_all_zero": false,
+          "cave_size": 2048,
+          "cave_virtual_address": "0x3F6000",
+          "changed_byte_count": 0,
+          "configuration_matches_before": true,
+          "edition": "original",
+          "enabled": true,
+          "executable_size_preserved": true,
+          "hook_sha256": "a7e06c224eb8b4c2f546e3251053fc149b8c5165086f86f257509ee9363b849f",
+          "hook_size": 1728,
+          "member": "SLPS_258.87",
+          "native_resource_waits_preserved": true,
+          "native_result_processing_preserved": true,
+          "patches": [
+            {
+              "file_offset": "0x1E5874",
+              "id": "battle_step_world_call",
+              "kind": "jal",
+              "original_instruction_hex": "ac200c0c",
+              "replacement_instruction_hex": "00d80f0c",
+              "state_before": "applied",
+              "surface": "battle step world call",
+              "virtual_address": "0x2E3DF4"
+            },
+            {
+              "file_offset": "0x1ED990",
+              "id": "queue_append_prologue_0",
+              "kind": "j",
+              "original_instruction_hex": "20038290",
+              "replacement_instruction_hex": "40d90f08",
+              "state_before": "applied",
+              "surface": "queue append prologue 0",
+              "virtual_address": "0x2EBF10"
+            },
+            {
+              "file_offset": "0x1ED994",
+              "id": "queue_append_prologue_1",
+              "kind": "nop",
+              "original_instruction_hex": "c0100200",
+              "replacement_instruction_hex": "00000000",
+              "state_before": "applied",
+              "surface": "queue append prologue 1",
+              "virtual_address": "0x2EBF14"
+            }
+          ],
+          "policy": "square_skips_battle_animation_via_native_tail",
+          "site_count": 3,
+          "state_marker": "0x4E540005",
+          "world_steps_per_frame": 1
+        },
+        "edition_contract_sha256": "a8b5b0d5dd0ae4cb1e4174a268ebb8acad72c66aa9d2f63e928e14467f628f54",
+        "edition_id": "original",
+        "event_subtitles": {
+          "base_iso": {
+            "path": "build/iso/zh-release-full-story/current-original.iso",
+            "sha256": "70cc2079416e1cf9d2844bd82ba4902e4772f6e55025958a807aaf7806121a84",
+            "size": 3758358528
+          },
+          "iso": {
+            "path": "build/iso/zh-release-full-story/current-original-captioned.iso",
+            "sha256": "ea4d1c5197b83074a2ae8b6cd7de61f0132260e11a409391b0bf197cc2b47975",
+            "size": 3799314432
+          },
+          "member_readback": {
+            "executable_words": 9,
+            "payload_offset": 3473408,
+            "subtitled_chunks": 12
+          },
+          "members": {
+            "EFF/VEFF2DX.BIN": "7d09c88e262ba40e1f25bc50730bfc686ff2814ea7659cc46d1b5f82ad1723d9",
+            "SLPS_258.87": "97902f2b205263e3a1c144b387178846b4c49803bf62a70eb5e8d95306cfe014"
+          },
+          "relocation": {
+            "appended_bytes": 40429568,
+            "appended_sha256": "fe97ffddc2b1f8668f4da889286325ffd9c818f0deaa8dddcecfcc84de4f6789",
+            "catalog": {
+              "edits": [
+                {
+                  "new_lba": 1836864,
+                  "new_sectors": 18013,
+                  "old_lba": 1291582,
+                  "old_sectors": 18013,
+                  "path": "EFF/VEFF2DX.BIN",
+                  "record_offset": 624
+                }
+              ],
+              "inherited_non_target_catalog_differences": [
+                {
+                  "catalog": [
+                    1568198,
+                    71
+                  ],
+                  "input_directory": [
+                    1568198,
+                    69
+                  ],
+                  "member": "DATA/COMPDATA.BN",
+                  "preserved_unchanged": true
+                }
+              ],
+              "member": "VMAP.DAT",
+              "not_catalogued": [
+                "SLPS_258.87"
+              ],
+              "policy": "inherit",
+              "records_checked": 63,
+              "sha256": "c96097e7ee0b3a9fbf26bed71296ba09f776e66d22acb5c323dda820b918f12d"
+            },
+            "changes": {
+              "EFF/VEFF2DX.BIN": [
+                1836864,
+                36890512
+              ],
+              "SLPS_258.87": [
+                1835136,
+                3538944
+              ]
+            },
+            "grown": {},
+            "new_size": 3799314432,
+            "old_size": 3758358528,
+            "touched_spans": [
+              [
+                32848,
+                32856
+              ],
+              [
+                34896,
+                34904
+              ],
+              [
+                69632,
+                71680
+              ],
+              [
+                102400,
+                104448
+              ],
+              [
+                131072,
+                133120
+              ],
+              [
+                534856,
+                534872
+              ],
+              [
+                553058,
+                553074
+              ],
+              [
+                622592,
+                624640
+              ],
+              [
+                651264,
+                653312
+              ],
+              [
+                921600,
+                924672
+              ]
+            ],
+            "udf": {
+              "anchors_written": [
+                1854877,
+                1855133
+              ],
+              "files": [
+                {
+                  "ad_offset": 308,
+                  "fe_lba": 304,
+                  "new_lba": 1835136,
+                  "new_size": 3538944,
+                  "path": "SLPS_258.87",
+                  "previous_lba": 455,
+                  "previous_size": 3471624
+                },
+                {
+                  "ad_offset": 308,
+                  "fe_lba": 318,
+                  "new_lba": 1836864,
+                  "new_size": 36890512,
+                  "path": "EFF/VEFF2DX.BIN",
+                  "previous_lba": 1291582,
+                  "previous_size": 36890512
+                }
+              ],
+              "image": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/build/editions/zh-release-original/a410d63ab3aea82ed4a7b2e0f86e01d7d1ef9ec31d3462ece2284f6ad65ca824/project/build/iso/zh-release-full-story/current-original-captioned.iso",
+              "image_blocks": 1855134,
+              "metadata_blocks_written": [
+                34,
+                50,
+                64,
+                304,
+                318,
+                1854877,
+                1855133
+              ],
+              "partition_extended": true,
+              "partition_length": 1854859,
+              "partition_start": 274,
+              "previous_partition_length": 1834861,
+              "unchanged_members_preserved": 64
+            }
+          },
+          "relocation_readback": {
+            "grown_members": [],
+            "relocated_members": [
+              "EFF/VEFF2DX.BIN",
+              "SLPS_258.87"
+            ],
+            "tail_bytes": 40955904,
+            "unchanged_members": 64,
+            "verified": true
+          },
+          "runtime": "not_tested",
+          "schema_version": 1,
+          "subtitles": {
+            "all_stage_scripts_maps_and_audio_members_unchanged": true,
+            "caption_count": 38,
+            "caption_sources": {
+              "config/event-subtitles/main-only-captions.json": "2a66d22f82cb5b22428bd3b7387c27500301c28424fba876f8e7a2c40957b364",
+              "config/products/special-disc/event-subtitles.json": "3060e2dfaad5006f3f30ca31fdeccd8de14086b3371a5b552771fc73f7543461"
+            },
+            "edition": "original",
+            "effects": [
+              255,
+              256,
+              257,
+              258,
+              259,
+              264,
+              265,
+              266,
+              267,
+              269,
+              273,
+              282
+            ],
+            "elf_sha256": "97902f2b205263e3a1c144b387178846b4c49803bf62a70eb5e8d95306cfe014",
+            "gallery_menu_or_scene_driver_added": false,
+            "input_elf_sha256": "aa4c0147091ff68aae53ea542b7a406b324bff9c0c4a012da367f545f589e05c",
+            "input_veff_sha256": "7d09c88e262ba40e1f25bc50730bfc686ff2814ea7659cc46d1b5f82ad1723d9",
+            "native_text": {
+              "codebook": "d1029e6953816083bdfd92d49a18baf4fdacdf0b313c4bbe812da8ae01703b98",
+              "offset": 0,
+              "sha256": "2d389e0e845442b6b8a0f57185754ce83b40c623b153d019541fe5c19b905992",
+              "size": 3952
+            },
+            "payload": {
+              "address": "0x790000",
+              "offset": 3473408,
+              "size": 65536
+            },
+            "profile": {
+              "path": "config/event-subtitles/original.json",
+              "sha256": "fd94c54bcebce84b65d32269a0679c33901596ba6f576203f9084c29150d7386"
+            },
+            "source_files": {
+              "tools/event_subtitles/apply.py": "dfbf1fd4f39e059f1db97eaa3e0dee12596eb36b3ea3cbbd7506b4cd69a52b06",
+              "tools/event_subtitles/feedback.S": "5f6cf9b088e8c3d7b631f6e4536080f4235f62e0c4ee600fcad3deeb71156b9e",
+              "tools/event_subtitles/native.py": "0fcd9637006c61edb58942fb9d6b65c672396064c1dc3b2491a13bac47e74fdd",
+              "tools/event_subtitles/runtime.S": "f2885675e5252acd127869d63cba4f7766e87ee23162f8294f75c74f76c3e59a"
+            },
+            "subtitles": [
+              {
+                "chunk": 256,
+                "decoded_sha256": "b0f5cf39ebf9ed88dde4940ff5a8fb1aad58bb82ca63760b201edb0cc3ce67d9",
+                "effect": 255
+              },
+              {
+                "chunk": 257,
+                "decoded_sha256": "dc37aa06784daa95823eda94dffeaf879a474ce75cb07c2929b689aa86ca0b2d",
+                "effect": 256
+              },
+              {
+                "chunk": 258,
+                "decoded_sha256": "bf45123a075f11c0419dc5597b20f78d678c9228eedf55bbf8dc7c008ed8c7c1",
+                "effect": 257
+              },
+              {
+                "chunk": 259,
+                "decoded_sha256": "4696e3800ef70a7748c3fdedb8ddecea9808aaa8b2aa0bcaf7ded345b5e427e3",
+                "effect": 258
+              },
+              {
+                "chunk": 260,
+                "decoded_sha256": "fcb133333864abf0ad09526f81e7b7eee351495635e1f8b8515a6b988d64174c",
+                "effect": 259
+              },
+              {
+                "chunk": 265,
+                "decoded_sha256": "6896016dfa5323b14b00b02d314ce1903a8827abfa26f28565aade1fe525dd87",
+                "effect": 264
+              },
+              {
+                "chunk": 266,
+                "decoded_sha256": "08bf9b2dd96eb8ecd1f86ff41095c674649ed488cc5cda49f8461cfeb4a9e728",
+                "effect": 265
+              },
+              {
+                "chunk": 267,
+                "decoded_sha256": "056ea5e19aa46b89cdeff62ee173d2cc26538ee600a92fea906eebb5bbf179d9",
+                "effect": 266
+              },
+              {
+                "chunk": 268,
+                "decoded_sha256": "609248cc058808fe15e322d51af29235775e528d56bb135557bbd16cf1489289",
+                "effect": 267
+              },
+              {
+                "chunk": 270,
+                "decoded_sha256": "b75c8ef500f0e351c916415451ae782a220c945c8ff8f4b151c08ea493f1cd6c",
+                "effect": 269
+              },
+              {
+                "chunk": 274,
+                "decoded_sha256": "cd5cf04b43c5fe699d971776ebc268e433837dba9ae94e9d70dd9d9a25aa771a",
+                "effect": 273
+              },
+              {
+                "chunk": 283,
+                "decoded_sha256": "2f18071aac51d2e1e390722c6c919777815d0ff1fc7bb884cf050b942f67373e",
+                "effect": 282
+              }
+            ],
+            "veff": {
+              "bytes": 36890512,
+              "edited_chunks": [],
+              "offsets": [
+                0,
+                49936,
+                51056,
+                57584,
+                70800,
+                84016,
+                97232,
+                112592,
+                117824,
+                125600,
+                137920,
+                154384,
+                167904,
+                178624,
+                191920,
+                195360,
+                198784,
+                201680,
+                203296,
+                203408,
+                203520,
+                241248,
+                305024,
+                364032,
+                423952,
+                480720,
+                547984,
+                615232,
+                671632,
+                734368,
+                797120,
+                853344,
+                909376,
+                965424,
+                1014688,
+                1066208,
+                1113408,
+                1160176,
+                1206672,
+                1253440,
+                1308336,
+                1338560,
+                1384512,
+                1434512,
+                1484512,
+                1537952,
+                1590400,
+                1646448,
+                1709264,
+                1768656,
+                1831568,
+                1906688,
+                1944416,
+                1948272,
+                1952208,
+                1958448,
+                1961664,
+                1967904,
+                1973408,
+                1977952,
+                1985504,
+                1994832,
+                2004352,
+                2013024,
+                2020464,
+                2027904,
+                2038000,
+                2048096,
+                2068784,
+                2072624,
+                2082320,
+                2090512,
+                2098704,
+                2106896,
+                2110016,
+                2115792,
+                2120320,
+                2127232,
+                2137200,
+                2154112,
+                2163792,
+                2174160,
+                2187536,
+                2213520,
+                2218176,
+                2226368,
+                2238544,
+                2251232,
+                2312304,
+                2400800,
+                2489376,
+                2576176,
+                2662720,
+                2729872,
+                2797184,
+                2864432,
+                2931680,
+                3050224,
+                3169248,
+                3288272,
+                3406816,
+                3590000,
+                3773184,
+                3956368,
+                4139552,
+                4258208,
+                4376864,
+                4495520,
+                4614176,
+                4732256,
+                4850800,
+                4969344,
+                5087424,
+                5205600,
+                5323776,
+                5441952,
+                5560128,
+                5609696,
+                5659152,
+                5708528,
+                5757824,
+                5816544,
+                5875136,
+                5933712,
+                5992176,
+                6173664,
+                6355216,
+                6530512,
+                6704816,
+                6816608,
+                6938432,
+                7060048,
+                7181872,
+                7303536,
+                7454176,
+                7604624,
+                7755536,
+                7906304,
+                8054992,
+                8203280,
+                8351888,
+                8500736,
+                8560128,
+                8619488,
+                8678912,
+                8738288,
+                8759568,
+                8780848,
+                8802080,
+                8823312,
+                8897008,
+                8977616,
+                9058256,
+                9138864,
+                9219456,
+                9349840,
+                9481264,
+                9612976,
+                9743856,
+                9845952,
+                9948480,
+                10050336,
+                10153296,
+                10270576,
+                10387856,
+                10505216,
+                10622608,
+                10687344,
+                10748720,
+                10809760,
+                10877040,
+                11019216,
+                11082112,
+                11144784,
+                11207472,
+                11270256,
+                11473104,
+                11675952,
+                11878800,
+                12081632,
+                12236224,
+                12391264,
+                12544912,
+                12698528,
+                12917344,
+                13136112,
+                13354704,
+                13573120,
+                13664160,
+                13792160,
+                14079584,
+                14367040,
+                14655344,
+                14943680,
+                15157360,
+                15500240,
+                15843152,
+                16186384,
+                16529632,
+                16813120,
+                16969328,
+                17125488,
+                17282128,
+                17438720,
+                17501712,
+                17598144,
+                17678320,
+                17853360,
+                18013104,
+                18144400,
+                18271984,
+                18399376,
+                18531584,
+                18675824,
+                18819840,
+                18969120,
+                19109152,
+                19254496,
+                19399696,
+                19556816,
+                19719760,
+                19882416,
+                20040704,
+                20215904,
+                20335040,
+                20434368,
+                20533744,
+                20633040,
+                20732384,
+                20831728,
+                20930912,
+                21030112,
+                21129456,
+                21228736,
+                21327920,
+                21429328,
+                21532672,
+                21740160,
+                21767424,
+                22198512,
+                22585168,
+                22644816,
+                22792928,
+                23077264,
+                23228928,
+                23354880,
+                23747504,
+                24028368,
+                24150384,
+                24240224,
+                24404864,
+                24433280,
+                24526080,
+                24573328,
+                24771248,
+                24818112,
+                24857472,
+                25124400,
+                25868144,
+                26287952,
+                26703824,
+                27153520,
+                27662320,
+                27755120,
+                27817392,
+                28237968,
+                28843872,
+                29276592,
+                29864016,
+                30091968,
+                30401184,
+                30624688,
+                30626864,
+                30668672,
+                30702032,
+                30952304,
+                31288016,
+                31346096,
+                31392336,
+                31428736,
+                31468256,
+                31593856,
+                31865760,
+                32034928,
+                32326624,
+                32379488,
+                32550496,
+                32724592,
+                32923600,
+                33117472,
+                33512832,
+                33943680,
+                34547056,
+                34825056,
+                35102720,
+                35380432,
+                35658128,
+                35688784,
+                35721392,
+                36449712,
+                36890496,
+                36890512
+              ],
+              "source_bytes": 36890512,
+              "unmodified_effect_chunks_preserved": true
+            },
+            "veff_sha256": "7d09c88e262ba40e1f25bc50730bfc686ff2814ea7659cc46d1b5f82ad1723d9"
+          },
+          "untouched_base_bytes": {
+            "base_bytes": 3758358528,
+            "compared_bytes": 3758345168,
+            "final_sha256": "ea4d1c5197b83074a2ae8b6cd7de61f0132260e11a409391b0bf197cc2b47975",
+            "sha256": "be3616b9759d3e786db84cbf12a196b2f50cc9c370ffb6687d29d120e7e38583",
+            "spans": [
+              [
+                32848,
+                32856
+              ],
+              [
+                34896,
+                34904
+              ],
+              [
+                69632,
+                71680
+              ],
+              [
+                102400,
+                104448
+              ],
+              [
+                131072,
+                133120
+              ],
+              [
+                534856,
+                534872
+              ],
+              [
+                553058,
+                553074
+              ],
+              [
+                622592,
+                624640
+              ],
+              [
+                651264,
+                653312
+              ],
+              [
+                921600,
+                924672
+              ]
+            ]
+          }
+        },
+        "gunleon_sprite": {
+          "allocation_bytes": 701376,
+          "changed_decoded_bytes": 12,
+          "chunk": 616,
+          "decoded_sha256": "bfed4ec7e78491d7993a3d197cc076ffb10408d979337ccef0f4c2920cae15c7",
+          "keyframe_offsets": [
+            77274,
+            376078,
+            458374,
+            486546
+          ],
+          "member": "BTL/TWP.BIN",
+          "packed_bytes": 592711,
+          "verification": {
+            "after_sha256": "f217a42cc2a11d4d497abafad82a60752a2d4eb5fe7302324cac92a8bd772565",
+            "bytes": 3798613056,
+            "sha256": "e79c4abe2637a760f675970c21b6a8981597350d0b88989e99755d220d3967a0"
+          }
+        },
+        "input_digest": "db09e26f3fc4f4f67d15500400739890936d8f4c3edd3a1fcf701b315b09b606",
+        "legacy_equivalence": {
+          "baseline_iso_sha256": "6ae9b61605a0491adb6a07c4204bb1cd66563a067bed4fb4faf679a0afcb1b8e",
+          "member_count": 25,
+          "passed": false,
+          "required": false
+        },
+        "output": {
+          "path": "build/iso/test/integrated-original-zh-hant-hk.iso",
+          "sha256": "f217a42cc2a11d4d497abafad82a60752a2d4eb5fe7302324cac92a8bd772565",
+          "size": 3799314432
+        },
+        "readback": {
+          "path": "build/editions/zh-release-original/a410d63ab3aea82ed4a7b2e0f86e01d7d1ef9ec31d3462ece2284f6ad65ca824/project/manifests/zh-release-full-story-iso-content-validation.json",
+          "sha256": "f3f24b60bf71436aff61c46bc61696190c9fbeb227f802ad2532d76434204892",
+          "stage_count": 170,
+          "translation_entry_count": 93071
+        },
+        "runtime": "not_tested",
+        "schema_version": 1,
+        "skip_enabled": true,
+        "source_head": "f1fc11d56b663c4b7eab49877201988fedcb3fa0",
+        "source_iso_sha256": "ddbedefc0061213c50928fb213a7fb277c0345f01dab7386adc0383638a78cd2",
+        "status": "edition_iso_static_validated_runtime_pending",
+        "typography": {
+          "input": {
+            "path": "build/iso/zh-release-full-story/current-original-captioned.iso",
+            "sha256": "ea4d1c5197b83074a2ae8b6cd7de61f0132260e11a409391b0bf197cc2b47975",
+            "size": 3799314432
+          },
+          "verification": {
+            "edition": "original",
+            "executable_sha256": "38b0f41190934fadb348e7bf21597ece5b7661aa65036e5d19f85cdcf830c7f0",
+            "member": "SLPS_258.87",
+            "member_lba": 1835136,
+            "member_size": 3538944,
+            "metrics_sha256": "4b31858d9e09bd78a4285ed47f942fc09f5f9b2af4bb9faa2d7a9298fcaba0ed",
+            "output_sha256": "2d59e11ce13858401c1d9407d3ef045626d62e397f341f322bf5632402b16078",
+            "outside_executable_bytes_compared": 3795775488,
+            "payload": {
+              "base": 7904768,
+              "battle_select_titles": {
+                "config_sha256": "3a0ea20e54fd27465144f5757df800d8f6cf18a441fb5f68b2debdb6d725bc2b",
+                "labels": [
+                  "选择阵型",
+                  "排列队员",
+                  "选择机体",
+                  "选择机师"
+                ]
+              },
+              "codeBytes": 5976,
+              "edition": "original",
+              "fontSha256": "446f97ddef48f36c60549443e78045b0e21fb9d375325fe260205d71c1fb9ea1",
+              "metricsSchema": 7,
+              "patches": [
+                {
+                  "address": 1288592,
+                  "after": "ef2b1e0800000000",
+                  "before": "0070013c62002294"
+                },
+                {
+                  "address": 1286800,
+                  "after": "742c1e0800000000",
+                  "before": "a0ffbd274700013c"
+                },
+                {
+                  "address": 1284864,
+                  "after": "a52c1e0800000000",
+                  "before": "b0ffbd272d100000"
+                },
+                {
+                  "address": 2233844,
+                  "after": "d62c1e0c",
+                  "before": "6484060c"
+                },
+                {
+                  "address": 2233896,
+                  "after": "e22c1e0c00000000",
+                  "before": "0200022621904202"
+                },
+                {
+                  "address": 2233916,
+                  "after": "4700013c40e323842da06000",
+                  "before": "422002001818640021a08302"
+                },
+                {
+                  "address": 1291112,
+                  "after": "292d1e0800000000",
+                  "before": "080084241c00e880"
+                },
+                {
+                  "address": 1290052,
+                  "after": "3e2d1e0800000000",
+                  "before": "1c00e88008008424"
+                },
+                {
+                  "address": 1289048,
+                  "after": "102d1e0800000000",
+                  "before": "2400238e140003ae"
+                },
+                {
+                  "address": 1284984,
+                  "after": "be2b1e0800000000",
+                  "before": "00008b9062006011"
+                }
+              ],
+              "payloadBytes": 10496,
+              "payloadSha256": "46c9530398521d6d580179f828a0bc8c1c6d1346a6aa869be6bcbf5908fc166e",
+              "reservation": {
+                "base": 7904768,
+                "capacity": 10496,
+                "edition": "original",
+                "elfSizeUnchanged": true,
+                "fileOffset": 3462912,
+                "headerSlot": 208,
+                "heapUnchanged": true,
+                "nonloadedSectionMetadataRemoved": true,
+                "payloadBytes": 10496,
+                "resultSha256": "cb8a3a8077d99bdc59985ab35cb8a712acec52ba0439eb3d1fedd671d28a524d",
+                "runtimeVerified": false,
+                "sourceSha256": "97902f2b205263e3a1c144b387178846b4c49803bf62a70eb5e8d95306cfe014"
+              },
+              "resultSha256": "38b0f41190934fadb348e7bf21597ece5b7661aa65036e5d19f85cdcf830c7f0",
+              "routes": [
+                {
+                  "name": "story",
+                  "scene": "story"
+                },
+                {
+                  "name": "sp_story_map",
+                  "scene": "sp_story_map"
+                },
+                {
+                  "name": "battle",
+                  "scene": "battle"
+                },
+                {
+                  "name": "main_flow",
+                  "scene": "main_flow"
+                },
+                {
+                  "name": "main_scroll",
+                  "scene": "main_scroll"
+                },
+                {
+                  "name": "library_robot",
+                  "scene": "library_robot"
+                },
+                {
+                  "name": "keyword_list",
+                  "scene": "keyword_list"
+                },
+                {
+                  "name": "weapon",
+                  "scene": "weapon"
+                },
+                {
+                  "name": "weapon_main",
+                  "scene": "weapon_main"
+                }
+              ],
+              "sceneDispatch": true,
+              "scope": "Native-entry bounded scene geometry dispatch",
+              "sections": [
+                {
+                  "address": 7904768,
+                  "name": "native_draw",
+                  "size": 16
+                },
+                {
+                  "address": 7904784,
+                  "name": "native_measure",
+                  "size": 28
+                },
+                {
+                  "address": 7904812,
+                  "name": "story_metrics",
+                  "size": 162
+                },
+                {
+                  "address": 7904976,
+                  "name": "story_cjk",
+                  "size": 114
+                },
+                {
+                  "address": 7905092,
+                  "name": "story_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7905100,
+                  "name": "sp_story_map_cjk",
+                  "size": 114
+                },
+                {
+                  "address": 7905216,
+                  "name": "sp_story_map_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7905224,
+                  "name": "battle_cjk",
+                  "size": 102
+                },
+                {
+                  "address": 7905328,
+                  "name": "battle_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7905336,
+                  "name": "main_flow_metrics",
+                  "size": 162
+                },
+                {
+                  "address": 7905500,
+                  "name": "main_flow_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7905608,
+                  "name": "main_flow_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7905616,
+                  "name": "main_scroll_metrics",
+                  "size": 162
+                },
+                {
+                  "address": 7905780,
+                  "name": "main_scroll_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7905888,
+                  "name": "main_scroll_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7905896,
+                  "name": "library_robot_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7905904,
+                  "name": "keyword_list_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7906012,
+                  "name": "keyword_list_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7906020,
+                  "name": "weapon_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7906028,
+                  "name": "weapon_main_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7906136,
+                  "name": "weapon_main_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7906144,
+                  "name": "metric_selection",
+                  "size": 1716
+                },
+                {
+                  "address": 7907860,
+                  "name": "shared_draw",
+                  "size": 492
+                },
+                {
+                  "address": 7908352,
+                  "name": "shared_measure",
+                  "size": 292
+                },
+                {
+                  "address": 7908644,
+                  "name": "scene_descriptors",
+                  "size": 240
+                },
+                {
+                  "address": 7908884,
+                  "name": "draw_routes",
+                  "size": 228
+                },
+                {
+                  "address": 7909112,
+                  "name": "measure_routes",
+                  "size": 184
+                },
+                {
+                  "address": 7909296,
+                  "name": "display_options",
+                  "size": 12
+                },
+                {
+                  "address": 7909308,
+                  "name": "glyph_bank",
+                  "size": 532
+                },
+                {
+                  "address": 7909840,
+                  "name": "draw_source",
+                  "size": 196
+                },
+                {
+                  "address": 7910036,
+                  "name": "measure_source",
+                  "size": 196
+                },
+                {
+                  "address": 7910232,
+                  "name": "underline_copy",
+                  "size": 48
+                },
+                {
+                  "address": 7910280,
+                  "name": "underline_restore",
+                  "size": 40
+                },
+                {
+                  "address": 7910320,
+                  "name": "underline_dispatch",
+                  "size": 144
+                },
+                {
+                  "address": 7910464,
+                  "name": "draw_entry",
+                  "size": 100
+                },
+                {
+                  "address": 7910564,
+                  "name": "sprite_dash_uv",
+                  "size": 84
+                },
+                {
+                  "address": 7910648,
+                  "name": "outline_dash_uv",
+                  "size": 96
+                },
+                {
+                  "address": 7914688,
+                  "name": "baseline_sidecar",
+                  "size": 512
+                },
+                {
+                  "address": 7915200,
+                  "name": "selector_globals",
+                  "size": 64
+                }
+              ],
+              "sharedSelection": true,
+              "text_atlas_exhaustion": {
+                "address": "0x13aa34",
+                "after": "5e000010",
+                "before": "2d106002",
+                "capacity_changed": false,
+                "file_offset": 246964,
+                "target": "0x13abb0"
+              }
+            },
+            "runtime": "not_tested",
+            "schema_version": 1,
+            "size": 3799314432,
+            "source_sha256": "ea4d1c5197b83074a2ae8b6cd7de61f0132260e11a409391b0bf197cc2b47975"
+          }
+        },
+        "version": "v0.5.3",
+        "workspace": "build/editions/zh-release-original/a410d63ab3aea82ed4a7b2e0f86e01d7d1ef9ec31d3462ece2284f6ad65ca824/project"
+      },
+      {
+        "adapter": "best-current-source-v1",
+        "base_output": {
+          "path": "build/iso/zh-release-best/current-best.iso",
+          "sha256": "d1db99d12d52561716516e5aebd3b85920c48297a9def5b63d3d69e3a9633e3c",
+          "size": 3755081728
+        },
+        "battle_square_skip": {
+          "all_replacements_exact": true,
+          "already_applied": true,
+          "cave_file_offset": "0x2F7A80",
+          "cave_preimage_all_zero": false,
+          "cave_size": 2048,
+          "cave_virtual_address": "0x3F6000",
+          "changed_byte_count": 0,
+          "configuration_matches_before": true,
+          "edition": "best",
+          "enabled": true,
+          "executable_size_preserved": true,
+          "hook_sha256": "938e260abd991e2df4e49b1099f2f3737424bd36f9e1db293bf8e656396a6639",
+          "hook_size": 1728,
+          "member": "SLPS_732.70",
+          "native_resource_waits_preserved": true,
+          "native_result_processing_preserved": true,
+          "patches": [
+            {
+              "file_offset": "0x1E5C44",
+              "id": "battle_step_world_call",
+              "kind": "jal",
+              "original_instruction_hex": "a0210c0c",
+              "replacement_instruction_hex": "00d80f0c",
+              "state_before": "applied",
+              "surface": "battle step world call",
+              "virtual_address": "0x2E41C4"
+            },
+            {
+              "file_offset": "0x1EDD60",
+              "id": "queue_append_prologue_0",
+              "kind": "j",
+              "original_instruction_hex": "20038290",
+              "replacement_instruction_hex": "40d90f08",
+              "state_before": "applied",
+              "surface": "queue append prologue 0",
+              "virtual_address": "0x2EC2E0"
+            },
+            {
+              "file_offset": "0x1EDD64",
+              "id": "queue_append_prologue_1",
+              "kind": "nop",
+              "original_instruction_hex": "c0100200",
+              "replacement_instruction_hex": "00000000",
+              "state_before": "applied",
+              "surface": "queue append prologue 1",
+              "virtual_address": "0x2EC2E4"
+            }
+          ],
+          "policy": "square_skips_battle_animation_via_native_tail",
+          "site_count": 3,
+          "state_marker": "0x4E540005",
+          "world_steps_per_frame": 1
+        },
+        "edition_contract_sha256": "9aa1ca3f6af7b94391303abc1092900ef2ae2ca933b1ba467535061652446686",
+        "edition_id": "best",
+        "event_subtitles": {
+          "base_iso": {
+            "path": "build/iso/zh-release-best/current-best.iso",
+            "sha256": "d1db99d12d52561716516e5aebd3b85920c48297a9def5b63d3d69e3a9633e3c",
+            "size": 3755081728
+          },
+          "iso": {
+            "path": "build/iso/zh-release-best/current-best-captioned.iso",
+            "sha256": "c40b3b2132905469d3849d445985b7af3648efc6a0f8731ad3fef8f75222b9a7",
+            "size": 3796041728
+          },
+          "member_readback": {
+            "executable_words": 9,
+            "payload_offset": 3477504,
+            "subtitled_chunks": 12
+          },
+          "members": {
+            "EFF/VEFF2DX.BIN": "66f8a4d02d54d2d0f609f42ce7964cccc0e25aa5d51ecad8950a88fce99914f4",
+            "SLPS_732.70": "61ed073642cd2d12f0f62e735492f3d1e1d212b0dd721113d3e5c9983577c028"
+          },
+          "relocation": {
+            "appended_bytes": 40433664,
+            "appended_sha256": "21066e475249d89a1b6a6a6c5b62e7efe783a967dc07fcb48b36cef27efedf90",
+            "catalog": {
+              "edits": [
+                {
+                  "new_lba": 1835266,
+                  "new_sectors": 18013,
+                  "old_lba": 1289973,
+                  "old_sectors": 18013,
+                  "path": "EFF/VEFF2DX.BIN",
+                  "record_offset": 624
+                }
+              ],
+              "inherited_non_target_catalog_differences": [],
+              "member": "VMAP.DAT",
+              "not_catalogued": [
+                "SLPS_732.70"
+              ],
+              "policy": "inherit",
+              "records_checked": 63,
+              "sha256": "04745120b95883feb0d28f6e5f280979d8b3356ec24cae8f0de968d6a021ec4b"
+            },
+            "changes": {
+              "EFF/VEFF2DX.BIN": [
+                1835266,
+                36890512
+              ],
+              "SLPS_732.70": [
+                1833536,
+                3543040
+              ]
+            },
+            "grown": {},
+            "new_size": 3796041728,
+            "old_size": 3755081728,
+            "touched_spans": [
+              [
+                32848,
+                32856
+              ],
+              [
+                34896,
+                34904
+              ],
+              [
+                69632,
+                71680
+              ],
+              [
+                102400,
+                104448
+              ],
+              [
+                131072,
+                133120
+              ],
+              [
+                535430,
+                535446
+              ],
+              [
+                553058,
+                553074
+              ],
+              [
+                622592,
+                624640
+              ],
+              [
+                651264,
+                653312
+              ],
+              [
+                921600,
+                924672
+              ]
+            ],
+            "udf": {
+              "anchors_written": [
+                1853279,
+                1853535
+              ],
+              "files": [
+                {
+                  "ad_offset": 308,
+                  "fe_lba": 304,
+                  "new_lba": 1833536,
+                  "new_size": 3543040,
+                  "path": "SLPS_732.70",
+                  "previous_lba": 455,
+                  "previous_size": 3473672
+                },
+                {
+                  "ad_offset": 308,
+                  "fe_lba": 318,
+                  "new_lba": 1835266,
+                  "new_size": 36890512,
+                  "path": "EFF/VEFF2DX.BIN",
+                  "previous_lba": 1289973,
+                  "previous_size": 36890512
+                }
+              ],
+              "image": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/build/editions/zh-release-best/44265d52d9bacc0e82f62590b711692229e15a5b14b7eecab97d76743d751299/project/build/iso/zh-release-best/current-best-captioned.iso",
+              "image_blocks": 1853536,
+              "metadata_blocks_written": [
+                34,
+                50,
+                64,
+                304,
+                318,
+                1853279,
+                1853535
+              ],
+              "partition_extended": true,
+              "partition_length": 1853261,
+              "partition_start": 274,
+              "previous_partition_length": 1833261,
+              "unchanged_members_preserved": 64
+            }
+          },
+          "relocation_readback": {
+            "grown_members": [],
+            "relocated_members": [
+              "EFF/VEFF2DX.BIN",
+              "SLPS_732.70"
+            ],
+            "tail_bytes": 40960000,
+            "unchanged_members": 64,
+            "verified": true
+          },
+          "runtime": "not_tested",
+          "schema_version": 1,
+          "subtitles": {
+            "all_stage_scripts_maps_and_audio_members_unchanged": true,
+            "caption_count": 38,
+            "caption_sources": {
+              "config/event-subtitles/main-only-captions.json": "2a66d22f82cb5b22428bd3b7387c27500301c28424fba876f8e7a2c40957b364",
+              "config/products/special-disc/event-subtitles.json": "3060e2dfaad5006f3f30ca31fdeccd8de14086b3371a5b552771fc73f7543461"
+            },
+            "edition": "best",
+            "effects": [
+              255,
+              256,
+              257,
+              258,
+              259,
+              264,
+              265,
+              266,
+              267,
+              269,
+              273,
+              282
+            ],
+            "elf_sha256": "61ed073642cd2d12f0f62e735492f3d1e1d212b0dd721113d3e5c9983577c028",
+            "gallery_menu_or_scene_driver_added": false,
+            "input_elf_sha256": "02865ade271e9690b7a7a7a062143a36abb6acb5fb62da2c479c031a431e395b",
+            "input_veff_sha256": "66f8a4d02d54d2d0f609f42ce7964cccc0e25aa5d51ecad8950a88fce99914f4",
+            "native_text": {
+              "codebook": "d1029e6953816083bdfd92d49a18baf4fdacdf0b313c4bbe812da8ae01703b98",
+              "offset": 0,
+              "sha256": "81deb2f600e69fa39dafecfce74ee3a0992b9a349606f70c605d72c76b263b6a",
+              "size": 3952
+            },
+            "payload": {
+              "address": "0x790000",
+              "offset": 3477504,
+              "size": 65536
+            },
+            "profile": {
+              "path": "config/event-subtitles/best.json",
+              "sha256": "cfa3394eb37bf4111c497c9bbc4534862841a0677f6556726be9a15f12f0744a"
+            },
+            "source_files": {
+              "tools/event_subtitles/apply.py": "dfbf1fd4f39e059f1db97eaa3e0dee12596eb36b3ea3cbbd7506b4cd69a52b06",
+              "tools/event_subtitles/feedback.S": "5f6cf9b088e8c3d7b631f6e4536080f4235f62e0c4ee600fcad3deeb71156b9e",
+              "tools/event_subtitles/native.py": "0fcd9637006c61edb58942fb9d6b65c672396064c1dc3b2491a13bac47e74fdd",
+              "tools/event_subtitles/runtime.S": "f2885675e5252acd127869d63cba4f7766e87ee23162f8294f75c74f76c3e59a"
+            },
+            "subtitles": [
+              {
+                "chunk": 256,
+                "decoded_sha256": "b0f5cf39ebf9ed88dde4940ff5a8fb1aad58bb82ca63760b201edb0cc3ce67d9",
+                "effect": 255
+              },
+              {
+                "chunk": 257,
+                "decoded_sha256": "b1fa835a56c9e4d16d32895fbdd07c587a5687f8ff2cfcf10e5f6418086c9518",
+                "effect": 256
+              },
+              {
+                "chunk": 258,
+                "decoded_sha256": "bf45123a075f11c0419dc5597b20f78d678c9228eedf55bbf8dc7c008ed8c7c1",
+                "effect": 257
+              },
+              {
+                "chunk": 259,
+                "decoded_sha256": "4696e3800ef70a7748c3fdedb8ddecea9808aaa8b2aa0bcaf7ded345b5e427e3",
+                "effect": 258
+              },
+              {
+                "chunk": 260,
+                "decoded_sha256": "fcb133333864abf0ad09526f81e7b7eee351495635e1f8b8515a6b988d64174c",
+                "effect": 259
+              },
+              {
+                "chunk": 265,
+                "decoded_sha256": "6896016dfa5323b14b00b02d314ce1903a8827abfa26f28565aade1fe525dd87",
+                "effect": 264
+              },
+              {
+                "chunk": 266,
+                "decoded_sha256": "08bf9b2dd96eb8ecd1f86ff41095c674649ed488cc5cda49f8461cfeb4a9e728",
+                "effect": 265
+              },
+              {
+                "chunk": 267,
+                "decoded_sha256": "056ea5e19aa46b89cdeff62ee173d2cc26538ee600a92fea906eebb5bbf179d9",
+                "effect": 266
+              },
+              {
+                "chunk": 268,
+                "decoded_sha256": "609248cc058808fe15e322d51af29235775e528d56bb135557bbd16cf1489289",
+                "effect": 267
+              },
+              {
+                "chunk": 270,
+                "decoded_sha256": "b75c8ef500f0e351c916415451ae782a220c945c8ff8f4b151c08ea493f1cd6c",
+                "effect": 269
+              },
+              {
+                "chunk": 274,
+                "decoded_sha256": "cd5cf04b43c5fe699d971776ebc268e433837dba9ae94e9d70dd9d9a25aa771a",
+                "effect": 273
+              },
+              {
+                "chunk": 283,
+                "decoded_sha256": "2f18071aac51d2e1e390722c6c919777815d0ff1fc7bb884cf050b942f67373e",
+                "effect": 282
+              }
+            ],
+            "veff": {
+              "bytes": 36890512,
+              "edited_chunks": [],
+              "offsets": [
+                0,
+                49936,
+                51056,
+                57584,
+                70800,
+                84016,
+                97232,
+                112592,
+                117824,
+                125600,
+                137920,
+                154384,
+                167904,
+                178624,
+                191920,
+                195360,
+                198784,
+                201680,
+                203296,
+                203408,
+                203520,
+                241248,
+                305024,
+                364032,
+                423952,
+                480720,
+                547984,
+                615232,
+                671632,
+                734368,
+                797120,
+                853344,
+                909376,
+                965424,
+                1014688,
+                1066208,
+                1113408,
+                1160176,
+                1206672,
+                1253440,
+                1308336,
+                1338560,
+                1384512,
+                1434512,
+                1484512,
+                1537952,
+                1590400,
+                1646448,
+                1709264,
+                1768656,
+                1831568,
+                1906688,
+                1944416,
+                1948272,
+                1952208,
+                1958448,
+                1961664,
+                1967904,
+                1973408,
+                1977952,
+                1985504,
+                1994832,
+                2004352,
+                2013024,
+                2020464,
+                2027904,
+                2038000,
+                2048096,
+                2068784,
+                2072624,
+                2082320,
+                2090512,
+                2098704,
+                2106896,
+                2110016,
+                2115792,
+                2120320,
+                2127232,
+                2137200,
+                2154112,
+                2163792,
+                2174160,
+                2187536,
+                2213520,
+                2218176,
+                2226368,
+                2238544,
+                2251232,
+                2312304,
+                2400800,
+                2489376,
+                2576176,
+                2662720,
+                2729872,
+                2797184,
+                2864432,
+                2931680,
+                3050224,
+                3169248,
+                3288272,
+                3406816,
+                3590000,
+                3773184,
+                3956368,
+                4139552,
+                4258208,
+                4376864,
+                4495520,
+                4614176,
+                4732256,
+                4850800,
+                4969344,
+                5087424,
+                5205600,
+                5323776,
+                5441952,
+                5560128,
+                5609696,
+                5659152,
+                5708528,
+                5757824,
+                5816544,
+                5875136,
+                5933712,
+                5992176,
+                6173664,
+                6355216,
+                6530512,
+                6704816,
+                6816608,
+                6938432,
+                7060048,
+                7181872,
+                7303536,
+                7454176,
+                7604624,
+                7755536,
+                7906304,
+                8054992,
+                8203280,
+                8351888,
+                8500736,
+                8560128,
+                8619488,
+                8678912,
+                8738288,
+                8759568,
+                8780848,
+                8802080,
+                8823312,
+                8897008,
+                8977616,
+                9058256,
+                9138864,
+                9219456,
+                9349840,
+                9481264,
+                9612976,
+                9743856,
+                9845952,
+                9948480,
+                10050336,
+                10153296,
+                10270576,
+                10387856,
+                10505216,
+                10622608,
+                10687344,
+                10748720,
+                10809760,
+                10877040,
+                11019216,
+                11082112,
+                11144784,
+                11207472,
+                11270256,
+                11473104,
+                11675952,
+                11878800,
+                12081632,
+                12236224,
+                12391264,
+                12544912,
+                12698528,
+                12917344,
+                13136112,
+                13354704,
+                13573120,
+                13664160,
+                13792160,
+                14079584,
+                14367040,
+                14655344,
+                14943680,
+                15157360,
+                15500240,
+                15843152,
+                16186384,
+                16529632,
+                16813120,
+                16969328,
+                17125488,
+                17282128,
+                17438720,
+                17501712,
+                17598144,
+                17678320,
+                17853360,
+                18013104,
+                18144400,
+                18271984,
+                18399376,
+                18531584,
+                18675824,
+                18819840,
+                18969120,
+                19109152,
+                19254496,
+                19399696,
+                19556816,
+                19719760,
+                19882416,
+                20040704,
+                20215904,
+                20335040,
+                20434368,
+                20533744,
+                20633040,
+                20732384,
+                20831728,
+                20930912,
+                21030112,
+                21129456,
+                21228736,
+                21327920,
+                21429328,
+                21532672,
+                21740160,
+                21767424,
+                22198512,
+                22585168,
+                22644816,
+                22792928,
+                23077264,
+                23228928,
+                23354880,
+                23747504,
+                24028368,
+                24150384,
+                24240224,
+                24404864,
+                24433280,
+                24526080,
+                24573328,
+                24771248,
+                24818112,
+                24857472,
+                25124400,
+                25868144,
+                26287952,
+                26703824,
+                27153520,
+                27662320,
+                27755120,
+                27817392,
+                28237968,
+                28843872,
+                29276592,
+                29864016,
+                30091968,
+                30401184,
+                30624688,
+                30626864,
+                30668672,
+                30702032,
+                30952304,
+                31288016,
+                31346096,
+                31392336,
+                31428736,
+                31468256,
+                31593856,
+                31865760,
+                32034928,
+                32326624,
+                32379488,
+                32494160,
+                32611696,
+                32714192,
+                32908064,
+                33303424,
+                33734272,
+                34337648,
+                34615648,
+                34893312,
+                35171024,
+                35448720,
+                35477840,
+                35509584,
+                36237904,
+                36678688,
+                36890512
+              ],
+              "source_bytes": 36890512,
+              "unmodified_effect_chunks_preserved": true
+            },
+            "veff_sha256": "66f8a4d02d54d2d0f609f42ce7964cccc0e25aa5d51ecad8950a88fce99914f4"
+          },
+          "untouched_base_bytes": {
+            "base_bytes": 3755081728,
+            "compared_bytes": 3755068368,
+            "final_sha256": "c40b3b2132905469d3849d445985b7af3648efc6a0f8731ad3fef8f75222b9a7",
+            "sha256": "79dbc4589f86a82158cff18cf9dd5825f28df02c0f62817011f92a37eed41667",
+            "spans": [
+              [
+                32848,
+                32856
+              ],
+              [
+                34896,
+                34904
+              ],
+              [
+                69632,
+                71680
+              ],
+              [
+                102400,
+                104448
+              ],
+              [
+                131072,
+                133120
+              ],
+              [
+                535430,
+                535446
+              ],
+              [
+                553058,
+                553074
+              ],
+              [
+                622592,
+                624640
+              ],
+              [
+                651264,
+                653312
+              ],
+              [
+                921600,
+                924672
+              ]
+            ]
+          }
+        },
+        "gunleon_sprite": {
+          "allocation_bytes": 701376,
+          "changed_decoded_bytes": 12,
+          "chunk": 616,
+          "decoded_sha256": "bfed4ec7e78491d7993a3d197cc076ffb10408d979337ccef0f4c2920cae15c7",
+          "keyframe_offsets": [
+            77274,
+            376078,
+            458374,
+            486546
+          ],
+          "member": "BTL/TWP.BIN",
+          "packed_bytes": 592711,
+          "verification": {
+            "after_sha256": "95f61064d9bd4a2702f31e7f8171be708e519fda68c606c784d08f23660f3dde",
+            "bytes": 3795340352,
+            "sha256": "e9f6e0890ba09fb25123d52374718d1c52c4b3bdf0a46d974fda13babb89a165"
+          }
+        },
+        "input_digest": "db09e26f3fc4f4f67d15500400739890936d8f4c3edd3a1fcf701b315b09b606",
+        "output": {
+          "path": "build/iso/test/integrated-best-zh-hant-hk.iso",
+          "sha256": "95f61064d9bd4a2702f31e7f8171be708e519fda68c606c784d08f23660f3dde",
+          "size": 3796041728
+        },
+        "readback": {
+          "path": "build/editions/zh-release-best/44265d52d9bacc0e82f62590b711692229e15a5b14b7eecab97d76743d751299/project/work/build/best-current/iso-readback.json",
+          "sha256": "9ab9e31388cf13414c7d3628ce139363d484a7f594e88d0b109557c724ee381e",
+          "stage_count": 205,
+          "translation_entry_count": 84338
+        },
+        "runtime": "not_tested",
+        "schema_version": 1,
+        "shared_frontend": {
+          "edition": "original",
+          "input_digest": "db09e26f3fc4f4f67d15500400739890936d8f4c3edd3a1fcf701b315b09b606",
+          "iso_sha256": "70cc2079416e1cf9d2844bd82ba4902e4772f6e55025958a807aaf7806121a84",
+          "readback_sha256": "f3f24b60bf71436aff61c46bc61696190c9fbeb227f802ad2532d76434204892"
+        },
+        "skip_enabled": true,
+        "source_head": "f1fc11d56b663c4b7eab49877201988fedcb3fa0",
+        "source_iso_sha256": "950e2759d0d7482387d97d6df31325d9e352097a23e0bb4724073d1538d8cf77",
+        "status": "edition_iso_static_validated_runtime_pending",
+        "typography": {
+          "input": {
+            "path": "build/iso/zh-release-best/current-best-captioned.iso",
+            "sha256": "c40b3b2132905469d3849d445985b7af3648efc6a0f8731ad3fef8f75222b9a7",
+            "size": 3796041728
+          },
+          "verification": {
+            "edition": "best",
+            "executable_sha256": "0d900e3632e06584d05f7d28792bdff27effb4adf1288bcd98e92289b0214be3",
+            "member": "SLPS_732.70",
+            "member_lba": 1833536,
+            "member_size": 3543040,
+            "metrics_sha256": "4b31858d9e09bd78a4285ed47f942fc09f5f9b2af4bb9faa2d7a9298fcaba0ed",
+            "output_sha256": "0302d86918aeba1f0cc7b2dbcd85d3baae6794731d335419821c3d325c70731d",
+            "outside_executable_bytes_compared": 3792498688,
+            "payload": {
+              "base": 7906816,
+              "battle_select_titles": {
+                "config_sha256": "3a0ea20e54fd27465144f5757df800d8f6cf18a441fb5f68b2debdb6d725bc2b",
+                "labels": [
+                  "选择阵型",
+                  "排列队员",
+                  "选择机体",
+                  "选择机师"
+                ]
+              },
+              "codeBytes": 5976,
+              "edition": "best",
+              "fontSha256": "446f97ddef48f36c60549443e78045b0e21fb9d375325fe260205d71c1fb9ea1",
+              "metricsSchema": 7,
+              "patches": [
+                {
+                  "address": 1288592,
+                  "after": "ef2d1e0800000000",
+                  "before": "0070013c62002294"
+                },
+                {
+                  "address": 1286800,
+                  "after": "742e1e0800000000",
+                  "before": "a0ffbd274700013c"
+                },
+                {
+                  "address": 1284864,
+                  "after": "a52e1e0800000000",
+                  "before": "b0ffbd272d100000"
+                },
+                {
+                  "address": 2234804,
+                  "after": "d62e1e0c",
+                  "before": "4c85060c"
+                },
+                {
+                  "address": 2234856,
+                  "after": "e22e1e0c00000000",
+                  "before": "0200022621904202"
+                },
+                {
+                  "address": 2234876,
+                  "after": "4700013c40eb23842da06000",
+                  "before": "422002001818640021a08302"
+                },
+                {
+                  "address": 1291112,
+                  "after": "292f1e0800000000",
+                  "before": "080084241c00e880"
+                },
+                {
+                  "address": 1290052,
+                  "after": "3e2f1e0800000000",
+                  "before": "1c00e88008008424"
+                },
+                {
+                  "address": 1289048,
+                  "after": "102f1e0800000000",
+                  "before": "2400238e140003ae"
+                },
+                {
+                  "address": 1284984,
+                  "after": "be2d1e0800000000",
+                  "before": "00008b9062006011"
+                }
+              ],
+              "payloadBytes": 10496,
+              "payloadSha256": "72c9aa79690595afd085f46bccd1cade2c309131b83731fe595588da356e878f",
+              "reservation": {
+                "base": 7906816,
+                "capacity": 10496,
+                "edition": "best",
+                "elfSizeUnchanged": true,
+                "fileOffset": 3464960,
+                "headerSlot": 208,
+                "heapUnchanged": true,
+                "nonloadedSectionMetadataRemoved": true,
+                "payloadBytes": 10496,
+                "resultSha256": "e8b99ad0d83a6bf7ce2d531dcfb2e406a74d768c419ee57a63e57153142c6e22",
+                "runtimeVerified": false,
+                "sourceSha256": "61ed073642cd2d12f0f62e735492f3d1e1d212b0dd721113d3e5c9983577c028"
+              },
+              "resultSha256": "0d900e3632e06584d05f7d28792bdff27effb4adf1288bcd98e92289b0214be3",
+              "routes": [
+                {
+                  "name": "story",
+                  "scene": "story"
+                },
+                {
+                  "name": "sp_story_map",
+                  "scene": "sp_story_map"
+                },
+                {
+                  "name": "battle",
+                  "scene": "battle"
+                },
+                {
+                  "name": "main_flow",
+                  "scene": "main_flow"
+                },
+                {
+                  "name": "main_scroll",
+                  "scene": "main_scroll"
+                },
+                {
+                  "name": "library_robot",
+                  "scene": "library_robot"
+                },
+                {
+                  "name": "keyword_list",
+                  "scene": "keyword_list"
+                },
+                {
+                  "name": "weapon",
+                  "scene": "weapon"
+                },
+                {
+                  "name": "weapon_main",
+                  "scene": "weapon_main"
+                }
+              ],
+              "sceneDispatch": true,
+              "scope": "Native-entry bounded scene geometry dispatch",
+              "sections": [
+                {
+                  "address": 7906816,
+                  "name": "native_draw",
+                  "size": 16
+                },
+                {
+                  "address": 7906832,
+                  "name": "native_measure",
+                  "size": 28
+                },
+                {
+                  "address": 7906860,
+                  "name": "story_metrics",
+                  "size": 162
+                },
+                {
+                  "address": 7907024,
+                  "name": "story_cjk",
+                  "size": 114
+                },
+                {
+                  "address": 7907140,
+                  "name": "story_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7907148,
+                  "name": "sp_story_map_cjk",
+                  "size": 114
+                },
+                {
+                  "address": 7907264,
+                  "name": "sp_story_map_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7907272,
+                  "name": "battle_cjk",
+                  "size": 102
+                },
+                {
+                  "address": 7907376,
+                  "name": "battle_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7907384,
+                  "name": "main_flow_metrics",
+                  "size": 162
+                },
+                {
+                  "address": 7907548,
+                  "name": "main_flow_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7907656,
+                  "name": "main_flow_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7907664,
+                  "name": "main_scroll_metrics",
+                  "size": 162
+                },
+                {
+                  "address": 7907828,
+                  "name": "main_scroll_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7907936,
+                  "name": "main_scroll_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7907944,
+                  "name": "library_robot_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7907952,
+                  "name": "keyword_list_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7908060,
+                  "name": "keyword_list_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7908068,
+                  "name": "weapon_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7908076,
+                  "name": "weapon_main_cjk",
+                  "size": 108
+                },
+                {
+                  "address": 7908184,
+                  "name": "weapon_main_geometry",
+                  "size": 5
+                },
+                {
+                  "address": 7908192,
+                  "name": "metric_selection",
+                  "size": 1716
+                },
+                {
+                  "address": 7909908,
+                  "name": "shared_draw",
+                  "size": 492
+                },
+                {
+                  "address": 7910400,
+                  "name": "shared_measure",
+                  "size": 292
+                },
+                {
+                  "address": 7910692,
+                  "name": "scene_descriptors",
+                  "size": 240
+                },
+                {
+                  "address": 7910932,
+                  "name": "draw_routes",
+                  "size": 228
+                },
+                {
+                  "address": 7911160,
+                  "name": "measure_routes",
+                  "size": 184
+                },
+                {
+                  "address": 7911344,
+                  "name": "display_options",
+                  "size": 12
+                },
+                {
+                  "address": 7911356,
+                  "name": "glyph_bank",
+                  "size": 532
+                },
+                {
+                  "address": 7911888,
+                  "name": "draw_source",
+                  "size": 196
+                },
+                {
+                  "address": 7912084,
+                  "name": "measure_source",
+                  "size": 196
+                },
+                {
+                  "address": 7912280,
+                  "name": "underline_copy",
+                  "size": 48
+                },
+                {
+                  "address": 7912328,
+                  "name": "underline_restore",
+                  "size": 40
+                },
+                {
+                  "address": 7912368,
+                  "name": "underline_dispatch",
+                  "size": 144
+                },
+                {
+                  "address": 7912512,
+                  "name": "draw_entry",
+                  "size": 100
+                },
+                {
+                  "address": 7912612,
+                  "name": "sprite_dash_uv",
+                  "size": 84
+                },
+                {
+                  "address": 7912696,
+                  "name": "outline_dash_uv",
+                  "size": 96
+                },
+                {
+                  "address": 7916736,
+                  "name": "baseline_sidecar",
+                  "size": 512
+                },
+                {
+                  "address": 7917248,
+                  "name": "selector_globals",
+                  "size": 64
+                }
+              ],
+              "sharedSelection": true,
+              "text_atlas_exhaustion": {
+                "address": "0x13aa34",
+                "after": "5e000010",
+                "before": "2d106002",
+                "capacity_changed": false,
+                "file_offset": 246964,
+                "target": "0x13abb0"
+              }
+            },
+            "runtime": "not_tested",
+            "schema_version": 1,
+            "size": 3796041728,
+            "source_sha256": "c40b3b2132905469d3849d445985b7af3648efc6a0f8731ad3fef8f75222b9a7"
+          }
+        },
+        "version": "v0.5.3",
+        "workspace": "build/editions/zh-release-best/44265d52d9bacc0e82f62590b711692229e15a5b14b7eecab97d76743d751299/project"
+      }
+    ],
+    "runtime": "not_tested",
+    "schema_version": 1,
+    "shared_js_layout": {
+      "engine_version": "1.1.0",
+      "inputs": {
+        "shared_js_cli": {
+          "path": "shared/text-layout/cli.mjs",
+          "sha256": "f0ad52f68338a3c70f4a2b997085385f2ba089da5ccc6984824fdce5bd3a8f52",
+          "size": 563
+        },
+        "shared_js_cli_handler": {
+          "path": "shared/text-layout/cli-handler.mjs",
+          "sha256": "557096b00d7030231da4c0e3aaea2caa50f309c00522902b2e742969ae366be1",
+          "size": 242
+        },
+        "shared_js_contracts": {
+          "path": "shared/text-layout/contracts.mjs",
+          "sha256": "c8f2aead459b38315a7175d313757e7df3adf30106732c1d072a870b6abefc8f",
+          "size": 282018
+        },
+        "shared_js_engine": {
+          "path": "shared/text-layout/engine.mjs",
+          "sha256": "26581ced61c8c069648250042a119142a7a407f3948713cb9508e88ce9cd9145",
+          "size": 41426
+        },
+        "shared_js_proportional_metrics": {
+          "path": "shared/text-layout/proportional-metrics.mjs",
+          "sha256": "4b31858d9e09bd78a4285ed47f942fc09f5f9b2af4bb9faa2d7a9298fcaba0ed",
+          "size": 133439
+        },
+        "shared_js_proportional_selection": {
+          "path": "shared/text-layout/proportional-selection.mjs",
+          "sha256": "cd2bfa5f06afebd1b37451755d7dcbae2c7955cb11a40d2535e3737e8b77f343",
+          "size": 2213
+        },
+        "shared_js_story_ink": {
+          "path": "shared/text-layout/story-ink.mjs",
+          "sha256": "78a91f9ea4ff4ffae26959b0d53d87419e560c42bfd47bc6f70747b7e51a5160",
+          "size": 3421
+        },
+        "shared_js_story_ink_data": {
+          "path": "shared/text-layout/story-ink-data.mjs",
+          "sha256": "e7b5ba6164aad0811bc68befabad51ec2a390d7667dc42de6cdd0ec3d0abb116",
+          "size": 178796
+        }
+      },
+      "scenes": 10
+    },
+    "status": "requested_editions_static_validated_runtime_pending",
+    "timing": {
+      "editions": {
+        "best": {
+          "mode": "build",
+          "phases": {
+            "event-subtitles": {
+              "returncode": 0,
+              "seconds": 4.044
+            },
+            "native-components-and-iso": {
+              "returncode": 0,
+              "seconds": 12.146
+            },
+            "prepare": {
+              "returncode": 0,
+              "seconds": 1.068
+            },
+            "proof-binding": {
+              "returncode": 0,
+              "seconds": 1.607
+            },
+            "skip-verify": {
+              "returncode": 0,
+              "seconds": 0.046
+            },
+            "sprite-repair-and-publish": {
+              "returncode": 0,
+              "seconds": 3.79
+            },
+            "typography": {
+              "returncode": 0,
+              "seconds": 3.722
+            }
+          },
+          "seconds": 26.431
+        },
+        "original": {
+          "mode": "build",
+          "phases": {
+            "codec": {
+              "returncode": 0,
+              "seconds": 0.129
+            },
+            "components": {
+              "returncode": 0,
+              "seconds": 28.722
+            },
+            "event-subtitles": {
+              "returncode": 0,
+              "seconds": 9.221
+            },
+            "fonts": {
+              "returncode": 0,
+              "seconds": 0.087
+            },
+            "iso": {
+              "returncode": 0,
+              "seconds": 2.05
+            },
+            "iso-toolchain": {
+              "returncode": 0,
+              "seconds": 0.197
+            },
+            "prepare": {
+              "returncode": 0,
+              "seconds": 2.453
+            },
+            "proof-binding": {
+              "returncode": 0,
+              "seconds": 0.426
+            },
+            "readback": {
+              "returncode": 0,
+              "seconds": 8.793
+            },
+            "skip-verify": {
+              "returncode": 0,
+              "seconds": 0.046
+            },
+            "sprite-repair-and-publish": {
+              "returncode": 0,
+              "seconds": 4.384
+            },
+            "typography": {
+              "returncode": 0,
+              "seconds": 4.288
+            }
+          },
+          "seconds": 52.569
+        }
+      },
+      "finished_at": "2026-12-31T10:31:51.346586+00:00",
+      "preflight_and_snapshot_seconds": 2.179,
+      "started_at": "2026-12-31T10:30:37.156146+00:00",
+      "total_seconds": 74.19
+    },
+    "version": "v0.5.3"
+  },
+  "verification": {
+    "both_editions": true,
+    "input_digest": "db09e26f3fc4f4f67d15500400739890936d8f4c3edd3a1fcf701b315b09b606",
+    "runtime": "not_tested",
+    "scope": "input snapshot and existing semantic-readback receipts bound to actual ISO bytes",
+    "status": "edition_batch_receipt_integrity_passed",
+    "verified_editions": [
+      "original",
+      "best"
+    ]
+  }
+}

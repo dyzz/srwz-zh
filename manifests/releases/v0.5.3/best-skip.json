@@ -1,0 +1,173 @@
+{
+  "hk": {
+    "sha256": "49b766a9afa2d97fe03baac4774eaa9dc6533c5393d3a3a163c8a58d8cd0e4ce",
+    "skip": {
+      "all_replacements_exact": true,
+      "already_applied": true,
+      "cave_file_offset": "0x2F7B00",
+      "cave_preimage_all_zero": false,
+      "cave_size": 2048,
+      "cave_virtual_address": "0x3F6000",
+      "changed_byte_count": 0,
+      "configuration_matches_before": true,
+      "edition": "best",
+      "enabled": true,
+      "executable_size_preserved": true,
+      "hook_sha256": "938e260abd991e2df4e49b1099f2f3737424bd36f9e1db293bf8e656396a6639",
+      "hook_size": 1728,
+      "member": "SLPS_732.70",
+      "native_resource_waits_preserved": true,
+      "native_result_processing_preserved": true,
+      "patches": [
+        {
+          "file_offset": "0x1E5CC4",
+          "id": "battle_step_world_call",
+          "kind": "jal",
+          "original_instruction_hex": "a0210c0c",
+          "replacement_instruction_hex": "00d80f0c",
+          "state_before": "applied",
+          "surface": "battle step world call",
+          "virtual_address": "0x2E41C4"
+        },
+        {
+          "file_offset": "0x1EDDE0",
+          "id": "queue_append_prologue_0",
+          "kind": "j",
+          "original_instruction_hex": "20038290",
+          "replacement_instruction_hex": "40d90f08",
+          "state_before": "applied",
+          "surface": "queue append prologue 0",
+          "virtual_address": "0x2EC2E0"
+        },
+        {
+          "file_offset": "0x1EDDE4",
+          "id": "queue_append_prologue_1",
+          "kind": "nop",
+          "original_instruction_hex": "c0100200",
+          "replacement_instruction_hex": "00000000",
+          "state_before": "applied",
+          "surface": "queue append prologue 1",
+          "virtual_address": "0x2EC2E4"
+        }
+      ],
+      "policy": "square_skips_battle_animation_via_native_tail",
+      "site_count": 3,
+      "state_marker": "0x4E540005",
+      "world_steps_per_frame": 1
+    }
+  },
+  "sc": {
+    "sha256": "dfd7ca3c59270c62bed3115bbcbc15b85450a2c09929c0792e61263e5c5c8b2b",
+    "skip": {
+      "all_replacements_exact": true,
+      "already_applied": true,
+      "cave_file_offset": "0x2F7B00",
+      "cave_preimage_all_zero": false,
+      "cave_size": 2048,
+      "cave_virtual_address": "0x3F6000",
+      "changed_byte_count": 0,
+      "configuration_matches_before": true,
+      "edition": "best",
+      "enabled": true,
+      "executable_size_preserved": true,
+      "hook_sha256": "938e260abd991e2df4e49b1099f2f3737424bd36f9e1db293bf8e656396a6639",
+      "hook_size": 1728,
+      "member": "SLPS_732.70",
+      "native_resource_waits_preserved": true,
+      "native_result_processing_preserved": true,
+      "patches": [
+        {
+          "file_offset": "0x1E5CC4",
+          "id": "battle_step_world_call",
+          "kind": "jal",
+          "original_instruction_hex": "a0210c0c",
+          "replacement_instruction_hex": "00d80f0c",
+          "state_before": "applied",
+          "surface": "battle step world call",
+          "virtual_address": "0x2E41C4"
+        },
+        {
+          "file_offset": "0x1EDDE0",
+          "id": "queue_append_prologue_0",
+          "kind": "j",
+          "original_instruction_hex": "20038290",
+          "replacement_instruction_hex": "40d90f08",
+          "state_before": "applied",
+          "surface": "queue append prologue 0",
+          "virtual_address": "0x2EC2E0"
+        },
+        {
+          "file_offset": "0x1EDDE4",
+          "id": "queue_append_prologue_1",
+          "kind": "nop",
+          "original_instruction_hex": "c0100200",
+          "replacement_instruction_hex": "00000000",
+          "state_before": "applied",
+          "surface": "queue append prologue 1",
+          "virtual_address": "0x2EC2E4"
+        }
+      ],
+      "policy": "square_skips_battle_animation_via_native_tail",
+      "site_count": 3,
+      "state_marker": "0x4E540005",
+      "world_steps_per_frame": 1
+    }
+  },
+  "tw": {
+    "sha256": "fe8542970f7cececccaa5223f5be8ba7eab05266a8a06d4530e6497f2398ed4a",
+    "skip": {
+      "all_replacements_exact": true,
+      "already_applied": true,
+      "cave_file_offset": "0x2F7B00",
+      "cave_preimage_all_zero": false,
+      "cave_size": 2048,
+      "cave_virtual_address": "0x3F6000",
+      "changed_byte_count": 0,
+      "configuration_matches_before": true,
+      "edition": "best",
+      "enabled": true,
+      "executable_size_preserved": true,
+      "hook_sha256": "938e260abd991e2df4e49b1099f2f3737424bd36f9e1db293bf8e656396a6639",
+      "hook_size": 1728,
+      "member": "SLPS_732.70",
+      "native_resource_waits_preserved": true,
+      "native_result_processing_preserved": true,
+      "patches": [
+        {
+          "file_offset": "0x1E5CC4",
+          "id": "battle_step_world_call",
+          "kind": "jal",
+          "original_instruction_hex": "a0210c0c",
+          "replacement_instruction_hex": "00d80f0c",
+          "state_before": "applied",
+          "surface": "battle step world call",
+          "virtual_address": "0x2E41C4"
+        },
+        {
+          "file_offset": "0x1EDDE0",
+          "id": "queue_append_prologue_0",
+          "kind": "j",
+          "original_instruction_hex": "20038290",
+          "replacement_instruction_hex": "40d90f08",
+          "state_before": "applied",
+          "surface": "queue append prologue 0",
+          "virtual_address": "0x2EC2E0"
+        },
+        {
+          "file_offset": "0x1EDDE4",
+          "id": "queue_append_prologue_1",
+          "kind": "nop",
+          "original_instruction_hex": "c0100200",
+          "replacement_instruction_hex": "00000000",
+          "state_before": "applied",
+          "surface": "queue append prologue 1",
+          "virtual_address": "0x2EC2E4"
+        }
+      ],
+      "policy": "square_skips_battle_animation_via_native_tail",
+      "site_count": 3,
+      "state_marker": "0x4E540005",
+      "world_steps_per_frame": 1
+    }
+  }
+}

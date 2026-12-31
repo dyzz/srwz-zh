@@ -1,0 +1,507 @@
+{
+  "builtin_cheats": {
+    "address": 9170944,
+    "hooks": {
+      "0x1427c4": "1dfc220c",
+      "0x142a0c": "03fc220c",
+      "0x1444b4": "9cfd220c",
+      "0x259bb8": "c6fd220800000000",
+      "0x259c50": "fcfd220800000000",
+      "0x259d50": "cefd220800000000",
+      "0x25a048": "04fe220800000000",
+      "0x27cf40": "21fe220800000000",
+      "0x2876dc": "0bfe220800000000",
+      "0x287788": "13fe220800000000",
+      "0x288dd4": "1afe220800000000",
+      "0x290194": "d7fd220800000000",
+      "0x37de38": "32fd220c",
+      "0x37ded4": "49fd220c",
+      "0x3836c4": "e6fd220800000000",
+      "0x3a4f9c": "f1fd220800000000"
+    },
+    "language_imports": [
+      8508720,
+      8506964,
+      8507164
+    ],
+    "sha256": "c25e1040dcadfc8081e92a82a4f7bfc510e4b0965bb353879158cacbb98f3f2b",
+    "size": 2944
+  },
+  "copied_members": {
+    "AID_DATA/AIDDATA.BIN": {
+      "sc_bytes": 79488848,
+      "tc_bytes": 79485920,
+      "tc_lba": 1913435,
+      "tc_sectors": 38812
+    },
+    "BTL/OP.BIN": {
+      "sc_bytes": 798496,
+      "tc_bytes": 798496,
+      "tc_lba": 1781379,
+      "tc_sectors": 390
+    },
+    "BTL/SRVC.BIN": {
+      "sc_bytes": 3420320,
+      "tc_bytes": 3420320,
+      "tc_lba": 1781769,
+      "tc_sectors": 1671
+    },
+    "BTL/ST.BIN": {
+      "sc_bytes": 489984,
+      "tc_bytes": 489984,
+      "tc_lba": 1783440,
+      "tc_sectors": 240
+    },
+    "BTL/TRICMN.BIN": {
+      "sc_bytes": 677456,
+      "tc_bytes": 677456,
+      "tc_lba": 1783680,
+      "tc_sectors": 331
+    },
+    "DATA/COMPDATA.BN": {
+      "sc_bytes": 177467,
+      "tc_bytes": 177467,
+      "tc_lba": 1784011,
+      "tc_sectors": 87
+    },
+    "DATA/HSFC.BIN": {
+      "sc_bytes": 876768,
+      "tc_bytes": 876768,
+      "tc_lba": 1784098,
+      "tc_sectors": 429
+    },
+    "DATA/MTVZKNKW.BIN": {
+      "sc_bytes": 29936,
+      "tc_bytes": 29936,
+      "tc_lba": 1784527,
+      "tc_sectors": 15
+    },
+    "DATA/MTVZKNPT.BIN": {
+      "sc_bytes": 294592,
+      "tc_bytes": 294592,
+      "tc_lba": 1784542,
+      "tc_sectors": 144
+    },
+    "DATA/MTVZKNRT.BIN": {
+      "sc_bytes": 189760,
+      "tc_bytes": 189760,
+      "tc_lba": 1784686,
+      "tc_sectors": 93
+    },
+    "DATA/MTZSPROS.BIN": {
+      "sc_bytes": 6592,
+      "tc_bytes": 6592,
+      "tc_lba": 1784779,
+      "tc_sectors": 4
+    },
+    "DATA/NISVDATA.BIN": {
+      "sc_bytes": 654784,
+      "tc_bytes": 654784,
+      "tc_lba": 1784783,
+      "tc_sectors": 320
+    },
+    "DATA/STAGE.BIN": {
+      "sc_bytes": 527552,
+      "tc_bytes": 527552,
+      "tc_lba": 1785103,
+      "tc_sectors": 258
+    },
+    "EFF/VEFF2DX.BIN": {
+      "sc_bytes": 38053520,
+      "tc_bytes": 38053520,
+      "tc_lba": 1785361,
+      "tc_sectors": 18581
+    },
+    "KURODATA/KVMDATA.BIN": {
+      "sc_bytes": 4720512,
+      "tc_bytes": 4720512,
+      "tc_lba": 1803942,
+      "tc_sectors": 2305
+    },
+    "MAP/MAPMODEL.BIN": {
+      "sc_bytes": 39561952,
+      "tc_bytes": 39561952,
+      "tc_lba": 1806247,
+      "tc_sectors": 19318
+    },
+    "MAP/MAPNAME.BIN": {
+      "sc_bytes": 51200,
+      "tc_bytes": 51200,
+      "tc_lba": 1825565,
+      "tc_sectors": 25
+    }
+  },
+  "dmy": [
+    {
+      "bytes": 798496,
+      "item": "BTL/OP.BIN",
+      "lba": 1781379
+    },
+    {
+      "bytes": 3420320,
+      "item": "BTL/SRVC.BIN",
+      "lba": 1781769
+    },
+    {
+      "bytes": 489984,
+      "item": "BTL/ST.BIN",
+      "lba": 1783440
+    },
+    {
+      "bytes": 677456,
+      "item": "BTL/TRICMN.BIN",
+      "lba": 1783680
+    },
+    {
+      "bytes": 177467,
+      "item": "DATA/COMPDATA.BN",
+      "lba": 1784011
+    },
+    {
+      "bytes": 876768,
+      "item": "DATA/HSFC.BIN",
+      "lba": 1784098
+    },
+    {
+      "bytes": 29936,
+      "item": "DATA/MTVZKNKW.BIN",
+      "lba": 1784527
+    },
+    {
+      "bytes": 294592,
+      "item": "DATA/MTVZKNPT.BIN",
+      "lba": 1784542
+    },
+    {
+      "bytes": 189760,
+      "item": "DATA/MTVZKNRT.BIN",
+      "lba": 1784686
+    },
+    {
+      "bytes": 6592,
+      "item": "DATA/MTZSPROS.BIN",
+      "lba": 1784779
+    },
+    {
+      "bytes": 654784,
+      "item": "DATA/NISVDATA.BIN",
+      "lba": 1784783
+    },
+    {
+      "bytes": 527552,
+      "item": "DATA/STAGE.BIN",
+      "lba": 1785103
+    },
+    {
+      "bytes": 38053520,
+      "item": "EFF/VEFF2DX.BIN",
+      "lba": 1785361
+    },
+    {
+      "bytes": 4720512,
+      "item": "KURODATA/KVMDATA.BIN",
+      "lba": 1803942
+    },
+    {
+      "bytes": 39561952,
+      "item": "MAP/MAPMODEL.BIN",
+      "lba": 1806247
+    },
+    {
+      "bytes": 51200,
+      "item": "MAP/MAPNAME.BIN",
+      "lba": 1825565
+    },
+    {
+      "bytes": 798496,
+      "item": "HK BTL/OP.BIN",
+      "lba": 1825590
+    },
+    {
+      "bytes": 3420320,
+      "item": "HK BTL/SRVC.BIN",
+      "lba": 1825980
+    },
+    {
+      "bytes": 489984,
+      "item": "HK BTL/ST.BIN",
+      "lba": 1827651
+    },
+    {
+      "bytes": 177467,
+      "item": "HK DATA/COMPDATA.BN",
+      "lba": 1827891
+    },
+    {
+      "bytes": 876768,
+      "item": "HK DATA/HSFC.BIN",
+      "lba": 1827978
+    },
+    {
+      "bytes": 29936,
+      "item": "HK DATA/MTVZKNKW.BIN",
+      "lba": 1828407
+    },
+    {
+      "bytes": 294592,
+      "item": "HK DATA/MTVZKNPT.BIN",
+      "lba": 1828422
+    },
+    {
+      "bytes": 189760,
+      "item": "HK DATA/MTVZKNRT.BIN",
+      "lba": 1828566
+    },
+    {
+      "bytes": 6592,
+      "item": "HK DATA/MTZSPROS.BIN",
+      "lba": 1828659
+    },
+    {
+      "bytes": 654784,
+      "item": "HK DATA/NISVDATA.BIN",
+      "lba": 1828663
+    },
+    {
+      "bytes": 527552,
+      "item": "HK DATA/STAGE.BIN",
+      "lba": 1828983
+    },
+    {
+      "bytes": 51200,
+      "item": "HK MAP/MAPNAME.BIN",
+      "lba": 1829241
+    },
+    {
+      "bytes": 104024,
+      "item": "patch file",
+      "lba": 1829266
+    },
+    {
+      "bytes": 108220,
+      "item": "HK patch file",
+      "lba": 1829317
+    }
+  ],
+  "dmy_bytes": 122558928,
+  "dmy_used_bytes": 98318336,
+  "edition": "sp",
+  "executable_relocation": {
+    "changes": {
+      "SLPS_259.20": [
+        2172155,
+        4651520
+      ]
+    },
+    "new_size": 4453752832,
+    "old_size": 4448573440
+  },
+  "hk": {
+    "copied_members": {
+      "AID_DATA/AIDDATA.BIN": {
+        "sc_bytes": 79488848,
+        "tc_bytes": 79485920,
+        "tc_lba": 1913435,
+        "tc_sectors": 38812
+      },
+      "BTL/OP.BIN": {
+        "sc_bytes": 798496,
+        "tc_bytes": 798496,
+        "tc_lba": 1825590,
+        "tc_sectors": 390
+      },
+      "BTL/SRVC.BIN": {
+        "sc_bytes": 3420320,
+        "tc_bytes": 3420320,
+        "tc_lba": 1825980,
+        "tc_sectors": 1671
+      },
+      "BTL/ST.BIN": {
+        "sc_bytes": 489984,
+        "tc_bytes": 489984,
+        "tc_lba": 1827651,
+        "tc_sectors": 240
+      },
+      "BTL/TRICMN.BIN": {
+        "sc_bytes": 677456,
+        "tc_bytes": 677456,
+        "tc_lba": 1783680,
+        "tc_sectors": 331
+      },
+      "DATA/COMPDATA.BN": {
+        "sc_bytes": 177467,
+        "tc_bytes": 177467,
+        "tc_lba": 1827891,
+        "tc_sectors": 87
+      },
+      "DATA/HSFC.BIN": {
+        "sc_bytes": 876768,
+        "tc_bytes": 876768,
+        "tc_lba": 1827978,
+        "tc_sectors": 429
+      },
+      "DATA/MTVZKNKW.BIN": {
+        "sc_bytes": 29936,
+        "tc_bytes": 29936,
+        "tc_lba": 1828407,
+        "tc_sectors": 15
+      },
+      "DATA/MTVZKNPT.BIN": {
+        "sc_bytes": 294592,
+        "tc_bytes": 294592,
+        "tc_lba": 1828422,
+        "tc_sectors": 144
+      },
+      "DATA/MTVZKNRT.BIN": {
+        "sc_bytes": 189760,
+        "tc_bytes": 189760,
+        "tc_lba": 1828566,
+        "tc_sectors": 93
+      },
+      "DATA/MTZSPROS.BIN": {
+        "sc_bytes": 6592,
+        "tc_bytes": 6592,
+        "tc_lba": 1828659,
+        "tc_sectors": 4
+      },
+      "DATA/NISVDATA.BIN": {
+        "sc_bytes": 654784,
+        "tc_bytes": 654784,
+        "tc_lba": 1828663,
+        "tc_sectors": 320
+      },
+      "DATA/STAGE.BIN": {
+        "sc_bytes": 527552,
+        "tc_bytes": 527552,
+        "tc_lba": 1828983,
+        "tc_sectors": 258
+      },
+      "EFF/VEFF2DX.BIN": {
+        "sc_bytes": 38053520,
+        "tc_bytes": 38053520,
+        "tc_lba": 1785361,
+        "tc_sectors": 18581
+      },
+      "KURODATA/KVMDATA.BIN": {
+        "sc_bytes": 4720512,
+        "tc_bytes": 4720512,
+        "tc_lba": 1803942,
+        "tc_sectors": 2305
+      },
+      "MAP/MAPMODEL.BIN": {
+        "sc_bytes": 39561952,
+        "tc_bytes": 39561952,
+        "tc_lba": 2052542,
+        "tc_sectors": 19318
+      },
+      "MAP/MAPNAME.BIN": {
+        "sc_bytes": 51200,
+        "tc_bytes": 51200,
+        "tc_lba": 1829241,
+        "tc_sectors": 25
+      }
+    },
+    "hk_exe_sha256": "b3817719ff593010b99c8c94f56a440cfc1769fb86fa2187a3aea390565bf519",
+    "hk_iso": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/work/build/sp-multilang-resources/hk/b5f39b9d5dc401c2f937760dd991d027c2ade23821d7fe50ef8ac0f38bed4b64/inputs-66gp_2rv/work/build/resource-components/final.spview",
+    "identical_members": 44,
+    "patch": {
+      "bytes": 108220,
+      "lba": 1829317,
+      "record_bytes": 77889,
+      "records": 3004,
+      "sectors": 53,
+      "vmap_rows": 18
+    },
+    "vt1": {
+      "bytes": 205402816,
+      "font": {
+        "glyphs": 4992
+      },
+      "lba": 2071860,
+      "redirect": "whole member appended after the image"
+    }
+  },
+  "hook_bytes": 3904,
+  "identical_members": 44,
+  "inputs": {
+    "hk": {
+      "sha256": "3f19d716d815784276e0e8503dcc8e4f1d7d36d4b1c7b1532627fb3cb28eaf48",
+      "size": 3918712832
+    },
+    "sc": {
+      "sha256": "1176a69bcca7a4c197bf25af22155a2f900f33d2575c2b0ab65a2b7706593c6a",
+      "size": 3918714880
+    },
+    "tw": {
+      "sha256": "ab8be43d3d32c179d36e1b977c98fef8b0e86427c390b134289fb63a061f8af9",
+      "size": 3918712832
+    }
+  },
+  "iso": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/build/iso/test/v053-rc30/multilang-sp.iso",
+  "languages": 3,
+  "output": {
+    "sha256": "12403e6a8b7cfa93f59c2241c5bc7646ff882b7f7b2646d00bd234760e81b74e",
+    "size": 4453752832
+  },
+  "patch": {
+    "bytes": 104024,
+    "lba": 1829266,
+    "record_bytes": 73705,
+    "records": 3045,
+    "sectors": 51,
+    "vmap_rows": 18
+  },
+  "resources": {
+    "hk": "work/build/sp-multilang-resources/hk/b5f39b9d5dc401c2f937760dd991d027c2ade23821d7fe50ef8ac0f38bed4b64/inputs-66gp_2rv/work/build/resource-components/final.spview",
+    "sc": "work/build/sp-multilang-resources/sc/f1470cf73156bacc8b1c6c29d25a3f93e886d4e88e49ef6621c50a169bbbe618/inputs-gmvhue28/work/build/resource-components/final.spview",
+    "tw": "work/build/sp-multilang-resources/tw/8bce6ac31f611ea89c5f653cdb3b7d5b8e79c0d6c45a5d30d463156f311a56d7/inputs-ncotf9hl/work/build/resource-components/final.spview"
+  },
+  "sc_exe_sha256": "367422edf5fd102512bbd28578513127a74c236ece876a47c0b7fcb857cdbc92",
+  "sc_iso": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/work/build/sp-multilang-resources/sc/f1470cf73156bacc8b1c6c29d25a3f93e886d4e88e49ef6621c50a169bbbe618/inputs-gmvhue28/work/build/resource-components/final.spview",
+  "source": "Japanese retail SP",
+  "sp_story_subtitles": {
+    "edits": {
+      "0x14451c": {
+        "sha256": "108a71614dc8c7d41eb0d7ec2a63b36f4e3a9892de0349012786e7b91320e1e3",
+        "size": 4
+      },
+      "0x8bea80": {
+        "sha256": "57d33a3feaf240b3ad02cd6b0a7a37c1fbba3552752c857155b16159e0e4293c",
+        "size": 1264
+      }
+    },
+    "lang": 8508720
+  },
+  "tail": [
+    {
+      "bytes": 79485920,
+      "item": "AID_DATA/AIDDATA.BIN",
+      "lba": 1913435
+    },
+    {
+      "bytes": 205402816,
+      "item": "DATA/VT1.BIN",
+      "lba": 1952247
+    },
+    {
+      "bytes": 39561952,
+      "item": "HK MAP/MAPMODEL.BIN",
+      "lba": 2052542
+    },
+    {
+      "bytes": 205402816,
+      "item": "HK DATA/VT1.BIN",
+      "lba": 2071860
+    }
+  ],
+  "tc_exe_sha256": "6a8ac78827464d6fb8e4d807b59644435fc04bf75578ea000853347b2ffcb380",
+  "tc_iso": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/work/build/sp-multilang-resources/tw/8bce6ac31f611ea89c5f653cdb3b7d5b8e79c0d6c45a5d30d463156f311a56d7/inputs-ncotf9hl/work/build/resource-components/final.spview",
+  "vt1": {
+    "bytes": 205402816,
+    "font": {
+      "glyphs": 4992
+    },
+    "lba": 1952247,
+    "redirect": "whole member appended after the image"
+  }
+}
