@@ -1,8 +1,8 @@
 {
   "batch": {
     "candidate": true,
-    "input_digest": "ea951ff377d60f2603f47f516e95a9d73dc5a284d1b9c07689bf6e82ff88f9c5",
-    "input_snapshot": "work/build/shared/ea951ff377d60f2603f47f516e95a9d73dc5a284d1b9c07689bf6e82ff88f9c5/inputs.json",
+    "input_digest": "d555fe95e4a1840015f135a7d3624b14796501c0d059a0226d5715326f572393",
+    "input_snapshot": "work/build/shared/d555fe95e4a1840015f135a7d3624b14796501c0d059a0226d5715326f572393/inputs.json",
     "release_config": "config/release/dual-current.json",
     "requested_editions": [
       "sp"
@@ -70,11 +70,11 @@
           "world_steps_per_frame": 1
         },
         "component_modes": {
-          "frame": "rebuilt",
-          "image-labels": "rebuilt",
-          "srvc": "rebuilt",
-          "stage": "rebuilt",
-          "system": "rebuilt"
+          "frame": "reused",
+          "image-labels": "reused",
+          "srvc": "reused",
+          "stage": "reused",
+          "system": "reused"
         },
         "edition_contract_sha256": "6b9a509967565a206a0c5e2a893cb240bf1fc73475891279408df2afca6f76e7",
         "edition_id": "sp",
@@ -102,20 +102,20 @@
             "sha256": "a64793e8a2454232d56a4012912f7efc297eefd46696580e06f826bb490dfb4c"
           }
         },
-        "input_digest": "ea951ff377d60f2603f47f516e95a9d73dc5a284d1b9c07689bf6e82ff88f9c5",
+        "input_digest": "d555fe95e4a1840015f135a7d3624b14796501c0d059a0226d5715326f572393",
         "output": {
           "path": "build/iso/test/integrated-sp.iso",
           "sha256": "1176a69bcca7a4c197bf25af22155a2f900f33d2575c2b0ab65a2b7706593c6a",
           "size": 3918714880
         },
         "readback": {
-          "path": "build/editions/zh-release-sp/69d83d858eefd2bc614c62dcb5f48efd4efd8344c9273beca51aba6b471b8ebb/project/build/iso/special-disc/sp-current.json",
-          "sha256": "2955780f318bb96f3d20082144fb979f06c6b8434444f056d52e737f787e80b5"
+          "path": "build/editions/zh-release-sp/e0764d0b33184b9d30885bcdf30ce45275d2f87b8ddb5edd8c2b4656ef0b950e/project/build/iso/special-disc/sp-current.json",
+          "sha256": "3f9ba6df1e47d5296d6de07b306089591b696221de0fc71d52fc1386a27f00a2"
         },
         "runtime": "not_tested",
         "schema_version": 1,
         "skip_enabled": true,
-        "source_head": "f1fc11d56b663c4b7eab49877201988fedcb3fa0",
+        "source_head": "16a5108a22f1d948177325797397abf1483e2a85",
         "source_iso_sha256": "c3bd8c1af4e411e5ab2ae2d4be877170b6ab1ea9b51fa62bc0b91a51ba1a2952",
         "status": "edition_iso_static_validated_runtime_pending",
         "typography": {
@@ -487,7 +487,7 @@
           }
         },
         "version": "v0.5.3",
-        "workspace": "build/editions/zh-release-sp/69d83d858eefd2bc614c62dcb5f48efd4efd8344c9273beca51aba6b471b8ebb/project"
+        "workspace": "build/editions/zh-release-sp/e0764d0b33184b9d30885bcdf30ce45275d2f87b8ddb5edd8c2b4656ef0b950e/project"
       }
     ],
     "runtime": "not_tested",
@@ -546,46 +546,46 @@
           "phases": {
             "prepare": {
               "returncode": 0,
-              "seconds": 0.998
+              "seconds": 2.032
             },
             "proof-binding": {
               "returncode": 0,
-              "seconds": 2.446
+              "seconds": 2.702
             },
             "rust-compressor": {
               "returncode": 0,
-              "seconds": 0.312
+              "seconds": 0.483
             },
             "skip-verify": {
               "returncode": 0,
-              "seconds": 0.048
+              "seconds": 0.057
             },
             "sp-full-text": {
               "returncode": 0,
-              "seconds": 41.696
+              "seconds": 39.5
             },
             "sprite-repair-and-publish": {
               "returncode": 0,
-              "seconds": 4.256
+              "seconds": 6.228
             },
             "typography": {
               "returncode": 0,
-              "seconds": 4.436
+              "seconds": 5.83
             }
           },
-          "seconds": 54.255
+          "seconds": 56.912
         }
       },
-      "finished_at": "2026-12-31T10:32:53.759693+00:00",
-      "preflight_and_snapshot_seconds": 1.468,
-      "started_at": "2026-12-31T10:31:54.945015+00:00",
-      "total_seconds": 58.814
+      "finished_at": "2026-12-31T11:02:02.210027+00:00",
+      "preflight_and_snapshot_seconds": 7.908,
+      "started_at": "2026-12-31T11:00:56.507565+00:00",
+      "total_seconds": 65.702
     },
     "version": "v0.5.3"
   },
   "verification": {
     "both_editions": false,
-    "input_digest": "ea951ff377d60f2603f47f516e95a9d73dc5a284d1b9c07689bf6e82ff88f9c5",
+    "input_digest": "d555fe95e4a1840015f135a7d3624b14796501c0d059a0226d5715326f572393",
     "runtime": "not_tested",
     "scope": "input snapshot and existing semantic-readback receipts bound to actual ISO bytes",
     "status": "edition_batch_receipt_integrity_passed",

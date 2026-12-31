@@ -2,15 +2,17 @@
 
 这是《超级机器人大战 Z》PS2 日文版的非官方中文化项目，提供简体中文、台湾繁体和香港繁体。
 
-当前版本为 **v0.5.2.1**，Original（初版）、The Best（廉价版）与 SP 特别盘三版同批更新。
+当前版本为 **v0.5.3**，Original（初版）、The Best（廉价版）与 SP 特别盘三版同批更新。
 每个版本一份补丁，内含全部语言。
-完整内容见 [v0.5.2.1 发布说明](docs/RELEASE_NOTES_V0.5.2.1.md)。
+完整内容见 [v0.5.3 发布说明](docs/RELEASE_NOTES_V0.5.3.md)。
 
 想了解官方原盘改了什么，见 [初版与 The Best 详细差异（面向玩家）](docs/BEST_VERSION_GUIDE.md)，
 一篇看完程序、战斗演出、音库修正，以及剧情、字幕、说明和图鉴的前后差异。
 
 ## 本次更新
 
+- 改善 16:9 战斗动画中机体、武器和地影过早出现的问题，修正 SP 部分剧情特效两侧的断层。
+- 三版均内置[自选音乐播放器](docs/MUSIC_REPLACEMENT.md)。不导入自选音乐时仍播放原曲。
 - 在标题菜单按 SELECT，选择简体中文、台湾繁体或香港繁体，按 ○ 保存后重启。剧情、机体和武器名按地区校订。
 - 标题设置支持 4:3 和 16:9。选择宽屏时，请把模拟器的显示比例也调为 16:9。
 - 战场和场间已移除「SELECT 金手指」常驻提示。三版均内置七项金手指。在整备主菜单或地图上移动光标时，快速连按两下 SELECT，可打开菜单，调整战斗收益、资金／蓝石、机师 PP 等；地图上按住 SELECT 仍是游戏原有的说明。战斗演出中按住 □ 可快进。
@@ -22,14 +24,14 @@
 
 ## 下载与使用
 
-前往 [v0.5.2.1 GitHub Release](https://github.com/dyzz/srwz-zh/releases/tag/v0.5.2.1)，
+前往 [v0.5.3 GitHub Release](https://github.com/dyzz/srwz-zh/releases/tag/v0.5.3)，
 按自己持有的日文原盘选择 **一个** 补丁：
 
 | 日文原盘 | 补丁 |
 | --- | --- |
-| Original 初版，SLPS-25887 / 1.04 | `srwz-zh-v0.5.2.1-original.xdelta` |
-| The Best 廉价版，SLPS-73270 / 2.00 | `srwz-zh-v0.5.2.1-best.xdelta` |
-| SP 特别盘，SLPS-25920 / 1.01 | `srwz-zh-v0.5.2.1-sp.xdelta` |
+| Original 初版，SLPS-25887 / 1.04 | `srwz-zh-v0.5.3-original.xdelta` |
+| The Best 廉价版，SLPS-73270 / 2.00 | `srwz-zh-v0.5.3-best.xdelta` |
+| SP 特别盘，SLPS-25920 / 1.01 | `srwz-zh-v0.5.3-sp.xdelta` |
 
 请备份原盘与记忆卡存档，直接使用对应的未修改日文 ISO 打补丁。操作示例和校验方式见
 发行附件中的 `README.txt` 和 `SHA256SUMS.txt`。发行附件为 xdelta 补丁及说明。
@@ -132,7 +134,7 @@ MIT 许可证发布，见 [LICENSE](LICENSE)。源自原作的游戏文本与语
 本项目是非官方、非商业的爱好者项目，与原作权利方不存在隶属或授权关系。
 《超级机器人大战 Z》及相关作品、角色和名称的权利归各自权利方所有。
 
-发布镜像的精确身份和验收范围见 [v0.5.2.1 发布清单](manifests/releases/v0.5.2.1/)。
+发布镜像的精确身份和验收范围见 [v0.5.3 发布清单](manifests/releases/v0.5.3/)。
 
 开发、构建与验证资料见 [项目文档](docs/README.md)，参与贡献前请阅读
 [贡献与发布约定](CONTRIBUTING.md)。

@@ -1,8 +1,8 @@
 {
   "batch": {
     "candidate": true,
-    "input_digest": "a87c60f3abf26c2c7a77bbf6f05d82bcc5cec335db12546943c3dafaf40a860d",
-    "input_snapshot": "work/build/shared/a87c60f3abf26c2c7a77bbf6f05d82bcc5cec335db12546943c3dafaf40a860d/inputs.json",
+    "input_digest": "df12b36d3d0fc23bd20df5edfd91dc484db05d0008b4a9839cc3022e55dfd978",
+    "input_snapshot": "work/build/shared/df12b36d3d0fc23bd20df5edfd91dc484db05d0008b4a9839cc3022e55dfd978/inputs.json",
     "language": "zh-hant-tw",
     "release_config": "config/release/dual-current.json",
     "requested_editions": [
@@ -14,7 +14,7 @@
         "adapter": "original-production-v1",
         "base_output": {
           "path": "build/iso/zh-release-full-story/current-original.iso",
-          "sha256": "5223abb8d769bf46083217be0a14f1e2ac0a0613349e042dc58cc970117871fc",
+          "sha256": "4640456f965107faf8fe7f4101f2bd81feb78b7e5d7bd539fe260bbfe15549da",
           "size": 3758358528
         },
         "battle_square_skip": {
@@ -76,12 +76,12 @@
         "event_subtitles": {
           "base_iso": {
             "path": "build/iso/zh-release-full-story/current-original.iso",
-            "sha256": "5223abb8d769bf46083217be0a14f1e2ac0a0613349e042dc58cc970117871fc",
+            "sha256": "4640456f965107faf8fe7f4101f2bd81feb78b7e5d7bd539fe260bbfe15549da",
             "size": 3758358528
           },
           "iso": {
             "path": "build/iso/zh-release-full-story/current-original-captioned.iso",
-            "sha256": "314002a5ed12fdba890b40998e75a9e825569e5f78d26587128ac5ea1538274c",
+            "sha256": "4366a170b084eb1f20b7b6ff35ec117a4b2a5a1675662ea255560f34a7a7fc86",
             "size": 3799314432
           },
           "member_readback": {
@@ -91,11 +91,11 @@
           },
           "members": {
             "EFF/VEFF2DX.BIN": "7d09c88e262ba40e1f25bc50730bfc686ff2814ea7659cc46d1b5f82ad1723d9",
-            "SLPS_258.87": "d6e46dc9d489933b71d2fc0cf0c688a6f8ac3a29e1473e4bbcabb0d5e1474bb1"
+            "SLPS_258.87": "1cda8920bc3041677c63f109f9ec74cd8e55714c2efe8d5dbe58643e95336e0c"
           },
           "relocation": {
             "appended_bytes": 40429568,
-            "appended_sha256": "0bface749e57098c1b88228702ecfb9b10dd3104a9cadc9c9eee8706d08f0c60",
+            "appended_sha256": "d02866701a4d5d861528fe01dbfbfffb6408658b9380adbcb9397dd4387d29f7",
             "catalog": {
               "edits": [
                 {
@@ -209,7 +209,7 @@
                   "previous_size": 36890512
                 }
               ],
-              "image": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/build/editions/zh-release-original/6d23255fe0cd51d7ff534943105ef19944d58a9f253144113f9426fcf25850a1/project/build/iso/zh-release-full-story/current-original-captioned.iso",
+              "image": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/build/editions/zh-release-original/183d94436bd6e780e9e7f14c420c17a00e6866424fa7b3665948921f3488b16f/project/build/iso/zh-release-full-story/current-original-captioned.iso",
               "image_blocks": 1855134,
               "metadata_blocks_written": [
                 34,
@@ -261,9 +261,9 @@
               273,
               282
             ],
-            "elf_sha256": "d6e46dc9d489933b71d2fc0cf0c688a6f8ac3a29e1473e4bbcabb0d5e1474bb1",
+            "elf_sha256": "1cda8920bc3041677c63f109f9ec74cd8e55714c2efe8d5dbe58643e95336e0c",
             "gallery_menu_or_scene_driver_added": false,
-            "input_elf_sha256": "1cebd99da8e7ba204eb9404dd61f51061d4a6336737abc6039928eb5e2d6440a",
+            "input_elf_sha256": "39527b4781bf3e7fc3eab365c8e99ed89e287070d1ba411c8e2d4e7e55db3646",
             "input_veff_sha256": "7d09c88e262ba40e1f25bc50730bfc686ff2814ea7659cc46d1b5f82ad1723d9",
             "native_text": {
               "codebook": "abf55cf719a718332440c79a9b9e10c495fca26222d4ce0577502ae78848b8b5",
@@ -663,8 +663,8 @@
           "untouched_base_bytes": {
             "base_bytes": 3758358528,
             "compared_bytes": 3758345168,
-            "final_sha256": "314002a5ed12fdba890b40998e75a9e825569e5f78d26587128ac5ea1538274c",
-            "sha256": "75392540e8d1ba6f5cfc8e2f42deacdf2b6f3938cbd883b6fe036d87cfac3c36",
+            "final_sha256": "4366a170b084eb1f20b7b6ff35ec117a4b2a5a1675662ea255560f34a7a7fc86",
+            "sha256": "b8fe86678efc39ffd939fd7a520b7beedda96ab022e47b0fb2ee3bb6cdc86388",
             "spans": [
               [
                 32848,
@@ -723,12 +723,12 @@
           "member": "BTL/TWP.BIN",
           "packed_bytes": 592711,
           "verification": {
-            "after_sha256": "757a4bd72c9705343e3e0fb3eefe9c0764bac125bae7fd952a50f2419417464e",
+            "after_sha256": "03ddef8cbb10befc4104442348e5b12e9eb1e185ac18586cb06de6ef0092542f",
             "bytes": 3798613056,
-            "sha256": "713643ea63587ce073861d7319346f31bcbadef18dd9cdff9cbe823b4dcb4e00"
+            "sha256": "14072b856efb4f23a7efa0ea3481e81e577f68caa6d14bc808c082422ddeb9b3"
           }
         },
-        "input_digest": "a87c60f3abf26c2c7a77bbf6f05d82bcc5cec335db12546943c3dafaf40a860d",
+        "input_digest": "df12b36d3d0fc23bd20df5edfd91dc484db05d0008b4a9839cc3022e55dfd978",
         "legacy_equivalence": {
           "baseline_iso_sha256": "6ae9b61605a0491adb6a07c4204bb1cd66563a067bed4fb4faf679a0afcb1b8e",
           "member_count": 25,
@@ -737,35 +737,35 @@
         },
         "output": {
           "path": "build/iso/test/integrated-original-zh-hant-tw.iso",
-          "sha256": "757a4bd72c9705343e3e0fb3eefe9c0764bac125bae7fd952a50f2419417464e",
+          "sha256": "03ddef8cbb10befc4104442348e5b12e9eb1e185ac18586cb06de6ef0092542f",
           "size": 3799314432
         },
         "readback": {
-          "path": "build/editions/zh-release-original/6d23255fe0cd51d7ff534943105ef19944d58a9f253144113f9426fcf25850a1/project/manifests/zh-release-full-story-iso-content-validation.json",
-          "sha256": "c3828b026eb1d9466364a7d5f2394594abb862ef71042ac49d2269ede485844c",
+          "path": "build/editions/zh-release-original/183d94436bd6e780e9e7f14c420c17a00e6866424fa7b3665948921f3488b16f/project/manifests/zh-release-full-story-iso-content-validation.json",
+          "sha256": "d699e334892a6eca07603f147e2602533a405c7c0ede2454b6178accf5875452",
           "stage_count": 170,
           "translation_entry_count": 93071
         },
         "runtime": "not_tested",
         "schema_version": 1,
         "skip_enabled": true,
-        "source_head": "f1fc11d56b663c4b7eab49877201988fedcb3fa0",
+        "source_head": "16a5108a22f1d948177325797397abf1483e2a85",
         "source_iso_sha256": "ddbedefc0061213c50928fb213a7fb277c0345f01dab7386adc0383638a78cd2",
         "status": "edition_iso_static_validated_runtime_pending",
         "typography": {
           "input": {
             "path": "build/iso/zh-release-full-story/current-original-captioned.iso",
-            "sha256": "314002a5ed12fdba890b40998e75a9e825569e5f78d26587128ac5ea1538274c",
+            "sha256": "4366a170b084eb1f20b7b6ff35ec117a4b2a5a1675662ea255560f34a7a7fc86",
             "size": 3799314432
           },
           "verification": {
             "edition": "original",
-            "executable_sha256": "d175b61bec9de15d1e7add9b123dc0e61cab3a99def14dfa8c93363d442d5a9a",
+            "executable_sha256": "52b3ab6b81c602389632ec7e3c4967631732dff46df10cb1bbdcdc042af6688c",
             "member": "SLPS_258.87",
             "member_lba": 1835136,
             "member_size": 3538944,
             "metrics_sha256": "4b31858d9e09bd78a4285ed47f942fc09f5f9b2af4bb9faa2d7a9298fcaba0ed",
-            "output_sha256": "903d16b67e3be6f0230c916152a49bd45c2e0c59c4880565a27f6ada528f674d",
+            "output_sha256": "316c4533d51471372f6ab4d99491519785e441a668e4d6c2c12ba0a531cc5b65",
             "outside_executable_bytes_compared": 3795775488,
             "payload": {
               "base": 7904768,
@@ -846,11 +846,11 @@
                 "heapUnchanged": true,
                 "nonloadedSectionMetadataRemoved": true,
                 "payloadBytes": 10496,
-                "resultSha256": "7701bc8630ee8d2c7bc5fa1953bfab5f58c7c6208540401c72540cbe62e013d7",
+                "resultSha256": "a8abd60414889dd12c33d0ad7ac948bafff3a230db775205f161f04e3e1c4317",
                 "runtimeVerified": false,
-                "sourceSha256": "d6e46dc9d489933b71d2fc0cf0c688a6f8ac3a29e1473e4bbcabb0d5e1474bb1"
+                "sourceSha256": "1cda8920bc3041677c63f109f9ec74cd8e55714c2efe8d5dbe58643e95336e0c"
               },
-              "resultSha256": "d175b61bec9de15d1e7add9b123dc0e61cab3a99def14dfa8c93363d442d5a9a",
+              "resultSha256": "52b3ab6b81c602389632ec7e3c4967631732dff46df10cb1bbdcdc042af6688c",
               "routes": [
                 {
                   "name": "story",
@@ -1101,17 +1101,17 @@
             "runtime": "not_tested",
             "schema_version": 1,
             "size": 3799314432,
-            "source_sha256": "314002a5ed12fdba890b40998e75a9e825569e5f78d26587128ac5ea1538274c"
+            "source_sha256": "4366a170b084eb1f20b7b6ff35ec117a4b2a5a1675662ea255560f34a7a7fc86"
           }
         },
         "version": "v0.5.3",
-        "workspace": "build/editions/zh-release-original/6d23255fe0cd51d7ff534943105ef19944d58a9f253144113f9426fcf25850a1/project"
+        "workspace": "build/editions/zh-release-original/183d94436bd6e780e9e7f14c420c17a00e6866424fa7b3665948921f3488b16f/project"
       },
       {
         "adapter": "best-current-source-v1",
         "base_output": {
           "path": "build/iso/zh-release-best/current-best.iso",
-          "sha256": "b74fa447c373cfff944552688bbde6726cc769b5b8429b20bb50076e343a6d78",
+          "sha256": "fcc78dfaedd4a11794cd92aef484e31e09cae403497888fbf35008a520c95def",
           "size": 3755081728
         },
         "battle_square_skip": {
@@ -1173,12 +1173,12 @@
         "event_subtitles": {
           "base_iso": {
             "path": "build/iso/zh-release-best/current-best.iso",
-            "sha256": "b74fa447c373cfff944552688bbde6726cc769b5b8429b20bb50076e343a6d78",
+            "sha256": "fcc78dfaedd4a11794cd92aef484e31e09cae403497888fbf35008a520c95def",
             "size": 3755081728
           },
           "iso": {
             "path": "build/iso/zh-release-best/current-best-captioned.iso",
-            "sha256": "1761d6d64e57ceb38d255e64418f81af2e9e7ecac4e5b287816363ab0535bbff",
+            "sha256": "08e96821f2e9cdcc113dd69b20cda997442b98103b624229db5af5dd5e17db1c",
             "size": 3796041728
           },
           "member_readback": {
@@ -1188,11 +1188,11 @@
           },
           "members": {
             "EFF/VEFF2DX.BIN": "66f8a4d02d54d2d0f609f42ce7964cccc0e25aa5d51ecad8950a88fce99914f4",
-            "SLPS_732.70": "8adbf17453d7abc1542668443948cd213bb14477941b9e040949c4c997c9ee48"
+            "SLPS_732.70": "caddf461f215e75d303d6aabb286b97e252534e4f7cf062de7b9b9fc085a91ee"
           },
           "relocation": {
             "appended_bytes": 40433664,
-            "appended_sha256": "bae28be5a560f94170d4b5a6f8ed1580eb2f393fea91b4e8d22078a06c2a6795",
+            "appended_sha256": "4ba843fb19f91dfcc4b752e13e9a0c2cec9b40a26c7fe62ca9f7946bc35df933",
             "catalog": {
               "edits": [
                 {
@@ -1293,7 +1293,7 @@
                   "previous_size": 36890512
                 }
               ],
-              "image": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/build/editions/zh-release-best/68ccf1b34ac3020aa70a08e8d1a2a5ea4a4ce11f2661f34c22c6ab32b3ec985c/project/build/iso/zh-release-best/current-best-captioned.iso",
+              "image": "/Users/nate/Super-Robot-Wars-Z/srwz-zh/build/editions/zh-release-best/624222e356e4ad03d1887de93dba68084da60f3da159c6a615251188b1d12ec3/project/build/iso/zh-release-best/current-best-captioned.iso",
               "image_blocks": 1853536,
               "metadata_blocks_written": [
                 34,
@@ -1345,9 +1345,9 @@
               273,
               282
             ],
-            "elf_sha256": "8adbf17453d7abc1542668443948cd213bb14477941b9e040949c4c997c9ee48",
+            "elf_sha256": "caddf461f215e75d303d6aabb286b97e252534e4f7cf062de7b9b9fc085a91ee",
             "gallery_menu_or_scene_driver_added": false,
-            "input_elf_sha256": "291dff477c114daa8c3bea701a10756c51dc8c6725d65ad7ec607227d3401336",
+            "input_elf_sha256": "ffb87dc6d7d8da7c2778d33107685ce682684d5b124acccdfaaa57304feb82bd",
             "input_veff_sha256": "66f8a4d02d54d2d0f609f42ce7964cccc0e25aa5d51ecad8950a88fce99914f4",
             "native_text": {
               "codebook": "abf55cf719a718332440c79a9b9e10c495fca26222d4ce0577502ae78848b8b5",
@@ -1747,8 +1747,8 @@
           "untouched_base_bytes": {
             "base_bytes": 3755081728,
             "compared_bytes": 3755068368,
-            "final_sha256": "1761d6d64e57ceb38d255e64418f81af2e9e7ecac4e5b287816363ab0535bbff",
-            "sha256": "0c9c5d54f0c81d41bff0e62d977a43d3e520e7976231927b5603df6d5521e2a3",
+            "final_sha256": "08e96821f2e9cdcc113dd69b20cda997442b98103b624229db5af5dd5e17db1c",
+            "sha256": "b58499eba1f098d11ad1d4320ba63bc2997c8079b39945b03cde511bba25b384",
             "spans": [
               [
                 32848,
@@ -1807,20 +1807,20 @@
           "member": "BTL/TWP.BIN",
           "packed_bytes": 592711,
           "verification": {
-            "after_sha256": "269a86efc6a1c43a605c06f189a529963527bbbb12faa3930facdeb3437dcb64",
+            "after_sha256": "2f5db46ac016cb924afd12ecad9c4e7e00009bf82fb81bf5fc5366a2a9a7c6a5",
             "bytes": 3795340352,
-            "sha256": "6e75192e3ebdc9222236f36d498e2d3aedaf5fb9ad55a145d458212979389d23"
+            "sha256": "0e5fd9a78baa2ddf7763fa395a83861a35ad15ed7ab3321a410f1de882233fef"
           }
         },
-        "input_digest": "a87c60f3abf26c2c7a77bbf6f05d82bcc5cec335db12546943c3dafaf40a860d",
+        "input_digest": "df12b36d3d0fc23bd20df5edfd91dc484db05d0008b4a9839cc3022e55dfd978",
         "output": {
           "path": "build/iso/test/integrated-best-zh-hant-tw.iso",
-          "sha256": "269a86efc6a1c43a605c06f189a529963527bbbb12faa3930facdeb3437dcb64",
+          "sha256": "2f5db46ac016cb924afd12ecad9c4e7e00009bf82fb81bf5fc5366a2a9a7c6a5",
           "size": 3796041728
         },
         "readback": {
-          "path": "build/editions/zh-release-best/68ccf1b34ac3020aa70a08e8d1a2a5ea4a4ce11f2661f34c22c6ab32b3ec985c/project/work/build/best-current/iso-readback.json",
-          "sha256": "ff8ccee6c5d908b5748b41c17a1fdba3a17deece64a148e2c916c719e861f0a7",
+          "path": "build/editions/zh-release-best/624222e356e4ad03d1887de93dba68084da60f3da159c6a615251188b1d12ec3/project/work/build/best-current/iso-readback.json",
+          "sha256": "7062a50ebfaab7177afcbbd9459049c84441e91909f4cb6c3ced7de8ace2d82b",
           "stage_count": 205,
           "translation_entry_count": 84338
         },
@@ -1828,28 +1828,28 @@
         "schema_version": 1,
         "shared_frontend": {
           "edition": "original",
-          "input_digest": "a87c60f3abf26c2c7a77bbf6f05d82bcc5cec335db12546943c3dafaf40a860d",
-          "iso_sha256": "5223abb8d769bf46083217be0a14f1e2ac0a0613349e042dc58cc970117871fc",
-          "readback_sha256": "c3828b026eb1d9466364a7d5f2394594abb862ef71042ac49d2269ede485844c"
+          "input_digest": "df12b36d3d0fc23bd20df5edfd91dc484db05d0008b4a9839cc3022e55dfd978",
+          "iso_sha256": "4640456f965107faf8fe7f4101f2bd81feb78b7e5d7bd539fe260bbfe15549da",
+          "readback_sha256": "d699e334892a6eca07603f147e2602533a405c7c0ede2454b6178accf5875452"
         },
         "skip_enabled": true,
-        "source_head": "f1fc11d56b663c4b7eab49877201988fedcb3fa0",
+        "source_head": "16a5108a22f1d948177325797397abf1483e2a85",
         "source_iso_sha256": "950e2759d0d7482387d97d6df31325d9e352097a23e0bb4724073d1538d8cf77",
         "status": "edition_iso_static_validated_runtime_pending",
         "typography": {
           "input": {
             "path": "build/iso/zh-release-best/current-best-captioned.iso",
-            "sha256": "1761d6d64e57ceb38d255e64418f81af2e9e7ecac4e5b287816363ab0535bbff",
+            "sha256": "08e96821f2e9cdcc113dd69b20cda997442b98103b624229db5af5dd5e17db1c",
             "size": 3796041728
           },
           "verification": {
             "edition": "best",
-            "executable_sha256": "e7e559c4ef43edf5783625cd6864601969a955781fcbfc687c10ef6bcb3535ff",
+            "executable_sha256": "a6fa4063105a35a1e5361fceecd9cd61aa8f8526de5714e496e0de54bcc5afd3",
             "member": "SLPS_732.70",
             "member_lba": 1833536,
             "member_size": 3543040,
             "metrics_sha256": "4b31858d9e09bd78a4285ed47f942fc09f5f9b2af4bb9faa2d7a9298fcaba0ed",
-            "output_sha256": "2915777dfecd4ce2575942550210e6b3f1a9171c5767b22db1311c5dce01dff5",
+            "output_sha256": "08df42be3c532c4e4b9c055f79f5102b2a70501e2bd6b78824da80b86b67e3f2",
             "outside_executable_bytes_compared": 3792498688,
             "payload": {
               "base": 7906816,
@@ -1930,11 +1930,11 @@
                 "heapUnchanged": true,
                 "nonloadedSectionMetadataRemoved": true,
                 "payloadBytes": 10496,
-                "resultSha256": "da93c8b0e03e963ae28ed0b2694195e27b986773067c11b714ef65e345fe816b",
+                "resultSha256": "f9a8fac8c4aa6757b1b068d9dc39ce1c0a49e876d4638d93cb41b1bf7efaee71",
                 "runtimeVerified": false,
-                "sourceSha256": "8adbf17453d7abc1542668443948cd213bb14477941b9e040949c4c997c9ee48"
+                "sourceSha256": "caddf461f215e75d303d6aabb286b97e252534e4f7cf062de7b9b9fc085a91ee"
               },
-              "resultSha256": "e7e559c4ef43edf5783625cd6864601969a955781fcbfc687c10ef6bcb3535ff",
+              "resultSha256": "a6fa4063105a35a1e5361fceecd9cd61aa8f8526de5714e496e0de54bcc5afd3",
               "routes": [
                 {
                   "name": "story",
@@ -2185,11 +2185,11 @@
             "runtime": "not_tested",
             "schema_version": 1,
             "size": 3796041728,
-            "source_sha256": "1761d6d64e57ceb38d255e64418f81af2e9e7ecac4e5b287816363ab0535bbff"
+            "source_sha256": "08e96821f2e9cdcc113dd69b20cda997442b98103b624229db5af5dd5e17db1c"
           }
         },
         "version": "v0.5.3",
-        "workspace": "build/editions/zh-release-best/68ccf1b34ac3020aa70a08e8d1a2a5ea4a4ce11f2661f34c22c6ab32b3ec985c/project"
+        "workspace": "build/editions/zh-release-best/624222e356e4ad03d1887de93dba68084da60f3da159c6a615251188b1d12ec3/project"
       }
     ],
     "runtime": "not_tested",
@@ -2248,100 +2248,100 @@
           "phases": {
             "event-subtitles": {
               "returncode": 0,
-              "seconds": 4.048
+              "seconds": 3.934
             },
             "native-components-and-iso": {
               "returncode": 0,
-              "seconds": 12.034
+              "seconds": 33.42
             },
             "prepare": {
               "returncode": 0,
-              "seconds": 1.083
+              "seconds": 1.58
             },
             "proof-binding": {
               "returncode": 0,
-              "seconds": 1.611
+              "seconds": 1.553
             },
             "skip-verify": {
               "returncode": 0,
-              "seconds": 0.038
+              "seconds": 0.044
             },
             "sprite-repair-and-publish": {
               "returncode": 0,
-              "seconds": 3.805
+              "seconds": 4.129
             },
             "typography": {
               "returncode": 0,
-              "seconds": 3.73
+              "seconds": 3.815
             }
           },
-          "seconds": 26.356
+          "seconds": 48.485
         },
         "original": {
           "mode": "build",
           "phases": {
             "codec": {
               "returncode": 0,
-              "seconds": 0.135
+              "seconds": 0.129
             },
             "components": {
               "returncode": 0,
-              "seconds": 28.807
+              "seconds": 5.996
             },
             "event-subtitles": {
               "returncode": 0,
-              "seconds": 9.289
+              "seconds": 18.165
             },
             "fonts": {
               "returncode": 0,
-              "seconds": 0.091
+              "seconds": 0.094
             },
             "iso": {
               "returncode": 0,
-              "seconds": 2.106
+              "seconds": 0.135
             },
             "iso-toolchain": {
               "returncode": 0,
-              "seconds": 0.094
+              "seconds": 0.096
             },
             "prepare": {
               "returncode": 0,
-              "seconds": 2.486
+              "seconds": 5.357
             },
             "proof-binding": {
               "returncode": 0,
-              "seconds": 0.405
+              "seconds": 0.331
             },
             "readback": {
               "returncode": 0,
-              "seconds": 8.881
+              "seconds": 17.831
             },
             "skip-verify": {
               "returncode": 0,
-              "seconds": 0.045
+              "seconds": 0.056
             },
             "sprite-repair-and-publish": {
               "returncode": 0,
-              "seconds": 4.398
+              "seconds": 5.671
             },
             "typography": {
               "returncode": 0,
-              "seconds": 4.281
+              "seconds": 5.643
             }
           },
-          "seconds": 52.626
+          "seconds": 43.027
         }
       },
-      "finished_at": "2026-12-31T10:31:51.346577+00:00",
-      "preflight_and_snapshot_seconds": 2.167,
-      "started_at": "2026-12-31T10:30:37.156218+00:00",
-      "total_seconds": 74.189
+      "finished_at": "2026-12-31T11:00:52.899486+00:00",
+      "preflight_and_snapshot_seconds": 3.501,
+      "started_at": "2026-12-31T10:59:28.353987+00:00",
+      "total_seconds": 84.544
     },
     "version": "v0.5.3"
   },
   "verification": {
     "both_editions": true,
-    "input_digest": "a87c60f3abf26c2c7a77bbf6f05d82bcc5cec335db12546943c3dafaf40a860d",
+    "input_digest": "df12b36d3d0fc23bd20df5edfd91dc484db05d0008b4a9839cc3022e55dfd978",
     "runtime": "not_tested",
     "scope": "input snapshot and existing semantic-readback receipts bound to actual ISO bytes",
     "status": "edition_batch_receipt_integrity_passed",

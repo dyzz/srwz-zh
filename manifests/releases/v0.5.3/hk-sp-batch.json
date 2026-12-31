@@ -1,8 +1,8 @@
 {
   "batch": {
     "candidate": true,
-    "input_digest": "3cb58827f07cfe09b94ee127346b035f62d3f18c25d4fae7f5a8d67a4ab4caa3",
-    "input_snapshot": "work/build/shared/3cb58827f07cfe09b94ee127346b035f62d3f18c25d4fae7f5a8d67a4ab4caa3/inputs.json",
+    "input_digest": "26ab7cb8ae14c2a6d5ab047c52b28243439f3f7f9a5ec2e22e9e7c0ffd96acc9",
+    "input_snapshot": "work/build/shared/26ab7cb8ae14c2a6d5ab047c52b28243439f3f7f9a5ec2e22e9e7c0ffd96acc9/inputs.json",
     "language": "zh-hant-hk",
     "release_config": "config/release/dual-current.json",
     "requested_editions": [
@@ -71,11 +71,11 @@
           "world_steps_per_frame": 1
         },
         "component_modes": {
-          "frame": "rebuilt",
-          "image-labels": "rebuilt",
-          "srvc": "rebuilt",
-          "stage": "rebuilt",
-          "system": "rebuilt"
+          "frame": "reused",
+          "image-labels": "reused",
+          "srvc": "reused",
+          "stage": "reused",
+          "system": "reused"
         },
         "edition_contract_sha256": "6b9a509967565a206a0c5e2a893cb240bf1fc73475891279408df2afca6f76e7",
         "edition_id": "sp",
@@ -103,20 +103,20 @@
             "sha256": "dec6c1569e58e79283d191ad43f066bd37ab3d3e38f4da701c70fd1167b3f01e"
           }
         },
-        "input_digest": "3cb58827f07cfe09b94ee127346b035f62d3f18c25d4fae7f5a8d67a4ab4caa3",
+        "input_digest": "26ab7cb8ae14c2a6d5ab047c52b28243439f3f7f9a5ec2e22e9e7c0ffd96acc9",
         "output": {
           "path": "build/iso/test/integrated-sp-zh-hant-hk.iso",
           "sha256": "3f19d716d815784276e0e8503dcc8e4f1d7d36d4b1c7b1532627fb3cb28eaf48",
           "size": 3918712832
         },
         "readback": {
-          "path": "build/editions/zh-release-sp/621f1dc56e4887dbdd155e1d818db45885cb5e17b2eb19951ba2ee6f0e3d0a01/project/build/iso/special-disc/sp-current.json",
-          "sha256": "b9c84b045c834096ad0e306e72158021e00b7bba1a105fea34053c06f3f656e6"
+          "path": "build/editions/zh-release-sp/47a3d6c34415ac425230899f8355291912505853309b5c619fc65568f66169aa/project/build/iso/special-disc/sp-current.json",
+          "sha256": "2a43e41e8da5dfb5e69a58187f187164bbb813a62969eaf8e42e959cf0bf398e"
         },
         "runtime": "not_tested",
         "schema_version": 1,
         "skip_enabled": true,
-        "source_head": "f1fc11d56b663c4b7eab49877201988fedcb3fa0",
+        "source_head": "16a5108a22f1d948177325797397abf1483e2a85",
         "source_iso_sha256": "c3bd8c1af4e411e5ab2ae2d4be877170b6ab1ea9b51fa62bc0b91a51ba1a2952",
         "status": "edition_iso_static_validated_runtime_pending",
         "typography": {
@@ -488,7 +488,7 @@
           }
         },
         "version": "v0.5.3",
-        "workspace": "build/editions/zh-release-sp/621f1dc56e4887dbdd155e1d818db45885cb5e17b2eb19951ba2ee6f0e3d0a01/project"
+        "workspace": "build/editions/zh-release-sp/47a3d6c34415ac425230899f8355291912505853309b5c619fc65568f66169aa/project"
       }
     ],
     "runtime": "not_tested",
@@ -547,46 +547,46 @@
           "phases": {
             "prepare": {
               "returncode": 0,
-              "seconds": 1.131
+              "seconds": 3.702
             },
             "proof-binding": {
               "returncode": 0,
-              "seconds": 1.996
+              "seconds": 3.778
             },
             "rust-compressor": {
               "returncode": 0,
-              "seconds": 0.158
+              "seconds": 0.561
             },
             "skip-verify": {
               "returncode": 0,
-              "seconds": 0.045
+              "seconds": 0.101
             },
             "sp-full-text": {
               "returncode": 0,
-              "seconds": 41.225
+              "seconds": 64.291
             },
             "sprite-repair-and-publish": {
               "returncode": 0,
-              "seconds": 4.079
+              "seconds": 7.198
             },
             "typography": {
               "returncode": 0,
-              "seconds": 3.945
+              "seconds": 8.008
             }
           },
-          "seconds": 52.652
+          "seconds": 87.752
         }
       },
-      "finished_at": "2026-12-31T10:33:03.456868+00:00",
-      "preflight_and_snapshot_seconds": 15.495,
-      "started_at": "2026-12-31T10:31:54.945253+00:00",
-      "total_seconds": 68.511
+      "finished_at": "2026-12-31T11:04:13.764628+00:00",
+      "preflight_and_snapshot_seconds": 107.112,
+      "started_at": "2026-12-31T11:00:56.507592+00:00",
+      "total_seconds": 197.254
     },
     "version": "v0.5.3"
   },
   "verification": {
     "both_editions": false,
-    "input_digest": "3cb58827f07cfe09b94ee127346b035f62d3f18c25d4fae7f5a8d67a4ab4caa3",
+    "input_digest": "26ab7cb8ae14c2a6d5ab047c52b28243439f3f7f9a5ec2e22e9e7c0ffd96acc9",
     "runtime": "not_tested",
     "scope": "input snapshot and existing semantic-readback receipts bound to actual ISO bytes",
     "status": "edition_batch_receipt_integrity_passed",

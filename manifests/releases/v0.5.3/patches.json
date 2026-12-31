@@ -7,8 +7,8 @@
   "patches": {
     "original": {
       "filename": "srwz-zh-v0.5.3-original.xdelta",
-      "size": 133509350,
-      "sha256": "025d3073d099294675f79c290d84104e976a3607000c49a34ab8385d8b10dc8c",
+      "size": 133509340,
+      "sha256": "d855e4fd2369ac05fca4a1b843e53601f6d4bd2516a5fce8fc1ba118ab7c7397",
       "source_iso": {
         "path": "rom/original.iso",
         "sha256": "ddbedefc0061213c50928fb213a7fb277c0345f01dab7386adc0383638a78cd2",
@@ -16,7 +16,7 @@
       },
       "target_iso": {
         "path": "build/iso/v0.5.3/srwz-zh-v0.5.3-original.iso",
-        "sha256": "c6b3b482e7c531c6adde3fc2361eb420e19a042c5a75911f037f7f94455b7702",
+        "sha256": "e20dd3ff0b6b12bab41843e64b07008f2afd91c6ffeabb7a8a543000adfe31e2",
         "size": 3873032192
       },
       "reconstructed_size_matches": true,
@@ -24,8 +24,8 @@
     },
     "best": {
       "filename": "srwz-zh-v0.5.3-best.xdelta",
-      "size": 133592164,
-      "sha256": "44be162a142d5b797bc3f8c730877fe51e21ecc48e19dfb114f69b77349a09c4",
+      "size": 133592190,
+      "sha256": "96ccae67556e56ecd45f2049b237f8286b8d6be8d3bc0f95129c2930ae082719",
       "source_iso": {
         "path": "rom/best.iso",
         "sha256": "950e2759d0d7482387d97d6df31325d9e352097a23e0bb4724073d1538d8cf77",
@@ -33,7 +33,7 @@
       },
       "target_iso": {
         "path": "build/iso/v0.5.3/srwz-zh-v0.5.3-best.iso",
-        "sha256": "9e61e0615f24fd1bc7265518d5c3d9ac3c8b63e999e3bc6572fc819d0ec430a9",
+        "sha256": "4592ef4bc40f0fcd3b4deaf8d33dac18ceaa59e3fb31735e7de8d2ef645a6470",
         "size": 3869775872
       },
       "reconstructed_size_matches": true,
@@ -41,8 +41,8 @@
     },
     "sp": {
       "filename": "srwz-zh-v0.5.3-sp.xdelta",
-      "size": 634512543,
-      "sha256": "9b415642845f1213bc9a4d4fd48bc3c14a4184d47bb0eb8bededeecfd36ab975",
+      "size": 634513329,
+      "sha256": "8379e83934fe425d2896bf4cefca35e3e55eade94b43e78393e347f64397f2eb",
       "source_iso": {
         "path": "rom/Super Robot Taisen Z - Special Disc [J].iso",
         "sha256": "c3bd8c1af4e411e5ab2ae2d4be877170b6ab1ea9b51fa62bc0b91a51ba1a2952",
@@ -50,14 +50,14 @@
       },
       "target_iso": {
         "path": "build/iso/v0.5.3/srwz-zh-v0.5.3-sp.iso",
-        "sha256": "847b022125060422a970629ccf33b2933b5913cab4a12757c9cd8019b729d088",
+        "sha256": "081db605cdbe70738d1108fdca5ae960cfec390e3eab000af6c2b90bbf03fbe6",
         "size": 4471005184
       },
       "reconstructed_size_matches": true,
       "reconstructed_sha256_matches": true
     }
   },
-  "input_digest": "89157324c239a531a269d3d77adc3f746de455b374bb73a709b4d557699ffe74",
+  "input_digest": "e1d929f93c8c0efa8108de5f68e0c3a6f4a4903e3b71f8181c56aa314b832a7f",
   "runtime": "not_tested",
   "tool": {
     "encode_args": [
@@ -75,87 +75,87 @@
   "evidence": [
     {
       "path": "config/release/v0.5.3.json",
-      "sha256": "122f98f5583310e631580de8f4295866be1b51b9c03bb483b2dd83cd5bff85d0"
+      "sha256": "152a29683c0e6f79bf348233dc342976749fdbea553e0018a9695e5354b9c2a9"
     },
     {
       "path": "docs/RELEASE_NOTES_V0.5.3.md",
-      "sha256": "d106fbe149a6d39ab17cb8591bb8d65eb4cf48e11de5d9ea33a03e738e2932cb"
+      "sha256": "34b0df2d9e62390493bf6f968814671650f0afe087c334bead108fa9bb1c463b"
     },
     {
       "path": "manifests/releases/v0.5.3/best-assembly.json",
-      "sha256": "e4cf9a62a857e17884d35f6e64af47efc2f4bd0bdd208ed0a4040685f8b0620b"
+      "sha256": "6dbd037f42946dffdac1683a6009b6509de1f01855e492173ab6042dd0861fc5"
     },
     {
       "path": "manifests/releases/v0.5.3/best-hk-readback.json",
-      "sha256": "9ab9e31388cf13414c7d3628ce139363d484a7f594e88d0b109557c724ee381e"
+      "sha256": "210ddc2931922f3f484de47375be4214313589a557140a9e958b10b067de686f"
     },
     {
       "path": "manifests/releases/v0.5.3/best-music.json",
-      "sha256": "167f7b4d17037815c478f8fa04a3e58f5907d95e89fd0618b431c54e0d0d7832"
+      "sha256": "28024849300f2ca3d03b515d2458cd601c0f7363ea7418f28ee5e71263f88224"
     },
     {
       "path": "manifests/releases/v0.5.3/best-sc-readback.json",
-      "sha256": "328a18447d9002a57ccc67fd513c27d4f69fae7588d1a620174ec7db4c83e7e8"
+      "sha256": "46e1def05843f2abe47d913d90eb79bb9605107b14ca0105d3f35a722de7764b"
     },
     {
       "path": "manifests/releases/v0.5.3/best-skip.json",
-      "sha256": "c27f3df71934e88551c8ba7f8ba60c05210e71091fe1fae8bed3b5b4bbc2d887"
+      "sha256": "7187be6b932c0746b91e16322e60242c461a559a550d39b5f0e64867d8b4b1f9"
     },
     {
       "path": "manifests/releases/v0.5.3/best-tw-readback.json",
-      "sha256": "ff8ccee6c5d908b5748b41c17a1fdba3a17deece64a148e2c916c719e861f0a7"
+      "sha256": "7062a50ebfaab7177afcbbd9459049c84441e91909f4cb6c3ced7de8ace2d82b"
     },
     {
       "path": "manifests/releases/v0.5.3/best-wide.json",
-      "sha256": "fe997cc1e34e8230057f6ad73cf4cb0f125e4fb2ff0512c870dceb5609a0822b"
+      "sha256": "8337373c0904415857f8bd775fcd758567caca49f95a59edb5d9a6f766a9b45d"
     },
     {
       "path": "manifests/releases/v0.5.3/hk-original-best-batch.json",
-      "sha256": "fc3c5fec2f17d1c266419e3873678c9bb013732df95037be49ac7e552a8af30e"
+      "sha256": "1c434a0312b215cfeefabc2f81b8e595c7da9b02a0594f5badb8b3c79e3a8cc7"
     },
     {
       "path": "manifests/releases/v0.5.3/hk-sp-batch.json",
-      "sha256": "9b2f83ca5e7c6de33bc2eb9aef8233e7a94653ce589cba1512a5d3cf8592fb6d"
+      "sha256": "80444af59e3b0582c17a35f1c2b698cf8d4b4ec2a03eaa21dbbac6984db23d96"
     },
     {
       "path": "manifests/releases/v0.5.3/original-assembly.json",
-      "sha256": "50deaf8e23ef06a98b8c0620021cc40f2a127f68ef3ed02dc59281a989287318"
+      "sha256": "5339fa3905e4c0f303e02a3c999180f729514fbf57cae515be318a1db652c945"
     },
     {
       "path": "manifests/releases/v0.5.3/original-hk-readback.json",
-      "sha256": "f3f24b60bf71436aff61c46bc61696190c9fbeb227f802ad2532d76434204892"
+      "sha256": "8a8c2470f55872e41211e2fca9c031eb1d4f6b9608064e926918f3eb401ef49c"
     },
     {
       "path": "manifests/releases/v0.5.3/original-music.json",
-      "sha256": "0c3cb4a1ca5085d408a42af45e32aa696ee7e9b477a093804f984483c17f0907"
+      "sha256": "9a694170b8d624da2b426b35fb5705df4b70dd50f097a2e8bcbc7f6aafb63a7c"
     },
     {
       "path": "manifests/releases/v0.5.3/original-sc-readback.json",
-      "sha256": "d67d80daee23aec1f5d0f51e8672d50b06f65fc7dd38fc3e8b6f8072147e10fe"
+      "sha256": "f15b4b264b15cb14ae8c9e4ad552a27fd80a71bdefc766fd73eb7427c1037475"
     },
     {
       "path": "manifests/releases/v0.5.3/original-skip.json",
-      "sha256": "f329cd7435622124c5787154ff3a0c8955d1e2ea27b8cf759203a62e3fe3b6ea"
+      "sha256": "1026d0cc0b6044dfa4a8e948662fe4691e3a301ee84c4dbc2c693ebdd7f20869"
     },
     {
       "path": "manifests/releases/v0.5.3/original-tw-readback.json",
-      "sha256": "c3828b026eb1d9466364a7d5f2394594abb862ef71042ac49d2269ede485844c"
+      "sha256": "d699e334892a6eca07603f147e2602533a405c7c0ede2454b6178accf5875452"
     },
     {
       "path": "manifests/releases/v0.5.3/original-wide.json",
-      "sha256": "b511c7dd0c201fbd882b6bc4444b5d70534bf7984f31fc9f4534be9822d7e66e"
+      "sha256": "0157febde43f4fbc0fcf0a8cb71918a823edbf193c97a247cacf94ff02a7ca49"
     },
     {
       "path": "manifests/releases/v0.5.3/sc-original-best-batch.json",
-      "sha256": "1a1a17a5615618cd12b9b38498dccee926e56e432f0f3dea00b9d2888cf8ee49"
+      "sha256": "74a56db056c7c6c2235e8faf2ac6d4589b76caef91f2bcff170b8f0f23802eec"
     },
     {
       "path": "manifests/releases/v0.5.3/sc-sp-batch.json",
-      "sha256": "8020bfc764b96730a980dc4acaa7e272163c2870660b3d2978d8df9a1bc3d3e7"
+      "sha256": "28fb79ebc57a8e26b3d49d7dbd7ec55ca30f754e5c01513a8aa2518143229f4a"
     },
     {
       "path": "manifests/releases/v0.5.3/sp-assembly.json",
-      "sha256": "368303869fc2f7b1c1b4c7d196e2939dfeafe3ca4423272b7ebe32b9f661d3d4"
+      "sha256": "cdbda96c7b86b8cba0c15a02ef465ae990ebd1e8d685b088c1bdd4c262e0fc8b"
     },
     {
       "path": "manifests/releases/v0.5.3/sp-hk-independent.json",
@@ -163,11 +163,11 @@
     },
     {
       "path": "manifests/releases/v0.5.3/sp-hk-readback.json",
-      "sha256": "b9c84b045c834096ad0e306e72158021e00b7bba1a105fea34053c06f3f656e6"
+      "sha256": "2a43e41e8da5dfb5e69a58187f187164bbb813a62969eaf8e42e959cf0bf398e"
     },
     {
       "path": "manifests/releases/v0.5.3/sp-music.json",
-      "sha256": "3ab25f1ce0c6b69c3f516ac12afc3931018c177343d30eb3fc8e72eadd851011"
+      "sha256": "c2ba233273203073ccebe3a4116ded96615a7d3be221d7b6a5e4fca74a974b98"
     },
     {
       "path": "manifests/releases/v0.5.3/sp-sc-independent.json",
@@ -175,11 +175,11 @@
     },
     {
       "path": "manifests/releases/v0.5.3/sp-sc-readback.json",
-      "sha256": "2955780f318bb96f3d20082144fb979f06c6b8434444f056d52e737f787e80b5"
+      "sha256": "3f9ba6df1e47d5296d6de07b306089591b696221de0fc71d52fc1386a27f00a2"
     },
     {
       "path": "manifests/releases/v0.5.3/sp-skip.json",
-      "sha256": "c8c6e321698ecdc3cd2bef4a10541119818050f7e9183d064fdd8d9afb2709c9"
+      "sha256": "e5888abd7e280419a7b2d22dbe7bc81e60f5f9e1952da2e33327c9d8f4d7ea92"
     },
     {
       "path": "manifests/releases/v0.5.3/sp-tw-independent.json",
@@ -187,23 +187,23 @@
     },
     {
       "path": "manifests/releases/v0.5.3/sp-tw-readback.json",
-      "sha256": "095c3c4f97aa39b55da287ab8371a78be7a953022c5dbdb4e95a686db649ee00"
+      "sha256": "256d5f267bf818f3a639f48b281ecaafb62c691d501ab0903e34e02526dcd16b"
     },
     {
       "path": "manifests/releases/v0.5.3/sp-wide.json",
-      "sha256": "c8f20f042693caa03a7cf2306c1e5176c0e986d9d24965b49e0844bdd44a1156"
+      "sha256": "92d9ffdb31217596d5615b3cb6344b23e98aa21ec25fb437abacec40b3047c2b"
     },
     {
       "path": "manifests/releases/v0.5.3/tw-original-best-batch.json",
-      "sha256": "414ac37c5db5cc6701a89f61624d0a43f82f4f1c2b1316aa193b496ba50047a7"
+      "sha256": "645ae0603af9fef9b857726caf5cc2e723ade6402169d7691f738d7329898cd5"
     },
     {
       "path": "manifests/releases/v0.5.3/tw-sp-batch.json",
-      "sha256": "83113e2be2a8550249525f535e274bbb7cfc8b2ad9f1afbadc438b533dd094ac"
+      "sha256": "8493fb24df23028be6f11d1abb39882507869dacaeff8f5a1418355d95ebd183"
     },
     {
       "path": "manifests/releases/v0.5.3/validation.json",
-      "sha256": "e6ef15c25b86b26d08e14ca6bd59a4446aa41cc043df05ed70d7abb7bf6b1340"
+      "sha256": "3ec7f963e246667e7e4430c23159548cbe6e0383802ba7eea9059f870688d227"
     }
   ]
 }
