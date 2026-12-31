@@ -33,6 +33,7 @@ typedef struct {
   int other, on;                 /* the most a line beside it is broken; it goes on inside 4:3 */
   float x, y, much, thin, bare;  /* the middle, and the mean step; on how much of it a picture stops, see stops; of a front: see there */
   float score, beside, bulk;     /* of a piece: how clear; how clear the best beside it; see bulk_of */
+  int oblique;                   /* diagonal stencil: 1 or -1 (short); -2: GS coordinate wrap */
 } Break;
 
 static float margin[MW * MH * INKS];
@@ -45,6 +46,12 @@ static int check_count;
 int dropped;        /* a sequence's handle and one, for a fault made on purpose: */
 u8 drop[1024];      /* these of its tracks show what the disc has */
 static u8 bare[4096];
+
+/* Diagnose a tiny mark at the display edge on the same grid as shot_frame.
+ * Keep every other layer, including the ones behind the suspect sprite. */
+int edge_without(const Inst *inst, int n, int which, int track, const float *bg, float *out) {
+  return paint_frame(inst, n, 1, 1, EDGE, 640, 224, bg, out, GS_RANGE, which, track);
+}
 
 static void corners_of(int k, float *x, float *y) {
   const Sprite *p = &draws[k].img;
@@ -555,10 +562,355 @@ static void fronts(int right, Break *out) {
   out->side = 6;
 }
 
+/* Quick rejection for flash_edges on the clocks between regular samples.
+ * This is a bound, not another verdict. Any candidate goes through the
+ * ordinary full composition and the same test as the regular samples. */
+static int bright_border(int right) {
+  Canvas at = {right ? INNER : -INNER - MW, MW, MW, MH, PLANES};
+  float x = (right ? LINE43 : -LINE43) * check_view.zoom + check_view.shift;
+  if (fabsf(x) > EDGE - 4 || x < at.left + 4 || x > at.left + MW - 4)
+    return 0;
+  /* along() compares these two samples and subtracts non-negative terms.
+   * Its contrast sum cannot exceed the sum of their raw differences. */
+  int lo = (int)(x - 1.5f - at.left), hi = (int)(x + 1.5f - at.left);
+  for (int y = 0; y < MH; y++)
+    for (int j = lo; j <= hi; j++) {
+      int p = y * MW + j;
+      shot_alpha[p] = 128;
+      shot_depth[p] = -1e9f;
+      for (int c = 0; c < INKS; c++)
+        margin[p * INKS + c] = c < 3 ? 0 : GREY;
+    }
+  for (int k = 0; k < check_count; k++)
+    if (shown(k))
+      shot_columns(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, margin, lo, hi);
+  float total = 0;
+  for (int y = 0; y < MH; y++) {
+    const float *a = margin + INKS * (y * MW + lo), *b = margin + INKS * (y * MW + hi);
+    total += 2 * fmaxf(apart(a, b, 0), apart(a, b, 3)); /* two rows per sample */
+  }
+  return total >= 3500; /* less than 36 * 100, allowing for float rounding */
+}
+
+/* One pass lays down coverage, another uses destination alpha for colour.
+ * Either rectangle can clip the brush stroke. Only large, oblique sides
+ * can expose this kind of corner without being an upright edge. */
+static int stencil_edge(int k, float dx, float dy) {
+  int mode = draws[k].img.m[0];
+  return (mode == 0x43 || ((mode >> 4) & 3) == 1)
+         && fminf(fabsf(dx), fabsf(dy)) >= 48 && fmaxf(fabsf(dx), fabsf(dy)) >= 120;
+}
+
+/* A whole speed line can be outside the window when just one end
+ * passes the signed GS range. The strip between the encoded vertices
+ * is then on the screen again. It has no edge in the unwrapped pose. */
+static int wraps_across(int k, const float *x) {
+  if (draws[k].img.m[0] != 0x48)
+    return 0;
+  float lo = fminf(fminf(x[0], x[1]), fminf(x[2], x[3]));
+  float hi = fmaxf(fmaxf(x[0], x[1]), fmaxf(x[2], x[3]));
+  return (lo > EDGE && lo < GS_RANGE / 2 && hi >= GS_RANGE / 2) ||
+         (hi < -EDGE && hi >= -GS_RANGE / 2 && lo < -GS_RANGE / 2);
+}
+
+/* A common TRI camera can already show a whole streak through 4:3.
+ * Do not report it once per role and terrain. Compare the unwrapped
+ * corners AND the effect of omitting the same sprite in 4:3. An entry
+ * in the margin alone is not a crossing in the original. */
+static int shared_wrap(const Inst *inst, int n, int k, const float *control) {
+  if ((draws[k].img.b & WIDE_OTHER) || check_view.zoom != 1 ||
+      check_view.shift != 0 || check_view.lift != 0 || check_given || dropped)
+    return 0;
+  static float plain[320 * MH * 3], absent[320 * MH * 3];
+  const float bg[3] = {0, 0, 0};
+  int index = draws[k].inst, track = draws[k].track;
+  float x[4], y[4];
+  corners_of(k, x, y);
+  int count = paint_frame(inst, n, 1, 0, EDGE, 320, MH, bg, plain, GS_RANGE, -1, -1);
+  int same = k < count && draws[k].inst == index && draws[k].track == track;
+  if (same) {
+    const Sprite *p = &draws[k].img;
+    for (int c = 0; c < 4; c++) {
+      Vector v = {.v = {p->cx + (c & 1 ? p->u : 0), p->cy + (c & 2 ? p->v : 0), 0, 1}};
+      transform_point((Matrix *)&draws[k].pose.world.m, &v);
+      if (fabsf(x[c] - v.v[0]) > 0.01f || fabsf(y[c] - v.v[1]) > 0.01f)
+        same = 0;
+    }
+  }
+  if (same)
+    paint_frame(inst, n, 1, 0, EDGE, 320, MH, bg, absent, GS_RANGE, index, track);
+  pose_frame(inst, n);
+  if (!same)
+    return 0;
+  /* The two renderings have the same grid here. Outside these columns
+   * only the wide background exists. Allow a few boundary samples to
+   * change with float rounding of the transform relative to the GS origin. */
+  int lo = 320, hi = -1, centre = 0, changed = 0;
+  for (int y = 0; y < (LOW + 112) / 2; y++) {
+    for (int x = 40; x < 280; x++) {
+      int i = y * 320 + x;
+      float a = apart(whole + i * INKS, control + i * INKS, 0);
+      float b = apart(plain + i * 3, absent + i * 3, 0);
+      if (a < 32 && b < 32)
+        continue;
+      for (int ch = 0; ch < 3; ch++) {
+        float wide = whole[i * INKS + ch] - control[i * INKS + ch];
+        float old = plain[i * 3 + ch] - absent[i * 3 + ch];
+        if (fabsf(wide - old) > 8) {
+          changed++;
+          break;
+        }
+      }
+      if (b >= 32) {
+        centre++;
+        if (x < lo)
+          lo = x;
+        if (x > hi)
+          hi = x;
+      }
+    }
+  }
+  return centre >= 96 && hi - lo >= 120 && changed <= 4;
+}
+
+static int visible_wrap(const Inst *inst, int n, u64 only, int k, int handle, int right, Break *out) {
+  /* Require an actual effect in a margin as well as a broad crossing.
+   * This also excludes strips masked by a later layer. */
+  static float control[320 * MH * INKS];
+  Canvas at = {-EDGE, 2 * EDGE, 320, MH, PLANES};
+  compose(&at, whole);
+  int u = draws[k].img.u;
+  draws[k].img.u = 0;
+  compose(&at, control);
+  draws[k].img.u = u;
+  int x0 = 320, x1 = -1, outer = 0, pixels = 0;
+  float peak = 0;
+  for (int y = 0; y < (LOW + 112) / 2; y++)
+    for (int x = 0; x < 320; x++) {
+      int i = (y * 320 + x) * INKS;
+      float d = apart(whole + i, control + i, 0);
+      if (d < 32)
+        continue;
+      pixels++;
+      if (x < 40 || x >= 280)
+        outer++;
+      if (x < x0)
+        x0 = x;
+      if (x > x1)
+        x1 = x;
+      peak = fmaxf(peak, d);
+    }
+  if (outer < 32 || pixels < 128 || x1 - x0 < 160 || peak < 96)
+    return 0;
+  /* For a TRI member playing under a common camera, compare the
+   * borrowed layer with its original projection. Keep all reports for
+   * standalone weapons, including their own one-clock speed lines. */
+  if (only != ~(u64)0 && shared_wrap(inst, n, k, control))
+    return 0;
+  *out = (Break){.handle = handle, .track = draws[k].track, .right = right, .oblique = -2,
+                 .steps = x1 - x0 + 1, .much = peak, .x = right ? EDGE : -EDGE};
+  return 1;
+}
+
+int may_flash(const Inst *inst, int n, u64 only) {
+  int sides = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count; k++) {
+    float x[4], y[4];
+    if (!shown(k) || !(only >> draws[k].inst & 1))
+      continue;
+    corners_of(k, x, y);
+    if (wraps_across(k, x))
+      return 1;
+    for (int e = 0; e < 4; e++) {
+      int i = ENDS[e][0], j = ENDS[e][1];
+      float dx = x[j] - x[i], dy = y[j] - y[i];
+      if (stencil_edge(k, dx, dy) && fminf(y[i], y[j]) <= LOW && fmaxf(y[i], y[j]) >= -108
+          && fmaxf(fabsf(x[i]), fabsf(x[j])) >= LINE43 - 2)
+        return 1;
+      if (fabsf(dy) < 149 || fabsf(dx) > fabsf(dy))
+        continue;
+      /* An upright line with 150 samples in -108..68 must cross y=0. */
+      float mid = fabsf(x[i] - y[i] * (dx / dy));
+      if (mid >= INNER - 2 && mid <= EDGE + 2)
+        return 1;
+    }
+    drawn_corners(k, x, y);
+    for (int e = 0; e < 4; e++) {
+      int i = ENDS[e][0], j = ENDS[e][1];
+      float dx = x[j] - x[i], dy = y[j] - y[i];
+      float top = fmaxf(-109, fminf(y[i], y[j])), low = fminf(LOW - 3, fmaxf(y[i], y[j]));
+      if (4 * fabsf(dx) > fabsf(dy) || low - top < 46)
+        continue;
+      float a = x[i] + (top - y[i]) * (dx / dy), b = x[i] + (low - y[i]) * (dx / dy);
+      float lo = fminf(a, b), hi = fmaxf(a, b);
+      sides |= lo <= 1 - INNER && hi >= -INNER - MW - 1;
+      sides |= (hi >= INNER - 1 && lo <= INNER + MW + 1) << 1;
+    }
+    if (sides == 3)
+      return 1;
+  }
+  return only == ~0ull && (bright_border(0) || bright_border(1));
+}
+
+/* Only a wide layer reaching the bottom can be a backdrop. */
+static int backdrop(int right) {
+  for (int k = 0; k < check_count; k++) {
+    if (!shown(k))
+      continue;
+    float x[4], y[4];
+    corners_of(k, x, y);
+    float lo = x[0], hi = x[0], bottom = y[0];
+    for (int c = 1; c < 4; c++) {
+      lo = fminf(lo, x[c]);
+      hi = fmaxf(hi, x[c]);
+      bottom = fmaxf(bottom, y[c]);
+    }
+    if (hi - lo >= 540 && bottom > 60 && (right ? hi >= 330 : lo <= -330))
+      return 1;
+  }
+  return 0;
+}
+
+/* The unpainted ground agrees with black and grey on their respective
+ * passes. Do not mistake a painted dark or translucent streak for it. */
+static int gap_is_clear(const float *p) {
+  for (int c = 0; c < 3; c++)
+    if (fabsf(p[c]) >= 1 || fabsf(p[3 + c] - GREY) >= 1)
+      return 0;
+  return 1;
+}
+
+/* Tilted backdrops can leave a wedge at the bottom. Trace the contour
+ * back into 4:3: sometimes two sloping layers meet inside that window.
+ * Ignore the vertical sides of sprites and level horizontal mattes. */
+static int short_corner(int right, const float *rgb, Break *b) {
+  int count = 0, peak = 0, tail = 0, bare = 0, above = 0, down = 0;
+  for (int i = 0; i < 40; i++) {
+    int x = right ? MW - 3 - 4 * i : 2 + 4 * i;
+    const float *end = rgb + ((MH - 1) * MW + x) * INKS;
+    int gap = 0;
+    while (gap <= 48 && gap_is_clear(end - gap * MW * INKS))
+      gap++;
+    if ((!i && (gap < 6 || gap > 44)) || gap > 48 || (i && abs(gap - tail) > 2))
+      return 0;
+    if (gap) {
+      if (gap > peak)
+        peak = gap;
+      for (int j = 1; j <= 9; j += 4)
+        above += gap_is_clear(end - (gap + j) * MW * INKS);
+      bare += gap;
+      count++;
+    }
+    down += gap < tail;
+    tail = gap;
+  }
+  /* A foreground streak may cross the exposed ground. Count the
+   * painted samples above it as a group, across all three levels. */
+  if (count < 14 || bare < 105 || peak - tail < 4 || down < 4 || down > peak - tail + 2 ||
+      above * 4 > 5 * count || !backdrop(right))
+    return 0;
+  /* Smoke, contrails and single bolts also taper off diagonally.
+   * A backdrop should hide most of the ground above the contour.
+   * Measure the change between the two ground colours. Looking for
+   * unpainted pixels alone would count an additive trail as opaque. */
+  int solid = 0, samples = 0;
+  for (int y = 1; y < MH - 48; y += 2)
+    for (int x = 2; x < MW; x += 4) {
+      const float *p = rgb + (y * MW + x) * INKS;
+      float pass = 0;
+      for (int c = 0; c < 3; c++)
+        pass += fabsf(p[c + 3] - p[c]);
+      solid += 2 * pass < 3 * GREY;
+      samples++;
+    }
+  if (solid * 2 < samples)
+    return 0;
+  *b = (Break){.handle = -1, .track = -1, .side = 7, .right = right, .rows = MW, .steps = count * 4,
+               .x = right ? EDGE : -EDGE, .y = MH - peak, .much = 2 * peak};
+  return 1;
+}
+
+/* A strip can cover the very bottom and leave a translucent triangular
+ * opening immediately above it. Look for a level base with opaque pixels
+ * below and a sloping roof. Test how much of the second ground gets through,
+ * since a foreground streak can partially shade the opening. */
+static int transmission(const float *p, int high) {
+  for (int c = 0; c < 3; c++) {
+    float light = fabsf(p[3 + c] - p[c]);
+    if (high ? light < 0.7f * GREY : light > 0.25f * GREY)
+      return 0;
+  }
+  return 1;
+}
+
+static int covered_corner(int right, const float *rgb, Break *b) {
+  const int step = MW * INKS;
+  for (int y = MH - 3; y >= MH - 48; y--) {
+    int first = 0, last = 0, count = 0, area = 0;
+    for (int i = 0; i < 24; ++i) {
+      int x = right ? MW - 3 - 4 * i : 2 + 4 * i;
+      const float *p = rgb + (y * MW + x) * INKS;
+      if (!transmission(p, 1) || !transmission(p + step, 0))
+        break;
+      int h = 1;
+      while (h < 32 && transmission(p - h * step, 1))
+        ++h;
+      if (h == 32 || !transmission(p - (h + 1) * step, 0))
+        break;
+      if (!i)
+        first = h;
+      else if (abs(last - h) > 2 || h > last + 1)
+        break;
+      last = h;
+      count++;
+      area += h;
+    }
+    if (count >= 9 && area >= 38 && first >= 6 && first - last >= 4 && backdrop(right)) {
+      *b = (Break){.handle = -1, .track = -1, .side = 7, .right = right, .rows = MW, .steps = count * 4,
+                   .x = right ? EDGE : -EDGE, .y = y - first, .much = 2 * first};
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* The dialogue window is translucent. A portrait can stop abruptly
+ * underneath it without leaving any edge in the rows above LOW.
+ * Work on the existing pair of composites. Count a sharp, sustained
+ * step that reaches the bottom, outside the original framing. */
+static int lower_edge(int right, const Canvas *at, float border, Break *result) {
+  int best = 0;
+  for (int x = 4; x < MW - 4; ++x) {
+    float world = at->left + x;
+    if (right ? world < fmaxf(LINE43, border) - 2 : world > fminf(-LINE43, border) + 2)
+      continue;
+    int count = 0, missed = 0;
+    float total = 0;
+    for (int y = MH - 1; y >= (112 + LOW) / 2; --y) {
+      const float *q = margin + (y * MW + x) * INKS;
+      float step = fminf(apart(q - INKS, q, 0), apart(q - INKS, q, 3));
+      if (step >= 44 && apart(q - 3 * INKS, q + 2 * INKS, 0) >= step * 0.7f) {
+        ++count;
+        total += step;
+      } else if (++missed > 2) {
+        break;
+      }
+    }
+    if (count >= 9 && count > best) {
+      best = count;
+      *result = (Break){.handle = -1, .track = -1, .side = 8, .right = right,
+                        .rows = 112 - LOW, .steps = 2 * count, .x = world,
+                        .y = 112 - count, .much = total / count};
+    }
+  }
+  return best != 0;
+}
+
 /* The breaks of one frame's margins at least `least` long, at most max. only:
  * the instances whose own pictures are looked at; for all of them (-1), what
  * stands out by itself and the 4:3 border too. */
-int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int max) {
+static int check_edges(const Inst *inst, int n, u64 only, int least, Break *out, int max, int portrait) {
   int found = 0;
   pose_frame(inst, n);
   for (int s = 0; s < 2; s++) {
@@ -578,11 +930,16 @@ int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int ma
       continue;
     compose(&at, margin);
     if (only == ~0ull) {
+      if (found < max)
+        found += short_corner(s, margin, &out[found]) || (portrait && covered_corner(s, margin, &out[found]));
+      if (portrait && found < max)
+        found += lower_edge(s, &at, border, &out[found]);
       add_up(margin);
       for (int k = 0; k < 2 && found < max; k++) {
         Break *b = &out[found];
         k ? fronts(s, b) : bars(s, b);
         b->handle = b->track = -1;
+        b->oblique = 0;
         b->part = 0;
         b->disc = b->up = 1;
         b->right = s;
@@ -593,22 +950,28 @@ int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int ma
       float x[4] = {border, border}, y[4] = {-112, 112};
       if (k < 0 ? only != ~0ull || fabsf(border) > EDGE - 4 : !shown(k) || !(only >> draws[k].inst & 1))
         continue;
-      if (k >= 0)
+      if (k >= 0) {
         corners_of(k, x, y);
+        if (found < max && (x[0] > 0) == s && wraps_across(k, x))
+          found += visible_wrap(inst, n, only, k, inst[draws[k].inst].handle, s, &out[found]);
+      }
       for (int e = 0; e < (k < 0 ? 1 : 4) && found < max; e++) {
         int i = k < 0 ? 0 : ENDS[e][0], j = k < 0 ? 1 : ENDS[e][1];
         /* What only 16:9 shows may end short of the border. */
         int all = k < 0 || draws[k].img.b & WIDE_HIDDEN;
+        int slant = k >= 0 && stencil_edge(k, x[j] - x[i], y[j] - y[i]);
+        int minimum = slant && least > 12 ? 12 : least;
         float from = all ? at.left : lo, to = all ? at.left + MW : hi;
         Break *b = &out[found];
         if (s ? fmaxf(x[i], x[j]) < from : fminf(x[i], x[j]) > to)
           continue;
         along(margin, &at, x[i], y[i], x[j], y[j], from, to, 4, b);
-        if (4 * (b->steps + b->ridges) < least / 2 && 4 * b->bare < least / 2)
+        if (4 * (b->steps + b->ridges) < minimum / 2 && 4 * b->bare < minimum / 2)
           continue;
         along(margin, &at, x[i], y[i], x[j], y[j], from, to, 1, b);
-        if (b->steps + b->ridges < least && b->bare < least)
+        if (b->steps + b->ridges < minimum && b->bare < minimum)
           continue;
+        b->oblique = b->steps + b->ridges < least && b->bare < least ? -1 : slant;
         b->handle = k < 0 ? -1 : inst[draws[k].inst].handle;
         b->track = k < 0 ? -1 : draws[k].track;
         b->side = k < 0 ? 4 : e;
@@ -648,6 +1011,7 @@ int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int ma
         b->track = k < 0 ? -1 : draws[k].track;
         b->side = k < 0 ? 4 : e;
         b->part = b->up = 1;
+        b->oblique = 0;
         b->disc = k < 0 || own;
         b->right = s;
         b->on = 0;
@@ -656,6 +1020,14 @@ int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int ma
     }
   }
   return found;
+}
+
+int check_frame(const Inst *inst, int n, u64 only, int least, Break *out, int max) {
+  return check_edges(inst, n, only, least, out, max, 0);
+}
+
+int check_portrait(const Inst *inst, int n, u64 only, int least, Break *out, int max) {
+  return check_edges(inst, n, only, least, out, max, 1);
 }
 
 /* How large the hole is that the dropped tracks' pieces leave in a frame's margin just
@@ -751,29 +1123,132 @@ int check_inside(const Inst *inst, int n, int handle, int track, int side, int p
 typedef struct {
   int handle, track;
   float x, y, much;
+  int links, beam;
 } Slim;
 static const float *spot(const float *rgb, const Canvas *at, float x, float y) {
   int cx = (int)(x - at->left), cy = (int)(y + 112) / 2;
   return cx < 0 || cx >= at->nx || cy < 0 || cy >= at->ny ? 0 : rgb + (cy * at->nx + cx) * INKS;
 }
+/* A segmented chain can be wide, although each overlapping link is short.
+ * Look for the same drawing at the next two pitches inwards and none
+ * outwards. Include the 16:9-only copies in that last test. Restrict the
+ * search to a single instance: another fighter can use the same UVs. */
+static int last_link(int k, float ex, float ey, float dx, float dy, float length, float width) {
+  const Sprite *s = &draws[k].img;
+  float first = 2, second = 0;
+  for (int j = 0; j < check_count; j++) {
+    const Sprite *p = &draws[j].img;
+    float x[4], y[4], ox, oy, along, across;
+    if (j == k || draws[k].inst != draws[j].inst || !shown(j) ||
+        s->u != p->u || s->v != p->v || s->du != p->du || s->dv != p->dv ||
+        s->m[3] != p->m[3] || s->m[2] != p->m[2])
+      continue;
+    drawn_corners(j, x, y);
+    ox = (x[0] + x[3]) / 2 - ex;
+    oy = (y[0] + y[3]) / 2 - ey;
+    along = (ox * dx + oy * dy) / length - 0.5f;
+    across = fabsf(ox * dy - oy * dx);
+    if (across > 0.6f * width || fabsf(along) < 0.22f || fabsf(along) > 1.6f)
+      continue;
+    if (along < 0)
+      return 0;
+    first = fminf(first, along);
+    if (along >= 0.72f)
+      second = second ? fminf(second, along) : along;
+  }
+  return first < 0.72f && fabsf(second - 2 * first) < 0.22f;
+}
+/* Additive rays never hide the ground. A narrow white core can stop
+ * before a transparent rim and a separate flare can cover the end.
+ * Follow the core on both sides, in the composite, so that a ray
+ * continued by one or more strips is not counted as cut. */
+static float core(const float *rgb, const Canvas *at, float x, float y, float dx, float dy, float width) {
+  float best = 0;
+  for (int i = -5; i <= 5; ++i) {
+    float offset = width * (i * 0.08f);
+    const float *c = spot(rgb, at, x + dy * offset, y - dx * offset);
+    if (c)
+      best = fmaxf(best, (c[0] + c[1] + c[2]) / 3);
+  }
+  return best;
+}
+static float beam_tip(float x, float y, float dx, float dy, float width) {
+  static float rgb[96 * MH * INKS];
+  Canvas at = {x - 48, 96, 96, MH, PLANES};
+  float in = 255, past = 0;
+  compose(&at, rgb);
+  for (int i = 18; i <= 32; i += 7) {
+    in = fminf(in, core(rgb, &at, x + dx * i, y + dy * i, dx, dy, width));
+    if (fabsf(x - dx * i) < EDGE && fabsf(y - dy * i) < 110)
+      past = fmaxf(past, core(rgb, &at, x - dx * i, y - dy * i, dx, dy, width));
+  }
+  return in >= 160 ? in - past : 0;
+}
+
+/* A broad additive beam can have a rounded core ending well before the
+ * edge of its transparent quad. Follow the centre line towards the border.
+ * A fan of rays can use several tinted layers per ray: compose each margin
+ * once, with all the extensions, and use it throughout this pose. */
+static float broad_tip(float x, float y, float dx, float dy, float width, int ready[2]) {
+  static float sides[2][MW * MH * INKS];
+  int right = x > 0;
+  float end = copysignf(fminf(fabsf(x) + 12, EDGE - 2), x);
+  float tip = y + (end - x) * dy / dx;
+  Canvas at = {right ? INNER : -INNER - MW, MW, MW, MH, PLANES};
+  float in = 255, past = 0;
+  if (fabsf(tip) > 101 || tip > LOW - 4)
+    return 0;
+  if (!ready[right]) {
+    compose(&at, sides[right]);
+    ready[right] = 1;
+  }
+  for (int i = 34; i <= 62; i += 14)
+    in = fminf(in, core(sides[right], &at, end + dx * i, tip + dy * i, dx, dy, width / 2));
+  for (int i = 0; i < 6; i += 2)
+    past = fmaxf(past, core(sides[right], &at, end + dx * i, tip + dy * i, dx, dy, width / 2));
+  return in >= 150 ? in - past : 0;
+}
+
 int slim_ends(const Inst *inst, int n, Slim *out, int max) {
   static float rgb[48 * MH * INKS];
-  int found = 0;
+  int found = 0, ready[2] = {0, 0};
   pose_frame(inst, n);
   for (int k = 0; k < check_count && found < max; k++) {
     float x[4], y[4];
-    if (!shown(k) || draws[k].img.b & WIDE_HIDDEN)
+    int piece = draws[k].img.b & WIDE_HIDDEN;
+    if (!shown(k) || (piece && draws[k].img.m[0] != 0x48))
       continue;
     drawn_corners(k, x, y);
     float a = hypotf(x[1] - x[0], y[1] - y[0]), b = hypotf(x[2] - x[0], y[2] - y[0]);
     int lies = a > b;
-    if (fminf(a, b) > SLIM || fmaxf(a, b) < LONG * fmaxf(fminf(a, b), 6))
+    float width = fminf(a, b), length = fmaxf(a, b);
+    int links = width > SLIM || length < LONG * fmaxf(width, 6);
+    int ray = draws[k].img.m[0] == 0x48 && length >= 320 && width <= 48 && length >= 10 * width;
+    int broad = draws[k].img.m[0] == 0x48 && length >= 340 && width > 20 && width < 136 && length > 3 * width;
+    int slim = !piece && (ray || !links || (width >= 8 && width <= 32 && length >= 1.8f * width && length <= 128));
+    if (!broad && !slim)
       continue;
     for (int e = 0; e < 2 && found < max; e++) {
       int i = lies ? e : 2 * e, j = i + (lies ? 2 : 1), p = lies ? 1 - e : 2 - 2 * e, q = p + (lies ? 2 : 1);
       float ex = (x[i] + x[j]) / 2, ey = (y[i] + y[j]) / 2, far = fmaxf(a, b);
       float dx = ((x[p] + x[q]) / 2 - ex) / far, dy = ((y[p] + y[q]) / 2 - ey) / far; /* inwards */
-      if (fabsf(ex) < LINE43 || fabsf(ex) > EDGE - 12 || ex * dx > 0 || fabsf(dx) < 0.3f || ey < -106 || ey > LOW - 8)
+      if (broad && fabsf(dx) >= 0.84f && ex * dx < 0 && fabsf(ex) >= LINE43 && fabsf(ex) < EDGE + 60) {
+        float contrast = broad_tip(ex, ey, dx, dy, width, ready);
+        if (contrast >= 64) {
+          out[found++] = (Slim){inst[draws[k].inst].handle, draws[k].track, ex, ey, contrast, 0, 2};
+          continue;
+        }
+      }
+      if (!slim || fabsf(ex) < LINE43 || fabsf(ex) > EDGE - 12 || ex * dx > 0 || fabsf(dx) < 0.3f || ey < -106 || ey > LOW - 8)
+        continue;
+      if (ray && fabsf(ex - 18 * dx) < EDGE && fabsf(ey - 18 * dy) < 110) {
+        float contrast = beam_tip(ex, ey, dx, dy, width);
+        if (contrast >= 100) {
+          out[found++] = (Slim){inst[draws[k].inst].handle, draws[k].track, ex, ey, contrast, 0, 1};
+          continue;
+        }
+      }
+      if (links && (ray || !last_link(k, ex, ey, dx, dy, length, width)))
         continue;
       Canvas at = {ex - 24, 48, 48, MH, PLANES};
       const float *past, *c;
@@ -799,7 +1274,7 @@ int slim_ends(const Inst *inst, int n, Slim *out, int max) {
         much = fminf(much, apart(past, past + 3, 0) < GREY / 4 ? most * 2 / 3 : most);
       }
       if (much >= 40 && much < 1e9f)
-        out[found++] = (Slim){inst[draws[k].inst].handle, draws[k].track, ex, ey, much};
+        out[found++] = (Slim){inst[draws[k].inst].handle, draws[k].track, ex, ey, much, links, 0};
     }
   }
   return found;
@@ -810,9 +1285,12 @@ int slim_ends(const Inst *inst, int n, Slim *out, int max) {
  * else that of its own note goes there. */
 #define CW 107
 #define CH 23
-void frame_cells(const Inst *inst, int n, int given, float *view, u8 (*out)[3]) {
+void sample_cells(const Inst *inst, int n, int given, float *view, u8 (*out)[3], int wing) {
   static float rgb[2 * CW * MH * 3];
   Canvas at = {-EDGE, 2 * EDGE, 2 * CW, MH, 1};
+  /* Only comparisons to the stock drawing use given == 2. A shifted
+   * camera must never create a second copy of an off-screen sprite. */
+  const WideView *reference = given == 2 ? &check_view : 0;
   check_given = given ? view : 0;
   pose_frame(inst, n);
   check_given = 0;
@@ -820,9 +1298,17 @@ void frame_cells(const Inst *inst, int n, int given, float *view, u8 (*out)[3]) 
   shot_clear(2 * CW * MH);
   for (int i = 0; i < 2 * CW * MH * 3; i++)
     rgb[i] = GREY;
-  for (int k = 0; k < check_count; k++)
-    if (shown(k))
-      shot_paint(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb);
+  for (int k = 0; k < check_count; k++) {
+    if (!shown(k))
+      continue;
+    if (wing > 0 && 2 * wing < CW) {
+      /* Between the centre samples the pulse test needs only the wings.
+       * Clip the work, keeping the same canvas and subpixel positions. */
+      shot_region(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb, 0, 2 * wing - 1, reference);
+      shot_region(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb, 2 * (CW - wing), 2 * CW - 1, reference);
+    } else
+      shot_region(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb, 0, at.nx - 1, reference);
+  }
   for (int y = 0; y < CH; y++)
     for (int x = 0; x < CW; x++)
       for (int c = 0; c < 3; c++) {
@@ -833,6 +1319,10 @@ void frame_cells(const Inst *inst, int n, int given, float *view, u8 (*out)[3]) 
       }
 }
 
+void frame_cells(const Inst *inst, int n, int given, float *view, u8 (*out)[3]) {
+  sample_cells(inst, n, given, view, out, 0);
+}
+
 /* ---- What waits past the 4:3 border: scan_wide_waits.py. ---- */
 #define PW 160 /* cells of 5.3 by 4 GS units */
 #define PH 56
@@ -840,42 +1330,118 @@ typedef struct {
   int inst, track, bank, inside, left, right, x0, x1, y0, y1, wide;
 } Lone;
 
-static float ground[PW * PH * 3], lone[PW * PH * 3], entire[PW * PH * 3];
-static void paint_all(int but, float *rgb) {
-  Canvas at = {-EDGE, 2 * EDGE, PW, PH, 1};
-  shot_clear(PW * PH);
-  for (int i = 0; i < PW * PH * 3; i++)
+/* In a cut-in anchored to one side, 4:3 moved along with the actors.
+ * The margin at the opposite side is now twice as wide. A shoulder
+ * protruding a few cells past the old boundary is still entirely out
+ * of the original picture. Keep ordinary camera tests centred. */
+static int plain_column(int c) {
+  if (check_view.zoom == 1 && fabsf(fabsf(check_view.shift) - (EDGE - LINE43)) < 0.1f)
+    c -= check_view.shift > 0 ? 20 : -20;
+  return c;
+}
+
+/* The coarse grid is enough for long runs. Small glints and thin parts
+ * can fall between every sample, so also inspect cut boundaries at 640x448. */
+#define FINE_W 640
+#define FINE_H 448
+_Static_assert(FINE_W * FINE_H <= SHOT_MAX, "endpoint canvas");
+static float ground[FINE_W * FINE_H * 3], lone[FINE_W * FINE_H * 3], entire[PW * PH * 3];
+static void paint_grid(int but, float *rgb, int width, int height) {
+  Canvas at = {-EDGE, 2 * EDGE, width, height, 1};
+  shot_clear(width * height);
+  for (int i = 0; i < width * height * 3; i++)
     rgb[i] = GREY;
   for (int k = 0; k < check_count; k++)
     if (but < 0 ? k == -1 - but : k != but && shown(k))
       shot_paint(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, rgb);
 }
+static void paint_all(int but, float *rgb) {
+  paint_grid(but, rgb, PW, PH);
+}
 static int differs(const float *a, const float *b, int i, int least) {
   return fabsf(a[3 * i] - b[3 * i]) > least || fabsf(a[3 * i + 1] - b[3 * i + 1]) > least ||
          fabsf(a[3 * i + 2] - b[3 * i + 2]) > least;
 }
+/* Only one layer, over grey. No previous test may contribute. */
+static void lone_clear(int width, int x0, int x1, int y0, int y1) {
+  for (int y = y0; y < y1; y++)
+    for (int i = width * y + x0; i < width * y + x1; i++) {
+      shot_alpha[i] = 128;
+      shot_depth[i] = -1e9f;
+      lone[3 * i] = lone[3 * i + 1] = lone[3 * i + 2] = GREY;
+    }
+}
+
+static int off_grey(const float *p, int contrast) {
+  return fabsf(p[0] - GREY) > contrast || fabsf(p[1] - GREY) > contrast || fabsf(p[2] - GREY) > contrast;
+}
+
 /* Those that show past the border and nowhere inside it, each drawn alone;
  * wide: only 16:9 shows it. */
-int lone_pictures(const Inst *inst, int n, int least, Lone *out, int max) {
+static int lone_grid(const Inst *inst, int n, int least, Lone *out, int max,
+                     int width, int height, int contrast, int small) {
   int found = 0;
+  const int wing = width / 8;
+  const int shift = plain_column(0) * width / PW;
   pose_frame(inst, n);
-  for (int i = 0; i < PW * PH * 3; i++)
-    ground[i] = GREY;
   for (int k = 0; k < check_count && found < max; k++) {
     float x[4], y[4], far = 0;
-    Lone q = {draws[k].inst, draws[k].track, draws[k].bank, 0, 0, 0, PW, 0, PH, 0, !!(draws[k].img.b & WIDE_HIDDEN)};
+    Lone q = {draws[k].inst, draws[k].track, draws[k].bank, 0, 0, 0, width, 0, height, 0, !!(draws[k].img.b & WIDE_HIDDEN)};
     if (!shown(k))
       continue;
     corners_of(k, x, y);
     for (int c = 0; c < 4; c++)
       far = fmaxf(far, fabsf(x[c]));
-    if (far < LINE43 + 8)
+    if (far < LINE43 + (width == PW ? 8 : 0))
       continue;
-    paint_all(-1 - k, lone);
-    for (int r = 0; r < PH * (LOW + 112) / 224; r++)
-      for (int c = 0; c < PW; c++)
-        if (differs(lone, ground, r * PW + c, 24)) {
-          int side = c < 20 ? 0 : c >= PW - 20 ? 1 : 2;
+    /* Rasterize on exactly the same grid. The area outside the
+     * transformed bounds cannot contribute to the box. If the GS wraps
+     * even one corner, the original full bounds must be used instead. */
+    Canvas at = {-EDGE, 2 * EDGE, width, height, 1};
+    int x0 = 0, x1 = width, y0 = 0, y1 = height * (LOW + 112) / 224;
+    if (far < GS_RANGE / 2 && fabsf(y[0]) < GS_RANGE / 2 && fabsf(y[1]) < GS_RANGE / 2 &&
+        fabsf(y[2]) < GS_RANGE / 2 && fabsf(y[3]) < GS_RANGE / 2) {
+      float lx = fminf(fminf(x[0], x[1]), fminf(x[2], x[3]));
+      float hx = fmaxf(fmaxf(x[0], x[1]), fmaxf(x[2], x[3]));
+      float ly = fminf(fminf(y[0], y[1]), fminf(y[2], y[3]));
+      float hy = fmaxf(fmaxf(y[0], y[1]), fmaxf(y[2], y[3]));
+      /* Leave one spare cell on every side for rounding. */
+      x0 = (int)fmaxf(x0, (lx + EDGE) * width / (2 * EDGE) - 1);
+      x1 = (int)fminf(x1, (hx + EDGE) * width / (2 * EDGE) + 2);
+      y0 = (int)fmaxf(y0, (ly + 112) * height / 224 - 1);
+      y1 = (int)fminf(y1, (hy + 112) * height / 224 + 2);
+    }
+    if (x0 >= x1 || y0 >= y1)
+      continue;
+    /* The survey checks many intermediate poses. Restrict that pass
+     * to thin parts at the edge. The endpoint check has no size limit. */
+    if (small && (x1 - x0 > 43 || y1 - y0 > 72 ||
+                  (x0 + shift >= wing && x1 + shift <= width - wing)))
+      continue;
+    /* The final test excludes the drawing as soon as one cell shows
+     * inside 4:3. For large pieces try a column inside it first. */
+    int lo = x0, hi = x1;
+    if (lo < wing - shift)
+      lo = wing - shift;
+    if (hi > width - wing - shift)
+      hi = width - wing - shift;
+    if (hi - lo > 12) {
+      int c = (lo + hi) / 2;
+      lone_clear(width, c, c + 1, y0, y1);
+      shot_columns(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, lone, c, c);
+      int r = y0;
+      while (r < y1 && !off_grey(lone + 3 * (r * width + c), contrast))
+        r++;
+      if (r < y1)
+        continue;
+    }
+    lone_clear(width, x0, x1, y0, y1);
+    shot_columns(&scan_icons[k], &seen_poses[k], draws[k].bank, &at, GS_RANGE, lone, x0, x1 - 1);
+    for (int r = y0; r < y1 && !q.inside; r++)
+      for (int c = x0; c < x1; c++)
+        if (off_grey(lone + 3 * (r * width + c), contrast)) {
+          int column = c + shift;
+          int side = column < wing ? 0 : column >= width - wing ? 1 : 2;
           *(side == 2 ? &q.inside : side ? &q.right : &q.left) += 1;
           q.x0 = c < q.x0 ? c : q.x0, q.x1 = c >= q.x1 ? c + 1 : q.x1;
           q.y0 = r < q.y0 ? r : q.y0, q.y1 = r >= q.y1 ? r + 1 : q.y1;
@@ -885,6 +1451,18 @@ int lone_pictures(const Inst *inst, int n, int least, Lone *out, int max) {
   }
   return found;
 }
+int lone_pictures(const Inst *inst, int n, int least, Lone *out, int max) {
+  return lone_grid(inst, n, least, out, max, PW, PH, 24, 0);
+}
+
+int fine_pictures(const Inst *inst, int n, int least, Lone *out, int max) {
+  return lone_grid(inst, n, least, out, max, FINE_W, FINE_H, 12, 0);
+}
+
+int small_pictures(const Inst *inst, int n, int least, Lone *out, int max) {
+  return lone_grid(inst, n, least, out, max, FINE_W, FINE_H, 12, 1);
+}
+
 /* Instance and track of all that a frame draws. */
 int all_shown(const Inst *inst, int n, int (*out)[2], int max) {
   int found = 0;
@@ -897,8 +1475,8 @@ int all_shown(const Inst *inst, int n, int (*out)[2], int max) {
 /* All that a frame draws: how many cells each covers inside the 4:3 border and
  * past it, drawn alone, and its box in GS units from the middle. What shows only
  * through the alpha others left (ALPHA_1 C = Ad): what it adds to the frame. */
-int all_apart(const Inst *inst, int n, float (*out)[8], int max) {
-  int found = 0;
+static int separate_pictures(const Inst *inst, int n, float (*out)[8], int max, int boxes_only) {
+  int found = 0, painted = 0;
   pose_frame(inst, n);
   for (int i = 0; i < PW * PH * 3; i++)
     ground[i] = GREY;
@@ -912,25 +1490,92 @@ int all_apart(const Inst *inst, int n, float (*out)[8], int max) {
     q[4] = fminf(fminf(x[0], x[1]), fminf(x[2], x[3])), q[5] = fmaxf(fmaxf(x[0], x[1]), fmaxf(x[2], x[3]));
     q[6] = fminf(fminf(y[0], y[1]), fminf(y[2], y[3])), q[7] = fmaxf(fmaxf(y[0], y[1]), fmaxf(y[2], y[3]));
     found++;
-    if (through)
+    if (boxes_only) {
+      /* Defer the pixel count. The drawing index is valid only for
+       * this exact pose, including the clocks of all children. */
+      q[2] = -1;
+      q[3] = k;
+      continue;
+    }
+    /* Every destination-alpha layer compares to the same full pose.
+     * The omitted-layer renders go to lone, leaving entire unchanged. */
+    if (through && !painted) {
       paint_all(check_count, entire);
+      painted = 1;
+    }
     paint_all(through ? k : -1 - k, lone);
     for (int i = 0; i < PW * PH * (LOW + 112) / 224; i++)
-      if (differs(lone, through ? entire : ground, i, 24))
-        q[i % PW < 20 || i % PW >= PW - 20 ? 3 : 2]++;
+      if (differs(lone, through ? entire : ground, i, 24)) {
+        int column = plain_column(i % PW);
+        q[column < 20 || column >= PW - 20 ? 3 : 2]++;
+      }
   }
   return found;
 }
+int all_apart(const Inst *inst, int n, float (*out)[8], int max) {
+  return separate_pictures(inst, n, out, max, 0);
+}
+int apart_boxes(const Inst *inst, int n, float (*out)[8], int max) {
+  return separate_pictures(inst, n, out, max, 1);
+}
+/* A wait needs only the inside count for layers touching the candidate.
+ * Keep the measured counts with the boxes, including zero. Do not use
+ * geometric bounds as a substitute for coverage after GS wrap. */
+int apart_inside(const Inst *inst, int n, float (*rows)[8], const unsigned char *wanted, int count, int holds) {
+  int painted = 0;
+  pose_frame(inst, n);
+  for (int i = 0; i < PW * PH * 3; i++)
+    ground[i] = GREY;
+  for (int j = 0; j < count; j++) {
+    float *q = rows[j];
+    if (!wanted[j])
+      continue;
+    if (q[2] < 0) {
+      int k = (int)q[3];
+      if (k < 0 || k >= check_count || draws[k].inst != (int)q[0] || draws[k].track != (int)q[1])
+        return -1;
+      int through = (scan_icons[k].image.m[0] >> 4 & 3) == 1;
+      if (through && !painted) {
+        paint_all(check_count, entire);
+        painted = 1;
+      }
+      paint_all(through ? k : -1 - k, lone);
+      q[2] = 0;
+      for (int i = 0; i < PW * PH * (LOW + 112) / 224; i++) {
+        int column = plain_column(i % PW);
+        if (column >= 20 && column < PW - 20 && differs(lone, through ? entire : ground, i, 24))
+          q[2]++;
+      }
+    }
+    if (q[2] >= holds)
+      return 1;
+  }
+  return 0;
+}
 /* How many cells of the picture change without one that lone_pictures found. */
-int lone_seen(const Inst *inst, int n, int which, int track) {
+static int without_layer(const Inst *inst, int n, int which, int track, int cells, int contrast,
+                         int width, int height) {
   int seen = 0;
   pose_frame(inst, n);
   for (int k = 0; k < check_count; k++)
     if (draws[k].inst == which && draws[k].track == track && shown(k)) {
-      paint_all(check_count, ground);
-      paint_all(k, lone);
-      for (int i = 0; i < PW * PH * (LOW + 112) / 224; i++)
-        seen += differs(lone, ground, i, 16);
+      paint_grid(check_count, ground, width, height);
+      paint_grid(k, lone, width, height);
+      for (int i = 0; i < cells; i++)
+        seen += differs(lone, ground, i, contrast);
     }
   return seen;
+}
+
+int lone_seen(const Inst *inst, int n, int which, int track) {
+  return without_layer(inst, n, which, track, PW * PH * (LOW + 112) / 224, 16, PW, PH);
+}
+
+int fine_seen(const Inst *inst, int n, int which, int track) {
+  return without_layer(inst, n, which, track, FINE_W * FINE_H * (LOW + 112) / 224, 8, FINE_W, FINE_H);
+}
+
+/* Speed lines can be faint and show through the lower dialogue panel. */
+int streak_seen(const Inst *inst, int n, int which, int track) {
+  return without_layer(inst, n, which, track, PW * PH, 12, PW, PH);
 }

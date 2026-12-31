@@ -10,6 +10,9 @@ TCI,2,inside,7,0,,52,284,18,art,
 TCI,2,inside,7,1,,0,271,64,art,
 TCI,2,inside,7,2,,0,271,78,art,
 TCI,2,inside,7,3,,4,151,513,art,
+TCI,2,inside,7,3,,3,129,604,art,Purple speed line behind the movement
+TCI,4,beam,7,0,left,58,-368,12,art,Leftmost brush strokes and outline of the first character
+TCI,4,beam,7,0,right,58,356,8,art,Rightmost strokes and outline of the last character
 TCI,5,inside,7,0,,20,-42,200,art,
 TCI,5,inside,7,2,,26,-1,329,art,
 TCI,7,inside,7,0,,20,-42,200,art,
@@ -22,24 +25,33 @@ TCI,12,inside,7,0,,54,26,194,art,
 TCI,13,inside,7,0,,18,-267,27,art,
 TCI,15,inside,7,0,,54,-265,209,art,
 TCI,17,inside,7,0,,4,-276,161,art,
+TCI,17,pulse,7,0,left,1,-379,261,art,The first wash of white covers the background
+TCI,18,flat,7,0,right,12,408,36,art,Two waves cross the glowing emblem and continue to the edge
 TCI,23,inside,7,0,,20,-10,53,art,
-TCI,25,inside,7,0,,0,-4,600,art,
+TCI,25,inside,7,0,,26,300,4,art,Four cells on the moving helmet highlight
 TCI,26,inside,7,0,,78,-88,146,art,
 TCI,26,waits,7,0,left,66,0,887,art,
+TCI,26,inside,7,0,,75,-70,149,art,Light radiating around the helmet
 TCI,27,end,7,0,right,68,365,83,art,
 TCI,27,end,7,0,right,280,409,33,art,
 TCI,27,end,7,0,right,536,419,24,art,
 TCI,27,end,7,0,right,580,420,44,art,
 TCI,27,inside,7,0,,474,-220,21,art,
 TCI,27,inside,7,0,,554,-99,80,art,
+TCI,27,inside,7,0,,537,-81,84,art,Flash behind the helmet
+TCI,27,inside,7,0,,577,-132,70,art,Flash behind the helmet
+TCI,27,pulse,7,0,right,596,384,230,art,Flash behind the helmet
+TCI,27,beam,7,0,right,332,443,112,art,Helmet and triangular panel light together
+TCI,27,flash,7,0,left,271,-328,175,art,Helmet and triangular panel light together
 TCI,28,inside,7,0,,52,-276,161,art,
+TCI,29,flat,7,0,right,41,408,28,art,Green haze behind the pilot
 TCI,33,front,7,0,left,22,-391,71,art,
 TCI,33,front,7,0,left,38,-347,69,art,
+TCI,33,flash,7,0,left,21,-320,38,art,Arm moving in front of the cut-in panel
 TCI,35,bar,7,0,right,12,348,148,art,
 TCI,35,bar,7,0,right,44,360,146,art,
 TCI,35,front,7,0,right,44,369,77,art,
 TCI,35,inside,7,0,,20,-268,207,art,
-TCI,35,waits,7,0,left,39,-400,125,art,
 TCI,35,waits,7,0,right,28,397,377,art,
 TCI,36,bar,7,0,left,34,-344,156,art,
 TCI,36,bar,7,0,left,36,-384,178,art,
@@ -51,7 +63,6 @@ TCI,37,bar,7,0,left,12,-354,148,art,
 TCI,37,front,7,0,left,44,-369,77,art,
 TCI,37,inside,7,0,,20,260,207,art,
 TCI,37,waits,7,0,left,28,-397,377,art,
-TCI,37,waits,7,0,right,39,400,126,art,
 TCI,39,inside,7,0,,40,-268,207,art,
 TCI,39,slim,7,0,right,54,347,8,art,
 TCI,40,inside,7,0,,54,213,80,art,
@@ -61,9 +72,11 @@ TCI,41,inside,7,0,,34,144,190,art,
 TCI,42,inside,7,0,,54,213,80,art,
 TCI,42,inside,7,1,,30,220,72,art,
 TCI,42,part,7,1,right,12,317,170,art,
+TCI,44,inside,7,0,,32,266,35,art,Isolated subpixel differences after shifting the close-up
 TCI,45,inside,7,0,,54,213,80,art,
 TCI,45,inside,7,1,,30,220,72,art,
 TCI,45,part,7,1,right,12,317,170,art,
+TCI,46,inside,7,0,,32,266,35,art,Same art as TCI 44
 TCI,48,inside,7,0,,54,213,80,art,
 TCI,48,inside,7,1,,30,220,72,art,
 TCI,48,part,7,1,right,12,317,170,art,
@@ -78,7 +91,6 @@ TCI,55,inside,7,0,,12,163,8,art,
 TCI,57,inside,7,0,,54,213,80,art,
 TCI,57,inside,7,1,,30,220,72,art,
 TCI,57,part,7,1,right,12,317,170,art,
-TCI,58,part,7,0,right,46,316,28,art,
 TCI,59,end,7,0,right,48,343,41,art,
 TCI,60,inside,7,0,,54,213,80,art,
 TCI,60,inside,7,1,,30,220,72,art,
@@ -86,26 +98,34 @@ TCI,60,part,7,1,right,12,317,170,art,
 TCI,61,inside,7,0,,14,-276,161,art,
 TCI,61,inside,7,0,,52,-268,207,art,
 TCI,63,slim,7,0,right,42,336,8,art,
-TCI,66,waits,7,0,left,12,-379,15,art,
 TCI,67,end,7,0,right,24,324,91,art,
 TCI,68,inside,7,0,,40,-268,207,art,
 TCI,69,end,7,0,right,44,394,62,art,
 TCI,69,waits,7,0,right,34,416,7,art,
 TCI,77,inside,7,0,,52,-206,13,art,
 TCI,77,part,7,0,right,150,379,39,art,
-TCI,78,inside,7,0,,220,108,173,art,
-TCI,78,waits,7,0,left,158,-416,7,art,
-TCI,78,waits,7,0,right,135,419,17,art,
+TCI,77,inside,7,0,,23,-244,4,art,Four cells at the tip of a highlight
+TCI,78,waits,7,0,left,158,-416,7,art,A small highlight at the outer edge
+TCI,78,waits,7,0,right,135,419,17,art,A small highlight at the outer edge
 TCI,79,inside,7,0,,8,-294,54,art,
 TCI,79,inside,7,0,,48,-290,76,art,
 TCI,79,waits,7,0,right,21,400,77,art,
 TCI,79,waits,7,0,right,21,413,11,art,
 TCI,80,inside,7,0,,0,-294,18,art,
+TCI,81,flat,7,0,left,50,-408,36,art,Grey-blue gradient behind the pilot
 TCI,83,part,7,0,right,22,378,24,art,
 TCI,85,inside,7,0,,0,267,6,art,
-TCI,86,inside,7,0,,4,273,12,art,
-TCI,86,part,7,0,right,10,316,40,art,
+TCI,88,flat,7,0,left,35,-408,83,art,Plain background shading
+TCI,88,flat,7,0,left,57,-408,26,art,Narrow horizontal speed lines
+TCI,90,flat,7,0,left,35,-408,83,art,Plain background shading
+TCI,90,flat,7,0,left,57,-408,26,art,Narrow horizontal speed lines
+TCI,92,flat,7,0,left,19,-408,44,art,The moving gradient continues on both sides
+TCI,92,flat,7,0,right,81,408,71,art,The moving gradient continues on both sides
 TCI,93,part,7,0,right,38,386,22,art,
+TCI,93,flat,7,0,left,35,-408,92,art,A dark red gradient and two fine lines
+TCI,93,flat,7,0,left,40,-408,92,art,A dark red gradient and two fine lines
+TCI,93,flat,7,0,right,37,408,69,art,A dark red gradient and two fine lines
+TCI,93,flat,7,0,right,40,408,76,art,A dark red gradient and two fine lines
 TCI,94,inside,7,0,,48,261,107,art,
 TCI,96,inside,7,0,,10,-294,54,art,
 TCI,96,inside,7,0,,38,-292,69,art,
@@ -127,15 +147,15 @@ TCI,104,inside,7,1,,26,-276,161,art,
 TCI,105,inside,7,0,,30,-273,176,art,
 TCI,106,inside,7,0,,50,-277,117,art,
 TCI,107,inside,7,0,,54,195,191,art,
+TCI,107,inside,7,0,,54,156,205,art,Blond hair crosses the moving clouds
 TCI,111,inside,7,0,,36,-292,69,art,
 TCI,112,inside,7,0,,6,278,10,art,
 TCI,112,inside,7,0,,36,286,37,art,
-TCI,113,bar,7,0,left,26,-323,178,art,
-TCI,113,bar,7,0,left,38,-355,178,art,
-TCI,113,inside,7,0,,38,283,41,art,
-TCI,115,bar,7,0,left,26,-323,178,art,
-TCI,115,bar,7,0,left,38,-355,178,art,
-TCI,115,inside,7,0,,38,283,41,art,
+TCI,112,flat,7,0,right,43,408,27,art,Radial speed lines
+TCI,117,lower,7,0,right,24,366,24,art,The pink sleeve moves in at the lower right
+TCI,117,lower,7,1,right,10,392,20,art,The same sleeve in the second cut
+TCI,117,lower,7,1,right,26,322,24,art,The hem is curved
+TCI,117,flat,7,1,right,24,408,12,art,The outermost part of the sleeve is plain in the source
 TCI,120,end,7,0,left,2,-359,82,art,
 TCI,120,end,7,0,right,2,358,83,art,
 TCI,121,inside,7,0,,24,-271,182,art,
@@ -143,15 +163,18 @@ TCI,121,waits,7,0,left,43,-392,24,art,
 TCI,122,inside,7,0,,42,-292,69,art,
 TCI,123,bar,7,0,right,22,336,150,art,
 TCI,123,inside,7,0,,14,-276,161,art,
+TCI,123,pulse,7,0,left,1,-376,299,art,The entire background lights up with the opening flash
 TCI,124,bar,7,0,right,22,336,150,art,
 TCI,124,inside,7,0,,14,-276,161,art,
-TCI,126,waits,7,0,right,13,403,31,art,
-TCI,127,inside,7,0,,50,-281,50,art,
-TCI,127,waits,7,0,left,21,-373,52,art,
+TCI,124,pulse,7,0,left,1,-376,299,art,The entire background lights up with the opening flash
+TCI,126,inside,7,0,,38,260,207,art,Hair and jacket beyond the shifted original field
+TCI,126,pulse,7,0,right,29,381,192,art,The white flash fades after the change of shot
+TCI,127,inside,7,0,,49,-280,54,art,The lines cross the screen on the change of shot
 TCI,128,inside,7,0,,42,-283,19,art,
-TCI,129,waits,7,0,left,19,-379,25,art,
 TCI,133,part,7,0,right,44,321,24,art,
+TCI,134,lower,7,0,right,34,345,30,art,The jacket curves back in below the rounded shoulder
 TCI,136,inside,7,0,,34,-14,56,art,
+TCI,136,inside,7,0,,31,50,119,art,Burst of light behind the arm
 TCI,138,inside,7,0,,52,-264,230,art,
 TCI,141,inside,7,0,,46,-15,173,art,
 TCI,142,inside,7,0,,46,7,173,art,
@@ -160,15 +183,20 @@ TCI,148,inside,7,0,,38,-289,26,art,
 TCI,149,waits,7,0,left,234,-376,47,art,
 TCI,149,waits,7,0,left,235,-360,8,art,
 TCI,149,waits,7,0,right,234,379,110,art,
-TCI,150,inside,7,0,,92,-10,1381,art,
-TCI,150,waits,7,0,left,110,-392,278,art,
-TCI,150,waits,7,0,right,113,403,112,art,
+TCI,150,waits,7,0,left,110,-392,278,art,The glow fades while the horns remain in view
+TCI,150,waits,7,0,right,113,403,112,art,The glow fades while the horns remain in view
+TCI,150,beam,7,0,right,36,469,8,art,Outer rim of the orb
 TCI,151,end,7,0,right,68,365,83,art,
 TCI,151,end,7,0,right,280,409,33,art,
 TCI,151,end,7,0,right,536,419,24,art,
 TCI,151,end,7,0,right,580,420,44,art,
 TCI,151,inside,7,0,,474,-220,21,art,
 TCI,151,inside,7,0,,554,-99,80,art,
+TCI,151,inside,7,0,,537,-81,84,art,Flash behind the helmet
+TCI,151,inside,7,0,,577,-132,70,art,Flash behind the helmet
+TCI,151,pulse,7,0,right,596,384,230,art,Flash behind the helmet
+TCI,151,beam,7,0,right,332,443,112,art,Helmet and triangular panel light together
+TCI,151,flash,7,0,left,271,-328,175,art,Helmet and triangular panel light together
 TCI,152,end,7,0,right,2,344,159,art,
 TCI,152,end,7,1,right,2,344,159,art,
 TCI,152,inside,7,0,,52,-272,179,art,
@@ -181,11 +209,16 @@ TCI,156,end,7,0,right,6,341,141,art,
 TCI,156,end,7,1,right,6,341,141,art,
 TCI,156,inside,7,0,,20,-272,179,art,
 TCI,156,inside,7,1,,20,-272,179,art,
+TCI,156,inside,7,0,,39,-272,180,art,The eyelid opens against the dark backing
+TCI,156,inside,7,1,,39,-272,180,art,The eyelid opens against the dark backing
+TCI,156,pulse,7,0,left,19,-376,297,art,The eyelid opens against the dark backing
+TCI,156,pulse,7,1,left,19,-376,297,art,The eyelid opens against the dark backing
 TCI,158,inside,7,0,,10,36,5,art,
 TCI,160,end,7,0,left,6,-345,134,art,
 TCI,160,inside,7,0,,8,-274,171,art,
 TCI,160,waits,7,0,right,8,376,351,art,
 TCI,161,part,7,0,right,10,320,24,art,
+TCI,161,inside,7,0,,13,32,4,art,Four cells on the helmet mask
 TCI,163,end,7,0,right,14,344,158,art,
 TCI,163,end,7,0,right,58,367,46,art,
 TCI,163,inside,7,0,,52,-272,179,art,
@@ -200,10 +233,11 @@ TCI,167,end,7,0,right,2,351,136,art,
 TCI,167,inside,7,0,,56,-272,180,art,
 TCI,168,end,7,0,right,6,344,159,art,
 TCI,168,inside,7,0,,52,-272,179,art,
-TCI,169,end,7,0,left,14,-292,47,art,
-TCI,169,inside,7,0,,20,238,160,art,
+TCI,169,front,7,0,right,50,384,82,art,Glow along the hair as in 4:3
+TCI,169,inside,7,0,,9,-274,169,art,Dark margin on the left outside the shifted 4:3 view
 TCI,170,end,7,0,right,8,346,158,art,
 TCI,170,inside,7,0,,40,-272,182,art,
+TCI,170,pulse,7,0,left,19,-376,297,art,The eyelid opens against the dark backing
 TWP,1,bar,2,1,left,108,-408,178,art,
 TWP,1,bar,2,1,left,122,-332,177,art,
 TWP,1,bar,2,1,left,126,-363,176,art,
@@ -227,6 +261,8 @@ TWP,6,waits,2,7,right,94,405,26,art,
 TWP,6,waits,2,7,right,112,405,34,art,
 TWP,6,waits,2,9,right,85,405,11,art,
 TWP,6,waits,2,9,right,90,405,21,art,
+TWP,6,gap,2,9,left,132,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,8,gap,2,9,left,46,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,10,end,2,9,right,144,407,33,art,
 TWP,16,waits,2,1,right,61,397,16,art,
 TWP,16,waits,2,3,right,33,381,95,art,
@@ -384,6 +420,7 @@ TWP,45,waits,2,3,right,56,384,67,art,
 TWP,45,waits,2,5,right,48,389,34,art,
 TWP,45,waits,2,6,left,66,-397,37,art,
 TWP,45,waits,3,10,left,75,-379,46,art,
+TWP,45,gap,2,0,left,94,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,48,end,2,0,left,130,-383,24,art,
 TWP,48,end,2,0,left,130,-277,12,art,
 TWP,48,end,2,8,left,128,-372,33,art,
@@ -428,6 +465,19 @@ TWP,54,inside,2,10,,214,-292,6,art,
 TWP,54,inside,2,12,,152,-282,4,art,
 TWP,54,inside,2,13,,132,-298,4,art,
 TWP,54,inside,2,13,,206,-288,9,art,
+TWP,54,outgoing,3,2,right,30,390,85,art,The beam retracts to its source during the wipe. No vertical edge survives in the composed frames.
+TWP,54,flash,2,4,right,194,380,78,art,Brief light or transition at the panel edge
+TWP,54,flash,2,8,right,194,363,71,art,Brief light or transition at the panel edge
+TWP,54,gap,2,1,right,170,427,104,art,Translucent smoke
+TWP,54,gap,2,2,left,124,-427,160,art,Translucent smoke
+TWP,54,gap,2,2,right,170,427,104,art,Translucent smoke
+TWP,54,gap,2,5,left,124,-427,160,art,Translucent smoke
+TWP,54,gap,2,6,left,124,-427,160,art,Translucent smoke
+TWP,54,gap,2,9,right,170,427,104,art,Translucent smoke
+TWP,54,gap,2,10,right,170,427,104,art,Translucent smoke
+TWP,54,gap,2,12,left,168,-427,160,art,Translucent smoke
+TWP,54,gap,2,13,left,168,-427,160,art,Translucent smoke
+TWP,54,gap,2,13,right,178,427,68,art,Translucent smoke
 TWP,56,end,3,2,right,96,389,65,art,
 TWP,56,waits,3,1,left,154,-400,14,art,
 TWP,56,waits,3,2,left,107,-397,26,art,
@@ -454,6 +504,8 @@ TWP,61,inside,2,19,,76,282,10,art,
 TWP,61,part,9,0,left,4,-359,36,art,
 TWP,61,waits,2,9,left,32,-365,414,art,
 TWP,61,waits,2,22,left,32,-365,414,art,
+TWP,61,beam,2,11,right,32,405,8,art,Visible tip or flare of the moving effect
+TWP,61,inside,2,9,,104,267,35,art,Rightward departure and dust trail
 TWP,62,bar,2,1,left,108,-408,178,art,
 TWP,62,bar,2,1,left,122,-332,177,art,
 TWP,62,bar,2,1,left,126,-363,176,art,
@@ -483,6 +535,8 @@ TWP,67,inside,2,19,,76,282,10,art,
 TWP,67,part,9,0,left,4,-359,36,art,
 TWP,67,waits,2,9,left,32,-365,414,art,
 TWP,67,waits,2,22,left,32,-365,414,art,
+TWP,67,beam,2,11,right,32,405,8,art,Visible tip or flare of the moving effect
+TWP,67,inside,2,9,,104,225,116,art,Rightward departure and thruster streak
 TWP,68,inside,2,0,,268,246,83,art,
 TWP,68,inside,2,1,,2,274,4,art,
 TWP,68,inside,2,2,,158,250,83,art,
@@ -494,6 +548,7 @@ TWP,69,inside,2,3,,28,28,7,art,
 TWP,69,inside,2,3,,78,28,7,art,
 TWP,69,inside,2,11,,98,281,8,art,
 TWP,71,inside,2,4,,28,273,8,art,
+TWP,71,inside,2,12,,28,273,8,art,Diagonal background line extension
 TWP,72,bar,2,15,left,16,-349,148,art,
 TWP,72,bar,2,15,right,10,401,178,art,
 TWP,72,bar,2,15,right,30,352,174,art,
@@ -530,6 +585,10 @@ TWP,72,waits,2,12,right,98,400,8,art,
 TWP,72,waits,2,16,left,12,-381,98,art,
 TWP,72,waits,3,4,right,98,416,6,art,
 TWP,72,waits,3,7,right,111,416,6,art,
+TWP,72,arrival,2,16,left,12,-395,47,art,Drill segments move with the body
+TWP,72,gap,2,1,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,72,gap,2,4,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,72,gap,2,7,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,73,bar,2,4,left,74,-369,178,art,
 TWP,73,bar,2,4,left,118,-384,178,art,
 TWP,73,bar,2,4,right,72,381,178,art,
@@ -580,6 +639,7 @@ TWP,74,part,3,2,left,368,-348,164,art,
 TWP,74,waits,3,1,left,423,-400,33,art,
 TWP,74,waits,3,1,left,423,-381,158,art,
 TWP,74,waits,3,1,left,423,-379,6,art,
+TWP,74,beam,3,1,right,422,394,24,art,Visible tip or flare of the moving effect
 TWP,75,end,2,2,right,0,391,56,art,
 TWP,75,end,2,2,right,20,404,44,art,
 TWP,75,front,2,5,left,96,-415,79,art,
@@ -602,6 +662,12 @@ TWP,75,waits,2,1,right,62,363,47,art,
 TWP,75,waits,2,1,right,63,384,25,art,
 TWP,75,waits,2,6,left,42,-376,44,art,
 TWP,75,waits,2,6,right,30,392,36,art,
+TWP,75,flash,2,5,left,77,-324,156,art,Opposing walls of the red room
+TWP,75,flash,2,5,left,80,-375,166,art,Opposing walls of the red room
+TWP,75,flash,2,5,left,82,-407,165,art,Opposing walls of the red room
+TWP,75,flash,2,5,left,95,-416,154,art,Opposing walls of the red room
+TWP,75,gap,2,0,left,90,-427,160,art,Room walls spread apart together
+TWP,75,gap,2,6,left,20,-427,160,art,Room walls spread apart together
 TWP,76,inside,2,2,,40,-16,120,art,
 TWP,76,inside,2,2,,70,-29,186,art,
 TWP,76,inside,2,3,,66,-260,31,art,
@@ -625,15 +691,21 @@ TWP,80,inside,2,9,,112,-210,126,art,
 TWP,80,slim,2,0,left,194,-385,14,art,
 TWP,80,slim,2,2,left,194,-379,14,art,
 TWP,80,waits,2,10,right,33,400,19,art,
+TWP,80,beam,2,0,left,194,-378,14,art,The blue tip tapers to the left
+TWP,80,beam,2,0,left,194,-370,14,art,The blue tip tapers to the left
 TWP,81,bar,2,5,right,42,340,106,art,
+TWP,81,gap,2,0,left,244,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,81,gap,2,0,right,164,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,81,gap,2,2,right,38,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,82,bar,2,4,left,0,-360,178,art,
 TWP,82,bar,2,4,left,26,-334,178,art,
 TWP,82,bar,2,4,right,34,360,154,art,
-TWP,82,end,2,2,right,58,374,97,art,
 TWP,82,front,2,4,left,0,-381,89,art,
 TWP,82,inside,2,3,,22,286,19,art,
 TWP,82,inside,2,4,,8,-18,295,art,
 TWP,82,waits,2,9,left,45,-379,47,art,
+TWP,82,arrival,2,3,right,7,400,50,art,Shoulder held in the charging pose
+TWP,82,arrival,2,3,right,7,403,25,art,Shoulder held in the charging pose
 TWP,83,inside,2,1,,180,-2,359,art,
 TWP,83,inside,2,3,,180,-3,357,art,
 TWP,84,inside,2,3,,28,22,5,art,
@@ -654,6 +726,8 @@ TWP,88,bar,2,0,right,328,361,178,art,
 TWP,88,end,11,3,left,178,-418,20,art,
 TWP,88,inside,2,0,,330,-11,465,art,
 TWP,88,part,2,0,left,322,-322,176,art,
+TWP,89,gap,2,1,right,136,427,160,art,Spray lifts from the surface
+TWP,89,gap,2,7,right,136,427,160,art,Spray lifts from the surface
 TWP,90,inside,2,3,,28,28,7,art,
 TWP,90,inside,2,3,,78,28,7,art,
 TWP,90,inside,2,11,,98,281,9,art,
@@ -695,6 +769,10 @@ TWP,93,waits,2,11,right,98,400,8,art,
 TWP,93,waits,2,18,left,12,-381,98,art,
 TWP,93,waits,3,4,right,98,416,6,art,
 TWP,93,waits,3,7,right,111,416,6,art,
+TWP,93,arrival,2,18,left,12,-395,47,art,Linked drill moving as one
+TWP,93,gap,2,0,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,93,gap,2,3,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,93,gap,2,6,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,94,bar,2,4,left,74,-369,178,art,
 TWP,94,bar,2,4,left,118,-384,178,art,
 TWP,94,bar,2,4,right,72,381,178,art,
@@ -737,6 +815,7 @@ TWP,95,part,3,2,left,368,-348,166,art,
 TWP,95,waits,3,1,left,403,-400,33,art,
 TWP,95,waits,3,1,left,403,-381,158,art,
 TWP,95,waits,3,1,left,403,-379,6,art,
+TWP,95,beam,3,1,right,402,394,24,art,Craft move with the formation
 TWP,96,end,2,2,right,0,391,56,art,
 TWP,96,end,2,2,right,20,404,44,art,
 TWP,96,front,2,5,left,96,-415,79,art,
@@ -759,16 +838,23 @@ TWP,96,waits,2,1,right,62,363,47,art,
 TWP,96,waits,2,1,right,63,384,25,art,
 TWP,96,waits,2,6,left,42,-376,44,art,
 TWP,96,waits,2,6,right,30,392,36,art,
+TWP,96,flash,2,5,left,77,-324,156,art,Opposing walls of the red room
+TWP,96,flash,2,5,left,80,-375,166,art,Opposing walls of the red room
+TWP,96,flash,2,5,left,82,-407,165,art,Opposing walls of the red room
+TWP,96,flash,2,5,left,95,-416,154,art,Opposing walls of the red room
+TWP,96,gap,2,0,left,106,-427,160,art,Room walls spread apart together
+TWP,96,gap,2,6,left,20,-427,160,art,Room walls spread apart together
 TWP,97,inside,2,3,,28,22,5,art,
 TWP,97,inside,2,3,,78,22,5,art,
 TWP,100,bar,2,4,left,0,-360,178,art,
 TWP,100,bar,2,4,left,26,-334,178,art,
 TWP,100,bar,2,4,right,34,360,154,art,
-TWP,100,end,2,2,right,58,374,97,art,
 TWP,100,front,2,4,left,0,-381,89,art,
 TWP,100,inside,2,3,,22,286,19,art,
 TWP,100,inside,2,4,,8,-18,295,art,
 TWP,100,waits,2,9,left,45,-379,47,art,
+TWP,100,arrival,2,3,right,7,400,39,art,Shoulder follows the attack
+TWP,100,arrival,2,3,right,7,403,25,art,Shoulder follows the attack
 TWP,101,inside,2,1,,180,-3,357,art,
 TWP,101,inside,2,3,,180,-3,357,art,
 TWP,102,inside,2,3,,28,22,5,art,
@@ -789,6 +875,8 @@ TWP,106,bar,2,0,right,328,361,178,art,
 TWP,106,end,11,3,left,178,-418,20,art,
 TWP,106,inside,2,0,,330,-11,465,art,
 TWP,106,part,2,0,left,322,-322,176,art,
+TWP,107,gap,2,1,right,136,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,107,gap,2,7,right,136,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,108,inside,2,7,,32,-67,11,art,
 TWP,108,inside,2,7,,78,-132,15,art,
 TWP,110,end,2,13,right,30,412,25,art,
@@ -802,6 +890,7 @@ TWP,110,inside,2,13,,118,-139,85,art,
 TWP,110,part,2,8,left,70,-309,38,art,
 TWP,110,part,2,9,left,70,-309,38,art,
 TWP,110,part,2,12,left,70,-309,38,art,
+TWP,110,beam,2,13,left,142,-400,8,art,Visible tip or flare of the moving effect
 TWP,111,bar,2,2,left,28,-396,178,art,
 TWP,111,bar,2,2,right,26,396,178,art,
 TWP,111,bar,2,4,left,0,-394,178,art,
@@ -852,12 +941,15 @@ TWP,117,inside,2,3,,180,-3,357,art,
 TWP,118,bar,2,4,left,0,-360,178,art,
 TWP,118,bar,2,4,left,26,-334,178,art,
 TWP,118,bar,2,4,right,34,360,154,art,
-TWP,118,end,2,2,right,58,374,97,art,
 TWP,118,front,2,4,left,0,-381,89,art,
 TWP,118,inside,2,3,,22,286,19,art,
 TWP,118,inside,2,4,,8,-18,295,art,
 TWP,118,waits,2,9,left,45,-379,47,art,
+TWP,118,arrival,2,3,right,7,400,39,art,Shoulder follows the attack
+TWP,118,arrival,2,3,right,7,403,25,art,Shoulder follows the attack
 TWP,122,inside,2,0,,40,263,87,art,
+TWP,123,gap,2,1,right,136,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,123,gap,2,7,right,136,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,124,bar,2,3,left,20,-328,150,art,
 TWP,124,bar,2,3,right,6,328,174,art,
 TWP,124,bar,2,3,right,32,318,160,art,
@@ -866,6 +958,7 @@ TWP,124,inside,2,0,,86,-23,295,art,
 TWP,124,inside,2,1,,58,-267,50,art,
 TWP,124,inside,2,1,,100,-248,263,art,
 TWP,124,waits,2,1,left,214,-403,1090,art,
+TWP,124,gap,2,4,left,158,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,126,inside,2,0,,38,237,107,art,
 TWP,127,end,3,0,left,66,-382,16,art,
 TWP,127,end,3,0,right,76,354,121,art,
@@ -881,6 +974,10 @@ TWP,129,waits,2,1,right,400,379,14,art,
 TWP,129,waits,2,5,right,306,376,74,art,
 TWP,129,waits,2,5,right,309,379,116,art,
 TWP,129,waits,2,5,right,400,379,14,art,
+TWP,129,beam,2,1,right,282,472,24,art,Visible tip or flare of the moving effect
+TWP,129,beam,2,1,left,302,-337,8,art,Visible tip or flare of the moving effect
+TWP,129,beam,2,5,right,282,472,24,art,Visible tip or flare of the moving effect
+TWP,129,beam,2,5,left,302,-337,8,art,Visible tip or flare of the moving effect
 TWP,133,slim,2,1,right,208,334,38,art,
 TWP,133,slim,2,1,right,222,330,12,art,
 TWP,133,slim,2,9,right,208,338,36,art,
@@ -893,6 +990,7 @@ TWP,140,inside,2,3,,28,28,7,art,
 TWP,140,inside,2,3,,78,28,7,art,
 TWP,140,inside,2,11,,98,281,8,art,
 TWP,142,inside,2,4,,28,273,8,art,
+TWP,142,inside,2,12,,28,273,8,art,Diagonal background line extension
 TWP,143,inside,2,3,,28,22,5,art,
 TWP,143,inside,2,3,,78,22,5,art,
 TWP,145,waits,2,3,right,32,416,26,art,
@@ -901,6 +999,8 @@ TWP,146,inside,2,3,,78,22,5,art,
 TWP,147,slim,3,2,right,282,348,12,art,
 TWP,148,end,2,2,right,76,407,37,art,
 TWP,149,end,3,18,right,44,398,52,art,
+TWP,149,beam,2,4,right,58,441,8,art,Visible tip or flare of the moving effect
+TWP,156,wrap,100,1,right,47,427,320,art,Ray moves over the impact
 TWP,157,end,2,7,right,136,379,27,art,
 TWP,157,inside,2,1,,238,-132,5,art,
 TWP,157,inside,2,4,,238,-132,5,art,
@@ -957,6 +1057,8 @@ TWP,159,slim,3,5,left,368,-398,56,art,
 TWP,159,waits,2,1,right,152,389,178,art,
 TWP,159,waits,2,6,right,152,389,175,art,
 TWP,159,waits,2,11,right,152,389,192,art,
+TWP,159,gap,2,0,left,88,-427,152,art,Ground or background visible past a sloped or translucent layer
+TWP,159,gap,2,0,right,88,427,152,art,Ground or background visible past a sloped or translucent layer
 TWP,160,end,3,0,right,312,384,83,art,
 TWP,160,end,3,3,left,152,-355,57,art,
 TWP,160,end,3,3,right,170,390,71,art,
@@ -971,12 +1073,13 @@ TWP,160,inside,2,14,,170,267,15,art,
 TWP,160,inside,2,14,,250,267,14,art,
 TWP,160,waits,2,5,right,263,397,25,art,
 TWP,160,waits,3,0,left,369,-411,44,art,
+TWP,160,gap,2,1,right,308,427,148,art,Ground or background visible past a sloped or translucent layer
 TWP,161,front,2,13,left,178,-408,89,art,
 TWP,161,front,2,14,left,182,-407,89,art,
 TWP,161,inside,2,3,,26,50,10,art,
 TWP,161,inside,2,14,,74,-26,36,art,
 TWP,161,slim,2,1,right,150,322,154,art,
-TWP,161,waits,2,1,right,139,419,7,art,
+TWP,161,remnant,2,1,right,139,419,7,art,The extended cable runs to this tip until the flash.
 TWP,161,waits,2,1,right,152,373,17,art,
 TWP,161,waits,2,13,left,231,-379,174,art,
 TWP,161,waits,2,13,right,230,392,131,art,
@@ -1000,12 +1103,19 @@ TWP,162,waits,2,8,right,30,376,1697,art,
 TWP,165,inside,2,4,,16,-137,63,art,
 TWP,165,inside,2,9,,16,-137,63,art,
 TWP,165,waits,2,3,right,79,389,32,art,
+TWP,165,gap,2,0,right,192,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,165,gap,2,6,right,190,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,166,inside,2,1,,24,-132,7,art,
 TWP,166,inside,2,3,,138,269,20,art,
 TWP,166,inside,2,3,,180,-242,16,art,
 TWP,168,waits,2,2,left,77,-392,21,art,
 TWP,168,waits,2,10,right,147,387,74,art,
 TWP,169,end,2,1,right,210,400,27,art,
+TWP,169,gap,2,1,right,188,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,169,gap,2,2,left,176,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,169,gap,2,2,right,160,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,169,gap,2,3,right,208,427,132,art,Ground or background visible past a sloped or translucent layer
+TWP,169,inside,2,0,,272,-281,39,art,Fire moves with leftward exhaust
 TWP,170,waits,2,1,right,228,387,8,art,
 TWP,170,waits,2,9,right,228,387,8,art,
 TWP,171,end,2,0,left,180,-371,85,art,
@@ -1020,7 +1130,12 @@ TWP,171,inside,2,7,,98,271,7,art,
 TWP,171,inside,2,11,,98,259,7,art,
 TWP,171,waits,2,1,right,66,403,67,art,
 TWP,172,waits,2,0,left,350,-397,16,art,
+TWP,172,arrival,2,1,left,131,-368,139,art,Discharge around the wheel
+TWP,172,gap,2,0,left,382,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,172,gap,2,0,right,224,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,174,end,2,0,left,48,-398,48,art,
+TWP,176,gap,2,1,right,400,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,176,waits,2,12,right,237,403,26,art,The whole figure keeps travelling right through clock 242.
 TWP,177,bar,2,1,right,46,394,174,art,
 TWP,177,inside,2,1,,56,-8,15,art,
 TWP,177,inside,2,2,,164,277,7,art,
@@ -1046,6 +1161,8 @@ TWP,177,waits,2,14,left,86,-403,527,art,
 TWP,177,waits,2,14,right,89,395,424,art,
 TWP,181,part,2,1,right,36,322,20,art,
 TWP,181,part,2,2,right,36,322,20,art,
+TWP,186,gap,2,1,right,400,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,186,waits,2,12,right,237,403,26,art,The whole figure keeps travelling right through clock 242.
 TWP,187,bar,2,1,right,46,394,174,art,
 TWP,187,inside,2,1,,56,-8,15,art,
 TWP,187,inside,2,2,,164,277,7,art,
@@ -1069,6 +1186,7 @@ TWP,187,waits,2,13,right,64,381,530,art,
 TWP,187,waits,2,13,right,82,395,421,art,
 TWP,187,waits,2,14,left,86,-403,527,art,
 TWP,187,waits,2,14,right,89,395,424,art,
+TWP,191,wrap,100,1,right,47,427,320,art,Ray moves over the impact
 TWP,192,end,2,7,right,136,379,27,art,
 TWP,192,inside,2,1,,238,-132,5,art,
 TWP,192,inside,2,4,,238,-132,5,art,
@@ -1122,15 +1240,18 @@ TWP,194,end,3,0,right,312,384,83,art,
 TWP,194,inside,2,9,,16,-226,4,art,
 TWP,194,waits,2,5,right,263,397,25,art,
 TWP,194,waits,3,0,left,369,-411,44,art,
+TWP,194,gap,2,1,right,308,427,148,art,Ground or background visible past a sloped or translucent layer
 TWP,195,end,3,7,left,126,-370,91,art,
 TWP,197,inside,2,3,,0,-232,331,art,
 TWP,197,inside,2,7,,114,211,104,art,
 TWP,197,part,2,3,right,74,421,104,art,
+TWP,197,gap,2,3,left,74,-427,148,art,Ground or background visible past a sloped or translucent layer
 TWP,198,inside,2,0,,120,-271,133,art,
 TWP,199,end,2,0,left,188,-387,80,art,
 TWP,199,inside,2,3,,26,-292,6,art,
 TWP,199,inside,2,5,,28,-224,145,art,
 TWP,199,inside,2,8,,40,279,15,art,
+TWP,199,gap,2,5,left,126,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,200,inside,2,0,,98,166,23,art,
 TWP,200,inside,2,0,,122,274,5,art,
 TWP,200,inside,2,1,,84,286,5,art,
@@ -1147,8 +1268,6 @@ TWP,201,inside,2,1,,100,-297,7,art,
 TWP,201,inside,2,7,,72,7,260,art,
 TWP,201,inside,2,7,,390,-270,157,art,
 TWP,201,inside,2,8,,36,-264,182,art,
-TWP,201,waits,2,5,left,72,-424,12,art,
-TWP,201,waits,2,6,left,72,-424,12,art,
 TWP,203,slim,2,1,right,34,403,12,art,
 TWP,203,slim,2,2,right,34,403,12,art,
 TWP,203,slim,2,5,right,34,405,12,art,
@@ -1282,6 +1401,8 @@ TWP,209,waits,2,2,right,35,373,505,art,
 TWP,209,waits,2,3,right,35,373,505,art,
 TWP,209,waits,2,10,right,38,387,76,art,
 TWP,214,slim,3,0,left,68,-384,10,art,
+TWP,214,gap,2,0,left,134,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,214,gap,2,2,left,134,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,215,slim,3,4,left,58,-328,8,art,
 TWP,215,slim,3,4,right,52,326,8,art,
 TWP,215,slim,3,4,right,56,378,8,art,
@@ -1314,19 +1435,24 @@ TWP,229,end,3,4,right,138,355,54,art,
 TWP,229,end,3,4,right,184,354,56,art,
 TWP,229,end,3,5,right,94,0,0,art,
 TWP,229,end,3,5,right,110,364,27,art,
+TWP,230,end,3,0,right,90,358,2,art,Lower edge of the speed lines
 TWP,233,inside,2,3,,412,-291,8,art,
 TWP,233,slim,3,0,right,80,328,28,art,
+TWP,234,beam,2,0,right,220,336,24,art,Visible tip or flare of the moving effect
 TWP,235,waits,3,1,left,154,-408,35,art,
+TWP,235,beam,2,0,left,80,-336,14,art,Visible tip or flare of the moving effect
 TWP,236,end,2,4,right,274,346,43,art,
 TWP,236,waits,2,0,left,473,-395,50,art,
 TWP,236,waits,3,1,left,410,-384,88,art,
 TWP,236,waits,3,1,right,730,392,297,art,
+TWP,236,beam,2,0,left,372,-336,10,art,Visible tip or flare of the moving effect
 TWP,237,end,3,5,left,222,-399,20,art,
 TWP,237,slim,3,2,right,270,331,8,art,
 TWP,237,slim,3,3,right,162,353,12,art,
 TWP,237,slim,3,4,right,204,358,10,art,
 TWP,237,slim,3,5,right,276,401,16,art,
 TWP,237,slim,3,7,right,162,330,10,art,
+TWP,237,slim,3,5,right,162,384,10,art,Tail of the craft on the right
 TWP,243,inside,2,0,,18,287,6,art,
 TWP,243,inside,2,0,,66,283,14,art,
 TWP,243,inside,2,0,,98,283,10,art,
@@ -1365,6 +1491,10 @@ TWP,244,inside,102,12,,48,279,6,art,
 TWP,244,inside,102,12,,78,279,6,art,
 TWP,244,inside,102,12,,108,288,4,art,
 TWP,244,inside,102,12,,126,280,4,art,
+TWP,244,inside,100,8,,108,272,4,art,Moving ground and sparks under the sliding craft
+TWP,244,inside,100,12,,108,272,4,art,Moving ground and sparks under the sliding craft
+TWP,244,inside,101,0,,270,272,4,art,Moving ground and sparks under the sliding craft
+TWP,244,inside,101,0,,288,278,4,art,Moving ground and sparks under the sliding craft
 TWP,245,inside,2,0,,30,258,83,art,
 TWP,245,inside,2,0,,170,-233,310,art,
 TWP,245,inside,2,2,,30,-238,40,art,
@@ -1378,6 +1508,7 @@ TWP,245,inside,2,7,,18,-235,193,art,
 TWP,245,inside,2,8,,18,-235,193,art,
 TWP,245,inside,2,9,,18,-240,174,art,
 TWP,245,inside,2,10,,18,-239,184,art,
+TWP,245,gap,2,0,right,102,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,246,inside,2,0,,30,276,45,art,
 TWP,246,inside,2,0,,68,273,14,art,
 TWP,246,inside,2,0,,102,278,57,art,
@@ -1395,6 +1526,7 @@ TWP,246,inside,2,9,,88,280,4,art,
 TWP,246,inside,2,10,,16,279,8,art,
 TWP,246,inside,2,11,,22,241,15,art,
 TWP,246,inside,2,12,,22,224,10,art,
+TWP,246,gap,2,0,right,102,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,247,inside,2,0,,18,287,6,art,
 TWP,247,inside,2,0,,66,283,14,art,
 TWP,247,inside,2,0,,98,283,10,art,
@@ -1433,6 +1565,10 @@ TWP,248,inside,102,8,,138,279,5,art,
 TWP,248,inside,102,12,,48,279,6,art,
 TWP,248,inside,102,12,,78,279,6,art,
 TWP,248,inside,102,12,,108,288,4,art,
+TWP,248,inside,100,8,,108,272,4,art,Moving ground and sparks under the sliding craft
+TWP,248,inside,100,12,,108,272,4,art,Moving ground and sparks under the sliding craft
+TWP,248,inside,101,0,,270,272,4,art,Moving ground and sparks under the sliding craft
+TWP,248,inside,101,0,,288,278,4,art,Moving ground and sparks under the sliding craft
 TWP,249,inside,2,0,,30,258,83,art,
 TWP,249,inside,2,0,,170,-233,310,art,
 TWP,249,inside,2,2,,30,-238,40,art,
@@ -1446,6 +1582,7 @@ TWP,249,inside,2,7,,18,-236,191,art,
 TWP,249,inside,2,8,,18,-236,191,art,
 TWP,249,inside,2,9,,18,-240,173,art,
 TWP,249,inside,2,10,,18,-239,184,art,
+TWP,249,gap,2,0,right,102,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,250,bar,2,3,right,166,322,178,art,
 TWP,250,bar,2,3,right,178,356,178,art,
 TWP,250,bar,2,13,right,60,318,178,art,
@@ -1464,11 +1601,17 @@ TWP,250,inside,2,12,,66,279,11,art,
 TWP,250,inside,2,12,,102,281,12,art,
 TWP,250,waits,2,7,left,12,-376,616,art,
 TWP,250,waits,2,7,right,12,376,615,art,
+TWP,250,gap,2,0,right,102,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,251,end,4,3,right,158,410,56,art,
 TWP,251,inside,2,0,,70,275,14,art,
 TWP,251,inside,2,0,,104,274,5,art,
 TWP,251,inside,2,5,,2,276,10,art,
 TWP,251,inside,2,13,,58,261,56,art,
+TWP,251,beam,2,13,right,24,357,22,art,Green light meets the vertical column
+TWP,251,gap,2,1,right,48,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,251,gap,2,5,right,92,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,251,gap,2,12,left,54,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,251,gap,2,12,right,66,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,252,bar,2,0,left,314,-334,150,art,
 TWP,252,bar,2,0,right,318,326,168,art,
 TWP,252,inside,2,3,,46,29,57,art,
@@ -1481,6 +1624,9 @@ TWP,252,waits,2,5,left,36,-405,49,art,
 TWP,252,waits,2,5,left,38,-384,103,art,
 TWP,252,waits,2,8,left,60,-384,13,art,
 TWP,252,waits,2,8,left,70,-408,32,art,
+TWP,252,gap,2,8,left,44,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,252,gap,2,10,left,54,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,252,gap,2,10,right,0,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,253,inside,2,0,,24,287,8,art,
 TWP,253,inside,2,0,,104,286,7,art,
 TWP,253,inside,2,1,,50,-296,8,art,
@@ -1520,6 +1666,11 @@ TWP,255,inside,102,8,,138,280,4,art,
 TWP,255,inside,102,12,,48,280,4,art,
 TWP,255,slim,3,2,right,264,334,8,art,
 TWP,255,slim,3,5,right,276,409,12,art,
+TWP,255,inside,100,8,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,255,inside,100,12,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,255,inside,101,0,,222,270,5,art,Moving ground and sparks under the sliding craft
+TWP,255,inside,101,0,,252,272,4,art,Moving ground and sparks under the sliding craft
+TWP,255,inside,101,0,,282,274,4,art,Moving ground and sparks under the sliding craft
 TWP,256,inside,2,0,,24,287,8,art,
 TWP,256,inside,2,0,,104,286,7,art,
 TWP,256,inside,2,1,,50,-296,8,art,
@@ -1559,6 +1710,12 @@ TWP,258,inside,102,8,,138,280,4,art,
 TWP,258,inside,102,12,,48,280,4,art,
 TWP,258,slim,3,2,right,264,334,8,art,
 TWP,258,slim,3,5,right,276,409,12,art,
+TWP,258,inside,100,8,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,258,inside,100,12,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,258,inside,101,0,,204,276,4,art,Moving ground and sparks under the sliding craft
+TWP,258,inside,101,0,,222,270,5,art,Moving ground and sparks under the sliding craft
+TWP,258,inside,101,0,,252,272,4,art,Moving ground and sparks under the sliding craft
+TWP,258,inside,101,0,,282,274,4,art,Moving ground and sparks under the sliding craft
 TWP,259,inside,2,0,,24,287,8,art,
 TWP,259,inside,2,0,,104,286,7,art,
 TWP,259,inside,2,1,,50,-296,8,art,
@@ -1574,6 +1731,7 @@ TWP,260,inside,2,0,,120,90,72,art,
 TWP,260,inside,2,0,,142,272,4,art,
 TWP,260,inside,2,0,,180,40,47,art,
 TWP,260,inside,2,4,,180,33,48,art,
+TWP,260,gap,2,0,right,186,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,261,inside,100,0,,192,284,4,art,
 TWP,261,inside,100,0,,228,265,5,art,
 TWP,261,inside,100,4,,192,284,4,art,
@@ -1601,6 +1759,12 @@ TWP,261,slim,3,2,right,264,334,8,art,
 TWP,261,slim,3,4,right,234,360,10,art,
 TWP,261,slim,3,5,right,276,374,16,art,
 TWP,261,slim,3,5,right,276,409,12,art,
+TWP,261,inside,100,8,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,261,inside,100,12,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,261,inside,101,0,,204,276,4,art,Moving ground and sparks under the sliding craft
+TWP,261,inside,101,0,,222,270,5,art,Moving ground and sparks under the sliding craft
+TWP,261,inside,101,0,,252,272,4,art,Moving ground and sparks under the sliding craft
+TWP,261,inside,101,0,,282,274,4,art,Moving ground and sparks under the sliding craft
 TWP,262,inside,2,0,,24,274,29,art,
 TWP,262,inside,2,0,,202,111,57,art,
 TWP,262,inside,2,1,,100,-285,24,art,
@@ -1642,10 +1806,20 @@ TWP,265,inside,102,8,,138,280,4,art,
 TWP,265,inside,102,12,,48,280,4,art,
 TWP,265,inside,102,12,,78,279,10,art,
 TWP,265,slim,3,5,right,282,407,12,art,
+TWP,265,inside,100,8,,72,279,5,art,Moving ground and sparks under the sliding craft
+TWP,265,inside,100,8,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,265,inside,100,12,,108,280,4,art,Moving ground and sparks under the sliding craft
+TWP,265,inside,101,0,,192,281,7,art,Moving ground and sparks under the sliding craft
+TWP,265,inside,101,0,,222,270,5,art,Moving ground and sparks under the sliding craft
+TWP,265,inside,101,0,,252,272,4,art,Moving ground and sparks under the sliding craft
+TWP,265,inside,101,0,,282,274,4,art,Moving ground and sparks under the sliding craft
 TWP,266,inside,2,0,,34,279,29,art,
 TWP,266,inside,2,0,,206,225,195,art,
 TWP,266,inside,2,1,,72,277,54,art,
 TWP,266,inside,2,2,,32,-287,15,art,
+TWP,266,gap,2,1,right,340,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,266,wrap,2,1,left,178,-427,184,art,Light moves across the shot without a detached strip
+TWP,266,wrap,2,1,left,181,-427,209,art,Light moves across the shot without a detached strip
 TWP,267,end,3,6,right,32,376,25,art,
 TWP,267,end,3,10,left,194,-341,45,art,
 TWP,267,end,3,10,left,194,0,0,art,
@@ -1653,10 +1827,16 @@ TWP,267,waits,3,3,left,215,-395,17,art,
 TWP,267,waits,3,3,right,230,373,9,art,
 TWP,268,slim,2,8,right,226,339,8,art,
 TWP,268,waits,3,0,right,318,371,10,art,
+TWP,268,arrival,2,4,right,47,389,1198,art,Muzzle at the base of the shot
+TWP,268,arrival,2,8,right,47,389,1236,art,Muzzle at the base of the shot
+TWP,268,beam,3,3,left,104,-454,18,art,Visible tip or flare of the moving effect
+TWP,268,beam,3,3,left,98,-472,14,art,Visible tip or flare of the moving effect
 TWP,271,slim,3,4,right,234,389,10,art,
 TWP,271,slim,3,5,right,276,403,16,art,
+TWP,271,slim,3,4,right,264,355,10,art,Thin glow moves with the craft
 TWP,274,slim,3,4,right,234,389,10,art,
 TWP,274,slim,3,5,right,276,403,16,art,
+TWP,274,slim,3,4,right,264,355,10,art,Thin glow moves with the craft
 TWP,276,end,3,5,left,80,-377,89,art,
 TWP,277,inside,2,0,,36,120,14,art,
 TWP,277,inside,2,0,,52,286,16,art,
@@ -1674,6 +1854,7 @@ TWP,277,waits,3,0,left,214,-416,22,art,
 TWP,278,end,3,10,right,352,393,52,art,
 TWP,278,end,3,11,right,166,366,31,art,
 TWP,278,waits,4,4,left,246,0,74,art,
+TWP,278,gap,2,0,right,376,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,279,inside,100,0,,150,282,5,art,
 TWP,279,inside,100,0,,192,275,6,art,
 TWP,279,inside,100,0,,222,280,4,art,
@@ -1710,10 +1891,17 @@ TWP,279,inside,102,8,,78,280,4,art,
 TWP,279,inside,102,8,,138,280,4,art,
 TWP,279,inside,102,12,,48,280,4,art,
 TWP,279,inside,102,12,,78,280,4,art,
+TWP,279,inside,100,8,,78,277,6,art,Leading speck of green light
+TWP,279,inside,100,8,,108,274,5,art,Leading speck of green light
+TWP,279,inside,100,12,,108,274,5,art,Leading speck of green light
+TWP,279,inside,101,0,,204,273,10,art,Leading speck of green light
+TWP,279,inside,101,0,,228,273,6,art,Leading speck of green light
+TWP,279,inside,101,0,,282,274,4,art,Leading speck of green light
 TWP,282,end,3,0,right,216,366,35,art,
 TWP,282,end,3,4,right,222,356,29,art,
 TWP,283,waits,3,0,left,170,-384,15,art,
 TWP,283,waits,3,3,left,196,-381,7,art,
+TWP,284,beam,3,1,left,186,-371,28,art,Visible tip or flare of the moving effect
 TWP,286,end,3,16,left,316,-398,23,art,
 TWP,286,inside,2,0,,210,286,4,art,
 TWP,286,inside,2,8,,210,286,4,art,
@@ -1727,6 +1915,16 @@ TWP,286,waits,3,8,right,274,387,32,art,
 TWP,286,waits,3,17,right,237,365,36,art,
 TWP,286,waits,3,17,right,274,381,33,art,
 TWP,286,waits,4,3,left,323,-387,88,art,
+TWP,286,beam,3,2,left,276,-466,14,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,4,left,360,-373,28,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,4,left,360,-372,28,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,12,left,324,-407,8,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,15,left,234,-377,8,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,19,left,350,-384,8,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,20,left,352,-364,14,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,20,left,354,-385,16,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,20,left,358,-406,10,art,Visible tip or flare of the moving effect
+TWP,286,beam,3,2,left,320,-404,12,art,Visible tip or flare of the moving effect
 TWP,287,waits,3,2,right,149,400,9,art,
 TWP,287,waits,3,2,right,153,349,6,art,
 TWP,287,waits,3,2,right,155,405,17,art,
@@ -1740,6 +1938,7 @@ TWP,290,inside,2,0,,22,272,6,art,
 TWP,290,inside,2,0,,52,271,7,art,
 TWP,290,inside,2,8,,22,272,6,art,
 TWP,290,inside,2,8,,52,271,7,art,
+TWP,290,beam,4,3,right,32,390,8,art,Visible tip or flare of the moving effect
 TWP,292,inside,2,1,,64,286,7,art,
 TWP,292,inside,2,3,,36,288,4,art,
 TWP,292,inside,2,5,,34,282,5,art,
@@ -1749,6 +1948,7 @@ TWP,293,inside,2,0,,22,272,6,art,
 TWP,293,inside,2,0,,52,271,7,art,
 TWP,293,inside,2,8,,22,272,6,art,
 TWP,293,inside,2,8,,52,271,7,art,
+TWP,293,beam,4,3,right,32,390,8,art,Visible tip or flare of the moving effect
 TWP,295,inside,2,1,,64,286,7,art,
 TWP,295,inside,2,3,,36,288,4,art,
 TWP,295,inside,2,5,,34,282,5,art,
@@ -1760,6 +1960,8 @@ TWP,296,inside,2,3,,180,-98,44,art,
 TWP,297,end,3,3,right,112,374,37,art,
 TWP,297,inside,2,1,,22,164,7,art,
 TWP,297,inside,2,2,,22,164,7,art,
+TWP,297,beam,2,3,left,104,-373,8,art,Visible tip or flare of the moving effect
+TWP,297,beam,2,7,left,106,-381,8,art,Visible tip or flare of the moving effect
 TWP,299,end,3,10,left,42,-391,21,art,
 TWP,303,inside,2,1,,60,193,6,art,
 TWP,303,inside,2,1,,172,289,6,art,
@@ -1780,16 +1982,28 @@ TWP,305,inside,2,1,,78,279,25,art,
 TWP,305,inside,2,2,,78,279,25,art,
 TWP,305,part,2,0,left,100,-323,176,art,
 TWP,305,waits,3,7,left,395,-360,217,art,
+TWP,305,flash,2,0,right,217,402,167,art,Portrait panels slide into the picture
+TWP,305,flash,2,0,right,218,371,167,art,Portrait panels slide into the picture
+TWP,305,flash,2,0,right,219,340,167,art,Portrait panels slide into the picture
+TWP,305,flash,2,0,right,220,308,165,art,Portrait panels slide into the picture
+TWP,305,flash,2,0,right,221,272,163,art,Portrait panels slide into the picture
+TWP,305,flash,2,0,left,100,-323,175,art,Portrait panels slide into the picture
 TWP,306,end,3,58,left,126,-400,23,art,
 TWP,306,inside,2,6,,20,196,158,art,
 TWP,306,inside,2,12,,20,196,158,art,
 TWP,306,waits,2,22,left,59,-384,54,art,
 TWP,306,waits,3,0,right,63,376,124,art,
 TWP,307,slim,3,0,left,62,-320,24,art,
+TWP,310,gap,2,1,left,228,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,310,gap,2,1,right,134,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,310,gap,2,5,right,72,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,310,gap,2,6,right,72,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,310,gap,2,9,right,134,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,312,waits,3,4,left,51,-403,19,art,
 TWP,312,waits,3,4,left,51,-355,16,art,
 TWP,312,waits,3,5,left,51,-403,19,art,
 TWP,312,waits,3,5,left,51,-355,16,art,
+TWP,312,gap,2,1,left,248,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,314,end,3,7,right,120,401,13,art,
 TWP,314,end,3,7,right,138,418,8,art,
 TWP,316,waits,3,35,left,827,-387,82,art,
@@ -1814,6 +2028,7 @@ TWP,322,slim,3,4,right,270,333,18,art,
 TWP,322,slim,3,6,left,270,-334,10,art,
 TWP,322,slim,3,7,left,60,-412,8,art,
 TWP,322,slim,3,7,left,114,-383,8,art,
+TWP,323,gap,2,2,right,74,427,160,art,Fissure running along the ground
 TWP,324,waits,4,2,right,34,403,9,art,
 TWP,325,end,3,8,right,36,416,0,art,
 TWP,325,part,3,9,left,126,-335,20,art,
@@ -1825,8 +2040,11 @@ TWP,327,slim,3,3,left,68,-355,12,art,
 TWP,327,slim,3,4,left,54,-340,24,art,
 TWP,327,slim,3,5,left,60,-360,12,art,
 TWP,327,waits,3,0,left,80,-395,7,art,
+TWP,327,remnant,3,0,left,80,-395,7,art,Both fine lines lead back to the attacker
 TWP,329,end,3,9,right,64,375,80,art,
 TWP,330,part,2,4,left,82,-319,22,art,
+TWP,330,gap,2,0,left,94,-427,160,art,Spiral wake
+TWP,330,gap,2,12,left,94,-427,160,art,Spiral wake
 TWP,332,waits,3,6,right,63,389,32,art,
 TWP,332,waits,3,6,right,129,389,32,art,
 TWP,334,slim,3,10,left,212,-326,8,art,
@@ -1837,6 +2055,9 @@ TWP,334,waits,2,1,right,36,413,9,art,
 TWP,334,waits,2,2,right,36,413,9,art,
 TWP,334,waits,2,3,right,36,413,9,art,
 TWP,334,waits,2,4,right,36,413,9,art,
+TWP,334,wrap,2,5,left,234,-427,313,art,Light moves across the shot without a detached strip
+TWP,334,wrap,2,6,left,234,-427,313,art,Light moves across the shot without a detached strip
+TWP,334,wrap,2,7,left,234,-427,313,art,Light moves across the shot without a detached strip
 TWP,336,waits,3,17,left,83,-411,18,art,
 TWP,336,waits,3,17,left,83,-384,74,art,
 TWP,336,waits,3,17,left,83,-381,12,art,
@@ -1845,19 +2066,34 @@ TWP,337,end,3,0,right,34,372,106,art,
 TWP,337,inside,2,1,,160,258,44,art,
 TWP,337,inside,2,4,,148,248,44,art,
 TWP,337,part,3,9,right,122,388,156,art,
+TWP,337,gap,2,3,left,106,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,337,gap,2,3,right,90,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,337,gap,2,9,right,32,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,337,gap,2,10,right,32,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,338,part,2,0,left,64,-318,88,art,
 TWP,338,part,2,0,right,24,318,76,art,
+TWP,340,pulse,2,1,right,100,376,299,art,Light reaches the right border
+TWP,340,pulse,2,5,right,89,376,299,art,Light reaches the right border
+TWP,340,pulse,2,9,right,99,376,299,art,Light reaches the right border
+TWP,340,pulse,2,13,right,89,376,299,art,Light reaches the right border
+TWP,342,gap,2,6,left,38,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,342,gap,2,7,left,40,-427,144,art,Ground or background visible past a sloped or translucent layer
+TWP,342,gap,2,8,left,40,-427,144,art,Ground or background visible past a sloped or translucent layer
+TWP,342,gap,2,10,right,22,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,342,gap,2,11,right,22,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,342,gap,2,12,right,22,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,345,end,2,1,right,68,362,21,art,
+TWP,345,gap,2,0,left,90,-427,156,art,Ground or background visible past a sloped or translucent layer
 TWP,346,inside,2,1,,20,178,8,art,
 TWP,347,end,2,1,left,54,-394,61,art,
 TWP,347,end,2,3,left,54,-394,61,art,
 TWP,347,part,2,4,left,52,-322,44,art,
 TWP,347,part,2,4,right,60,343,34,art,
+TWP,347,beam,2,4,right,106,410,20,art,Visible tip or flare of the moving effect
 TWP,348,bar,2,8,left,54,-348,145,art,
 TWP,348,bar,2,8,right,52,380,147,art,
 TWP,348,bar,2,9,right,54,322,167,art,
 TWP,348,bar,2,10,right,54,322,167,art,
-TWP,348,end,2,3,right,34,329,173,art,
 TWP,348,part,2,9,right,64,323,92,art,
 TWP,348,waits,2,1,left,82,-344,28,art,
 TWP,348,waits,2,4,right,59,379,313,art,
@@ -1868,9 +2104,13 @@ TWP,348,waits,2,9,left,92,-352,28,art,
 TWP,348,waits,2,9,right,194,352,86,art,
 TWP,348,waits,2,10,left,92,-352,28,art,
 TWP,348,waits,2,10,right,194,352,86,art,
+TWP,348,gap,2,1,right,28,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,348,gap,2,8,right,292,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,349,gap,2,0,left,188,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,350,end,3,3,right,14,338,37,art,
 TWP,350,end,3,9,left,198,-410,21,art,
 TWP,350,waits,3,17,right,251,376,75,art,
+TWP,350,loop,3,17,right,251,376,75,art,Highlight moves with the gun
 TWP,351,waits,3,14,right,249,341,110,art,
 TWP,351,waits,3,16,left,175,-395,791,art,
 TWP,351,waits,3,16,right,179,373,36,art,
@@ -1895,23 +2135,27 @@ TWP,353,slim,2,11,right,16,373,8,art,
 TWP,353,slim,2,11,right,30,391,10,art,
 TWP,353,slim,2,12,right,16,373,8,art,
 TWP,353,slim,2,12,right,30,391,10,art,
+TWP,353,beam,2,10,right,22,368,10,art,Visible tip or flare of the moving effect
+TWP,353,beam,2,11,right,22,368,10,art,Visible tip or flare of the moving effect
+TWP,353,beam,2,12,right,22,368,10,art,Visible tip or flare of the moving effect
 TWP,355,end,3,5,right,42,377,21,art,
 TWP,355,end,3,5,right,180,376,57,art,
-TWP,356,waits,2,1,right,49,371,13,art,
-TWP,356,waits,2,2,right,49,357,31,art,
-TWP,356,waits,2,5,right,50,368,15,art,
-TWP,356,waits,2,6,right,50,371,36,art,
-TWP,356,waits,2,6,right,51,381,23,art,
-TWP,356,waits,2,9,right,50,347,12,art,
-TWP,356,waits,2,10,right,50,347,15,art,
+TWP,356,end,2,2,right,16,363,127,art,Upper edge of a luminous taper. The white core continues to the right border.
+TWP,356,inside,2,2,,22,281,24,art,The beam continues past the right border. The old flare is no longer visible inside 4:3 in the wide view.
+TWP,356,inside,2,6,,22,286,7,art,The beam continues past the right border. The old flare is no longer visible inside 4:3 in the wide view.
+TWP,356,inside,2,9,,22,286,10,art,The beam continues past the right border. The old flare is no longer visible inside 4:3 in the wide view.
+TWP,356,inside,2,10,,22,280,22,art,The beam continues past the right border. The old flare is no longer visible inside 4:3 in the wide view.
 TWP,358,slim,3,3,right,270,411,10,art,
+TWP,358,slim,3,3,right,156,343,10,art,Rotating vane
 TWP,359,inside,2,1,,140,255,141,art,
 TWP,359,inside,2,5,,200,255,141,art,
+TWP,361,wrap,2,0,left,110,-427,270,art,Light moves across the shot without a detached strip
+TWP,361,wrap,2,7,left,110,-427,270,art,Light moves across the shot without a detached strip
 TWP,364,part,2,2,left,28,-335,28,art,
 TWP,364,part,2,4,left,30,-337,24,art,
 TWP,364,part,2,4,right,0,341,66,art,
 TWP,364,waits,2,3,right,32,395,89,art,
-TWP,364,waits,2,3,right,37,392,49,art,
+TWP,364,remnant,2,3,right,37,392,49,art,The right member of the formation holds position with the others.
 TWP,364,waits,2,4,left,57,-331,28,art,
 TWP,364,waits,2,14,left,123,-419,19,art,
 TWP,364,waits,2,15,left,123,-419,19,art,
@@ -1919,15 +2163,29 @@ TWP,364,waits,2,16,left,123,-419,19,art,
 TWP,364,waits,2,17,left,123,-419,19,art,
 TWP,364,waits,4,6,left,28,-376,84,art,
 TWP,364,waits,4,6,left,50,-373,8,art,
+TWP,364,wrap,2,10,left,1,-427,320,art,Light moves across the shot without a detached strip
+TWP,364,wrap,2,10,left,0,-427,320,art,Light moves across the shot without a detached strip
 TWP,365,end,4,7,left,372,-395,42,art,
 TWP,365,end,4,7,right,374,395,51,art,
 TWP,365,inside,2,1,,496,-238,13,art,
 TWP,365,inside,2,4,,496,-238,13,art,
+TWP,365,beam,2,1,right,320,375,30,art,Curved blue and white shock wave
+TWP,365,beam,2,2,right,320,375,30,art,Curved blue and white shock wave
+TWP,365,beam,2,3,right,320,375,30,art,Curved blue and white shock wave
+TWP,365,beam,2,4,right,322,367,32,art,Curved blue and white shock wave
+TWP,365,beam,2,5,right,322,367,32,art,Curved blue and white shock wave
+TWP,365,beam,2,6,right,322,367,32,art,Curved blue and white shock wave
+TWP,365,beam,2,7,right,320,375,30,art,Curved blue and white shock wave
+TWP,365,beam,2,8,right,320,375,30,art,Curved blue and white shock wave
+TWP,365,beam,2,9,right,320,375,30,art,Curved blue and white shock wave
+TWP,365,beam,2,10,right,322,367,32,art,Curved blue and white shock wave
+TWP,365,beam,2,11,right,322,367,32,art,Curved blue and white shock wave
+TWP,365,beam,2,12,right,322,367,32,art,Curved blue and white shock wave
 TWP,370,part,2,2,left,28,-335,28,art,
 TWP,370,part,2,4,left,30,-337,24,art,
 TWP,370,part,2,4,right,0,341,66,art,
 TWP,370,waits,2,3,right,32,395,89,art,
-TWP,370,waits,2,3,right,37,392,49,art,
+TWP,370,remnant,2,3,right,37,392,49,art,The right member of the formation holds position with the others.
 TWP,370,waits,2,4,left,57,-331,28,art,
 TWP,370,waits,2,14,left,123,-419,19,art,
 TWP,370,waits,2,15,left,123,-419,19,art,
@@ -1935,12 +2193,22 @@ TWP,370,waits,2,16,left,123,-419,19,art,
 TWP,370,waits,2,17,left,123,-419,19,art,
 TWP,370,waits,4,6,left,28,-376,84,art,
 TWP,370,waits,4,6,left,50,-373,8,art,
+TWP,370,wrap,2,10,left,1,-427,320,art,Light moves across the shot without a detached strip
+TWP,370,wrap,2,10,left,0,-427,320,art,Light moves across the shot without a detached strip
 TWP,371,bar,2,4,right,56,352,176,art,
 TWP,371,bar,2,5,right,56,352,176,art,
 TWP,371,inside,2,0,,382,-249,116,art,
 TWP,371,inside,2,7,,382,-249,116,art,
+TWP,371,gap,2,4,left,116,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,371,gap,2,4,right,132,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,371,gap,2,5,left,116,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,371,gap,2,5,right,132,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,373,waits,2,4,left,54,-411,10,art,
 TWP,374,slim,3,5,right,264,357,22,art,
+TWP,374,slim,3,5,right,162,329,10,art,Thin glow moves with the craft
+TWP,376,gap,2,6,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,376,gap,2,9,right,40,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,376,gap,2,10,right,40,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,380,waits,4,1,left,152,-384,12,art,
 TWP,380,waits,4,1,left,163,-384,25,art,
 TWP,380,waits,4,1,right,113,376,6,art,
@@ -1952,7 +2220,7 @@ TWP,386,part,2,2,left,28,-335,28,art,
 TWP,386,part,2,4,left,30,-337,24,art,
 TWP,386,part,2,4,right,0,341,66,art,
 TWP,386,waits,2,3,right,32,395,90,art,
-TWP,386,waits,2,3,right,37,392,49,art,
+TWP,386,remnant,2,3,right,37,392,49,art,The right member of the formation holds position with the others.
 TWP,386,waits,2,3,right,37,419,20,art,
 TWP,386,waits,2,4,left,57,-331,28,art,
 TWP,386,waits,2,14,left,123,-419,19,art,
@@ -1961,11 +2229,21 @@ TWP,386,waits,2,16,left,123,-419,19,art,
 TWP,386,waits,2,17,left,123,-419,19,art,
 TWP,386,waits,4,6,left,28,-376,84,art,
 TWP,386,waits,4,6,left,50,-373,8,art,
+TWP,386,wrap,2,10,left,1,-427,320,art,Light moves across the shot without a detached strip
+TWP,386,wrap,2,10,left,0,-427,320,art,Light moves across the shot without a detached strip
 TWP,387,end,4,9,left,392,-406,42,art,
 TWP,387,end,4,9,right,394,395,51,art,
 TWP,387,inside,2,0,,516,-238,13,art,
 TWP,387,inside,2,4,,516,-238,13,art,
 TWP,387,inside,2,7,,516,-238,13,art,
+TWP,387,beam,2,0,right,342,373,32,art,Curved blue and white shock wave
+TWP,387,beam,2,1,right,342,373,32,art,Curved blue and white shock wave
+TWP,387,beam,2,2,right,342,373,32,art,Curved blue and white shock wave
+TWP,387,beam,2,3,right,342,373,32,art,Curved blue and white shock wave
+TWP,387,beam,2,4,right,342,367,32,art,Curved blue and white shock wave
+TWP,387,beam,2,5,right,342,367,32,art,Curved blue and white shock wave
+TWP,387,beam,2,6,right,342,367,32,art,Curved blue and white shock wave
+TWP,387,beam,2,7,right,342,367,32,art,Curved blue and white shock wave
 TWP,389,end,2,1,right,26,337,25,art,
 TWP,389,end,2,2,right,26,337,25,art,
 TWP,389,end,2,3,right,26,337,25,art,
@@ -1974,7 +2252,7 @@ TWP,392,end,2,4,left,74,-405,23,art,
 TWP,394,part,2,2,left,28,-335,28,art,
 TWP,394,part,2,4,right,0,341,66,art,
 TWP,394,waits,2,3,right,32,395,89,art,
-TWP,394,waits,2,3,right,37,392,49,art,
+TWP,394,remnant,2,3,right,37,392,49,art,The right member of the formation holds position with the others.
 TWP,394,waits,2,3,right,37,419,21,art,
 TWP,394,waits,2,4,left,57,-331,28,art,
 TWP,394,waits,2,14,left,123,-419,19,art,
@@ -1983,11 +2261,21 @@ TWP,394,waits,2,16,left,123,-419,19,art,
 TWP,394,waits,2,17,left,123,-419,19,art,
 TWP,394,waits,4,6,left,28,-376,84,art,
 TWP,394,waits,4,6,left,50,-373,8,art,
+TWP,394,wrap,2,10,left,1,-427,320,art,Light moves across the shot without a detached strip
+TWP,394,wrap,2,10,left,0,-427,320,art,Light moves across the shot without a detached strip
 TWP,395,end,4,9,left,392,-395,42,art,
 TWP,395,end,4,9,right,394,395,51,art,
 TWP,395,inside,2,1,,516,-256,32,art,
 TWP,395,inside,2,5,,516,-256,32,art,
 TWP,395,inside,2,8,,516,-256,32,art,
+TWP,395,beam,2,1,right,340,375,30,art,Curved blue and white shock wave
+TWP,395,beam,2,2,right,340,375,30,art,Curved blue and white shock wave
+TWP,395,beam,2,3,right,340,375,30,art,Curved blue and white shock wave
+TWP,395,beam,2,4,right,340,375,30,art,Curved blue and white shock wave
+TWP,395,beam,2,5,right,342,367,32,art,Curved blue and white shock wave
+TWP,395,beam,2,6,right,342,367,32,art,Curved blue and white shock wave
+TWP,395,beam,2,7,right,342,367,32,art,Curved blue and white shock wave
+TWP,395,beam,2,8,right,342,367,32,art,Curved blue and white shock wave
 TWP,397,end,2,3,right,26,337,25,art,
 TWP,397,end,4,5,right,22,350,11,art,
 TWP,397,end,4,5,right,26,337,25,art,
@@ -1999,10 +2287,14 @@ TWP,398,end,3,8,right,174,328,21,art,
 TWP,398,slim,3,2,right,210,338,8,art,
 TWP,398,slim,3,2,right,234,359,8,art,
 TWP,398,slim,3,5,right,270,369,18,art,
+TWP,398,slim,3,5,right,288,331,8,art,Thin glow moves with the craft
+TWP,398,slim,3,5,right,162,356,12,art,Thin glow moves with the craft
 TWP,400,part,2,0,right,130,323,26,art,
 TWP,400,part,2,5,right,130,323,26,art,
 TWP,400,part,2,6,right,130,323,26,art,
-TWP,400,waits,2,10,left,146,-419,13,art,
+TWP,404,gap,2,5,right,46,427,160,art,Snow shows through the white flare in the stage shot
+TWP,404,gap,2,6,right,46,427,160,art,Snow shows through the white flare in the stage shot
+TWP,404,gap,2,7,right,46,427,160,art,Snow shows through the white flare in the stage shot
 TWP,407,end,3,1,left,44,-326,77,art,
 TWP,407,inside,2,2,,30,185,12,art,
 TWP,407,inside,2,2,,116,245,6,art,
@@ -2017,8 +2309,9 @@ TWP,408,inside,2,2,,144,246,98,art,
 TWP,408,inside,2,2,,324,-247,30,art,
 TWP,408,inside,2,3,,144,246,98,art,
 TWP,408,inside,2,5,,144,246,98,art,
-TWP,408,waits,2,1,right,350,371,18,art,
+TWP,408,remnant,2,1,right,350,371,18,art,The glowing ground below the beam stays in view during the pan.
 TWP,408,waits,2,1,right,350,384,29,art,
+TWP,408,gap,2,0,right,164,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,412,end,3,1,left,44,-326,77,art,
 TWP,412,inside,2,2,,30,185,12,art,
 TWP,412,inside,2,2,,116,245,6,art,
@@ -2026,26 +2319,46 @@ TWP,412,inside,2,7,,30,185,12,art,
 TWP,412,inside,2,7,,102,216,4,art,
 TWP,412,inside,2,8,,102,216,4,art,
 TWP,412,waits,2,7,left,222,-387,20,art,
-TWP,412,waits,2,7,right,71,419,2,art,
-TWP,412,waits,2,7,right,72,408,7,art,
-TWP,412,waits,2,8,right,71,419,2,art,
-TWP,412,waits,2,8,right,72,408,7,art,
+TWP,412,inside,2,8,,30,185,12,art,Twin gun flashes
 TWP,414,inside,2,2,,50,146,10,art,
-TWP,416,waits,2,1,left,7,-408,20,art,
-TWP,416,waits,2,3,left,7,-408,20,art,
-TWP,416,waits,2,9,left,7,-408,20,art,
-TWP,416,waits,2,11,left,7,-408,20,art,
-TWP,416,waits,4,1,left,149,-419,2,art,
-TWP,416,waits,4,3,right,6,408,12,art,
-TWP,416,waits,4,6,right,6,376,13,art,
-TWP,416,waits,4,6,right,6,392,26,art,
+TWP,416,end,4,3,right,82,286,25,art,Crossing green rays
 TWP,418,end,3,0,right,174,425,0,art,
 TWP,418,slim,3,1,right,240,389,8,art,
 TWP,418,slim,3,3,right,258,351,24,art,
 TWP,418,slim,3,3,right,276,411,16,art,
 TWP,418,slim,3,5,right,282,376,10,art,
+TWP,418,slim,3,3,right,162,333,12,art,Rear edge of the cockpit
 TWP,420,end,3,1,right,84,353,5,art,
 TWP,429,end,2,0,right,0,331,16,art,
+TWP,436,wrap,2,1,left,39,-427,284,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,42,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,47,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,50,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,54,-427,291,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,60,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,62,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,69,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,71,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,1,left,75,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,31,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,36,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,40,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,45,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,48,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,53,-427,300,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,58,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,60,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,67,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,69,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,2,left,73,-427,320,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,43,-427,162,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,47,-427,162,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,50,-427,161,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,59,-427,162,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,62,-427,162,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,69,-427,162,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,73,-427,162,art,Moving gold filaments also visible in the original view
+TWP,436,wrap,2,3,left,75,-427,162,art,Moving gold filaments also visible in the original view
 TWP,444,end,3,10,left,192,-360,53,art,
 TWP,444,end,3,10,right,120,359,54,art,
 TWP,446,inside,2,2,,140,-42,14,art,
@@ -2068,6 +2381,7 @@ TWP,447,end,3,1,right,18,378,95,art,
 TWP,447,part,2,0,right,10,336,42,art,
 TWP,447,part,2,1,right,10,336,42,art,
 TWP,447,part,2,2,right,10,336,42,art,
+TWP,447,slim,2,3,left,244,-347,10,art,Electricity behind the smoke
 TWP,448,inside,2,0,,290,-296,6,art,
 TWP,448,inside,2,6,,16,-292,14,art,
 TWP,448,inside,2,7,,36,244,39,art,
@@ -2084,6 +2398,8 @@ TWP,450,inside,2,3,,46,201,5,art,
 TWP,450,inside,2,3,,78,194,8,art,
 TWP,450,inside,2,6,,76,-255,59,art,
 TWP,450,inside,2,7,,6,-298,4,art,
+TWP,450,flash,2,0,left,36,-375,173,art,Portrait panels slide into the picture
+TWP,450,flash,2,0,right,57,364,173,art,Portrait panels slide into the picture
 TWP,461,end,3,1,left,32,-395,11,art,
 TWP,462,end,3,0,right,168,416,0,art,
 TWP,463,waits,3,5,left,85,-379,11,art,
@@ -2100,15 +2416,14 @@ TWP,465,waits,3,0,right,179,400,26,art,
 TWP,465,waits,3,0,right,208,389,51,art,
 TWP,465,waits,3,0,right,238,384,61,art,
 TWP,469,end,2,0,left,64,-348,126,art,
-TWP,469,end,2,8,left,260,-390,74,art,
 TWP,469,end,2,8,right,196,377,98,art,
 TWP,469,front,2,0,left,64,-412,83,art,
 TWP,469,front,2,8,left,214,-341,75,art,
 TWP,469,inside,2,0,,178,179,55,art,
 TWP,469,inside,2,5,,200,-159,5,art,
 TWP,469,inside,2,8,,92,150,48,art,
-TWP,469,inside,2,8,,260,-237,86,art,
-TWP,469,waits,2,8,right,331,400,15,art,
+TWP,469,inside,2,8,,260,-132,55,art,Pink transition reaches the outer edge before the diagonal slash.
+TWP,469,gap,2,0,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,472,end,2,15,right,134,386,80,art,
 TWP,472,end,2,16,right,134,386,80,art,
 TWP,472,end,2,17,right,134,386,80,art,
@@ -2121,6 +2436,9 @@ TWP,473,inside,2,1,,276,-33,173,art,
 TWP,473,inside,2,3,,20,105,151,art,
 TWP,473,slim,2,4,right,6,362,8,art,
 TWP,473,slim,2,5,right,6,362,8,art,
+TWP,473,beam,2,0,left,392,-480,14,art,Visible tip or flare of the moving effect
+TWP,473,gap,2,0,right,326,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,473,gap,2,1,right,326,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,474,inside,2,4,,36,-56,73,art,
 TWP,474,inside,2,7,,36,-56,73,art,
 TWP,474,inside,2,10,,36,-56,73,art,
@@ -2147,12 +2465,15 @@ TWP,475,waits,2,12,right,101,413,8,art,
 TWP,475,waits,2,12,right,149,389,66,art,
 TWP,475,waits,2,13,right,101,413,8,art,
 TWP,475,waits,2,13,right,149,389,66,art,
+TWP,475,beam,2,12,left,90,-450,62,art,Visible tip or flare of the moving effect
+TWP,475,beam,2,13,left,90,-450,62,art,Visible tip or flare of the moving effect
 TWP,476,inside,2,1,,6,-30,234,art,
 TWP,476,inside,2,3,,22,238,9,art,
 TWP,476,inside,2,3,,46,157,104,art,
 TWP,476,inside,2,4,,22,238,9,art,
 TWP,476,inside,2,4,,46,157,104,art,
 TWP,476,inside,2,4,,118,-216,9,art,
+TWP,476,gap,2,0,right,114,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,477,front,2,7,left,40,-410,80,art,
 TWP,477,inside,2,0,,38,-22,1072,art,
 TWP,477,inside,2,1,,0,289,21,art,
@@ -2166,6 +2487,9 @@ TWP,477,inside,2,17,,20,176,116,art,
 TWP,477,waits,2,15,left,22,-381,34,art,
 TWP,480,waits,2,17,right,42,384,129,art,
 TWP,480,waits,2,17,right,42,400,11,art,
+TWP,480,gap,2,2,right,74,427,160,art,Ground visible through dark smoke
+TWP,480,gap,2,6,right,74,427,160,art,Ground visible through dark smoke
+TWP,480,gap,2,10,right,74,427,160,art,Ground visible through dark smoke
 TWP,481,end,2,6,right,8,387,79,art,
 TWP,481,end,2,9,right,8,387,79,art,
 TWP,481,inside,2,5,,40,-23,457,art,
@@ -2181,6 +2505,9 @@ TWP,482,part,2,7,right,10,338,103,art,
 TWP,482,part,2,10,right,78,368,44,art,
 TWP,482,part,2,13,right,50,340,84,art,
 TWP,482,part,2,15,right,50,340,84,art,
+TWP,482,flash,2,13,right,17,418,19,art,Brief light or transition at the panel edge
+TWP,482,flash,2,15,right,16,389,30,art,Brief light or transition at the panel edge
+TWP,482,flash,2,15,right,17,418,19,art,Brief light or transition at the panel edge
 TWP,483,end,2,5,left,84,-358,41,art,
 TWP,483,end,2,10,right,68,398,56,art,
 TWP,483,inside,2,0,,150,-229,90,art,
@@ -2210,6 +2537,8 @@ TWP,484,inside,2,7,,52,120,9,art,
 TWP,484,inside,2,7,,78,152,8,art,
 TWP,484,waits,2,1,right,252,405,12,art,
 TWP,484,waits,2,1,right,255,424,2,art,
+TWP,484,wrap,2,5,left,5,-427,320,art,Both thin flashes cross the original view too
+TWP,484,wrap,2,5,left,8,-427,320,art,Both thin flashes cross the original view too
 TWP,485,inside,2,0,,222,127,14,art,
 TWP,485,inside,2,2,,20,-37,9,art,
 TWP,485,inside,2,5,,36,-292,7,art,
@@ -2222,6 +2551,7 @@ TWP,485,inside,2,14,,16,25,447,art,
 TWP,485,inside,2,17,,132,276,5,art,
 TWP,485,inside,2,24,,166,86,33,art,
 TWP,485,waits,2,8,left,22,-381,34,art,
+TWP,485,pulse,2,9,left,57,-382,104,art,Whiteout covers the whole view
 TWP,486,end,2,10,right,84,401,27,art,
 TWP,486,inside,2,0,,186,83,63,art,
 TWP,486,inside,2,1,,74,51,244,art,
@@ -2248,6 +2578,9 @@ TWP,490,inside,2,1,,276,-33,173,art,
 TWP,490,inside,2,3,,20,105,151,art,
 TWP,490,slim,2,4,right,6,362,8,art,
 TWP,490,slim,2,5,right,6,362,8,art,
+TWP,490,beam,2,0,left,392,-480,14,art,Visible tip or flare of the moving effect
+TWP,490,gap,2,0,right,326,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,490,gap,2,1,right,326,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,491,inside,2,17,,122,-300,4,art,
 TWP,492,end,2,7,left,48,-372,70,art,
 TWP,492,inside,2,1,,92,-215,98,art,
@@ -2268,6 +2601,8 @@ TWP,492,waits,2,12,right,101,413,8,art,
 TWP,492,waits,2,12,right,149,389,66,art,
 TWP,492,waits,2,13,right,101,413,8,art,
 TWP,492,waits,2,13,right,149,389,66,art,
+TWP,492,beam,2,12,left,90,-450,62,art,Visible tip or flare of the moving effect
+TWP,492,beam,2,13,left,90,-450,62,art,Visible tip or flare of the moving effect
 TWP,493,inside,2,1,,6,-30,234,art,
 TWP,493,inside,2,2,,22,238,9,art,
 TWP,493,inside,2,2,,46,157,104,art,
@@ -2291,6 +2626,7 @@ TWP,494,inside,2,8,,6,274,9,art,
 TWP,494,inside,2,9,,6,274,9,art,
 TWP,494,inside,2,9,,90,-110,4,art,
 TWP,494,inside,2,9,,134,-183,16,art,
+TWP,494,beam,2,1,left,66,-480,12,art,Visible tip or flare of the moving effect
 TWP,495,end,2,10,right,84,401,27,art,
 TWP,495,inside,2,0,,186,83,63,art,
 TWP,495,inside,2,1,,74,51,244,art,
@@ -2309,15 +2645,18 @@ TWP,495,inside,2,15,,14,-259,223,art,
 TWP,495,inside,2,16,,66,274,7,art,
 TWP,495,inside,2,16,,90,284,16,art,
 TWP,495,waits,2,15,right,16,397,91,art,
+TWP,496,flash,2,4,right,23,392,62,art,Slanting edge of the blade
 TWP,499,end,2,5,right,300,290,35,art,
 TWP,499,inside,2,4,,168,-193,154,art,
 TWP,499,inside,2,5,,46,-174,201,art,
 TWP,499,inside,2,5,,166,-235,32,art,
 TWP,499,inside,2,9,,166,-235,32,art,
-TWP,500,waits,2,5,left,78,-413,14,art,
-TWP,500,waits,2,8,left,56,-413,14,art,
-TWP,500,waits,2,11,left,56,-413,14,art,
-TWP,500,waits,2,14,left,78,-413,14,art,
+TWP,499,arrival,2,3,right,8,381,9,art,Formation pulls back together
+TWP,499,arrival,2,3,left,8,-403,8,art,Formation pulls back together
+TWP,499,arrival,2,3,left,8,-400,4,art,Formation pulls back together
+TWP,499,arrival,2,3,left,9,-392,14,art,Formation pulls back together
+TWP,499,arrival,2,3,left,8,-376,38,art,Formation pulls back together
+TWP,503,gap,2,1,right,92,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,506,end,2,10,right,16,392,66,art,
 TWP,508,waits,2,1,right,35,389,26,art,
 TWP,508,waits,2,1,right,35,400,11,art,
@@ -2331,6 +2670,7 @@ TWP,508,waits,2,8,right,35,389,26,art,
 TWP,508,waits,2,8,right,35,400,11,art,
 TWP,508,waits,2,9,right,35,389,26,art,
 TWP,508,waits,2,9,right,35,400,11,art,
+TWP,508,wrap,2,1,right,30,427,320,art,Light moves across the shot without a detached strip
 TWP,509,waits,2,3,right,103,403,40,art,
 TWP,509,waits,2,6,right,103,403,40,art,
 TWP,509,waits,2,9,right,103,403,40,art,
@@ -2343,11 +2683,13 @@ TWP,512,inside,2,1,,66,-278,15,art,
 TWP,512,inside,2,2,,62,230,17,art,
 TWP,513,bar,2,1,left,124,-360,178,art,
 TWP,513,bar,2,1,left,186,-384,178,art,
+TWP,513,bar,2,1,right,130,402,178,art,Tracks 9 and 10. The slim bolt moves in from the right as the first fork ends.
 TWP,513,bar,2,1,right,138,368,178,art,
 TWP,513,bar,2,1,right,144,336,178,art,
 TWP,513,bar,2,1,right,168,402,178,art,
 TWP,513,bar,2,2,left,160,-360,178,art,
 TWP,513,bar,2,2,left,186,-384,178,art,
+TWP,513,bar,2,2,right,130,402,178,art,Tracks 9 and 10. The slim bolt moves in from the right as the first fork ends.
 TWP,513,bar,2,2,right,138,368,178,art,
 TWP,513,bar,2,2,right,144,336,178,art,
 TWP,513,bar,2,2,right,168,402,178,art,
@@ -2381,6 +2723,7 @@ TWP,515,waits,2,5,right,151,392,16,art,
 TWP,515,waits,2,5,right,155,371,16,art,
 TWP,515,waits,2,6,right,151,392,16,art,
 TWP,515,waits,2,6,right,155,371,16,art,
+TWP,515,gap,2,4,right,78,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,516,inside,2,0,,110,188,75,art,
 TWP,516,inside,2,2,,6,-166,7,art,
 TWP,516,inside,2,3,,178,282,60,art,
@@ -2405,11 +2748,16 @@ TWP,518,inside,2,3,,130,258,13,art,
 TWP,518,inside,2,3,,238,271,38,art,
 TWP,522,part,2,6,left,64,-318,54,art,
 TWP,522,part,2,11,left,38,-421,68,art,
+TWP,522,beam,2,2,left,80,-443,8,art,Point of ice
+TWP,522,beam,2,10,left,80,-443,8,art,Point of ice
 TWP,523,end,2,1,left,192,-396,62,art,
 TWP,523,part,2,0,right,224,341,59,art,
 TWP,523,waits,2,0,left,204,-387,37,art,
 TWP,523,waits,2,0,right,261,373,151,art,
 TWP,523,waits,2,1,right,428,400,73,art,
+TWP,523,gap,2,1,right,74,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,523,gap,2,2,right,74,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,523,gap,2,3,right,110,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,524,end,2,6,left,8,-344,103,art,
 TWP,524,inside,2,0,,178,239,78,art,
 TWP,524,inside,2,3,,8,-127,49,art,
@@ -2433,6 +2781,10 @@ TWP,532,end,2,0,right,32,416,4,art,
 TWP,532,end,2,5,left,16,0,0,art,
 TWP,532,end,2,5,right,12,371,0,art,
 TWP,532,end,2,5,right,32,416,4,art,
+TWP,532,beam,2,1,right,74,456,12,art,Visible tip or flare of the moving effect
+TWP,532,beam,2,4,right,74,456,12,art,Visible tip or flare of the moving effect
+TWP,532,beam,2,8,right,196,464,8,art,Visible tip or flare of the moving effect
+TWP,532,beam,2,9,right,196,464,8,art,Visible tip or flare of the moving effect
 TWP,535,inside,2,0,,122,265,12,art,
 TWP,535,inside,2,4,,92,190,10,art,
 TWP,535,waits,2,6,right,4,405,17,art,
@@ -2444,6 +2796,10 @@ TWP,536,end,2,0,right,32,416,4,art,
 TWP,536,end,2,5,left,16,0,0,art,
 TWP,536,end,2,5,right,12,371,0,art,
 TWP,536,end,2,5,right,32,416,4,art,
+TWP,536,beam,2,1,right,74,456,12,art,Visible tip or flare of the moving effect
+TWP,536,beam,2,4,right,74,456,12,art,Visible tip or flare of the moving effect
+TWP,536,beam,2,8,right,196,464,8,art,Visible tip or flare of the moving effect
+TWP,536,beam,2,9,right,196,464,8,art,Visible tip or flare of the moving effect
 TWP,537,end,2,4,left,268,-373,160,art,
 TWP,537,inside,2,0,,106,-214,10,art,
 TWP,537,inside,2,1,,168,-198,18,art,
@@ -2472,6 +2828,7 @@ TWP,537,inside,2,4,,374,-206,8,art,
 TWP,537,inside,2,4,,438,245,105,art,
 TWP,537,inside,2,4,,510,288,10,art,
 TWP,537,waits,2,4,right,302,411,24,art,
+TWP,537,flash,2,4,left,269,-408,168,art,Brief light or transition at the panel edge
 TWP,539,end,2,3,right,36,0,0,art,
 TWP,539,end,2,3,right,36,375,3,art,
 TWP,539,end,2,6,left,76,0,0,art,
@@ -2482,6 +2839,7 @@ TWP,540,end,3,7,right,30,336,17,art,
 TWP,540,end,3,7,right,126,354,58,art,
 TWP,541,waits,3,7,right,182,384,61,art,
 TWP,541,waits,3,7,right,186,419,7,art,
+TWP,541,part,3,9,right,94,268,24,art,Blue thrust moves with the craft
 TWP,542,slim,3,7,left,180,-364,10,art,
 TWP,543,end,3,4,right,44,363,81,art,
 TWP,543,waits,3,4,left,59,-363,15,art,
@@ -2531,6 +2889,14 @@ TWP,552,waits,2,8,left,171,-400,19,art,
 TWP,552,waits,2,8,right,188,389,25,art,
 TWP,552,waits,2,8,right,220,376,46,art,
 TWP,552,waits,2,9,left,169,-400,27,art,
+TWP,552,beam,2,1,left,268,-424,32,art,Visible tip or flare of the moving effect
+TWP,552,beam,2,2,left,268,-424,32,art,Visible tip or flare of the moving effect
+TWP,552,beam,2,3,left,268,-424,32,art,Visible tip or flare of the moving effect
+TWP,552,beam,2,7,left,268,-424,32,art,Visible tip or flare of the moving effect
+TWP,552,beam,2,8,left,270,-423,34,art,Visible tip or flare of the moving effect
+TWP,552,gap,2,1,left,262,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,552,gap,2,2,left,262,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,552,gap,2,7,left,262,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,554,end,2,2,left,166,-351,22,art,
 TWP,554,inside,2,5,,82,224,62,art,
 TWP,554,inside,2,6,,62,-84,18,art,
@@ -2569,6 +2935,9 @@ TWP,560,inside,2,3,,166,240,33,art,
 TWP,560,inside,2,3,,236,272,9,art,
 TWP,560,waits,2,1,right,139,395,29,art,
 TWP,560,waits,2,2,right,139,395,29,art,
+TWP,560,beam,2,1,left,46,-342,8,art,Flying blade
+TWP,560,beam,2,2,left,46,-342,8,art,Flying blade
+TWP,560,beam,2,3,left,46,-342,8,art,Flying blade
 TWP,562,waits,3,1,right,233,352,20,art,
 TWP,564,end,2,15,left,0,-394,67,art,
 TWP,564,end,2,15,left,0,-339,42,art,
@@ -2611,6 +2980,9 @@ TWP,564,waits,3,1,right,220,341,21,art,
 TWP,566,slim,3,2,right,240,341,10,art,
 TWP,566,slim,3,2,right,240,359,12,art,
 TWP,566,slim,3,3,right,276,377,14,art,
+TWP,566,slim,3,2,right,216,338,10,art,White streak behind the thruster
+TWP,566,slim,3,3,right,162,348,10,art,White streak behind the thruster
+TWP,566,slim,3,3,right,168,330,8,art,White streak behind the thruster
 TWP,570,end,2,10,left,38,-325,1,art,
 TWP,570,end,2,11,left,36,0,0,art,
 TWP,570,end,2,11,right,36,390,53,art,
@@ -2627,6 +2999,12 @@ TWP,572,waits,2,1,left,240,-397,21,art,
 TWP,572,waits,2,1,right,357,389,36,art,
 TWP,572,waits,2,4,left,240,-397,21,art,
 TWP,572,waits,2,5,left,240,-397,21,art,
+TWP,572,beam,2,1,right,440,366,16,art,Visible tip or flare of the moving effect
+TWP,572,beam,2,1,right,432,364,22,art,Visible tip or flare of the moving effect
+TWP,572,beam,2,4,right,440,366,16,art,Visible tip or flare of the moving effect
+TWP,572,beam,2,4,right,432,364,22,art,Visible tip or flare of the moving effect
+TWP,572,beam,2,5,right,440,366,16,art,Visible tip or flare of the moving effect
+TWP,572,beam,2,5,right,432,364,22,art,Visible tip or flare of the moving effect
 TWP,573,end,2,10,left,38,-325,1,art,
 TWP,573,end,2,11,left,36,0,0,art,
 TWP,573,end,2,11,right,36,390,53,art,
@@ -2643,6 +3021,12 @@ TWP,575,waits,2,1,left,240,-397,21,art,
 TWP,575,waits,2,1,right,357,389,36,art,
 TWP,575,waits,2,4,left,240,-397,21,art,
 TWP,575,waits,2,5,left,240,-397,21,art,
+TWP,575,beam,2,1,right,440,366,16,art,Visible tip or flare of the moving effect
+TWP,575,beam,2,1,right,432,364,22,art,Visible tip or flare of the moving effect
+TWP,575,beam,2,4,right,440,366,16,art,Visible tip or flare of the moving effect
+TWP,575,beam,2,4,right,432,364,22,art,Visible tip or flare of the moving effect
+TWP,575,beam,2,5,right,440,366,16,art,Visible tip or flare of the moving effect
+TWP,575,beam,2,5,right,432,364,22,art,Visible tip or flare of the moving effect
 TWP,576,end,2,10,left,62,-369,20,art,
 TWP,576,end,2,11,left,56,-365,44,art,
 TWP,576,end,2,11,right,36,368,103,art,
@@ -2650,8 +3034,14 @@ TWP,576,end,2,12,left,0,-372,109,art,
 TWP,576,end,2,12,right,0,372,109,art,
 TWP,576,end,2,13,left,0,-372,109,art,
 TWP,576,end,2,13,right,0,372,109,art,
+TWP,579,inside,2,1,,10,279,23,art,Claws arrive with the body
 TWP,580,inside,2,3,,88,261,20,art,
 TWP,580,inside,2,4,,88,261,20,art,
+TWP,580,beam,2,2,left,84,-421,20,art,Visible tip or flare of the moving effect
+TWP,580,beam,2,3,left,178,-443,10,art,Visible tip or flare of the moving effect
+TWP,580,beam,2,4,left,178,-443,10,art,Visible tip or flare of the moving effect
+TWP,580,beam,2,5,left,84,-421,20,art,Visible tip or flare of the moving effect
+TWP,581,beam,2,0,left,186,-401,10,art,Visible tip or flare of the moving effect
 TWP,588,bar,2,8,left,40,-336,176,art,
 TWP,588,end,2,1,right,164,365,116,art,
 TWP,588,end,2,8,left,40,-336,160,art,
@@ -2661,7 +3051,7 @@ TWP,588,inside,2,3,,88,-288,18,art,
 TWP,589,end,2,8,left,172,-396,62,art,
 TWP,589,end,3,6,left,122,-372,81,art,
 TWP,589,waits,2,11,right,175,381,144,art,
-TWP,589,waits,3,5,right,69,400,15,art,
+TWP,589,remnant,3,5,right,69,400,15,art,The small light belongs to the background fleet.
 TWP,589,waits,3,15,left,146,-363,30,art,
 TWP,589,waits,3,15,left,157,-400,6,art,
 TWP,589,waits,3,16,right,146,336,9,art,
@@ -2673,6 +3063,8 @@ TWP,589,waits,3,16,right,162,371,17,art,
 TWP,589,waits,3,16,right,256,405,12,art,
 TWP,589,waits,3,17,left,34,-368,7,art,
 TWP,589,waits,3,17,right,76,349,19,art,
+TWP,589,gap,2,3,left,12,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,592,slim,3,7,right,282,335,8,art,Thin glow moves with the craft
 TWP,593,end,3,13,right,142,0,0,art,
 TWP,593,inside,2,5,,74,-258,29,art,
 TWP,595,end,3,26,right,410,383,43,art,
@@ -2687,6 +3079,9 @@ TWP,597,end,3,9,left,198,-410,21,art,
 TWP,597,part,3,18,right,24,389,25,art,
 TWP,597,part,3,18,right,30,367,34,art,
 TWP,597,waits,3,17,right,216,395,99,art,
+TWP,597,beam,3,17,right,210,325,14,art,Visible tip or flare of the moving effect
+TWP,597,beam,3,17,right,208,323,8,art,Visible tip or flare of the moving effect
+TWP,597,loop,3,17,right,269,384,124,art,Glow of the red beam
 TWP,598,waits,3,17,left,302,-395,791,art,
 TWP,598,waits,3,19,left,235,-395,791,art,
 TWP,598,waits,3,29,left,302,-395,791,art,
@@ -2700,6 +3095,9 @@ TWP,600,waits,2,8,left,55,-352,20,art,
 TWP,604,inside,2,3,,44,-268,9,art,
 TWP,604,inside,2,4,,44,-268,9,art,
 TWP,604,inside,2,5,,44,-268,9,art,
+TWP,604,gap,2,3,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,604,gap,2,4,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,604,gap,2,5,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,606,inside,2,23,,42,-226,27,art,
 TWP,606,slim,2,22,right,66,388,20,art,
 TWP,606,slim,2,22,right,70,346,12,art,
@@ -2707,6 +3105,12 @@ TWP,606,waits,2,6,left,129,-405,134,art,
 TWP,606,waits,2,22,right,47,387,15,art,
 TWP,606,waits,5,2,right,78,373,49,art,
 TWP,606,waits,5,13,left,139,-341,9,art,
+TWP,606,beam,5,1,left,30,-415,26,art,Visible tip or flare of the moving effect
+TWP,606,beam,5,1,left,32,-413,28,art,Visible tip or flare of the moving effect
+TWP,606,flash,2,23,left,35,-340,50,art,Brief light or transition at the panel edge
+TWP,606,flash,2,23,left,36,-388,91,art,Brief light or transition at the panel edge
+TWP,606,flash,2,23,right,35,340,51,art,Brief light or transition at the panel edge
+TWP,606,flash,2,23,right,36,379,113,art,Brief light or transition at the panel edge
 TWP,607,inside,2,3,,60,216,8,art,
 TWP,607,inside,2,3,,124,-180,5,art,
 TWP,607,inside,2,7,,54,30,5,art,
@@ -2714,6 +3118,9 @@ TWP,607,inside,2,7,,140,-15,5,art,
 TWP,609,inside,2,3,,44,-268,9,art,
 TWP,609,inside,2,4,,44,-268,9,art,
 TWP,609,inside,2,5,,44,-268,9,art,
+TWP,609,gap,2,3,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,609,gap,2,4,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,609,gap,2,5,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,611,inside,2,3,,118,267,31,art,
 TWP,611,inside,2,4,,118,267,31,art,
 TWP,611,inside,2,6,,118,267,32,art,
@@ -2721,6 +3128,9 @@ TWP,611,inside,2,9,,144,-271,69,art,
 TWP,613,inside,2,3,,44,-268,9,art,
 TWP,613,inside,2,4,,44,-268,9,art,
 TWP,613,inside,2,5,,44,-268,9,art,
+TWP,613,gap,2,3,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,613,gap,2,4,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,613,gap,2,5,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,615,inside,2,3,,60,216,8,art,
 TWP,615,inside,2,3,,124,-180,5,art,
 TWP,615,inside,2,7,,54,30,5,art,
@@ -2728,6 +3138,9 @@ TWP,615,inside,2,7,,140,-15,5,art,
 TWP,617,inside,2,3,,44,-268,9,art,
 TWP,617,inside,2,4,,44,-268,9,art,
 TWP,617,inside,2,5,,44,-268,9,art,
+TWP,617,gap,2,3,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,617,gap,2,4,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,617,gap,2,5,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,619,inside,2,23,,42,-226,27,art,
 TWP,619,slim,2,22,right,66,388,20,art,
 TWP,619,slim,2,22,right,70,346,12,art,
@@ -2735,6 +3148,12 @@ TWP,619,waits,2,6,left,129,-405,134,art,
 TWP,619,waits,2,22,right,47,387,15,art,
 TWP,619,waits,5,2,right,78,373,49,art,
 TWP,619,waits,5,13,left,139,-341,9,art,
+TWP,619,beam,5,1,left,30,-415,26,art,Visible tip or flare of the moving effect
+TWP,619,beam,5,1,left,32,-413,28,art,Visible tip or flare of the moving effect
+TWP,619,flash,2,23,left,35,-340,50,art,Brief light or transition at the panel edge
+TWP,619,flash,2,23,left,36,-388,91,art,Brief light or transition at the panel edge
+TWP,619,flash,2,23,right,35,340,51,art,Brief light or transition at the panel edge
+TWP,619,flash,2,23,right,36,379,113,art,Brief light or transition at the panel edge
 TWP,620,inside,2,3,,118,267,31,art,
 TWP,620,inside,2,4,,118,267,31,art,
 TWP,620,inside,2,6,,118,267,32,art,
@@ -2746,12 +3165,16 @@ TWP,621,inside,2,7,,140,-15,5,art,
 TWP,623,inside,2,3,,44,-268,9,art,
 TWP,623,inside,2,4,,44,-268,9,art,
 TWP,623,inside,2,5,,44,-268,9,art,
+TWP,623,gap,2,3,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,623,gap,2,4,left,48,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,623,gap,2,5,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,624,inside,2,0,,164,113,21,art,
 TWP,624,inside,2,4,,164,197,42,art,
 TWP,624,inside,2,8,,164,36,19,art,
 TWP,624,inside,2,12,,164,-27,30,art,
 TWP,625,inside,2,7,,44,-267,15,art,
 TWP,625,waits,2,12,right,91,389,143,art,
+TWP,625,gap,2,4,right,2,427,160,art,Diagonal in the dark area below the dialogue line
 TWP,626,bar,2,4,left,200,-368,161,art,
 TWP,626,bar,2,4,left,204,-342,178,art,
 TWP,626,bar,2,4,left,208,-414,166,art,
@@ -2787,6 +3210,7 @@ TWP,630,inside,2,2,,60,255,8,art,
 TWP,630,inside,2,2,,74,-240,4,art,
 TWP,630,inside,2,13,,60,255,8,art,
 TWP,630,inside,2,13,,74,-232,6,art,
+TWP,630,gap,2,4,right,268,427,128,art,Ground or background visible past a sloped or translucent layer
 TWP,631,end,2,3,right,102,408,37,art,
 TWP,631,end,3,0,right,214,317,64,art,
 TWP,631,inside,2,4,,54,-248,26,art,
@@ -2833,11 +3257,17 @@ TWP,633,end,2,19,left,24,-399,26,art,
 TWP,633,front,2,17,right,44,316,79,art,
 TWP,633,inside,2,0,,330,-290,5,art,
 TWP,633,inside,2,7,,58,16,583,art,
+TWP,633,gap,2,14,left,166,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,633,gap,2,14,right,122,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,635,slim,3,4,right,234,364,10,art,
 TWP,635,slim,3,5,right,276,377,16,art,
+TWP,635,slim,3,4,right,270,327,8,art,Thin glow moves with the craft
+TWP,635,slim,3,5,right,162,349,10,art,Thin glow moves with the craft
 TWP,638,slim,3,3,right,162,321,10,art,
 TWP,638,slim,3,4,right,234,364,10,art,
 TWP,638,slim,3,5,right,276,377,16,art,
+TWP,638,slim,3,4,right,270,327,8,art,Thin glow moves with the craft
+TWP,638,slim,3,5,right,162,349,10,art,Thin glow moves with the craft
 TWP,640,end,2,0,left,104,0,0,art,
 TWP,640,end,2,0,right,104,378,2,art,
 TWP,640,end,2,1,right,20,357,5,art,
@@ -3003,11 +3433,14 @@ TWP,643,waits,2,9,right,63,389,32,art,
 TWP,643,waits,2,10,left,63,-384,17,art,
 TWP,645,inside,2,1,,246,-294,5,art,
 TWP,645,inside,2,5,,148,-282,17,art,
+TWP,645,gap,2,1,right,226,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,646,gap,2,4,right,38,427,148,art,Light running along the lower edge
 TWP,648,inside,2,8,,74,-135,7,art,
 TWP,648,inside,2,11,,114,-94,4,art,
 TWP,648,inside,2,19,,114,-94,4,art,
 TWP,649,inside,2,10,,48,-290,8,art,
 TWP,650,slim,3,4,left,138,-412,8,art,
+TWP,651,arrival,3,5,right,85,408,56,art,Drifting dust
 TWP,654,bar,2,10,left,40,-360,158,art,
 TWP,654,end,4,6,right,34,402,23,art,
 TWP,654,waits,2,3,right,98,381,51,art,
@@ -3019,6 +3452,7 @@ TWP,654,waits,2,8,right,49,373,17,art,
 TWP,654,waits,2,8,right,50,341,15,art,
 TWP,654,waits,4,6,right,49,373,17,art,
 TWP,654,waits,4,6,right,50,341,15,art,
+TWP,654,gap,2,0,left,112,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,657,bar,2,1,left,0,-376,178,art,
 TWP,657,bar,2,1,left,4,-344,178,art,
 TWP,657,bar,2,1,right,0,398,178,art,
@@ -3099,6 +3533,8 @@ TWP,665,inside,2,8,,326,226,32,art,
 TWP,665,inside,2,9,,330,114,214,art,
 TWP,665,waits,2,2,right,471,379,141,art,
 TWP,665,waits,2,8,right,471,379,141,art,
+TWP,665,beam,2,2,left,76,-400,22,art,Moon against the red horizon
+TWP,665,beam,2,8,left,76,-400,22,art,Moon against the red horizon
 TWP,670,end,2,5,left,48,-413,26,art,
 TWP,670,end,2,6,left,48,-413,26,art,
 TWP,670,front,2,5,left,116,-317,66,art,
@@ -3149,6 +3585,8 @@ TWP,672,inside,2,8,,326,226,32,art,
 TWP,672,inside,2,9,,330,114,214,art,
 TWP,672,waits,2,2,right,471,379,141,art,
 TWP,672,waits,2,8,right,471,379,141,art,
+TWP,672,beam,2,2,left,76,-400,22,art,Moon against the red horizon
+TWP,672,beam,2,8,left,76,-400,22,art,Moon against the red horizon
 TWP,674,end,2,3,right,82,344,38,art,
 TWP,674,part,2,3,right,2,330,70,art,
 TWP,674,waits,2,0,left,114,-389,264,art,
@@ -3169,7 +3607,6 @@ TWP,675,inside,2,14,,276,285,41,art,
 TWP,676,inside,2,0,,112,272,4,art,
 TWP,676,inside,2,12,,80,-185,167,art,
 TWP,676,waits,2,4,left,149,-403,13,art,
-TWP,676,waits,2,10,right,96,413,8,art,
 TWP,678,slim,3,6,right,168,345,8,art,
 TWP,679,inside,2,1,,184,-69,207,art,
 TWP,679,inside,2,1,,232,270,37,art,
@@ -3183,7 +3620,6 @@ TWP,679,inside,2,3,,358,268,7,art,
 TWP,679,inside,2,4,,58,266,106,art,
 TWP,679,waits,2,1,left,168,-392,49,art,
 TWP,679,waits,2,3,left,168,-392,49,art,
-TWP,680,end,3,15,left,16,-356,115,art,
 TWP,680,end,3,16,right,52,343,47,art,
 TWP,680,inside,2,1,,100,-74,219,art,
 TWP,680,inside,2,1,,196,-286,4,art,
@@ -3198,14 +3634,12 @@ TWP,680,waits,3,3,right,79,379,164,art,
 TWP,681,inside,2,11,,80,-185,167,art,
 TWP,681,inside,2,12,,112,272,4,art,
 TWP,681,waits,2,3,left,149,-403,13,art,
-TWP,681,waits,2,9,right,96,413,8,art,
 TWP,683,end,3,0,right,78,378,13,art,
 TWP,684,inside,2,4,,204,22,104,art,
 TWP,684,inside,2,5,,252,21,75,art,
 TWP,685,inside,2,11,,80,-185,167,art,
 TWP,685,inside,2,12,,112,272,4,art,
 TWP,685,waits,2,3,left,149,-403,13,art,
-TWP,685,waits,2,9,right,96,413,8,art,
 TWP,688,inside,2,1,,184,-54,183,art,
 TWP,688,inside,2,1,,232,270,37,art,
 TWP,688,inside,2,1,,358,268,7,art,
@@ -3218,7 +3652,6 @@ TWP,688,inside,2,3,,358,268,7,art,
 TWP,688,inside,2,4,,58,269,90,art,
 TWP,688,waits,2,1,left,168,-392,49,art,
 TWP,688,waits,2,3,left,168,-392,49,art,
-TWP,689,end,3,15,left,16,-356,115,art,
 TWP,689,end,3,16,right,52,343,47,art,
 TWP,689,inside,2,1,,100,-74,219,art,
 TWP,689,inside,2,1,,196,-286,4,art,
@@ -3233,13 +3666,12 @@ TWP,689,waits,3,3,right,79,379,164,art,
 TWP,690,inside,2,11,,80,-185,167,art,
 TWP,690,inside,2,12,,112,272,4,art,
 TWP,690,waits,2,3,left,149,-403,13,art,
-TWP,690,waits,2,9,right,96,413,8,art,
 TWP,692,end,3,0,right,78,378,13,art,
-TWP,694,waits,2,4,right,164,421,8,art,
-TWP,694,waits,2,5,right,164,421,8,art,
 TWP,695,end,3,1,right,78,0,0,art,
 TWP,697,slim,2,10,right,154,378,10,art,
 TWP,698,end,3,1,right,78,0,0,art,
+TWP,700,wrap,2,7,right,80,427,320,art,Light moves across the shot without a detached strip
+TWP,700,wrap,2,11,right,86,427,320,art,Light moves across the shot without a detached strip
 TWP,701,slim,3,2,right,246,346,14,art,
 TWP,703,end,3,3,right,150,366,81,art,
 TWP,703,end,3,3,right,194,369,80,art,
@@ -3250,22 +3682,27 @@ TWP,704,slim,2,2,right,46,410,10,art,
 TWP,704,slim,2,6,right,50,389,8,art,
 TWP,705,slim,3,8,left,138,-384,8,art,
 TWP,708,waits,2,3,right,5,368,16,art,
-TWP,713,end,2,8,right,92,407,146,art,
 TWP,713,inside,2,0,,88,246,49,art,
 TWP,713,inside,2,4,,88,246,49,art,
 TWP,713,inside,2,8,,88,246,49,art,
 TWP,713,waits,2,0,left,211,-403,2145,art,
 TWP,713,waits,2,5,right,79,416,212,art,
 TWP,713,waits,2,8,left,211,-387,2415,art,
-TWP,717,end,2,8,right,92,407,152,art,
+TWP,713,beam,2,0,left,216,-474,8,art,Gold line from the gun
+TWP,713,beam,2,0,left,212,-451,10,art,Gold line from the gun
+TWP,713,beam,2,8,left,222,-452,30,art,Gold line from the gun
 TWP,717,inside,2,0,,92,266,38,art,
 TWP,717,inside,2,4,,92,266,38,art,
 TWP,717,inside,2,8,,88,251,36,art,
 TWP,717,waits,2,0,left,211,-403,2145,art,
 TWP,717,waits,2,5,right,79,416,212,art,
 TWP,717,waits,2,8,left,211,-387,2415,art,
+TWP,717,beam,2,0,left,216,-474,8,art,Gold line from the gun
+TWP,717,beam,2,0,left,212,-451,10,art,Gold line from the gun
+TWP,717,beam,2,8,left,222,-452,30,art,Gold line from the gun
 TWP,718,inside,2,1,,218,-239,32,art,
 TWP,718,inside,2,9,,218,-239,32,art,
+TWP,718,inside,2,4,,140,-247,38,art,Slanted exhaust travels with the craft
 TWP,721,part,3,9,right,102,365,21,art,
 TWP,722,waits,2,0,left,96,-413,10,art,
 TWP,722,waits,2,0,left,96,-395,37,art,
@@ -3273,6 +3710,8 @@ TWP,722,waits,2,9,left,96,-413,10,art,
 TWP,722,waits,2,9,left,96,-395,37,art,
 TWP,723,inside,2,1,,218,-239,32,art,
 TWP,723,inside,2,9,,218,-239,32,art,
+TWP,723,flash,2,9,left,164,-320,44,art,Brief light or transition at the panel edge
+TWP,723,inside,2,4,,140,-247,38,art,Slanted exhaust travels with the craft
 TWP,727,end,2,3,left,38,-410,28,art,
 TWP,727,inside,2,3,,48,-256,56,art,
 TWP,727,inside,2,4,,84,266,7,art,
@@ -3280,14 +3719,10 @@ TWP,727,waits,2,0,left,96,-413,10,art,
 TWP,727,waits,2,0,left,96,-395,37,art,
 TWP,727,waits,2,9,left,96,-413,10,art,
 TWP,727,waits,2,9,left,96,-395,37,art,
-TWP,728,waits,2,1,left,223,-411,8,art,
-TWP,728,waits,2,1,left,316,-411,8,art,
-TWP,728,waits,2,5,left,223,-411,8,art,
-TWP,728,waits,2,5,left,316,-411,8,art,
-TWP,728,waits,2,9,left,223,-411,8,art,
-TWP,728,waits,2,9,left,316,-411,8,art,
+TWP,728,inside,2,4,,138,-163,103,art,Thrust and craft leave together
 TWP,733,slim,3,2,right,38,343,10,art,
 TWP,733,waits,3,2,right,41,392,7,art,
+TWP,735,beam,3,1,left,44,-335,16,art,Three orange rays reach the explosions
 TWP,739,end,3,5,left,162,-340,28,art,
 TWP,739,end,3,5,left,204,-395,63,art,
 TWP,739,end,3,5,left,204,-366,3,art,
@@ -3311,6 +3746,8 @@ TWP,750,end,3,8,right,198,327,1,art,
 TWP,756,end,2,4,right,2,0,0,art,
 TWP,756,slim,2,13,left,98,-364,60,art,
 TWP,756,slim,2,14,left,98,-364,60,art,
+TWP,756,gap,2,0,left,132,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,756,gap,2,0,right,90,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,761,end,3,5,left,162,-340,28,art,
 TWP,761,end,3,5,left,204,-395,63,art,
 TWP,761,end,3,5,left,204,-366,3,art,
@@ -3321,18 +3758,85 @@ TWP,770,inside,2,0,,222,-172,7,art,
 TWP,770,inside,2,7,,220,-191,9,art,
 TWP,770,inside,2,8,,216,-128,21,art,
 TWP,771,inside,2,1,,46,-274,13,art,
-TWP,797,waits,2,1,right,9,408,15,art,
-TWP,797,waits,2,2,right,9,408,15,art,
-TWP,797,waits,2,3,right,9,408,15,art,
-TWP,801,waits,2,1,right,9,408,15,art,
-TWP,801,waits,2,2,right,9,408,15,art,
-TWP,801,waits,2,3,right,9,408,15,art,
-TWP,805,waits,2,1,right,9,408,15,art,
-TWP,805,waits,2,2,right,9,408,15,art,
-TWP,805,waits,2,3,right,9,408,15,art,
+TWP,771,beam,2,1,right,50,376,10,art,Light meets the weapon tip
+TWP,771,beam,2,5,right,50,376,10,art,Light meets the weapon tip
+TWP,771,beam,2,9,right,50,376,10,art,Light meets the weapon tip
+TWP,771,beam,2,12,right,52,370,8,art,Light meets the weapon tip
+TWP,774,beam,2,1,right,50,376,10,art,Light meets the weapon tip
+TWP,774,beam,2,5,right,50,376,10,art,Light meets the weapon tip
+TWP,774,beam,2,9,right,50,376,10,art,Light meets the weapon tip
+TWP,774,beam,2,12,right,50,376,10,art,Light meets the weapon tip
+TWP,777,gap,2,5,left,44,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,777,gap,2,6,left,44,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,777,gap,2,7,left,44,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,778,beam,2,1,right,50,376,10,art,Light meets the weapon tip
+TWP,778,beam,2,5,right,50,376,10,art,Light meets the weapon tip
+TWP,778,beam,2,9,right,50,376,10,art,Light meets the weapon tip
+TWP,778,beam,2,12,right,50,376,10,art,Light meets the weapon tip
+TWP,781,gap,2,5,left,44,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,781,gap,2,6,left,44,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,781,gap,2,7,left,44,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,782,beam,2,1,right,70,413,8,art,Light meets the weapon tip
+TWP,782,beam,2,2,right,70,413,8,art,Light meets the weapon tip
+TWP,782,beam,2,5,right,70,413,8,art,Light meets the weapon tip
+TWP,782,beam,2,6,right,70,413,8,art,Light meets the weapon tip
+TWP,782,beam,2,9,right,70,413,8,art,Light meets the weapon tip
+TWP,782,beam,2,10,right,70,413,8,art,Light meets the weapon tip
+TWP,782,beam,2,13,right,70,413,8,art,Light meets the weapon tip
+TWP,782,beam,2,14,right,70,413,8,art,Light meets the weapon tip
+TWP,784,wrap,100,1,left,36,-427,320,art,Green ray entering the view
+TWP,785,gap,2,1,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,785,gap,2,2,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,785,gap,2,3,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,785,gap,2,9,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,785,gap,2,10,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,785,gap,2,11,right,48,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,786,beam,2,1,right,70,413,8,art,Light meets the weapon tip
+TWP,786,beam,2,2,right,70,413,8,art,Light meets the weapon tip
+TWP,786,beam,2,5,right,70,413,8,art,Light meets the weapon tip
+TWP,786,beam,2,6,right,70,413,8,art,Light meets the weapon tip
+TWP,786,beam,2,9,right,70,413,8,art,Light meets the weapon tip
+TWP,786,beam,2,10,right,70,413,8,art,Light meets the weapon tip
+TWP,786,beam,2,13,right,70,413,8,art,Light meets the weapon tip
+TWP,786,beam,2,14,right,70,413,8,art,Light meets the weapon tip
+TWP,788,wrap,100,1,left,36,-427,320,art,Green ray entering the view
+TWP,789,gap,2,1,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,789,gap,2,2,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,789,gap,2,3,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,789,gap,2,9,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,789,gap,2,10,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,789,gap,2,11,right,48,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,790,beam,2,1,right,70,413,8,art,Light meets the weapon tip
+TWP,790,beam,2,2,right,70,413,8,art,Light meets the weapon tip
+TWP,790,beam,2,5,right,70,413,8,art,Light meets the weapon tip
+TWP,790,beam,2,6,right,70,413,8,art,Light meets the weapon tip
+TWP,790,beam,2,9,right,70,413,8,art,Light meets the weapon tip
+TWP,790,beam,2,10,right,70,413,8,art,Light meets the weapon tip
+TWP,790,beam,2,13,right,70,413,8,art,Light meets the weapon tip
+TWP,790,beam,2,14,right,70,413,8,art,Light meets the weapon tip
+TWP,792,wrap,100,1,left,36,-427,320,art,Green ray entering the view
+TWP,793,gap,2,1,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,793,gap,2,2,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,793,gap,2,3,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,793,gap,2,9,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,793,gap,2,10,right,52,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,793,gap,2,11,right,48,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,794,gap,2,1,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,794,gap,2,5,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,794,gap,2,6,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,794,gap,2,9,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,798,gap,2,1,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,798,gap,2,5,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,798,gap,2,6,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,798,gap,2,9,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,802,gap,2,1,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,802,gap,2,5,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,802,gap,2,6,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,802,gap,2,9,right,120,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,808,end,3,3,left,240,-372,0,art,
 TWP,808,end,3,8,right,36,385,9,art,
 TWP,808,end,3,8,right,72,319,5,art,
+TWP,808,end,3,3,left,264,-375,0,art,Beam dissipates
 TWP,810,end,3,3,left,204,0,0,art,
 TWP,810,end,3,3,left,216,-395,65,art,
 TWP,810,end,3,8,right,36,347,60,art,
@@ -3349,6 +3853,8 @@ TWP,818,slim,2,0,left,34,-377,16,art,
 TWP,822,end,3,8,right,108,380,0,art,
 TWP,823,inside,2,1,,58,182,123,art,
 TWP,823,slim,4,1,right,22,363,8,art,
+TWP,825,gap,2,1,right,276,427,96,art,Ground or background visible past a sloped or translucent layer
+TWP,825,gap,2,2,right,276,427,96,art,Ground or background visible past a sloped or translucent layer
 TWP,827,end,3,8,right,108,380,0,art,
 TWP,828,inside,2,1,,58,182,123,art,
 TWP,828,slim,4,1,right,22,363,8,art,
@@ -3359,6 +3865,7 @@ TWP,832,end,3,8,right,126,327,4,art,
 TWP,832,end,3,8,right,168,380,82,art,
 TWP,832,end,3,8,right,174,375,48,art,
 TWP,832,end,3,8,right,186,327,4,art,
+TWP,832,wrap,102,0,left,103,-427,286,art,Gun barrel moving with the craft
 TWP,833,end,3,4,left,114,-406,42,art,
 TWP,833,end,3,5,left,26,-407,11,art,
 TWP,833,end,3,5,left,126,-390,73,art,
@@ -3391,6 +3898,10 @@ TWP,837,inside,102,1,,54,-280,6,art,
 TWP,837,inside,102,13,,54,-280,6,art,
 TWP,837,slim,3,3,right,288,333,8,art,
 TWP,837,slim,3,7,right,156,359,14,art,
+TWP,837,end,3,3,left,264,-360,85,art,Brief light over the craft
+TWP,837,end,3,3,left,264,-361,85,art,Brief light over the craft
+TWP,837,end,3,3,left,222,0,0,art,Brief light over the craft
+TWP,837,end,3,3,left,210,-397,59,art,Brief light over the craft
 TWP,838,end,2,5,left,58,-384,42,art,
 TWP,841,inside,2,2,,38,-132,4,art,
 TWP,842,end,3,8,right,36,370,11,art,
@@ -3421,11 +3932,26 @@ TWP,853,inside,2,4,,328,236,11,art,
 TWP,853,inside,2,5,,328,235,12,art,
 TWP,853,inside,2,6,,240,144,4,art,
 TWP,853,inside,2,6,,328,235,12,art,
+TWP,854,wrap,2,1,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,854,wrap,2,1,right,61,427,310,art,Light moves across the shot without a detached strip
+TWP,854,wrap,2,2,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,854,wrap,2,2,right,60,427,320,art,Light moves across the shot without a detached strip
+TWP,854,wrap,2,3,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,854,wrap,2,3,right,57,427,246,art,Light moves across the shot without a detached strip
+TWP,854,wrap,2,3,right,61,427,310,art,Light moves across the shot without a detached strip
 TWP,858,end,2,1,left,220,-399,43,art,
 TWP,858,end,2,3,left,220,-399,43,art,
 TWP,858,end,2,4,left,220,-399,43,art,
+TWP,858,beam,2,0,right,214,396,8,art,Visible tip or flare of the moving effect
 TWP,859,inside,2,1,,170,209,97,art,
 TWP,860,end,2,1,left,192,-407,35,art,
+TWP,861,wrap,2,1,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,861,wrap,2,1,right,61,427,310,art,Light moves across the shot without a detached strip
+TWP,861,wrap,2,2,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,861,wrap,2,2,right,60,427,320,art,Light moves across the shot without a detached strip
+TWP,861,wrap,2,3,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,861,wrap,2,3,right,57,427,246,art,Light moves across the shot without a detached strip
+TWP,861,wrap,2,3,right,61,427,310,art,Light moves across the shot without a detached strip
 TWP,863,inside,2,0,,58,172,7,art,
 TWP,863,inside,2,1,,76,-241,5,art,
 TWP,864,end,3,2,left,78,-373,109,art,
@@ -3434,6 +3960,7 @@ TWP,864,end,3,2,left,258,-374,0,art,
 TWP,865,waits,2,1,left,73,-376,235,art,
 TWP,865,waits,2,1,left,76,-419,14,art,
 TWP,865,waits,2,1,right,76,413,41,art,
+TWP,865,beam,2,4,left,34,-419,8,art,Blue and purple particles fall beneath the flash
 TWP,867,slim,3,0,left,52,-349,8,art,
 TWP,867,slim,3,2,left,52,-349,8,art,
 TWP,867,slim,3,4,left,52,-349,8,art,
@@ -3443,6 +3970,7 @@ TWP,868,end,3,4,left,78,-398,20,art,
 TWP,868,inside,2,1,,78,69,166,art,
 TWP,868,inside,2,4,,78,69,166,art,
 TWP,868,inside,2,4,,180,-124,51,art,
+TWP,868,gap,2,4,left,136,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,870,inside,2,0,,156,214,8,art,
 TWP,870,inside,2,0,,172,-214,8,art,
 TWP,870,inside,2,2,,114,178,7,art,
@@ -3450,6 +3978,15 @@ TWP,870,inside,2,3,,114,178,7,art,
 TWP,870,inside,2,4,,114,178,7,art,
 TWP,870,inside,2,5,,156,250,4,art,
 TWP,870,waits,4,5,right,96,384,6,art,
+TWP,870,gap,2,0,right,172,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,871,wrap,2,1,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,871,wrap,2,1,right,61,427,310,art,Light moves across the shot without a detached strip
+TWP,871,wrap,2,2,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,871,wrap,2,2,right,60,427,320,art,Light moves across the shot without a detached strip
+TWP,871,wrap,2,3,right,55,427,288,art,Light moves across the shot without a detached strip
+TWP,871,wrap,2,3,right,57,427,246,art,Light moves across the shot without a detached strip
+TWP,871,wrap,2,3,right,61,427,310,art,Light moves across the shot without a detached strip
+TWP,872,gap,2,8,right,108,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,874,inside,2,0,,102,172,7,art,
 TWP,874,inside,2,1,,102,116,7,art,
 TWP,874,inside,2,1,,106,156,5,art,
@@ -3466,6 +4003,7 @@ TWP,877,inside,2,2,,250,-50,47,art,
 TWP,877,inside,2,3,,164,279,18,art,
 TWP,877,inside,2,3,,250,-48,36,art,
 TWP,877,inside,2,4,,250,-48,36,art,
+TWP,877,beam,2,1,right,266,424,12,art,Visible tip or flare of the moving effect
 TWP,878,bar,2,4,left,22,-393,163,art,
 TWP,878,bar,2,5,right,16,410,178,art,
 TWP,878,bar,2,5,right,22,380,178,art,
@@ -3483,6 +4021,12 @@ TWP,881,inside,2,5,,94,251,28,art,
 TWP,884,end,2,3,right,20,410,32,art,
 TWP,884,inside,2,0,,208,-244,5,art,
 TWP,884,inside,2,1,,208,-244,5,art,
+TWP,884,gap,2,0,right,46,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,884,wrap,2,2,right,126,427,309,art,Light moves across the shot without a detached strip
+TWP,884,wrap,2,2,right,133,427,309,art,Light moves across the shot without a detached strip
+TWP,884,wrap,2,2,right,138,427,309,art,Light moves across the shot without a detached strip
+TWP,884,wrap,2,2,right,144,427,297,art,Light moves across the shot without a detached strip
+TWP,884,wrap,2,2,right,150,427,297,art,Light moves across the shot without a detached strip
 TWP,885,bar,2,4,left,22,-393,163,art,
 TWP,885,bar,2,5,right,16,410,178,art,
 TWP,885,bar,2,5,right,22,380,178,art,
@@ -3517,6 +4061,9 @@ TWP,886,inside,2,2,,14,-34,39,art,
 TWP,886,inside,2,3,,14,-34,39,art,
 TWP,886,inside,2,4,,230,-49,35,art,
 TWP,886,waits,2,6,right,9,408,53,art,
+TWP,886,beam,2,1,right,266,424,12,art,Visible tip or flare of the moving effect
+TWP,886,beam,2,4,right,246,424,12,art,Visible tip or flare of the moving effect
+TWP,886,gap,2,6,left,144,-427,148,art,Ground or background visible past a sloped or translucent layer
 TWP,890,end,3,8,right,78,332,30,art,
 TWP,890,inside,101,0,,276,-238,9,art,
 TWP,890,slim,3,4,right,204,348,10,art,
@@ -3535,6 +4082,7 @@ TWP,900,inside,100,5,,54,-218,4,art,
 TWP,900,inside,101,0,,276,-123,10,art,
 TWP,900,inside,101,1,,54,-198,5,art,
 TWP,900,slim,3,5,right,264,345,10,art,
+TWP,900,inside,101,0,,276,-258,5,art,Green emission at launch
 TWP,906,bar,2,1,right,148,350,178,art,
 TWP,906,bar,2,4,right,148,350,178,art,
 TWP,906,inside,2,1,,206,35,25,art,
@@ -3604,6 +4152,8 @@ TWP,907,inside,102,13,,84,125,10,art,
 TWP,907,slim,3,4,right,240,341,8,art,
 TWP,908,inside,2,1,,96,8,4,art,
 TWP,908,inside,2,2,,96,0,4,art,
+TWP,911,loop,3,2,right,89,363,27,art,Exhaust stays with the craft
+TWP,911,loop,3,6,right,89,363,27,art,Exhaust stays with the craft
 TWP,912,part,3,3,right,102,418,24,art,
 TWP,912,waits,3,0,right,60,381,170,art,
 TWP,912,waits,3,1,right,54,400,29,art,
@@ -3612,6 +4162,16 @@ TWP,912,waits,3,1,right,61,376,101,art,
 TWP,912,waits,3,2,right,51,387,27,art,
 TWP,912,waits,3,2,right,59,379,155,art,
 TWP,912,waits,3,3,right,93,416,6,art,
+TWP,912,gap,2,8,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,912,loop,3,3,right,93,416,6,art,Exhaust stays with the craft
+TWP,912,loop,3,3,right,96,387,16,art,Exhaust stays with the craft
+TWP,912,loop,3,3,right,94,381,21,art,Exhaust stays with the craft
+TWP,912,loop,3,3,right,93,395,47,art,Exhaust stays with the craft
+TWP,912,loop,3,3,right,96,392,60,art,Exhaust stays with the craft
+TWP,912,loop,3,3,right,95,403,39,art,Exhaust stays with the craft
+TWP,912,loop,3,3,right,93,397,57,art,Exhaust stays with the craft
+TWP,912,loop,3,4,right,96,387,22,art,Exhaust stays with the craft
+TWP,912,loop,3,4,right,95,403,40,art,Exhaust stays with the craft
 TWP,913,end,3,5,left,156,-357,6,art,
 TWP,913,end,3,5,left,216,-392,70,art,
 TWP,913,end,3,5,left,216,-370,26,art,
@@ -3649,6 +4209,8 @@ TWP,919,inside,2,9,,184,-243,56,art,
 TWP,919,inside,2,12,,184,-250,51,art,
 TWP,919,inside,2,13,,184,-252,53,art,
 TWP,919,part,3,6,left,88,-277,50,art,
+TWP,919,gap,2,1,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,919,gap,2,5,left,56,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,923,end,3,6,right,42,0,0,art,
 TWP,923,slim,2,0,right,26,346,40,art,
 TWP,923,slim,2,4,right,26,346,40,art,
@@ -3681,8 +4243,15 @@ TWP,925,inside,2,13,,218,64,6,art,
 TWP,925,inside,2,14,,218,93,25,art,
 TWP,925,waits,3,6,right,204,381,62,art,
 TWP,925,waits,3,6,right,229,381,57,art,
+TWP,925,gap,2,0,right,46,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,925,gap,2,4,right,46,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,925,gap,2,5,left,54,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,925,gap,2,6,left,34,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,925,gap,2,8,right,62,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,925,slim,3,1,right,22,346,8,art,Front of the moving craft
 TWP,927,waits,3,4,right,115,389,7,art,
 TWP,927,waits,3,10,right,11,384,15,art,
+TWP,927,beam,3,8,left,164,-443,10,art,Lines converge on the moving craft
 TWP,930,end,3,2,right,42,0,0,art,
 TWP,930,end,3,2,right,58,0,0,art,
 TWP,930,end,3,2,right,106,368,0,art,
@@ -3693,9 +4262,6 @@ TWP,931,part,5,1,left,144,-391,32,art,
 TWP,932,end,3,7,left,24,0,0,art,
 TWP,932,end,3,7,right,18,0,0,art,
 TWP,934,part,2,4,right,56,321,20,art,
-TWP,937,waits,3,4,left,144,-411,10,art,
-TWP,937,waits,3,4,left,192,-411,21,art,
-TWP,937,waits,3,4,left,194,-384,46,art,
 TWP,938,waits,2,3,left,39,-400,16,art,
 TWP,939,end,3,4,left,222,-368,84,art,
 TWP,939,end,3,4,left,264,-372,106,art,
@@ -3706,12 +4272,17 @@ TWP,939,end,3,9,right,60,352,0,art,
 TWP,939,end,3,9,right,60,369,103,art,
 TWP,939,end,3,9,right,78,333,33,art,
 TWP,939,end,3,9,right,78,372,109,art,
+TWP,939,end,3,8,left,294,-374,76,art,Beam at launch
 TWP,940,inside,2,0,,86,182,14,art,
 TWP,940,inside,2,2,,166,-290,5,art,
 TWP,940,inside,2,2,,232,233,14,art,
 TWP,940,inside,2,3,,96,262,16,art,
 TWP,940,inside,2,3,,166,-102,9,art,
 TWP,940,inside,2,3,,182,-130,16,art,
+TWP,940,inside,2,4,,164,-26,255,art,The long white horizontal streak was GS wrap. Removing it also reveals the planet in the centre.
+TWP,940,gap,2,3,right,92,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,940,gap,2,4,right,234,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,940,gap,2,6,right,78,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,941,inside,2,3,,36,-31,231,art,
 TWP,941,inside,2,3,,70,27,339,art,
 TWP,941,inside,2,3,,114,-57,157,art,
@@ -3731,6 +4302,7 @@ TWP,942,inside,2,1,,162,-278,4,art,
 TWP,942,waits,2,8,right,38,371,69,art,
 TWP,942,waits,2,9,right,38,371,69,art,
 TWP,942,waits,2,10,right,38,371,69,art,
+TWP,942,wrap,2,0,left,144,-427,320,art,Light moves across the shot without a detached strip
 TWP,943,bar,2,13,left,464,-400,162,art,
 TWP,943,bar,2,13,right,464,350,150,art,
 TWP,943,end,2,8,left,38,-405,29,art,
@@ -3738,6 +4310,7 @@ TWP,943,end,2,10,left,352,-387,20,art,
 TWP,943,front,2,13,left,380,-418,77,art,
 TWP,943,inside,2,13,,318,8,72,art,
 TWP,943,inside,2,13,,468,24,83,art,
+TWP,943,flash,2,10,left,208,-377,170,art,Angled portrait panel
 TWP,944,inside,2,8,,4,21,12,art,
 TWP,944,inside,2,8,,32,-86,4,art,
 TWP,944,inside,2,8,,72,-229,6,art,
@@ -3786,6 +4359,7 @@ TWP,950,end,3,9,right,60,352,0,art,
 TWP,950,end,3,9,right,60,369,103,art,
 TWP,950,end,3,9,right,78,333,33,art,
 TWP,950,end,3,9,right,78,372,109,art,
+TWP,950,end,3,8,left,282,-375,73,art,Beam at launch
 TWP,951,end,3,5,left,114,-364,17,art,
 TWP,951,inside,2,0,,76,-290,4,art,
 TWP,951,inside,2,0,,108,-273,50,art,
@@ -3864,6 +4438,8 @@ TWP,958,waits,2,22,left,59,-384,54,art,
 TWP,958,waits,3,0,right,63,376,124,art,
 TWP,963,end,3,2,right,210,391,1,art,
 TWP,963,end,3,3,right,222,0,0,art,
+TWP,964,beam,2,2,left,52,-348,30,art,Visible tip or flare of the moving effect
+TWP,964,beam,2,6,left,66,-334,8,art,Visible tip or flare of the moving effect
 TWP,965,inside,2,7,,4,21,12,art,
 TWP,965,inside,2,7,,32,-86,4,art,
 TWP,965,inside,2,7,,72,-229,6,art,
@@ -3883,6 +4459,7 @@ TWP,969,slim,3,2,right,240,324,8,art,
 TWP,969,slim,3,3,right,240,362,14,art,
 TWP,969,slim,3,5,right,282,334,8,art,
 TWP,969,slim,3,6,right,168,354,8,art,
+TWP,969,slim,3,3,right,276,334,8,art,Thin glow moves with the craft
 TWP,971,inside,2,1,,36,289,5,art,
 TWP,971,inside,2,5,,0,284,6,art,
 TWP,971,inside,2,5,,44,254,4,art,
@@ -3933,7 +4510,6 @@ TWP,972,waits,2,4,right,151,395,7,art,
 TWP,976,inside,2,0,,92,3,11,art,
 TWP,976,inside,2,4,,28,287,6,art,
 TWP,976,inside,2,7,,134,-257,5,art,
-TWP,976,waits,3,6,right,8,411,15,art,
 TWP,977,inside,2,4,,70,279,28,art,
 TWP,977,inside,2,5,,0,-293,8,art,
 TWP,977,inside,2,5,,82,-292,5,art,
@@ -3964,12 +4540,28 @@ TWP,981,slim,3,9,left,132,-378,8,art,
 TWP,982,inside,2,0,,60,-272,4,art,
 TWP,982,part,2,8,left,124,-333,21,art,
 TWP,983,slim,2,8,left,92,-385,16,art,
+TWP,983,beam,2,1,right,24,353,8,art,Visible tip or flare of the moving effect
+TWP,983,beam,2,3,right,72,371,10,art,Visible tip or flare of the moving effect
+TWP,983,beam,2,8,right,38,371,10,art,Visible tip or flare of the moving effect
+TWP,983,gap,2,1,left,32,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,2,left,24,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,3,left,32,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,5,left,92,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,5,right,148,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,6,left,92,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,6,right,148,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,7,left,92,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,7,right,148,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,8,left,32,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,9,left,92,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,983,gap,2,9,right,148,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,984,slim,3,4,left,132,-386,8,art,
 TWP,984,slim,3,5,left,138,-393,10,art,
 TWP,984,slim,3,5,left,276,-358,16,art,
 TWP,984,slim,3,5,left,282,-392,10,art,
 TWP,984,slim,3,8,left,126,-386,10,art,
 TWP,984,slim,3,8,left,132,-349,8,art,
+TWP,984,slim,3,5,left,270,-330,10,art,Pink flicker
 TWP,985,end,2,0,left,28,-378,84,art,
 TWP,985,end,2,0,left,42,-370,47,art,
 TWP,985,slim,2,0,left,44,-358,30,art,
@@ -3986,12 +4578,18 @@ TWP,985,waits,2,6,right,49,373,38,art,
 TWP,986,inside,2,1,,26,-266,21,art,
 TWP,986,inside,2,2,,26,-266,21,art,
 TWP,986,inside,2,3,,26,-266,21,art,
+TWP,986,gap,2,1,right,32,427,160,art,Lightning continues over the hull
+TWP,986,gap,2,2,right,32,427,160,art,Lightning continues over the hull
+TWP,986,gap,2,3,right,32,427,160,art,Lightning continues over the hull
 TWP,987,waits,2,5,left,39,-381,44,art,
 TWP,988,slim,3,4,left,168,-401,8,art,
 TWP,988,slim,3,6,left,168,-382,8,art,
 TWP,988,slim,3,10,right,204,403,8,art,
 TWP,991,inside,2,5,,46,-280,4,art,
 TWP,991,inside,2,9,,48,-276,16,art,
+TWP,993,gap,2,0,right,190,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,993,gap,2,2,left,60,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,993,gap,2,4,right,190,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,994,front,2,1,right,244,342,86,art,
 TWP,994,front,2,2,right,244,342,87,art,
 TWP,994,front,2,3,right,244,342,86,art,
@@ -4007,24 +4605,29 @@ TWP,994,waits,2,12,right,44,389,36,art,
 TWP,994,waits,2,12,right,44,408,24,art,
 TWP,994,waits,3,0,right,483,376,960,art,
 TWP,994,waits,3,16,right,303,341,910,art,
+TWP,994,loop,3,16,right,303,341,910,art,Thruster stays with the tail
 TWP,995,bar,2,33,right,38,330,144,art,
 TWP,995,waits,2,33,left,85,-381,273,art,
 TWP,995,waits,2,33,right,89,405,206,art,
+TWP,995,gap,2,4,left,14,-427,100,art,Ground or background visible past a sloped or translucent layer
+TWP,995,gap,2,9,left,42,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,995,gap,2,22,left,42,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,995,gap,2,23,right,14,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,995,gap,2,28,right,80,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,997,inside,2,5,,46,-276,11,art,
-TWP,998,waits,2,2,left,239,-408,10,art,
-TWP,998,waits,2,3,left,259,-408,10,art,
-TWP,998,waits,2,6,left,239,-408,10,art,
-TWP,998,waits,2,7,left,259,-408,10,art,
-TWP,998,waits,2,10,left,239,-408,10,art,
-TWP,998,waits,2,11,left,259,-408,10,art,
-TWP,998,waits,2,14,left,239,-408,10,art,
-TWP,998,waits,2,15,left,259,-408,10,art,
+TWP,997,gap,2,0,right,128,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,997,gap,2,4,right,84,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,998,gap,2,2,right,208,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,998,gap,2,6,right,208,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1000,gap,2,0,right,222,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1000,gap,2,3,right,128,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,1001,waits,2,0,left,236,-419,4,art,
 TWP,1001,waits,2,12,left,236,-419,4,art,
 TWP,1003,part,2,0,right,224,322,26,art,
 TWP,1003,slim,2,7,right,184,346,18,art,
 TWP,1003,waits,2,0,right,107,416,18,art,
 TWP,1003,waits,2,0,right,122,416,8,art,
+TWP,1003,beam,2,0,left,126,-358,10,art,Fire at the ship gun
 TWP,1007,front,2,9,right,316,325,74,art,
 TWP,1007,front,2,10,right,316,325,74,art,
 TWP,1007,front,2,12,right,316,325,74,art,
@@ -4036,24 +4639,21 @@ TWP,1007,inside,2,11,,264,-279,19,art,
 TWP,1007,inside,2,11,,290,-267,29,art,
 TWP,1007,inside,2,12,,264,-283,13,art,
 TWP,1007,inside,2,12,,290,-280,16,art,
-TWP,1007,waits,2,9,right,147,400,44,art,
-TWP,1007,waits,2,10,right,147,400,44,art,
-TWP,1007,waits,2,11,right,144,403,13,art,
-TWP,1007,waits,2,11,right,144,408,24,art,
-TWP,1007,waits,2,12,right,144,403,13,art,
-TWP,1007,waits,2,12,right,144,408,24,art,
+TWP,1008,gap,2,1,right,32,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,3,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,3,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,4,left,18,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,4,right,30,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,5,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,5,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,7,right,32,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,8,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,8,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,10,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1008,gap,2,10,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,1010,inside,2,5,,102,-52,4,art,
 TWP,1013,inside,2,5,,102,-52,4,art,
-TWP,1030,waits,2,8,right,103,421,4,art,
-TWP,1030,waits,2,18,right,103,421,4,art,
-TWP,1033,waits,2,8,right,103,421,4,art,
-TWP,1033,waits,2,18,right,103,421,4,art,
 TWP,1037,waits,2,4,left,102,-373,35,art,
-TWP,1039,waits,2,1,right,154,408,8,art,
-TWP,1039,waits,2,3,right,123,408,8,art,
-TWP,1039,waits,2,11,right,123,419,5,art,
-TWP,1039,waits,2,13,right,154,408,8,art,
-TWP,1039,waits,2,15,right,123,408,8,art,
 TWP,1040,waits,2,4,left,102,-373,35,art,
 TWP,1043,inside,2,1,,184,-255,6,art,
 TWP,1043,inside,2,2,,184,-255,6,art,
@@ -4097,7 +4697,6 @@ TWP,1047,waits,2,4,right,166,416,3,art,
 TWP,1047,waits,2,7,left,108,-373,32,art,
 TWP,1047,waits,2,8,left,108,-373,32,art,
 TWP,1047,waits,2,9,left,108,-373,32,art,
-TWP,1048,waits,2,9,left,106,-421,2,art,
 TWP,1051,inside,2,1,,184,-255,6,art,
 TWP,1051,inside,2,2,,184,-255,6,art,
 TWP,1051,inside,2,3,,184,-255,6,art,
@@ -4119,7 +4718,8 @@ TWP,1051,waits,2,4,right,166,416,3,art,
 TWP,1051,waits,2,7,left,108,-373,32,art,
 TWP,1051,waits,2,8,left,108,-373,32,art,
 TWP,1051,waits,2,9,left,108,-373,32,art,
-TWP,1052,waits,2,9,left,106,-421,2,art,
+TWP,1068,gap,2,0,left,204,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1068,gap,2,0,right,198,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,1071,inside,2,1,,214,-280,16,art,
 TWP,1073,end,3,0,right,66,347,24,art,
 TWP,1073,end,3,1,right,36,317,1,art,
@@ -4141,6 +4741,7 @@ TWP,1078,slim,2,7,right,184,346,14,art,
 TWP,1078,waits,2,0,right,107,416,13,art,
 TWP,1078,waits,2,0,right,122,416,8,art,
 TWP,1078,waits,2,0,right,157,379,16,art,
+TWP,1078,beam,2,0,left,148,-344,10,art,Fire at the ship gun
 TWP,1082,inside,2,9,,264,-283,13,art,
 TWP,1082,inside,2,9,,290,-280,16,art,
 TWP,1082,inside,2,10,,272,-267,25,art,
@@ -4152,12 +4753,19 @@ TWP,1082,inside,2,12,,290,-280,16,art,
 TWP,1082,part,2,9,right,306,317,84,art,
 TWP,1082,part,2,10,right,306,317,84,art,
 TWP,1082,part,2,12,right,306,317,84,art,
-TWP,1082,waits,2,9,right,147,400,43,art,
-TWP,1082,waits,2,10,right,147,400,43,art,
-TWP,1082,waits,2,11,right,144,403,13,art,
-TWP,1082,waits,2,11,right,144,408,24,art,
-TWP,1082,waits,2,12,right,144,403,13,art,
-TWP,1082,waits,2,12,right,144,408,24,art,
+TWP,1083,gap,2,1,right,32,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,3,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,3,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,4,left,18,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,4,right,30,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,5,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,5,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,7,right,32,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,8,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,8,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,10,left,84,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1083,gap,2,10,right,82,427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1084,gap,2,0,left,60,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,1086,end,3,4,left,264,-379,35,art,
 TWP,1087,end,3,3,left,344,-405,25,art,
 TWP,1087,waits,2,0,left,44,-387,84,art,
@@ -4188,10 +4796,12 @@ TWP,1089,inside,2,1,,982,-13,908,art,
 TWP,1089,inside,2,2,,982,-7,945,art,
 TWP,1089,waits,3,3,right,324,400,16,art,
 TWP,1089,waits,3,3,right,358,408,9,art,
+TWP,1089,gap,2,11,right,440,427,84,art,Ground or background visible past a sloped or translucent layer
 TWP,1090,end,2,4,right,274,346,43,art,
 TWP,1090,waits,2,0,left,473,-395,50,art,
 TWP,1090,waits,3,1,left,410,-384,88,art,
 TWP,1090,waits,3,1,right,730,392,297,art,
+TWP,1090,beam,2,0,left,372,-336,10,art,Visible tip or flare of the moving effect
 TWP,1092,end,3,6,right,150,346,22,art,
 TWP,1092,slim,2,0,right,138,321,38,art,
 TWP,1092,slim,2,1,right,138,321,38,art,
@@ -4222,20 +4832,33 @@ TWP,1102,waits,2,9,right,51,413,1513,art,
 TWP,1102,waits,2,10,right,51,416,1019,art,
 TWP,1102,waits,2,11,right,51,416,1119,art,
 TWP,1103,inside,2,3,,232,-280,11,art,
+TWP,1103,inside,2,0,,142,-207,240,art,Whole enemy moves left with its trails
+TWP,1103,inside,2,1,,142,-192,237,art,Whole enemy moves left with its trails
+TWP,1103,inside,2,2,,142,-207,261,art,Whole enemy moves left with its trails
 TWP,1107,inside,100,12,,174,-76,155,art,
+TWP,1107,wrap,102,0,left,68,-427,320,art,Speed lines behind the formation
+TWP,1107,wrap,102,12,left,68,-427,320,art,Speed lines behind the formation
 TWP,1108,end,3,4,left,2,-383,88,art,
 TWP,1108,inside,2,9,,86,-16,47,art,
+TWP,1108,gap,2,1,left,90,-427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,1109,end,3,5,left,114,-378,38,art,
 TWP,1110,end,3,8,right,126,0,0,art,
 TWP,1111,end,3,4,left,2,-383,88,art,
 TWP,1111,inside,2,9,,86,-16,47,art,
+TWP,1111,gap,2,1,left,90,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1111,gap,2,5,right,10,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,1112,end,3,5,left,114,-378,38,art,
 TWP,1113,end,3,8,right,126,0,0,art,
+TWP,1114,gap,2,1,left,336,-427,160,art,Ground or background visible past a sloped or translucent layer
+TWP,1114,gap,2,1,right,220,427,160,art,Ground or background visible past a sloped or translucent layer
 TWP,1115,inside,2,0,,56,282,7,art,
 TWP,1115,waits,3,0,left,77,-357,19,art,
 TWP,1115,waits,3,0,left,105,-397,10,art,
 TWP,1115,waits,3,0,left,144,-363,11,art,
 TWP,1115,waits,3,0,right,144,379,23,art,
+TWP,1115,beam,3,8,left,194,-388,72,art,Visible tip or flare of the moving effect
+TWP,1115,beam,3,8,left,194,-359,62,art,Visible tip or flare of the moving effect
+TWP,1115,gap,2,11,right,304,427,84,art,Ground or background visible past a sloped or translucent layer
 TWP,1117,inside,2,3,,58,287,13,art,
 TWP,1117,inside,2,5,,50,285,12,art,
 TWP,1117,inside,2,6,,62,280,4,art,
@@ -4253,6 +4876,7 @@ TWP,1118,waits,2,1,right,82,389,207,art,
 TWP,1118,waits,2,2,left,81,-381,136,art,
 TWP,1118,waits,2,2,left,82,-389,84,art,
 TWP,1118,waits,2,2,right,82,389,207,art,
+TWP,1118,gap,2,11,right,304,427,84,art,Ground or background visible past a sloped or translucent layer
 TWP,1121,inside,2,1,,178,222,42,art,
 TWP,1121,inside,2,1,,206,233,37,art,
 TWP,1121,inside,2,9,,178,222,42,art,
@@ -4291,6 +4915,8 @@ TWP,1128,waits,2,4,left,456,-376,86,art,
 TWP,1128,waits,2,4,left,503,-395,9,art,
 TWP,1128,waits,2,4,left,548,-413,25,art,
 TWP,1128,waits,2,4,left,555,-376,86,art,
+TWP,1128,remnant,2,4,left,449,-413,26,art,Clouds follow the scrolling background in both views
+TWP,1128,waits,3,0,left,286,-413,23,art,The attached streak is fading. Its last detached glow leaves at 292.
 TWP,1130,end,2,2,right,136,369,3,art,
 TWP,1130,inside,2,3,,4,-81,14,art,
 TWP,1130,inside,2,3,,38,-120,10,art,
@@ -4373,6 +4999,7 @@ TWP,1147,end,3,0,right,34,390,42,art,
 TWP,1147,end,3,0,right,52,330,57,art,
 TWP,1147,inside,2,1,,112,-250,7,art,
 TWP,1147,inside,2,1,,146,-226,16,art,
+TWP,1147,flash,2,0,right,230,320,64,art,Brief light or transition at the panel edge
 TWP,1148,inside,2,2,,86,-258,23,art,
 TWP,1148,inside,2,2,,114,-248,34,art,
 TWP,1148,inside,2,4,,12,272,27,art,
@@ -4411,6 +5038,7 @@ TWP,1153,inside,2,9,,62,151,8,art,
 TWP,1154,inside,2,4,,48,-275,11,art,
 TWP,1154,inside,2,5,,48,-267,22,art,
 TWP,1154,inside,2,6,,42,-287,12,art,
+TWP,1154,beam,2,9,left,58,-341,8,art,Visible tip or flare of the moving effect
 TWP,1155,inside,2,0,,160,-255,7,art,
 TWP,1155,inside,2,0,,216,-257,14,art,
 TWP,1155,inside,2,0,,256,-215,18,art,
@@ -4564,8 +5192,6 @@ TWP,1196,inside,2,13,,30,-185,34,art,
 TWP,1196,inside,2,13,,74,-194,16,art,
 TWP,1196,inside,2,14,,82,-199,30,art,
 TWP,1196,inside,2,15,,92,-170,25,art,
-TWP,1196,waits,3,1,left,291,-411,8,art,
-TWP,1196,waits,3,3,left,259,-411,8,art,
 TWP,1197,inside,2,3,,46,232,8,art,
 TWP,1197,inside,2,6,,54,-19,15,art,
 TWP,1199,end,3,2,right,204,401,48,art,
@@ -4676,9 +5302,6 @@ TWP,1218,end,3,8,right,114,323,11,art,
 TWP,1218,end,3,8,right,168,352,70,art,
 TWP,1218,end,3,8,right,180,371,109,art,
 TWP,1220,inside,2,6,,42,192,4,art,
-TWP,1221,waits,2,0,left,124,-392,11,art,
-TWP,1221,waits,2,1,left,124,-387,12,art,
-TWP,1221,waits,2,2,left,122,-405,10,art,
 TWP,1222,end,3,8,left,114,-397,60,art,
 TWP,1222,inside,100,1,,36,58,54,art,
 TWP,1222,inside,100,1,,42,-8,9,art,
@@ -4751,6 +5374,8 @@ TWP,1230,inside,2,1,,14,-11,8,art,
 TWP,1230,waits,2,2,left,97,-387,141,art,
 TWP,1230,waits,2,2,right,96,416,9,art,
 TWP,1232,waits,3,3,right,135,376,8,art,
+TWP,1232,beam,3,3,left,188,-468,14,art,Visible tip or flare of the moving effect
+TWP,1232,beam,3,3,left,188,-461,14,art,Visible tip or flare of the moving effect
 TWP,1233,slim,2,0,right,228,366,10,art,
 TWP,1233,slim,2,0,right,254,354,32,art,
 TWP,1233,slim,2,4,right,74,328,10,art,
@@ -4914,6 +5539,7 @@ TWP,1258,inside,2,9,,62,151,8,art,
 TWP,1259,inside,2,4,,48,-275,11,art,
 TWP,1259,inside,2,5,,48,-267,22,art,
 TWP,1259,inside,2,6,,42,-287,12,art,
+TWP,1259,beam,2,9,left,58,-341,8,art,Visible tip or flare of the moving effect
 TWP,1260,inside,2,0,,160,-255,7,art,
 TWP,1260,inside,2,0,,216,-257,14,art,
 TWP,1260,inside,2,0,,256,-215,18,art,

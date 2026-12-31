@@ -231,7 +231,7 @@ static void link_bins(int count) {
  * those of the owner's next node. */
 static Transform scene_pose, oriented_pose, cutin_pose;
 static int collected;
-static void collect_part(const Inst *inst, int n, int j, float face) {
+static void collect_part(const Inst *inst, int n, int j, float face, int wide) {
   Loaded *s = &loaded[inst[j].handle];
   int base = s->camera ? 1 : 0;
   Transform camera;
@@ -246,7 +246,7 @@ static void collect_part(const Inst *inst, int n, int j, float face) {
     sample_at(s, i, inst[j].time, &img);
     /* push_mounted of wide_units.c, which adds it to the finished matrix;
      * the place is the same. No script of the disc has the mark. */
-    if (i > base && (s->kinds[i] == 128 || s->kinds[i] == 129) &&
+    if (wide && i > base && (s->kinds[i] == 128 || s->kinds[i] == 129) &&
         (img.b & WIDE_OTHER)) {
       img.x += img.cx;
       img.y += img.cy;
@@ -280,20 +280,23 @@ static void collect_part(const Inst *inst, int n, int j, float face) {
     }
     for (int q = j + 1; q < n; q++)
       if (inst[q].owner == j && inst[q].owner_track == i)
-        collect_part(inst, n, q, face);
+        collect_part(inst, n, q, face, wide);
   }
 }
 
-static int collect(const Inst *inst, int n, float face) {
+static int collect_view(const Inst *inst, int n, float face, int wide) {
   static Inst last[MAXINST];
   static float last_face;
-  static int last_n, order[4096];
+  static int last_n, last_wide, order[4096];
   if (n > MAXINST)
     abort();
-  if (posed && n == last_n && face == last_face && !memcmp(inst, last, n * sizeof *inst))
+  /* A mounted unit's extra cx/cy apply only while wide_enabled is set.
+   * Even at the same clock its children need two different matrices. */
+  if (posed && wide == last_wide && n == last_n && face == last_face && !memcmp(inst, last, n * sizeof *inst))
     return collected;
   memcpy(last, inst, n * sizeof *inst);
   last_n = n;
+  last_wide = wide;
   last_face = face;
   posed = 1;
   reset_transform(&scene_pose);
@@ -309,7 +312,7 @@ static int collect(const Inst *inst, int n, float face) {
   collected = 0;
   for (int j = 0; j < n; j++)
     if (inst[j].owner < 0)
-      collect_part(inst, n, j, face);
+      collect_part(inst, n, j, face, wide);
   for (int k = 0; k < collected; k++)
     order[k] = found_draws[k].bin << 12 | k;
   qsort(order, collected, sizeof *order, by_int);
@@ -317,6 +320,10 @@ static int collect(const Inst *inst, int n, float face) {
     draws[k] = found_draws[order[k] & 4095];
   link_bins(collected);
   return collected;
+}
+
+static int collect(const Inst *inst, int n, float face) {
+  return collect_view(inst, n, face, 1);
 }
 
 /* The matrix of a node of a frame as {xx, xy, yx, yy, x, y}, in GS units from
@@ -477,10 +484,15 @@ typedef struct {
   float left, wide;
   int nx, ny, planes;
 } Canvas;
-static void shot_paint(const Icon *q, const Transform *pose, int bank,
-                       const Canvas *at, float range, float *rgb) {
+static void shot_region(const Icon *q, const Transform *pose, int bank,
+                        const Canvas *at, float range, float *rgb, int first, int last, const WideView *reference) {
   int nx = at->nx, ny = at->ny, deep = 3 * at->planes;
   float wide = at->wide, left = at->left;
+  /* A reference frame was drawn before the zoom. Its wrap interval moves
+   * with the picture, while the actual 16:9 pass still uses the GS range. */
+  float dx = reference ? reference->shift : 0, dy = reference ? reference->lift : 0;
+  if (reference)
+    range *= reference->zoom;
   const Sprite *p = &q->image;
   u32 b = p->b;
   int A = p->m[0] & 3, B = (p->m[0] >> 2) & 3, C = (p->m[0] >> 4) & 3,
@@ -496,9 +508,9 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank,
     transform_point((Matrix *)&pose->world.m, &v);
     vx[c] = v.v[0];
     vy[c] = v.v[1];
-    if (fabsf(vx[c]) >= range / 2 || fabsf(vy[c]) >= range / 2) {
-      vx[c] -= range * floorf(vx[c] / range + 0.5f);
-      vy[c] -= range * floorf(vy[c] / range + 0.5f);
+    if (fabsf(vx[c] - dx) >= range / 2 || fabsf(vy[c] - dy) >= range / 2) {
+      vx[c] -= range * floorf((vx[c] - dx) / range + 0.5f);
+      vy[c] -= range * floorf((vy[c] - dy) / range + 0.5f);
       wraps = !tri;
     }
     lx = fminf(lx, vx[c]); hx = fmaxf(hx, vx[c]);
@@ -519,6 +531,13 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank,
     return;
   int x0 = (int)fmaxf(0, ceilf((lx - left) * nx / wide - 0.51f));
   int x1 = (int)fminf(nx - 1, floorf((hx - left) * nx / wide - 0.51f));
+  /* Keep the exact sampling grid when probing a few columns of a margin. */
+  if (x0 < first)
+    x0 = first;
+  if (x1 > last)
+    x1 = last;
+  if (x1 < x0)
+    return;
   int y0 = (int)fmaxf(0, ceilf((ly + 112) * ny / 224.0f - 0.51f));
   int y1 = (int)fminf(ny - 1, floorf((hy + 112) * ny / 224.0f - 0.51f));
   int along = (b & B_ALONGX) != 0, plain = !solid && B_TFX(b) == 1, high = (b & 0x8000u) != 0; /* FBA_1 */
@@ -579,6 +598,16 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank,
   }
 }
 
+static void shot_columns(const Icon *q, const Transform *pose, int bank,
+                         const Canvas *at, float range, float *rgb, int first, int last) {
+  shot_region(q, pose, bank, at, range, rgb, first, last, 0);
+}
+
+static void shot_paint(const Icon *q, const Transform *pose, int bank,
+                       const Canvas *at, float range, float *rgb) {
+  shot_columns(q, pose, bank, at, range, rgb, 0, at->nx - 1);
+}
+
 /* Not 0: shot_frame paints only the instances with their bit set. */
 unsigned long long shot_only = 0;
 
@@ -591,14 +620,15 @@ static WideView frame_view(void) {
 
 /* One frame over the colour bg, x -half..half, rows -112..112, into
  * rgb[3 * nx * ny]. wide: as 16:9 shows it. */
-int shot_frame(const Inst *inst, int n, float face, int wide, float half,
-               int nx, int ny, const float *bg, float *rgb) {
+static int paint_frame(const Inst *inst, int n, float face, int wide, float half,
+                       int nx, int ny, const float *bg, float *rgb, float range,
+                       int omit_inst, int omit_track) {
   WideView view;
   Canvas canvas = {-half, 2 * half, nx, ny, 1};
   int count;
   if (nx * ny > SHOT_MAX)
     return -1;
-  count = collect(inst, n, face);
+  count = collect_view(inst, n, face, wide);
   view = frame_view();
   shot_clear(nx * ny);
   for (int i = 0; i < 3 * nx * ny; i++)
@@ -607,7 +637,8 @@ int shot_frame(const Inst *inst, int n, float face, int wide, float half,
     Draw *d = &draws[k];
     const Icon *icon = &scan_icons[k];
     Transform seen = d->pose, moved;
-    if ((shot_only && !(shot_only >> d->inst & 1)) || !d->img.u ||
+    if ((d->inst == omit_inst && d->track == omit_track) ||
+        (shot_only && !(shot_only >> d->inst & 1)) || !d->img.u ||
         (wide ? !WIDE_SHOWS(&d->img) : (d->img.b & WIDE_HIDDEN) != 0))
       continue;
     if (wide) {
@@ -615,9 +646,23 @@ int shot_frame(const Inst *inst, int n, float face, int wide, float half,
       seen.world.m.f[3][0] -= WIDE_CENTRE;
       seen.world.m.f[3][1] -= WIDE_CENTRE;
     }
-    shot_paint(icon, &seen, d->bank, &canvas, GS_RANGE * half / (2 * WIDE_HALF169) /* smaller scenes: more */, rgb);
+    shot_paint(icon, &seen, d->bank, &canvas, range, rgb);
   }
   return count;
+}
+
+int shot_frame(const Inst *inst, int n, float face, int wide, float half,
+               int nx, int ny, const float *bg, float *rgb) {
+  return paint_frame(inst, n, face, wide, half, nx, ny, bg, rgb,
+                     GS_RANGE * half / (2 * WIDE_HALF169), -1, -1); /* smaller scenes: more */
+}
+
+/* Project a moving unit on its continuous path. A remote corner that
+ * wraps through the GS range is not an entry from the opposite side.
+ * The subsequent visibility test still uses the actual shot_frame. */
+int unit_footprint(const Inst *inst, int n, float face, int wide, float half,
+                   int nx, int ny, const float *bg, float *rgb) {
+  return paint_frame(inst, n, face, wide, half, nx, ny, bg, rgb, INFINITY, -1, -1);
 }
 
 /* Where the corners of what 16:9 draws of a frame lie from the middle of the

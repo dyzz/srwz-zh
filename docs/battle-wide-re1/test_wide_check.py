@@ -1,20 +1,227 @@
 """The checker sees what is broken and is quiet about what is mended."""
 import copy
+import os
+from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
 import bake_wide_pieces
 from bake_wide_pieces import Baker
 import check_wide_picture
+import check_wide_mounts
+import scan_wide_units
+import scan_wide_waits
+from script_assets import EDITION
 from check_wide_picture import Checker, listed, verdict
 from find_wide_gaps import Gaps, holes
 from check_wide_parked import GROUND, H, W, torn
+from scan_wide_waits import repeats
 from probe_wide_check import probe
-from wide_cases import CASES, Case
-from wide_player import BG, HALF169, archive, shot, tops
+from wide_cases import CASES, LEAVE, SURE, VIEWS, Again, Case, each
+from wide_player import BG, HALF169, archive, instances, shot, tops
+
+
+class ShortEdges(unittest.TestCase):
+    def test_pose_change_after_entry(self):
+        scan = scan_wide_units
+
+        def moving(first, second, *other):
+            def frame(r):
+                handle, t, x = r
+                return [(handle, t, x)]
+            with patch.object(scan, "units", return_value=[0]), patch.object(scan, "who", return_value=42), \
+                    patch.object(scan, "node", side_effect=lambda f, _: [0] * 4 + [f[0][2], 0]):
+                return scan.walks(frame(first), frame(second), [frame(a) for a in other], 42)
+
+        # A pose switch one clock after entering. TWP 838 against TRB 331.
+        run = (1, 0, 748), (1, 0, 715), (2, 0, 680), (2, 1, 637)
+        self.assertTrue(moving(*run))
+        self.assertFalse(moving(*run[:3]))
+        self.assertFalse(moving(*run[:3], (2, 1, 680)))
+        self.assertFalse(moving((0, 0, 748), *run[1:]))
+        self.assertFalse(moving((1, 0, 715), *run[1:]))
+
+    def test_parent_clock_can_repeat(self):
+        rows = [(top, t, None, 0) for top, t in [(1, 4), (1, 4), (1, 4), (1, 5), (2, 5)]]
+        self.assertEqual([at for at, _, _ in check_wide_picture.visits(rows)],
+                         [(1, 4, 0), (1, 4, 1), (1, 4, 2), (1, 5, 0), (2, 5, 0)])
+
+    def test_detail_at_the_edge(self):
+        check = check_wide_picture
+        source = np.zeros((23, 107, 3), "u1")
+        source[7:11, :4] = np.array([30, 90, 165, 210])[:, None, None]
+        held = source.copy()
+        source[7:11, :3] = 255 - source[7:11, :3]
+        self.assertEqual([x[0] for x in check.flattened(held, source)], ["left"])
+        self.assertEqual([x[0] for x in check.flattened(held[:, ::-1], source[:, ::-1])], ["right"])
+        self.assertFalse(list(check.flattened(source, source)))
+        self.assertFalse(list(check.flattened(np.zeros_like(held), source)))
+        self.assertEqual(check.portrait_span(VIEWS["centre"]), check.MIDDLE)
+        self.assertLess(check.portrait_span(VIEWS["left"]).start, check.MIDDLE.start)
+        self.assertGreater(check.portrait_span(VIEWS["right"]).stop, check.MIDDLE.stop)
+
+    def test_held_columns(self):
+        # A single recurring horizontal stretch should not give hundreds of warnings.
+        hits = {((7, 0), "left"): [(3, 5, 75, -408), (5, 7, 77, -408), (8, 8, 105, -408)],
+                ((7, 0), "right"): [(3, 5, 95, 408)]}
+        self.assertEqual([(q[5], q[8:11]) for q in check_wide_picture.held_columns(hits)],
+                         [("left", (5, 2, 7)), ("left", (8, 1, 8)), ("right", (3, 1, 5))])
+
+    def test_edge_pulse(self):
+        blank = np.zeros((23, 107, 3), "u1")
+        before = check_wide_picture.margins(blank)
+        block = blank.copy()
+        block[:16, -9:, 0] = 202
+        after = check_wide_picture.margins(block)
+        different = check_wide_picture.pulses
+        self.assertEqual(list(different((before, before), (after, before))), [("right", 144, 202, 392)])
+        self.assertFalse(list(different((before, before), (after, after))))
+        self.assertFalse(list(different((after, before), (after, before))))
+        # A correctly widened red flash has a matching change in 4:3.
+        inner = blank.copy()
+        inner[:16, -16:-13, 0] = 202
+        source = check_wide_picture.margins(inner)
+        self.assertFalse(list(different((before, before), (after + source, source))))
+        blue = source[:, :, :, ::-1]
+        self.assertTrue(list(different((before, before), (after + blue, blue))))
+        narrow = after.copy()
+        narrow[:, 6:] = 0
+        self.assertFalse(list(different((before, before), (narrow, before))))
+
+    def test_persistent_exit(self):
+        def stops(positions):
+            return list(check_wide_mounts.parked([(4 * t, x) for t, x in enumerate(positions)]))
+
+        self.assertEqual(len(stops([0] + [-576, -577] * 4 + [0])), 1)
+        self.assertFalse(stops([0] + [-576] * 7 + [0]))
+        self.assertFalse(stops([-576] * 12 + [0]))
+        self.assertFalse(stops([0] + [480 + t * 30 for t in range(10)] + [0]))
+
+    def test_cut_in_pieces(self):
+        boxes = [(23, (0, 10, 17, 35)), (24, (0, 11, 31, 41)), (25, (0, 12, 0, 5))]
+        self.assertEqual(list(check_wide_picture.remnants(boxes)), [23, 24])
+        self.assertEqual(list(check_wide_picture.remnants(boxes[:1])), [])
+
+    def test_moving_beam_does_not_leave_a_held_tip(self):
+        q = np.zeros(8, check_wide_picture.SLIM)
+        q["beam"] = 1
+        q["x"] = np.arange(320, 416, 12)
+        clocks = list(range(8))
+        self.assertFalse(check_wide_picture.held_tip([(2 * t, q[t]) for t in clocks]))
+        q["x"][1:6] = 382
+        self.assertGreaterEqual(len(check_wide_picture.held_tip([(2 * t, q[t]) for t in clocks])), 5)
+
+    def test_pulsing_beam_needs_a_cluster(self):
+        q = np.zeros(4, check_wide_picture.SLIM)
+        q["x"], q["beam"] = 354, 1
+        clocks = [16, 18, 22, 26]
+        self.assertEqual(len(check_wide_picture.held_tip(list(zip(clocks, q)))), 4)
+        self.assertFalse(check_wide_picture.held_tip(list(zip([16, 20, 24, 28], q))))
+        q["y"] = [0, 15, 30, 45]
+        self.assertFalse(check_wide_picture.held_tip(list(zip(clocks, q))))
+        q["beam"], q["links"] = 0, 1
+        self.assertFalse(check_wide_picture.held_tip(list(zip(clocks, q))))
+
+    def test_stencil_corner(self):
+        edge = np.zeros(5, check_wide_picture.BREAK)
+        edge["oblique"], edge["steps"], edge["both"] = -1, 15, 15
+        edge["x"], edge["y"], edge["much"] = 345, -87, 138
+        edge["y"][1] = 0
+        edge["oblique"][2] = 0
+        edge["other"][3] = 15
+        edge["both"][4] = 4
+        self.assertEqual(len(check_wide_picture.flash_edges(edge)), 1)
+
+    def test_streak_geometry(self):
+        starts = scan_wide_waits.streak_starts
+        held = [(t, (-482, -325 + t % 4, 84, 110)) for t in range(7)]
+        moved = (-415, -158, 84, 110)
+        self.assertEqual(list(starts(held + [(7, moved)])), [(0, 6, "left", -482, -323)])
+        down = [(t, (374, 451, 2 * t, 2 * t + 14)) for t in range(17)]
+        self.assertEqual(list(starts(down + [(17, (180, 335, 32, 46))])), [(0, 16, "right", 374, 451)])
+        self.assertFalse(list(starts(held[:-1] + [(6, moved)])))
+        self.assertFalse(list(starts(held + [(8, moved)])))
+        self.assertFalse(list(starts(held + [(7, (-515, -408, 84, 110))])))
+        self.assertFalse(list(starts(held + [(7, moved)], -100)))
+        self.assertFalse(list(starts([(t, (324 - 4 * t, 465, -84, -68)) for t in range(9)]
+                                     + [(9, (122, 445, -84, -68))])))
+
+    def test_short_arrival(self):
+        arrival = check_wide_picture.short_arrival
+        for box in [(141, 160, 18, 28), (0, 19, 0, 10)]:
+            self.assertTrue(arrival((6, 144), box, "pops", "goes"))
+            self.assertFalse(arrival((6, 144), box, "cut", "goes"))
+            self.assertFalse(arrival((6, 144), box, "goes", "goes"))
+            self.assertFalse(arrival((3, 144), box, "pops", "goes"))
+            self.assertFalse(arrival((8, 144), box, "pops", "goes"))
+        for box in [(143, 160, 9, 12), (146, 154, 6, 24), (139, 160, 15, 22)]:
+            self.assertFalse(arrival((6, 144), box, "pops", "goes"))
+
+    def test_repeating_effect(self):
+        rows = {i: (0, 0, 0, 0, 0, 0, 1) for i in range(16)}
+
+        def loop(times):
+            frames = [(i, [(1, i), (2, t)]) for i, t in enumerate(times)]
+            return repeats(frames, rows, 0, len(frames) - 1)
+
+        self.assertTrue(loop(list(range(4)) * 4))
+        self.assertFalse(loop(list(range(4)) * 2))
+        self.assertFalse(loop([0] * 16))
+        self.assertFalse(loop(list(range(8)) * 2))
+
+    def test_chain_must_stay_visible(self):
+        q = np.zeros(6, check_wide_picture.SLIM)
+        q["links"] = 1
+        q["x"] = [410, 364, 348, 356, 375, 412]
+        seen = list(zip(range(18, 30, 2), q))
+        visible = check_wide_picture.held_tip(seen)
+        self.assertEqual([t for t, _ in visible], [20, 22, 24, 26])
+        self.assertFalse(check_wide_picture.held_tip(seen[:3] + seen[4:]))
+        q["links"] = 0
+        self.assertFalse(check_wide_picture.held_tip(seen))
+
+    def test_prefilter_does_not_consume_an_even_clock(self):
+        # Same pose on an odd clock, then on a normal sample. Keep one
+        # flash report either way and always record the regular edge.
+        for screen, first in [(False, 1), (True, 2)]:
+            with self.subTest(screen=screen), patch.object(check_wide_picture, "instances", return_value=()), \
+                    patch.object(check_wide_picture, "flash_edges", side_effect=lambda rows: rows.copy()):
+                player = Mock()
+                player.c.frame_key.return_value = 7
+                player.c.may_flash.return_value = False
+                player.c.check_frame.return_value = 1
+                player.frames.return_value = [((2, 0), t, (), check_wide_picture.ALL) for t in (1, 2, 3, 4)]
+                flashes = []
+                edges = Checker.breaks(player, None, flashes, screen=screen)
+                self.assertEqual([t for _, t, _ in flashes], [first])
+                self.assertEqual([t for group in edges.values() for _, t, _ in group], [2])
+
+    def test_isolated_border(self):
+        # A single 48-row high-contrast step can be visible for just two
+        # video fields. A parallel step or an ordinary gradient is not enough.
+        r = np.zeros(3, check_wide_picture.BREAK)
+        r["up"], r["side"], r["right"] = 1, 4, 1
+        r["rows"], r["steps"], r["both"], r["x"] = 176, 48, 48, 320
+        r["other"], r["much"] = [20, 24, 0], [221, 221, 31]
+        visible = check_wide_picture.flash_edges(r)
+        self.assertEqual(len(visible), 1)
+        row, = check_wide_picture.flash_reports([((2, 8), 259, visible[0])])
+        self.assertEqual(row[5:], ("right", 2, 8, 259, 1, 48, 221, 320))
+
+    def test_two_ends_belong_to_one_drawing(self):
+        r = np.zeros(2, check_wide_picture.BREAK)
+        r["part"], r["side"], r["right"] = 1, [0, 1], [0, 1]
+        r["thin"], r["steps"], r["bulk"] = 1, [62, 72], 245
+        r["score"], r["beside"] = 2200, 200
+        r["track"] = [11, 12]
+        self.assertEqual(len(check_wide_picture.flash_edges(r)), 0)
+        r["track"] = 11
+        self.assertEqual(len(check_wide_picture.flash_edges(r)), 2)
 
 
 class Check(unittest.TestCase):
@@ -35,10 +242,692 @@ class Check(unittest.TestCase):
             data = self.baker.bake("TWP", n)[0]
         return {(r[0], r[1], r[2], r[5]): r[-1] for r in self.checker.check("TWP", n, data)}
 
+    def test_sliding_guns(self):
+        before = Case(each(SURE, 2, 4, 67) | each(SURE, 2, 8, 69))
+        cut = ("end", 2, 8, "right")
+        for n in (713, 717):
+            with self.subTest(n=n):
+                self.assertIn(cut, self.found(n, before))
+                self.assertNotIn(cut, self.found(n))
+
+    def test_unit_footprint_before_wrap(self):
+        scan = scan_wide_units
+        scan.start(scan.attackers(), self.tmp.name)
+        lib = scan.library(83, 331)
+        frame = next(f for t, f, _ in scan.B.play(lib, (2, 4)) if t == 72)
+        root, parts = next((r, q) for r, q in scan.units(frame).items() if scan.who(frame, r)[:2] == (1, 6))
+        real = scan.paint(frame, parts, scan.H)
+        # A corner folds through the drawing range. The moving object
+        # itself is well outside either border.
+        self.assertGreater(np.count_nonzero(np.abs(real - BG) > 24), 100)
+        self.assertEqual(scan.boxes(frame, {}, [1])[scan.who(frame, root)][2], 0)
+        np.testing.assert_array_equal(scan.paint(frame, parts, scan.H), real)
+
+    def test_diagonal_speed_lines(self):
+        # A close-up at the right edge, then alternating diagonal layers.
+        # The ground is uncovered even on clocks whose slope continues
+        # through the 4:3 border. Test both scales on the complete shot.
+        c = self.checker
+        buf = np.zeros(1024, check_wide_picture.BREAK)
+        missing = set(range(8, 18)) | {50, 52, 54, 56, 58}
+
+        def inspect(case):
+            with patch.dict(CASES, {("TWP", 82): case}):
+                data, stats = self.baker.bake("TWP", 82)
+            self.assertEqual(stats["too large"], 0)
+            c.start("TWP")
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(82, data)))
+            gaps, cuts, pictures = set(), set(), {}
+            bare = {1: set(), 0.8: set()}
+            for clock, frame, _ in c.play(lib, (2, 2)):
+                count = c.c.check_frame(*instances(frame), check_wide_picture.ALL, check_wide_picture.LEAST,
+                                        buf.ctypes.data, len(buf))
+                rows = buf[:count]
+                seen = rows[check_wide_picture.judge(rows) & (rows["right"] == 1)]
+                if (seen["side"] == 7).any():
+                    gaps.add(clock)
+                if ((seen["side"] == 1) & (seen["part"] == 0) & (seen["x"] > 395)).any():
+                    cuts.add(clock)
+                pictures[clock, 0] = shot(c.sc, frame, 0, width=320, height=112)
+                for scale in bare:
+                    v = shot(c.sc, frame, 1, half=HALF169 / scale)
+                    if (v[-48:, -116:] == BG).all(2).any():
+                        bare[scale].add(clock)
+                    if scale == 1:
+                        pictures[clock, 1] = v
+            return gaps, cuts, bare, pictures
+
+        self.assertEqual(CASES["TWP", 82], CASES["TWP", 100])
+        self.assertEqual(CASES["TWP", 82], CASES["TWP", 118])
+        gaps, cuts, bare, before = inspect(Case())
+        self.assertEqual(gaps, missing)
+        self.assertTrue({4, 6} <= cuts)
+        self.assertEqual(bare, {1: missing, 0.8: missing})
+        gaps, cuts, bare, after = inspect(CASES["TWP", 82])
+        self.assertFalse(gaps | cuts)
+        self.assertEqual(bare, {1: set(), 0.8: set()})
+        self.assertEqual({k for k in before if not np.array_equal(before[k], after[k])},
+                         {(t, 1) for t in missing | set(range(8))})
+
+    def test_translucent_trails(self):
+        # The diagonal contour alone also matches missile trails and smoke.
+        # The ground behind them must be allowed to show through.
+        c = self.checker
+        buf = np.zeros(1024, check_wide_picture.BREAK)
+        for n, shots in ((267, [(1, 80), (9, 52)]), (703, [(10, 232)]), (953, [(4, 40)])):
+            data, _ = self.baker.bake("TWP", n)
+            c.start("TWP")
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(n, data)))
+            for seq, clock in shots:
+                with self.subTest(n=n, seq=seq, clock=clock):
+                    frame = next(f for t, f, _ in c.play(lib, (2, seq)) if t == clock)
+                    count = c.c.check_frame(*instances(frame), check_wide_picture.ALL, check_wide_picture.LEAST,
+                                            buf.ctypes.data, len(buf))
+                    self.assertFalse((buf["side"][:count] == 7).any())
+
+    def test_lone_pictures_use_full_grid(self):
+        """Full 160 by 56 raster reference. Margins alternate and the layer count shrinks."""
+        import ctypes as ct
+        from scan_wide_waits import LONE
+
+        b = self.checker
+        b.start("TWP")
+        b.c.check_start()
+        lib = b.library(*check_wide_picture.media("TWP", 513))
+        p, i = ct.c_void_p, ct.c_int
+        self.addCleanup(setattr, b.c.lone_pictures, "argtypes", b.c.lone_pictures.argtypes)
+        b.c.lone_pictures.argtypes = [p, i, i, p, i]
+        buf = np.empty(256, LONE)
+        right = [(9, 0, 32, 154, 156, 5, 46), (10, 0, 63, 154, 157, 0, 46)]
+        both = right + [(93, 36, 0, 12, 15, 0, 27), (98, 83, 0, 12, 16, 0, 28)]
+        expected = {129: [], 130: right, 131: both, 211: []}
+        frames = {t: f for t, f in b.timeline(lib).play(lib.seq(2, 1)) if t in expected}
+        for t in (129, 130, 131, 130, 211, 131, 129):
+            count = b.c.lone_pictures(*instances(frames[t]), 2, buf.ctypes.data, len(buf))
+            self.assertEqual([(x[1], *x[4:10]) for x in buf[:count].tolist()], expected[t])
+
+    def test_margin_sampling_uses_full_canvas_grid(self):
+        checker = self.checker
+        checker.start("TWP")
+        checker.c.check_start()
+        lib = checker.library(*check_wide_picture.media("TWP", 513))
+        seen = []
+        for t, frame in checker.timeline(lib).play(lib.seq(2, 1)):
+            if t in (129, 130, 131, 211):
+                view, all_cells = checker.cells(frame)
+                for at in (None, view):
+                    clipped, wings = checker.cells(frame, at, middle=False)
+                    np.testing.assert_array_equal(clipped, view)
+                    np.testing.assert_array_equal(check_wide_picture.margins(wings),
+                                                  check_wide_picture.margins(all_cells))
+                seen.append(t)
+        self.assertEqual(seen, [129, 130, 131, 211])
+
+    def test_lightning_column(self):
+        def flashes(case):
+            with patch.dict(CASES, {("TWP", 513): case}):
+                data, stats = self.baker.bake("TWP", 513)
+            self.assertEqual(stats["too large"], 0)
+            c = self.checker
+            c.start("TWP")
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(513, data)))
+            sudden = []
+            list(c.inside("TWP", 513, lib, sudden))
+            return {(r[2], r[5], r[8]) for r in sudden}
+
+        fixed = CASES["TWP", 513]
+        previous = Case({k: v for k, v in fixed.tracks.items() if v == LEAVE})
+        expected = {(i, "right", 130) for i in range(1, 7)}
+        expected.update((i, "right", 211) for i in range(4, 7))
+        self.assertEqual(flashes(previous), expected)
+        self.assertFalse(flashes(fixed))
+
+    def test_wipe_cameras(self):
+        # 160 goes from the incoming fist straight to the white flash.
+        # Advancing the fist alone would expose a spurious dark corner.
+        c = self.checker
+        c.start("TWP")
+        lib = c.library(*check_wide_picture.media("TWP", 160))
+        before = {(2, 13), (2, 14)}
+        self.assertTrue(before.issubset(tops(lib)))
+        ends = set(check_wide_picture.outgoing_cameras(lib))
+        self.assertTrue(before.isdisjoint(ends))
+        self.assertTrue({(2, 15), (2, 16)}.issubset(ends))
+
+    def test_sky_during_wipe(self):
+        def edges(n, case):
+            with patch.dict(CASES, {("TWP", n): case}):
+                data, stats = self.baker.bake("TWP", n)
+            self.assertEqual(stats["too large"], 0)
+            b = self.checker
+            b.start("TWP")
+            b.member, b.numbers, b.places = n, {}, {}
+            b.c.check_start()
+            lib = b.library(data, list(archive("TWP").resources(n, data)))
+            return {(r[1], r[2], r[5], r[7]) for r in b.outgoing(lib)}
+
+        for n, expected in ((953, {(3, 0, "left", 0), (3, 0, "right", 0)}),
+                            (595, {(3, 14, "left", 0), (3, 14, "left", 9)})):
+            with self.subTest(n=n):
+                self.assertEqual(edges(n, Case()), expected)
+                self.assertFalse(edges(n, CASES["TWP", n]))
+
     def test_cut(self):
         cut = ("end", 2, 0, "right")
         self.assertIn(cut, self.found(464, Case()))
         self.assertNotIn(cut, self.found(464))
+
+    def test_original_read_once(self):
+        """Original bytes belong to one member and one pass, even when its number repeats."""
+        checker = self.checker
+        with patch.object(check_wide_picture, "base") as source:
+            source.return_value.read.side_effect = [b"weapon", b"portrait", b"new"]
+            checker.start("TWP")
+            self.assertEqual(checker.original_data("TWP", 5), b"weapon")
+            self.assertEqual(checker.original_data("TWP", 5), b"weapon")
+            source.return_value.read.assert_called_once_with(5, own=True)
+            self.assertEqual(checker.original_data("TCI", 5), b"portrait")
+            checker.start("TCI")
+            self.assertEqual(checker.original_data("TCI", 5), b"new")
+
+    def test_zoomed_portrait_reference(self):
+        """A zoom alone must not bring a distant light back across the image."""
+        b = self.checker
+        for n, t in ((137, 55), (150, 91)):
+            with self.subTest(n=n):
+                b.start("TCI")
+                b.c.check_start()
+                lib = b.library(*check_wide_picture.media("TCI", n))
+                frame = next(f for clock, f, _ in b.play(lib, (7, 0)) if clock == t)
+                view = np.array(VIEWS["zoom"], "<f4")
+                _, source = b.cells(frame, view)
+                wrapped = np.empty_like(source)
+                b.c.sample_cells(*instances(frame), 1, view.ctypes.data, wrapped.ctypes.data, 0)
+                delta = np.abs(wrapped.astype(int) - source).max(2)
+                self.assertGreater(int((delta > 24).sum()), 1000)
+                data = self.baker.bake("TCI", n)[0]
+                lib = b.library(data, list(archive("TCI").resources(n, data)))
+                frame = next(f for clock, f, _ in b.play(lib, (7, 0)) if clock == t)
+                _, wide = b.cells(frame)
+                self.assertLess(int((np.abs(wide.astype(int) - source).max(2) > 24).sum()), 80)
+
+    def test_ladder_and_drill(self):
+        """Keep the rungs during the pullback and the width of a fast moving white ray."""
+        for n, problem, t in ((23, "flat", 16), (78, "inside", 235)):
+            with self.subTest(n=n):
+                key = "TCI", n
+                with patch.dict(CASES, {key: Case()}):
+                    old = self.baker.bake(*key)[0]
+                new = self.baker.bake(*key)[0]
+
+                def hits(data):
+                    return [(r[0], r[8]) for r in self.checker.check(*key, data)]
+
+                self.assertIn((problem, t), hits(old))
+                self.assertNotIn((problem, t), hits(new))
+
+    def test_visor(self):
+        key = "TCI", 86
+
+        def defects(data):
+            return {(r[0], r[5], r[8]) for r in self.checker.check(*key, data)}
+
+        with patch.dict(CASES, {key: Case()}), patch.dict(self.baker.views, {key: VIEWS["centre"]}):
+            before = defects(self.baker.bake(*key)[0])
+        self.assertIn(("flat", "left", 3), before)
+        self.assertIn(("inside", "", 4), before)
+        self.assertFalse(defects(self.baker.bake(*key)[0]))
+
+    def test_speed_streaks(self):
+        """After shifting the sleeve, two long holds and two slower drifts show up."""
+        key = "TCI", 126
+
+        def defects():
+            data = self.baker.bake(*key)[0]
+            return {(r[0], r[3], r[5]) for r in self.checker.check(*key, data) if r[0] in ("lower", "waits", "streak")}
+
+        with patch.dict(self.baker.parked, {key: {}}), patch.dict(self.checker.parked, {key: {}}):
+            with patch.dict(self.baker.views, {key: VIEWS["centre"]}):
+                self.assertIn(("lower", -1, "left"), defects())
+            self.assertEqual(defects(), {("waits", 5, "right"), ("waits", 93, "right")} |
+                             {("streak", k, "right") for k in (4, 5, 7, 93)})
+        self.assertFalse(defects())
+
+    def test_end_of_text_and_shoulder_badges(self):
+        """The end of the lettering and the badge must retain their outline."""
+        for n, clock in ((4, 42), (113, 22), (115, 22)):
+            with self.subTest(n=n):
+                key = "TCI", n
+                with patch.dict(CASES, {key: Case()}), patch.dict(self.baker.views, {key: VIEWS["centre"]}):
+                    old = self.baker.bake(*key)[0]
+                new = self.baker.bake(*key)[0]
+
+                def held(data):
+                    return [(r[5], r[8]) for r in self.checker.check(*key, data) if r[0] == "flat"]
+
+                self.assertIn(("right", clock), held(old))
+                self.assertFalse(held(new))
+
+    def test_punch_background(self):
+        """The upper edge of the dialogue must meet the diagonal field in the third shot."""
+        key = "TCI", 2
+
+        def openings():
+            data, stats = self.baker.bake(*key)
+            self.assertEqual(stats["too large"], 0)
+            return {(r[2], r[5]) for r in self.checker.check(*key, data) if r[0] == "gap"}
+
+        with patch.dict(CASES, {key: Case()}):
+            self.assertIn((2, "right"), openings())
+        self.assertFalse(openings())
+
+    def test_cockpit_corner(self):
+        """Both views shake high enough to uncover the lower left."""
+        key = "TCI", 117
+
+        def gaps():
+            data = self.baker.bake(*key)[0]
+            return {(r[2], r[5]) for r in self.checker.check(*key, data) if r[0] == "gap"}
+
+        with patch.dict(CASES, {key: Case()}):
+            self.assertEqual(gaps(), {(0, "left"), (1, "left")})
+        # Merely covering the bottom edge hides the fully transparent
+        # pixels, but the sloping opening above still transmits the scene.
+        short = Again((0, 0, 400, 200), [((0, 0, 68, 120), (8, 256, 68, 120)),
+                                         ((352, 0, 48, 200), (400, 0, 48, 200))])
+        with patch.dict(CASES, {key: Case({(7, s, 5): short for s in (0, 1)})}):
+            self.assertEqual(gaps(), {(0, "left"), (1, "left")})
+        self.assertFalse(gaps())
+
+    def test_mask_and_streaks(self):
+        """A one-clock wedge and lines already visible before their fast entries."""
+        for n, track, side in ((30, 11, "left"), (66, 11, "left"), (69, 6, "right"), (122, 14, "left"),
+                               (127, 6, "left"), (129, 24, "left")):
+            with self.subTest(n=n):
+                key = "TCI", n
+
+                def found():
+                    data = self.baker.bake(*key)[0]
+                    return {(r[0], r[3], r[5], r[8]) for r in self.checker.check(*key, data)}
+
+                with patch.dict(CASES, {key: Case()} if n == 127 else {}), patch.dict(
+                        self.baker.parked, {key: {}}), patch.dict(self.checker.parked, {key: {}}):
+                    old = found()
+                new = found()
+                if n == 127:
+                    self.assertIn(("inside", -1, "", 5), old)
+                    self.assertNotIn(("inside", -1, "", 5), new)
+                self.assertIn(("streak", track, side), {r[:3] for r in old})
+                self.assertFalse({r for r in new if r[0] in ("streak", "waits") and r[1] == track})
+
+    def test_arms_at_the_rim(self):
+        """The sleeve and the dark jacket have a vertical cut under the dialogue box."""
+        same = {}
+        for n, side in ((44, "left"), (46, "left"), (58, "right")):
+            with self.subTest(n=n):
+                key = "TCI", n
+                with patch.dict(self.baker.views, {key: VIEWS["centre"]}):
+                    old = self.baker.bake(*key)[0]
+                after = self.baker.bake(*key)[0]
+                if n == 46:
+                    self.assertEqual(same[44], (old, after))
+                    continue
+                same[n] = old, after
+                def ends(data):
+                    return {r[5] for r in self.checker.check(*key, data) if r[0] == "lower"}
+                self.assertIn(side, ends(old))
+                self.assertFalse(ends(after))
+
+    def test_shoulder_below_dialogue(self):
+        def sample(data):
+            c = self.checker
+            found = [row for row in c.check("TCI", 169, data) if row[0] == "lower"]
+            c.start("TCI")
+            lib = c.library(data, list(archive("TCI").resources(169, data)))
+            narrow = {t: shot(c.sc, f, 0) for t, f, _ in c.play(lib, (7, 0)) if t in (18, 28, 49, 50)}
+            return found, narrow
+
+        with patch.dict(self.baker.views, {("TCI", 169): VIEWS["centre"]}):
+            before, reference = sample(self.baker.bake("TCI", 169)[0])
+        self.assertTrue(any(row[5] == "right" and 18 <= row[8] <= 49 for row in before))
+        baked = self.baker.bake("TCI", 169)[0]
+        after, narrow = sample(baked)
+        self.assertFalse(after)
+        self.assertEqual(set(narrow), {18, 28, 49, 50})
+        for t in narrow:
+            np.testing.assert_array_equal(narrow[t], reference[t])
+
+        # The dark extension moves from right to left. It accounts for
+        # the entire "inside" report, including the peak on clock 9.
+        # Do not let it hide even a single changed interior cell.
+        c = self.checker
+        c.start("TCI")
+        lib = c.library(baked, list(archive("TCI").resources(169, baked)))
+        cells = {t: c.cells(f) for t, f, _ in c.play(lib, (7, 0))}
+        c.start("TCI")
+        lib = c.library(*check_wide_picture.media("TCI", 169))
+        seen = set()
+        for t, f, _ in c.play(lib, (7, 0)):
+            view, wide = cells[t]
+            _, regular = c.cells(f, view)
+            x = (np.arange(wide.shape[1]) - wide.shape[1] // 2) * 8
+            field = np.abs(x - view[1]) <= 320 * view[0] - 8
+            diff = np.abs(wide.astype(int) - regular).max(2)
+            self.assertFalse((diff[:, field] > check_wide_picture.UNLIKE).any(), t)
+            seen.add(t)
+        self.assertEqual(seen, set(range(60)))
+
+    def test_cut_in_exit(self):
+        for n, side in ((35, "left"), (37, "right")):
+            def inspect():
+                data, stats = self.baker.bake("TCI", n)
+                self.assertEqual(stats["too large"], 0)
+                return [r[5] for r in self.checker.check("TCI", n, data) if r[0] == "remnant"]
+
+            with patch.object(self.baker, "parked", {}):
+                self.assertEqual(inspect(), [side] * 3)
+            self.assertEqual(inspect(), [])
+
+    def test_large_target(self):
+        key = "TWP", 1198
+        with patch.dict(CASES, {key: Case()}):
+            old = self.baker.bake(*key)[0]
+        new, stats = self.baker.bake(*key)
+        self.assertEqual(stats["too large"], 0)
+        scan_wide_units.start(scan_wide_units.attackers(), self.tmp.name)
+        found = list(check_wide_mounts.find(key[1], old))
+        self.assertEqual({row[2] for row in found}, set(range(3, 12)))
+        self.assertTrue(all(row[-1] > 0 for row in found))  # even 4:3 sees the tip
+        self.assertFalse(list(check_wide_mounts.find(key[1], new)))
+
+        def render(data):
+            lib = scan_wide_units.library(key[1], scan_wide_units.TARGETS[1], data)
+            player = scan_wide_units.B
+            frame = next(f for t, f, _ in player.play(lib, (2, 3)) if t == 80)
+            # Reuse the same instances. The pose cache must distinguish
+            # a mount's unmodified position from its wide displacement.
+            narrow = shot(player.sc, frame, 0, half=320.)
+            wide = shot(player.sc, frame, 1)
+            np.testing.assert_array_equal(shot(player.sc, frame, 0, half=320.), narrow)
+            np.testing.assert_array_equal(shot(player.sc, frame, 1), wide)
+            return narrow, wide
+
+        a, b = render(old)
+        c, d = render(new)
+        np.testing.assert_array_equal(a, c)
+        self.assertGreater(np.abs(b - d).max(), 24)
+
+    def test_slivers_on_large_targets(self):
+        # The old grid passed an insufficient push that left a two-line
+        # red point at the left. Measure the actual raster with the whole
+        # mount removed, keeping its parent, the opponent and all effects.
+        scan_wide_units.start(scan_wide_units.attackers(), self.tmp.name)
+
+        def pixels(n, j, clock):
+            data, stats = self.baker.bake("TWP", n)
+            self.assertFalse(stats["too large"])
+            lib = scan_wide_units.library(n, scan_wide_units.TARGETS[1], data)
+            for t, frame, view in scan_wide_units.B.play(lib, (2, j)):
+                if t == clock:
+                    scan_wide_units.B.look(view)
+                    root, = (i for i in scan_wide_units.units(frame)
+                             if frame[i][5]["bank"] == 1 and frame[i][2] == 0)
+                    return check_wide_mounts.contribution(frame, root)
+            self.fail("the camera did not reach the hold")
+
+        short = Case(unit_slides={(2, 2, 7): {15: 0, 16: -94, 48: -94, 53: 0}})
+        with patch.dict(CASES, {("TWP", 756): short}):
+            edge, centre = pixels(756, 2, 32)
+            self.assertGreaterEqual(edge, 12)
+            self.assertEqual(centre, 0)
+        self.assertEqual(pixels(756, 2, 32), (0, 0))
+
+        key = "TWP", 1027
+        moves = copy.deepcopy(self.baker.pushes[key])
+        del moves[2, 1][6]
+        with patch.dict(self.baker.pushes, {key: moves}):
+            self.assertGreater(pixels(1027, 1, 34)[0], 0)
+        self.assertEqual(pixels(1027, 1, 34), (0, 0))
+
+    def test_last_link(self):
+        n = 1099
+        fixed = CASES["TWP", n]
+        before = copy.deepcopy(fixed)
+        del before.tracks[3, 3, 2]
+
+        def inspect(case):
+            with patch.dict(CASES, {("TWP", n): case}):
+                data, stats = self.baker.bake("TWP", n)
+            self.assertEqual(stats["too large"], 0)
+            c = self.checker
+            c.start("TWP")
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(n, data)))
+            child = lib.seq(3, 3)["handle"]
+            return {top for (top, h, track, side), rows in c.slim(lib).items()
+                    if (h, track, side) == (child, 2, "right") and check_wide_picture.held_tip(rows)}
+
+        self.assertIn((2, 5), inspect(before))
+        self.assertFalse(inspect(fixed))
+
+    def test_additive_ray(self):
+        key = ("TWP", 356)
+
+        def inspect(case):
+            with patch.dict(CASES, {key: case}):
+                data, stats = self.baker.bake(*key)
+            self.assertEqual(stats["too large"], 0)
+            c = self.checker
+            c.start("TWP")
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(356, data)))
+            return {top for (top, _, _, side), seen in c.slim(lib).items()
+                    if side == "right" and any(q["beam"] for _, q in check_wide_picture.held_tip(seen))}
+
+        self.assertEqual(inspect(Case()), {(2, i) for i in (1, 2, 5, 6, 9, 10)})
+        self.assertFalse(inspect(CASES[key]))
+
+    def test_beam_fan(self):
+        # Each of the three rays has several additive layers. Test the
+        # composite core, including the farther border at 0.8.
+        key = ("TWP", 703)
+        c = self.checker
+
+        def inspect(case):
+            with patch.dict(CASES, {key: case}):
+                data, stats = self.baker.bake(*key)
+            self.assertEqual(stats["too large"], 0)
+            c.start("TWP")
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(703, data)))
+            clipped = {top for (top, _, _, side), seen in c.slim(lib).items()
+                       if side == "right" and check_wide_picture.held_tip([(t, q) for t, q in seen if q["beam"] == 2])}
+            ordinary, edge = [], {1: [], 0.8: []}
+            for t, frame, _ in c.play(lib, (2, 1)):
+                if t < 12:
+                    continue
+                if t > 74:
+                    break
+                ordinary.append(shot(c.sc, frame, 0, width=320, height=112))
+                if 15 <= t <= 60:
+                    for scale in edge:
+                        rgb = shot(c.sc, frame, 1, half=HALF169 / scale, width=320, height=112)
+                        bright = (rgb[:92, -8:, :2] > 178).all(2).sum(0)
+                        edge[scale].append((bright[-1], bright.max() - bright[-1]))
+            return clipped, ordinary, edge
+
+        old, normal, before = inspect(Case())
+        self.assertEqual(old, {(2, i) for i in (1, 2, 3, 9, 10, 11, 12, 13, 14)})
+        new, control, after = inspect(CASES[key])
+        self.assertFalse(new)
+        np.testing.assert_array_equal(normal, control)
+        for scale in after:
+            self.assertEqual(len(after[scale]), 46)
+            self.assertEqual(min(a for a, b in before[scale]), 0)
+            self.assertGreater(min(a for a, b in after[scale]), 24)
+            self.assertLessEqual(max(b for a, b in after[scale]), 6)
+
+    def test_repeating_thrusters(self):
+        key = ("loop", 3, 4, "left")
+        self.assertIn(key, self.found(937, Case()))
+        fixed = self.found(937)
+        self.assertNotIn(key, fixed)
+        self.assertNotIn(("waits", 3, 4, "left"), fixed)
+
+    def test_tri_displacement_ends_at_the_new_attack(self):
+        # The actor vanishes at 32 or 89. Its weapon reuses that mount
+        # later in the shot. The former rows ended at 9998 and displaced
+        # the emitter all the way through the next attack.
+        for stage, pairs, stop, first, push in (
+                (2, ((8, 4), (12, 5)), 32, 54, -144),
+                (3, ((0, 6), (4, 6)), 89, 174, 163)):
+            key = "TRICMN", stage
+            old = copy.deepcopy(self.baker.pushes[key])
+            for scene, track in pairs:
+                at = (2, scene)
+                old[at][track][1:] = [(stop, 9998, "all", push)]
+                row = (*key, *at, track, *old[at][track][1])
+                generated = scan_wide_units.stop_at_launch(row)
+                legs = self.baker.pushes[key][at][track]
+                self.assertEqual([r[5:] for r in generated], legs[1:])
+                self.assertEqual(scan_wide_units.push_at(legs, first), push)
+                self.assertEqual(scan_wide_units.push_at(legs, first + 8), 0)
+            with patch.dict(self.baker.pushes, {key: old}):
+                # Reproduce the pre-fix attack, which also predates the
+                # escort shadow. Its unbounded leg must still be rejected
+                # by the current data checks.
+                if stage == 3:
+                    with self.assertRaisesRegex(ValueError, "TRI ground escort departure"):
+                        self.baker.bake(*key)
+                with patch.object(bake_wide_pieces, "triple_ground_pushes", lambda kinds, moves: moves):
+                    before, _ = self.baker.bake(*key)
+            after, _ = self.baker.bake(*key)
+            detect = check_wide_mounts.shifted_attacks
+            self.assertEqual({r[1] for r in detect(self.baker, stage, before)}, {i for i, _ in pairs})
+            self.assertEqual(list(detect(self.baker, stage, after)), [])
+            if stage == 2:
+                # The old TRI camera put a new stripe through the middle
+                # of 50. In 26 the same streak already crosses 4:3.
+                def probe_pose(n, member, scene, clock, data):
+                    c = self.checker
+                    c.c.check_start()
+                    c.start("TWP")
+                    with patch.object(c, "stages", [data, *c.stages[1:]]):
+                        weapon, _ = self.baker.bake("TWP", n)
+                        lib = c.library(weapon, list(archive("TWP").resources(n, weapon)))
+                    seq = c.timeline(lib)
+                    seq.member = member
+                    frame = next(f for t, f in seq.play(lib.seq(100, scene)) if t == clock)
+                    mask = sum(1 << j for j, r in enumerate(frame) if r[5]["data"] is lib.data)
+                    self.assertTrue(mask)
+                    buf = np.zeros(1024, check_wide_picture.BREAK)
+                    count = c.c.check_frame(*instances(frame), mask, check_wide_picture.LEAST,
+                                            buf.ctypes.data, len(buf))
+                    hits = check_wide_picture.flash_edges(buf[:count])
+                    return (hits["oblique"] == -2).sum(), shot(c.sc, frame, 0).copy()
+
+                old_hits, plain = probe_pose(50, 0, 12, 178, before)
+                new_hits, same = probe_pose(50, 0, 12, 178, after)
+                self.assertGreater(old_hits, 0)
+                self.assertEqual(new_hits, 0)
+                np.testing.assert_array_equal(plain, same)
+                self.assertEqual(probe_pose(26, 1, 1, 41, after)[0], 0)
+
+    def test_tri_beam_offscreen(self):
+        # The inherited beam crosses the GS limit only at launch when
+        # assigned to a wing. Later in the sweep its extension is needed.
+        def sample(case):
+            c = self.checker
+            with patch.dict(CASES, {("TWP", 701): case}):
+                data, _ = self.baker.bake("TWP", 701)
+            c.start("TWP")
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(701, data)))
+            buf = np.zeros(1024, check_wide_picture.BREAK)
+            hits, frames = set(), {}
+            for member in (1, 2):
+                seq = c.timeline(lib)
+                seq.member = member
+                start = 29 if member == 1 else 34
+                for clock, frame in seq.play(lib.seq(100, 1)):
+                    if clock > start + 8:
+                        break
+                    if clock < start - 1:
+                        continue
+                    mask = sum(1 << j for j, r in enumerate(frame) if r[5]["data"] is lib.data)
+                    count = c.c.check_frame(*instances(frame), mask, check_wide_picture.LEAST,
+                                            buf.ctypes.data, len(buf))
+                    if (buf["oblique"][:count] == -2).any():
+                        hits.add((member, clock))
+                    for wide in (0, 1):
+                        frames[member, clock - start, wide] = shot(c.sc, frame, wide).copy()
+            return hits, frames
+
+        before, base = sample(Case())
+        after, fixed = sample(CASES["TWP", 701])
+        self.assertEqual(before - after, {(1, 29), (2, 34)})
+        self.assertFalse(after - before)
+        for key, frame in fixed.items():
+            if key[1:] == (0, 1):
+                self.assertGreater(abs(frame - base[key]).max(), 100)
+            else:
+                np.testing.assert_array_equal(frame, base[key])
+
+    def test_short_flashes(self):
+        # These clocks were also seen on the release disc in software
+        # rendering. Re-bake with and without the fixes, keeping the
+        # surroundings and the ordinary 4:3 path as controls.
+        checker = self.checker
+        buf = np.zeros(1024, check_wide_picture.BREAK)
+
+        def inspect(n, seq, times, case):
+            with patch.dict(CASES, {("TWP", n): case}):
+                data, _ = self.baker.bake("TWP", n)
+            checker.start("TWP")
+            c = checker.c
+            c.check_start()
+            lib = checker.library(data, list(archive("TWP").resources(n, data)))
+            hits, pictures = set(), {}
+            for clock, frame, _ in checker.play(lib, (2, seq)):
+                if clock > times[-1]:
+                    break
+                if clock not in times:
+                    continue
+                at = instances(frame)
+                possible = c.may_flash(*at, check_wide_picture.ALL)
+                rows = c.check_frame(*at, check_wide_picture.ALL, check_wide_picture.LEAST, buf.ctypes.data, len(buf))
+                for q in check_wide_picture.flash_edges(buf[:rows]):
+                    self.assertTrue(possible, (n, seq, clock))
+                    hits.add((clock, int(q["right"])))
+                for wide in (0, 1):
+                    pictures[clock, wide] = shot(checker.sc, frame, wide, width=320, height=112).copy()
+            return hits, pictures
+
+        for n, seq, times, expected in (
+            (348, 3, range(32, 37), {(34, 1), (35, 1)}),
+            (469, 8, range(258, 262), {(259, 0), (259, 1), (260, 1)}),
+            (476, 3, (43, 44, 45, 56, 57, 58), {(44, 1), (45, 1), (56, 0), (57, 0)}),
+            (493, 2, (43, 44, 45, 56, 57, 58), {(44, 1), (45, 1), (56, 0), (57, 0)}),
+            (940, 4, range(163, 166), {(164, 1)}),
+        ):
+            fixed = CASES["TWP", n]
+            old = Case()
+            if n == 940:
+                old = copy.deepcopy(fixed)
+                del old.tracks[2, 4, 58]  # leave the two stencil layers as they were
+            bad, before = inspect(n, seq, times, old)
+            good, after = inspect(n, seq, times, fixed)
+            self.assertTrue(expected <= bad, (n, bad))
+            self.assertFalse(good, (n, good))
+            for t in times:
+                np.testing.assert_array_equal(before[t, 0], after[t, 0])
+                if t in (times[0], times[-1]):
+                    np.testing.assert_array_equal(before[t, 1], after[t, 1])
+                else:
+                    self.assertGreater(np.abs(before[t, 1] - after[t, 1]).max(), 12)
 
     def test_short_of_the_border(self):
         """A picture of 16:9's own that goes no further than 4:3 does."""
@@ -106,13 +995,232 @@ class Check(unittest.TestCase):
                     found = self.found(n)
                 self.assertIn(where[:3], {k[:3] for k in found})
 
+    def test_missiles_on_approach(self):
+        """Six cameras see an early entry. In the others the same missile is already in 4:3."""
+        key = "TWP", 1133
+        c = self.checker
+
+        def entries(data):
+            c.start("TWP")
+            c.member, c.numbers, c.places = 1133, {}, {}
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(1133, data)))
+            rows = c.check_waits(lib)
+            return {(r[2], r[3], r[7], r[8], r[9]) for r in rows if r[0] == "arrival"}
+
+        with patch.dict(CASES, {key: Case()}), patch.dict(self.baker.parked, {key: {}}):
+            before = entries(self.baker.bake(*key)[0])
+        self.assertEqual(before, {(0, 141, seq, 57, 6) for seq in (4, 7, 8, 11, 12, 15)})
+        self.assertFalse(entries(self.baker.bake(*key)[0]))
+        # The new child has its own pushes, but its track numbers come from the original.
+        self.assertIn(141, c.places[3, 2])
+
+    def camera_waits(self, n, shots, *, unpushed=(), plain=False):
+        """Look for a hold in specific cameras, retaining the script's original track numbers."""
+        key = "TWP", n
+        edits = self.baker.parked.get(key, {})
+        kept = {where: {tr: rows for tr, rows in part.items() if (*where, tr) not in unpushed}
+                for where, part in edits.items()}
+        with patch.dict(CASES, {key: Case()} if plain else {}), patch.dict(self.baker.parked, {key: kept}):
+            data, stats = self.baker.bake(*key)
+            self.assertFalse(stats["too large"])
+            c = self.checker
+            c.start("TWP")
+            c.member, c.numbers, c.places = n, {}, {}
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(n, data)))
+            with patch.dict(c.parked, {key: kept}), patch.object(scan_wide_waits, "tops", return_value=[(2, j) for j in shots]):
+                return {(r[0], *r[1:4], r[7], r[8], r[9]) for r in c.check_waits(lib)}
+
+    def test_foot_gun_close_up(self):
+        # Four views leave the preceding full-body pose in the right
+        # wing. The fall and impact shake interrupt stationary waits.
+        cameras = range(9, 13)
+        expected = {("carry", 2, j, 16, j, 96, 12) for j in cameras}
+        for n in (1007, 1082):
+            with self.subTest(n=n):
+                before = self.camera_waits(n, cameras, plain=True)
+                self.assertEqual({row for row in before if row[0] == "carry"}, expected)
+                after = self.camera_waits(n, cameras)
+                self.assertFalse({row for row in after if row[0] in ("carry", "waits")})
+        # A full-height strip on a rotating backdrop can switch sides.
+        self.assertFalse({row for row in self.camera_waits(306, [20]) if row[0] == "carry"})
+
+    def test_flying_tips(self):
+        # The second line is not another launch. A flash temporarily
+        # covers a stationary streak for thirteen clocks.
+        tracks = {(2, 1, 144)}
+        expected = {("remnant", 2, 1, 144, 1, 223, 51), ("remnant", 2, 1, 144, 1, 316, 110)}
+        self.assertEqual(self.camera_waits(728, [1], unpushed=tracks), expected)
+        self.assertFalse(self.camera_waits(728, [1]))
+        # The wing of the second projectile is covered by passing
+        # exhaust. Check the actual moving part, not the whole group.
+        tracks = {(2, 10, t) for t in (12, 13, 19, 20, 22, 26, 27, 28, 33)}
+        expected = {("remnant", 2, 10, 19, 10, 96, 78), ("remnant", 2, 10, 28, 10, 101, 68)}
+        self.assertTrue(expected <= self.camera_waits(676, [10], unpushed=tracks))
+        self.assertFalse(self.camera_waits(676, [10]))
+
+    def test_secondary_fins(self):
+        # Removing just the two main arcs passed the cell test, but left
+        # two more dark-blue tips in the final right-hand column.
+        partial = self.camera_waits(1039, [1], unpushed={(2, 1, 14), (2, 1, 15)})
+        self.assertTrue(any(k == "sliver" and j == 1 for k, _, j, *_ in partial), partial)
+        self.assertFalse(self.camera_waits(1039, [1, 3, 11, 13, 15]))
+
+    def test_two_tips_in_late_camera(self):
+        # One engine hides part of its neighbour. Either can hold a sliver
+        # alone. With both present the checker cannot name a unique track.
+        for tracks, culprit in (((17, 19), -1), ((17,), 17), ((19,), 19)):
+            with self.subTest(removed=tracks):
+                missing = {(2, 20, t) for t in tracks}
+                before = self.camera_waits(980, [20], unpushed=missing)
+                self.assertIn(("sliver", 2, 20, culprit, 20, 124, 13), before)
+        self.assertFalse(self.camera_waits(980, [20]))
+
+    def test_blade_stays_with_the_hilt(self):
+        # Displacing the light at 114 leaves the hilt behind in the middle
+        # of the image for three ticks. The other views clear it sooner.
+        for n in (840, 845):
+            with self.subTest(n=n):
+                key = "TWP", n
+                early = copy.deepcopy(self.baker.parked[key])
+                for j in (3, 7, 11):
+                    tip = early[2, j][92]
+                    self.assertEqual(min(tip), 117)
+                    tip.update({t: tip[117] for t in range(114, 117)})
+                def mismatches():
+                    return {j for kind, b, j, _ in self.found(n) if kind == "inside" and b == 2}
+                with patch.dict(self.baker.parked, {key: early}):
+                    self.assertEqual(mismatches(), {3, 7, 11})
+                self.assertFalse(mismatches())
+
+    def test_last_column_of_blue_exhaust(self):
+        # A companion glow is still visible after the main light has left.
+        # The reports name the original track, before the extra baked layers.
+        missing = {(2, j, 86) for j in (4, 5)}
+        alerts = self.camera_waits(694, [4, 5], unpushed=missing)
+        self.assertEqual({r for r in alerts if r[0] == "sliver"},
+                         {("sliver", 2, j, 86, j, 185, 13) for j in (4, 5)})
+        self.assertFalse(self.camera_waits(694, [4, 5]))
+
+    def test_mainline_miss_trail(self):
+        # Archive numbering, actors and shared data are bound at import time.
+        # The two mainline discs have a different camera from SP's TWP 500.
+        if EDITION == "sp":
+            for edition in ("original", "best"):
+                env = dict(os.environ, SRWZ_EDITION=edition)
+                env.pop("SRWZ_DISC", None)
+                env.pop("SRWZ_BAKED", None)
+                with self.subTest(edition=edition):
+                    subprocess.run([sys.executable, "-m", "unittest", "-q",
+                                    "test_wide_check.Check.test_mainline_miss_trail"],
+                                   cwd=Path(__file__).parent, env=env, check=True)
+            return
+        # The main projectile (track 29) has already left. The separate
+        # red trail still shows for clocks 36..84, including the last hold.
+        partial = self.camera_waits(490, [8], unpushed={(2, 8, 15)})
+        self.assertIn(("sliver", 2, 8, 15, 8, 78, 13), partial)
+        self.assertFalse(self.camera_waits(490, [5, 8, 11, 14]))
+
+    def test_loop_entry(self):
+        # The same eight-clock effect starts and stops again in the
+        # middle view. The other two must wait for the craft to arrive.
+        old = self.camera_waits(976, [9, 10, 11], plain=True)
+        self.assertEqual({r for r in old if r[0] == "arrival"},
+                         {("arrival", 3, 6, 12, j, 8, 17) for j in (9, 11)})
+        self.assertEqual(self.camera_waits(976, [9, 10, 11]), {r for r in old if r[0] != "arrival"})
+
+    def test_exhaust_on_moving_camera(self):
+        # The first camera holds still, but 9 pans up during the same
+        # wait. Hiding just the hull exposes two phases of the jet.
+        cameras = [1, 9]
+        parts = {(2, j, t) for j in cameras for t in self.baker.parked["TWP", 437][2, j]}
+        old = self.camera_waits(437, cameras, plain=True, unpushed=parts)
+        self.assertIn(("arrival", 2, 1, 45, 1, 5, 11), old)
+        self.assertIn(("arrival", 2, 9, 46, 9, 4, 10), old)
+        exposed = self.camera_waits(437, cameras, plain=True)
+        self.assertIn(("arrival", 3, 1, 5, 1, 2, 6), exposed)
+        self.assertIn(("arrival", 3, 1, 3, 1, 3, 6), exposed)
+        self.assertFalse(self.camera_waits(437, [1, 2, 3, 5, 6, 7, 9, 10, 11]))
+
+    def test_waiting_before_a_charge(self):
+        # A blade, a hull on a child, a held cel that jumps to the
+        # centre, and the barely visible tip of a shot.
+        for n, bank, part, tr, scene, mid, span in (
+                (73, 2, 4, 69, 4, 4, 10), (79, 2, 3, 34, 3, 5, 12),
+                (127, 2, 0, 53, 0, 5, 11), (212, 2, 11, 54, 11, 5, 11),
+                (525, 3, 2, 4, 3, 5, 11), (535, 2, 1, 17, 1, 4, 10),
+                (538, 2, 3, 64, 3, 5, 11), (944, 2, 4, 27, 4, 9, 20),
+                (954, 2, 11, 73, 11, 13, 28), (968, 2, 1, 14, 1, 14, 30),
+                (1121, 2, 1, 34, 1, 5, 11)):
+            with self.subTest(n=n):
+                early = {(bank, part, tr) for tr, delays in self.baker.parked["TWP", n][bank, part].items()
+                         if min(delays) < span}
+                old = self.camera_waits(n, [scene], unpushed=early)
+                self.assertIn(("arrival", bank, part, tr, scene, mid, span), old)
+                self.assertFalse(any(r[0] == "arrival" for r in self.camera_waits(n, [scene])))
+
+    def test_squad_approach(self):
+        views = [1, 2, 3, 5, 6, 7, 9, 10, 11, 12]
+        before = self.camera_waits(541, views, plain=True)
+        self.assertEqual({r for r in before if r[0] == "arrival"},
+                         {("arrival", 3, 9 if j == 11 else 7, tr, j, 5, 11)
+                          for j in (9, 10, 11) for tr in (2, 3, 7)})
+        # Track copies hidden on entry can still report an unrelated
+        # hold on the way back. Do not lose those later observations.
+        later = {r for r in before if r[5] > 10}
+        self.assertEqual(len(later), 8)
+        self.assertEqual(self.camera_waits(541, views), later)
+
+    def test_early_jet(self):
+        before = self.camera_waits(937, range(12), plain=True)
+        self.assertEqual({r for r in before if r[0] == "arrival"},
+                         {("arrival", 2, j, tr, j, 5, 11)
+                          for j, tr in ((1, 79), (2, 105), (3, 80), (6, 103), (8, 77), (10, 78))})
+        self.assertFalse(self.camera_waits(937, range(12)))
+
+    def test_rocket_sparks(self):
+        before = self.camera_waits(1221, range(3), plain=True)
+        self.assertEqual(len(before), 7)
+        self.assertEqual({r[4] for r in before}, {0, 1, 2})
+        self.assertFalse(self.camera_waits(1221, range(3)))
+
+    def test_away_on_cut(self):
+        tracks = {(2, 8, tr) for tr in (86, 87)}
+        before = self.camera_waits(469, [8], unpushed=tracks)
+        self.assertEqual(before, {("waits", 2, 8, tr, 8, 331, 28) for tr in (86, 87)})
+        self.assertFalse(self.camera_waits(469, [8]))
+
+    def test_squad_assembly(self):
+        old = self.camera_waits(416, [1, 4], plain=True)
+        self.assertIn(("arrival", 4, 6, 28, 1, 6, 12), old)
+        self.assertIn(("remnant", 4, 1, 28, 4, 149, 37), old)
+        self.assertFalse(self.camera_waits(416, [1, 4]))
+
+    def test_dust_shadow_after_landing(self):
+        """The last tip of the dust stays put on the moving ground past the left edge."""
+        # The smoke rushes out, then freezes. Require the motion
+        # classifier to recover each original track, across all
+        # eight cameras, and reject any kind of hold after.
+        tracks = {2: 54, 3: 68, 6: 53, 7: 67, 10: 54, 11: 68, 14: 52, 15: 66}
+        expected = {("remnant", 2, j, tr, j, 259 if j % 2 else 239, 60 if j % 2 else 62)
+                    for j, tr in tracks.items()}
+        unpushed = {(2, j, tr) for j, tr in tracks.items()}
+        self.assertEqual(self.camera_waits(998, tracks, unpushed=unpushed), expected)
+        self.assertFalse(self.camera_waits(998, tracks))
+
     def test_small_waits(self):
         """A scrap with nothing of its drawing inside 4:3 is told after a few clocks, and however small if it stays."""
-        for n, where in ((1006, ("waits", 2, 11, "right")), (964, ("waits", 2, 2, "left"))):
+        for n, where in ((1006, ("waits", 2, 11, "right")), (964, ("remnant", 2, 2, "left"))):
             with self.subTest(n=n):
                 self.assertNotIn(where, self.found(n))
                 with patch.object(self.baker, "parked", {}):
                     self.assertIn(where, self.found(n))
+
+        # The adjacent left-hand streaks are reported separately. In
+        # particular, the seed on track 7 must account for the final hold.
+        self.assertIn(("remnant", 2, 2, 7, 2, 103, 49),
+                      self.camera_waits(964, [2], unpushed={(2, 2, 7)}))
 
     def test_pushed_waits(self):
         """What is pushed on other clocks only is told on the rest, what pops up for eight, and what stands for three where it is pushed from elsewhere, each by its number on the disc."""
@@ -122,7 +1230,17 @@ class Check(unittest.TestCase):
                 left = copy.deepcopy(self.baker.parked["TWP", n])
                 for t in clocks:
                     left[bank, index][track].pop(t, None)
-                with patch.dict(self.baker.parked, {("TWP", n): left}):
+                pushes = copy.deepcopy(self.baker.pushes.get(("TWP", n), {}))
+                if n == 407:
+                    # Picture 42 follows actor 10. Moving the actor alone now
+                    # clears this tip, even with the picture fix rolled back.
+                    with patch.dict(self.baker.parked, {("TWP", n): left}):
+                        self.assertNotIn(("waits", bank, index, "right"), self.found(n))
+                    del pushes[bank, index][10]
+                    with patch.dict(self.baker.pushes, {("TWP", n): pushes}):
+                        self.assertNotIn(("waits", bank, index, "right"), self.found(n))
+                with patch.dict(self.baker.parked, {("TWP", n): left}), patch.dict(
+                        self.baker.pushes, {("TWP", n): pushes}):
                     data = self.baker.bake("TWP", n)[0]
                 self.assertIn(("waits", bank, index, track), {r[:4] for r in self.checker.check("TWP", n, data)})
 

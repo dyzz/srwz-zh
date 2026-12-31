@@ -5,6 +5,7 @@ import struct
 
 import numpy as np
 
+from wide_mounted_positions import mounted_xy
 from script_assets import HEAD, commands, parent, require, resource, tracks, walk, words
 from wide_tracks import BOX_SLIDES, HIDDEN, SPRITE, WIDE, lean, read_track, share, write_track
 
@@ -72,15 +73,19 @@ def mounts(d, start, end):
 def split(d, blocks, pairs):
     """The file where sequence `child` = (bank, index) has a second copy that
     `parent` attaches in its place, for each (parent, child) of pairs: so the
-    two can go on in different ways."""
+    two can go on in different ways. Parents needing the same alternate
+    drawing share one copy of the child and its group."""
     own, extra, place = {}, {}, {bank: (lo, hi) for bank, lo, hi in blocks}
+    seen = set()
     for up, (bank, index) in pairs:
+        require((up, bank) not in seen, "one redirect per parent and bank")
+        seen.add((up, bank))
         r = resource(d, *place[bank])
         old = [g for g, (a, b) in enumerate(zip(r.groups, r.groups[1:])) if any(q == index for q, _ in r.items[a:b])]
-        require(len(old) == 1 and bank not in extra, "one group to copy in a bank")
+        require(len(old) == 1 and (bank not in extra or extra[bank] == (old[0], index)), "one group to copy in a bank")
         extra[bank] = old[0], index
         a, b = resource(d, *place[up[0]]).table[up[1]:up[1] + 2]
-        blob, count = bytearray(d[a:b]), 0
+        blob, count = bytearray(own.get(up, d[a:b])), 0
         for at, to, group in mounts(d, a, b):
             if (to, group) == (bank, old[0]):
                 blob[at - a], count = len(r.groups) - 1, count + 1
@@ -165,8 +170,10 @@ def require_plain(d, blocks, new, sample):
     (ShapeBits in emit_sprite.c, which compiles to the disc's bytes). So it is
     enough that the file is the same but for the sequences, and that a
     sequence is its old tracks, with their keys, parents and commands but for
-    that bit (and, for a unit, the box sprite_transform does not read), and
-    between them hidden ones that nothing old hangs on. sample: blend_key, as
+    that bit (and, for a unit, the box sprite_transform does not read).
+    A picture with extra keys for bit 23 must have the same sprite at every
+    clock, including all interpolation. New tracks are allowed only as
+    hidden ones that nothing old hangs on. sample: blend_key, as
     wide_bake.c has it."""
     if blocks[0][1:] == (0, len(d)):
         require_plain_block(d, 0, len(d), new, 0, len(new), sample)
@@ -216,7 +223,34 @@ def same_track(d, a, one, new, b, two, place, sample):
         keys["s"]["b"] &= ~np.uint32(WIDE)  # first: a key may be there for it alone
         blob = lean(bytes(1) + write_track(keys, data[at + 1]), n)
         rows.append(read_track(blob, n, 0, len(blob)).tobytes())
-    return rows[0] == rows[1]
+    if rows[0] == rows[1]:
+        return True
+    return i > 0 and same_picture(read_track(d, i, p, stop), read_track(new, j, q, end), words(d, a, 1)[0] >> 16, sample)
+
+
+def same_picture(original, revised, length, sample):
+    """Extra keys for visibility alone. Compare every decoded sprite, since
+    the rounded pose at an inserted key can change the rest of a slide."""
+    if len(revised) <= len(original) or original["commands"].any() or revised["commands"].any():
+        return False
+    flags = revised["s"]["b"]
+    masked = flags & np.uint32(WIDE) != 0
+    if not masked.any() or (flags[masked] & np.uint32(HIDDEN)).any() or (original["s"]["b"] & np.uint32(WIDE)).any():
+        return False
+    if not np.isin(original["time"], revised["time"]).all():
+        return False
+    frames = []
+    for keys in original, revised:
+        times = keys["time"].astype(int)
+        if not (times[1:] > times[:-1]).all() or times[0] != 0 or times[-1] >= length:
+            return False
+        dst = np.zeros(length, SPRITE)
+        for t, a in enumerate(np.searchsorted(times, np.arange(length), "right") - 1):
+            b = (a + 1) % len(keys)
+            sample(keys["s"][a:].ctypes.data, keys["s"][b:].ctypes.data, int(times[a]), int(times[b]), t, dst[t:].ctypes.data)
+        dst["b"] &= ~np.uint32(WIDE)
+        frames.append(dst.tobytes())
+    return frames[0] == frames[1]
 
 
 def same_pushed(d, i, p, stop, new, j, q, end, length, sample):
@@ -235,6 +269,7 @@ def same_pushed(d, i, p, stop, new, j, q, end, length, sample):
             a = max(np.searchsorted(times, t, "right") - 1, 0)
             b = (a + 1) % len(keys)
             sample(keys["s"][a:].ctypes.data, keys["s"][b:].ctypes.data, times[a], times[b], t, s[t:].ctypes.data)
+        mounted_xy(s, times)
         # What 4:3 reads of a unit's key: neither the box nor how it changes.
         s["cx"], s["cy"], s["w"] = 0, 0, 0
         s["b"] &= ~np.uint32(WIDE | BOX_SLIDES)

@@ -4,7 +4,9 @@ top or bottom edge in 16:9, and with how many of their lines.
 A turned 16:9 view can reach past the backdrop. tbg.cap_layers
 says which layer ends it on each side; the band is how many covered lines
 (under a quarter clear) follow from that edge inward, MOST at most. Both go into the last
-four bytes of the layer's 36-byte header, top then bottom, 16 bits each. They
+four bytes of the layer's 36-byte header, top then bottom, 16 bits each.
+The wall in 131 also covers a lower layer despite four clear lines at the
+top. Its band includes those lines (see tbg.Background). The spare bytes
 are 0 on the disc and no code reads them, so 4:3 is what it was and no size
 changes. emit_mesh_wide draws the band higher there.
 

@@ -4,9 +4,14 @@ build waits for it.
     check_wide_discs.py [DISCS] [--editions sp original best] [--seen FILE]
 
 DISCS: folder with multilang-ED-release.iso and the multilang-ED.iso each was
-made from (build/iso/test). Three questions, of every edition: is the picture past
+made from (build/iso/test). Nine questions, of every edition: is the picture past
 4:3 whole (check_wide_picture.py), does a unit's shadow wait there alone
-(push_wide_shadows.py), and is every drawn border as wide as 16:9 shows it
+(push_wide_shadows.py), does a turning view expose a lower layer through the edge of its cover
+(check_wide_caps.py), do returning TRI attacks regain their positions (check_wide_mounts.py),
+do objects leaving the picture stop early (check_wide_exits.py), do the reviewed
+first and last poses stay clear (check_wide_endpoints.py), do small parts reappear mid-shot
+(check_wide_fragments.py), do dialogue
+loops expose a cut (check_wide_dialogue.py), and is every drawn border as wide as 16:9 shows it
 (check_wide_strips.py)? To look at a bake before it is packed, give
 those the folder themselves.
 
@@ -50,6 +55,8 @@ def main():
     parser.add_argument("discs", type=Path, nargs="?", default=ROOT / "build/iso/test")
     parser.add_argument("--editions", nargs="+", choices=EDITIONS, default=list(EDITIONS))
     parser.add_argument("--seen", type=Path, default=ROOT / "work/widesim/checked.json")
+    parser.add_argument("--workers", type=int, choices=range(1, 9), default=8,
+                        help="cap the worker count of each check")
     args = parser.parse_args()
     discs = {e: [(args.discs / f"multilang-{e}{end}.iso").resolve() for end in ("-release", "")] for e in args.editions}
     if missing := [str(path) for pair in discs.values() for path in pair if not path.is_file()]:
@@ -61,11 +68,19 @@ def main():
             with table.open("w") as f:
                 csv.writer(f).writerows([("archive", "member"), *own(Disc(base), Disc(japanese(EDITIONS[edition])))])
             env = {k: v for k, v in os.environ.items() if k != "SRWZ_BAKED"} | {"SRWZ_EDITION": edition}
-            for script, disc, more in (("check_wide_picture.py", finished, ["--base", base, "--also", table, "--seen", args.seen.resolve()]),
+            for script, disc, more in (("check_wide_caps.py", finished, []),
+                                       ("check_wide_mounts.py", finished, ["--tri-only"]),
+                                       ("check_wide_mounts.py", finished, ["--reviewed"]),
+                                       ("check_wide_picture.py", finished, ["--base", base, "--also", table, "--seen", args.seen.resolve()]),
                                        ("push_wide_shadows.py", base, ["--check", finished, "--seen", args.seen.resolve().with_name("shadows.json")]),
+                                       ("check_wide_exits.py", finished, []),
+                                       ("check_wide_endpoints.py", finished, []),
+                                       ("check_wide_fragments.py", finished, []),
+                                       ("check_wide_dialogue.py", finished, []),
                                        ("check_wide_strips.py", base, [])):  # this one bakes for itself
                 began = time.perf_counter()
-                if subprocess.run([sys.executable, DOC / script, *more], env=env | {"SRWZ_DISC": str(disc)}).returncode:
+                cmd = [sys.executable, DOC / script, "--workers", str(args.workers), *more]
+                if subprocess.run(cmd, env=env | {"SRWZ_DISC": str(disc)}).returncode:
                     failed.append(f"{script} {edition}")
                 print(f"[{script} {edition}] {time.perf_counter() - began:.1f}s", flush=True)
     raise SystemExit("see above: " + ", ".join(failed) if failed else 0)

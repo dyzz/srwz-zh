@@ -44,6 +44,7 @@ class Parked(Baker):
         super().__init__(tmp)
         p, i = ct.c_void_p, ct.c_int
         self.sc.c.all_apart.argtypes = [p, i, p, i]
+        self.sc.c.apart_at.argtypes = [p, i, p, i, p]
 
 
 def script(name, n):

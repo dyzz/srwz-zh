@@ -7,9 +7,18 @@ names one picture of the drawing. All that touches it out there goes with it, un
 its row says "alone": a chain that hangs on it, say, that goes on inside 4:3.
 From the clock it has left the 4:3 picture it goes on, no slower than it left,
 till it is past the 16:9 border; the same backwards before it comes in. What no
-frame of the shot has in 4:3 is out all the time.
+frame of the shot has in 4:3 is out all the time. For an "exit" row
+move only after the approved start of the final hold. This lets a beam
+fade before its source moves, and keeps a short exit inside the cut. If only
+the last clock or two clear 4:3, the approved interval includes the approach.
 
     [SRWZ_EDITION=original|best] push_wide_parked.py [--only N ...] [--write]
+
+Two exit intervals for the same seed ending on the same clock extend
+only its moving parts. Stationary layers keep the later departure.
+
+For multipart drawings that separate or change launch times,
+wide-picture-stops.csv gives each group its own clock window and ramp.
 
 Writes picture-pushes.csv, which bake_wide_pieces.py lays into the scripts: from
 clock `first` to `last` of a sequence 16:9 has the picture (x0, y0) to (x1, y1)
@@ -20,12 +29,16 @@ import argparse
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 import csv
+import ctypes as ct
 import multiprocessing
+from functools import lru_cache
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 
 from scan_wide_parked import Parked
+from scan_wide_waits import LONE
 from script_assets import EDITION
 from wide_cases import parked, picture_table
 from wide_files import split
@@ -130,8 +143,108 @@ def ramp(frames, bodies, ks, speed, side):
     return np.array(out)
 
 
+def crossing(frames, seed, first, last):
+    """An approved exit with only one or two clocks clear of 4:3.
+
+    The player can hold this clock for a whole line. Continue the outward
+    movement over the approved approach, carrying the pieces which move
+    with it, even the ones no longer visible in the final pose.
+    """
+    ks = [k for k, (t, _, _) in enumerate(frames) if first <= t <= last]
+    if (last <= first or [frames[k][0] for k in ks] != list(range(first, last + 1))
+            or any(seed not in frames[k][1] for k in ks)):
+        return {}
+    end = frames[ks[-1]][1]
+    side = 1 if sum(end[seed][4:6]) > 0 else -1
+    way_out = np.array([side, 0.])
+    groups = {}
+    for i, k in enumerate(ks):
+        other = ks[i - 1] if i else ks[1]
+        a, b = frames[other][1], frames[k][1]
+        advance = moved(a, b, {seed})[0] * side * (1 if i else -1)
+        if not 1 < advance < JUMP or flashes(a[seed], b[seed]):
+            return {}
+        # Test motion before proximity. This keeps a passing plume or
+        # projectile from joining two otherwise separate pieces.
+        aligned = together(a, b, a.keys() & b.keys(), {seed})
+        nearby = {n: q for n, q in b.items() if n in aligned and q[5] - q[4] < 500
+                  and sum(q[4:6]) * side > 0}
+        if seed not in nearby:
+            return {}
+        parts = {seed}
+        while True:
+            extra = {n for n, q in nearby.items() if n not in parts and any(near(q, b[p]) for p in parts)}
+            if not extra:
+                break
+            parts.update(extra)
+        groups[k] = parts
+    if any(end[n][2] for n in groups[ks[-1]]):
+        return {}
+    far = np.ceil(need(end, groups[ks[-1]], way_out))
+    return {k: (groups[k], way_out * (far * i / (last - first))) for i, k in enumerate(ks) if i}
+
+
+def depart(frames, seed, first, last):
+    """Continue a terminal pose without changing its approach.
+
+    A connected ray or a different actor may cross the drawing just
+    before the stop. Only take parts that travelled with it. Start at
+    the approved clock with no displacement and clear the edge by the
+    last one, even when a shot has fewer than SOONEST clocks left.
+    """
+    ks = [k for k, (t, shows, _) in enumerate(frames)
+          if first <= t <= last and seed in shows and not shows[seed][2]]
+    if 1 <= len(ks) <= 2 and frames[ks[-1]][0] == last and frames[ks[0]][0] > first:
+        approach = crossing(frames, seed, first, last)
+        if approach or len(ks) == 1:
+            return approach
+    if not ks or frames[ks[-1]][0] <= frames[ks[0]][0]:
+        return {}
+    a, z = ks[0], ks[-1]
+    side = 1 if sum(frames[a][1][seed][4:6]) > 0 else -1
+    # If a beam is attached during the stop, its last visible clock
+    # can be much later than the arrival. Find the approach to identify
+    # accompanying parts, but never displace the beam or earlier poses.
+    arrived = a
+    while (arrived and seed in frames[arrived - 1][1]
+           and 0 < frames[arrived][0] - frames[arrived - 1][0] <= 4
+           and np.abs(moved(frames[arrived - 1][1], frames[a][1], {seed})).max() <= 1):
+        arrived -= 1
+    group = {seed} | same_way(frames, seed, z, arrived, z)
+    # A frozen child can touch a departing picture. Its clock can also be
+    # reused in a different shot. Do not borrow those pieces for an exit.
+    def stationary_children():
+        if frames[a][2] is None or frames[z][2] is None:
+            return set()
+        initial = {row[4]: row[1] for row in frames[a][2][0][1:]}
+        return {row[4] for row in frames[z][2][0][1:] if initial.get(row[4]) == row[1]}
+
+    frozen = stationary_children()
+    parts = {}
+    for k in ks:
+        shows = frames[k][1]
+        if frozen:
+            shows = {n: q for n, q in shows.items() if n[0] == seed[0] or n[0] not in frozen}
+        parts[k] = drawing(shows, {name for name in group if name in shows and not shows[name][2]})
+    speed = np.zeros(2)
+    for earlier in range(arrived - 1, max(-1, arrived - 9), -1):
+        dt = frames[arrived][0] - frames[earlier][0]
+        if dt > 0 and seed in frames[earlier][1]:
+            step = moved(frames[earlier][1], frames[arrived][1], {seed})
+            if 1 < side * step[0] and np.abs(step).max() < JUMP:
+                speed = step / dt
+                break
+    u = way(frames[a][1], parts[a], speed, side)
+    far = max(need(frames[k][1], parts[k], u) for k in ks)
+    span = min(SOONEST, frames[z][0] - frames[a][0])
+    pace = max(speed @ u, far / span)
+    return {k: (parts[k], min(far, pace * (frames[k][0] - frames[a][0])) * u) for k in ks}
+
+
 def pushes(frames, seed, first, last, alone=False):
     """{frame: (names, push)} for one drawing in one shot. alone: for the seed only."""
+    if alone == "exit":
+        return depart(frames, seed, first, last)
     joined = (lambda shows, begin: set(begin) & {seed}) if alone else drawing
     ks = [k for k, (clock, shows, _) in enumerate(frames) if first <= clock <= last and seed in shows and not shows[seed][2]]
     if not ks:
@@ -219,30 +332,162 @@ def astray(box, push):
     return seen(to) and (not seen(box) or out and (to[0] < EDGE and to[1] > -EDGE or box[0] * push[0] < 0)) or np.abs(to[:2]).max() > FAREST
 
 
-def one(name, n, seeds):
+@lru_cache(maxsize=3)
+def staged(edition):
+    """Original, root-level parts. The launcher and each round have their
+    own departure times, even when they touch one another for many clocks."""
+    result = {}
+    with Path(__file__).with_name("wide-picture-stops.csv").open() as f:
+        for row in csv.DictReader(f):
+            if row["edition"] != edition:
+                continue
+            n, j, a, b, ramp, push = (int(row[k]) for k in ("file", "sequence", "first", "last", "ramp", "push"))
+            edge = row["edge"]
+            if (edge not in ("in", "out") or not 1 <= ramp <= b - a + 1
+                    or a < 0 or j < 0 or n < 1 or not push):
+                raise ValueError(f"bad picture hold {row}")
+            table = result.setdefault(n, {})
+            tracks = list(map(int, row["tracks"].split()))
+            if not tracks or min(tracks) < 1:
+                raise ValueError(f"missing picture tracks {row}")
+            for track in tracks:
+                key = (2, j, track)
+                if key in table:
+                    raise ValueError(f"two picture holds for {n}/{key}")
+                table[key] = (a, b, ramp, push, edge)
+    return result
+
+
+def staged_move(plan, clock):
+    first, last, ramp, push, edge = plan
+    if first <= clock <= last:
+        ticks = last - clock + 1 if edge == "in" else clock - first + 1
+        return push * min(1., ticks / ramp)
+    return 0
+
+
+def fine_parts(frame):
+    """Which individual parts reach a margin, even if occluded before baking?"""
+    hits = np.empty(2048, LONE)
+    count = baker.sc.c.fine_pictures(*instances(frame), 1, hits.ctypes.data, len(hits))
+    if not 0 <= count < len(hits):
+        raise OverflowError("short buffer for fine picture holds")
+    return {(int(v["inst"]), int(v["track"])) for v in hits[:count]}
+
+
+def staged_parts(plans, key, frames, found):
+    """Use the common camera clock, keeping a multipart figure together
+    through the ramp. A drifting pose may come a few pixels inside 4:3.
+    Its unmodified keys remain available to the normal display mode."""
+    moves = {track: v for (bank, j, track), v in plans.items() if (bank, j) == key}
+    if not moves:
+        return set()
+    reached = set()
+    if max(v[1] for v in moves.values()) > frames[-1][0]:
+        raise ValueError(f"hold past the cut in {key}")
+    for k, (clock, shows, (frame, _)) in enumerate(frames):
+        fine = None
+        for name, q in shows.items():
+            if int(q[0]) or name[1:3] != key or name[3] not in moves:
+                continue
+            plan = moves[name[3]]
+            dx = staged_move(plan, clock)
+            if not dx or not seen(q[4:]):
+                continue
+            body = np.array(q[4:])
+            push = np.array([dx, 0.])
+            # A plume or fragment can outlast the drawing it followed.
+            # Keep its vertical motion. If the departing group would ease
+            # it back into the margin, keep the reviewed clearance instead.
+            previous = found.get(k, {}).get(name)
+            if previous is not None and np.any(previous):
+                if plan[-1] != "out" or previous[0] * dx <= 0:
+                    raise ValueError(f"competing picture moves for {name} at {clock}")
+                if abs(previous[0]) + 1 >= abs(dx):
+                    continue
+                push[1] = previous[1]
+            if sum(body[:2]) * dx <= 0 or astray(body, push):
+                raise ValueError(f"changed picture hold for {name} at {clock} {body}")
+            found.setdefault(k, {})[name] = push
+            # At 160 by 56 a thin piece can miss every sample. Moving
+            # another layer may uncover it, so test the part by itself.
+            if name[1:] in reached:
+                continue
+            if not (q[2] or q[3]):
+                if fine is None:
+                    fine = fine_parts(frame)
+                if (int(q[0]), int(q[1])) not in fine:
+                    # A blinking light can be wholly inside 4:3 for its
+                    # one visible clock on the ramp. Confirm that it is
+                    # drawn and touches a part making the same move.
+                    attached = any(not other[0] and other_name[1:3] == key
+                                   and other_name != name and moves.get(other_name[3]) == plan
+                                   and (other[2] or other[3] or (0, int(other[1])) in fine)
+                                   and near(q, other) for other_name, other in shows.items())
+                    if not attached or not baker.sc.c.fine_seen(*instances(frame), 0, int(q[1])):
+                        continue
+            reached.add(name[1:])
+    return reached
+
+
+
+def moving_parts(frames, seed, moves):
+    """Extend the moving part of a drawing without advancing a fixed overlay.
+
+    The earlier of two departures ending together covers the approach.
+    A line touching the actor can be a separate layer. Leave its original
+    departure in force if all four sides stay fixed for the entire approach.
+    """
+    if len(moves) < 2:
+        return moves
+    start = frames[min(moves)][1]
+    fixed = set.intersection(*(set(names) for names, _ in moves.values()))
+    for k in moves:
+        here = frames[k][1]
+        fixed = {q for q in fixed if tuple(here[q][4:8]) == tuple(start[q][4:8])}
+    if seed in fixed or not fixed:
+        return moves
+    return {k: (names - fixed, shift) for k, (names, shift) in moves.items()}
+
+
+def one(name, n, seeds, include_staged=True):
+    extended = {}
+    for bank, index, track, first, last, mode in seeds:
+        if mode == "exit":
+            key = bank, index, track, last
+            extended[key] = max(first, extended.get(key, first))
+    plans = staged(EDITION).get(n, {}) if include_staged and name == "TWP" else {}
+    reached = set()
     b, (d, blocks) = baker, media(name, n)
     b.start(name, n)
     if b.case.split:
         d = split(d, blocks, b.case.split)
         blocks = list(archive(name).resources(n, d))
     lib, buf = b.library(d, blocks), np.zeros((2048, 8), "<f4")
+    place = np.array(b.place, "<f4") if b.cutin else None
+    shift = b.place[1] if b.cutin and b.place[0] == 1 else 0
     asked, told, met = defaultdict(list), [], set()
     for key in tops(lib, b.place):
         frames = []
         for clock, frame, view in b.play(lib, key):
             b.look(view)
-            rows = buf[:b.sc.c.all_apart(*instances(frame), buf.ctypes.data, len(buf))].tolist()
+            count = b.sc.c.apart_at(*instances(frame), buf.ctypes.data, len(buf),
+                                    None if place is None else place.ctypes.data)
+            rows = buf[:count].tolist()
             shows = {}
             for q in rows:
                 i = frame[int(q[0])]
-                if abs(q[4] + q[5]) < 2 * EDGE and abs(q[6] + q[7]) < 2 * 224:  # faint or covered, but in the picture
+                if abs(q[4] + q[5] - 2 * shift) < 2 * EDGE and abs(q[6] + q[7]) < 2 * 224:  # faint or covered, but in the picture
                     q[2] = max(q[2], LEAST)
                 shows[i[4], i[5]["bank"], i[5]["index"], int(q[1])] = q
             frames.append((clock, shows, (frame, view[0])))
         found = {}  # {frame: {picture: push}}
         for bank, index, track, first, last, alone in seeds:
             for seed in {q for _, shows, _ in frames for q in shows if q[1:] == (bank, index, track)}:
-                for k, (names, far) in pushes(frames, seed, first, last, alone).items():
+                motion = pushes(frames, seed, first, last, alone)
+                if alone == "exit" and (bank, index, track, last) in extended and first < extended[bank, index, track, last]:
+                    motion = moving_parts(frames, seed, motion)
+                for k, (names, far) in motion.items():
                     met.add((bank, index, track, first))
                     for q in names:
                         if astray(np.array(frames[k][1][q][4:]), far):  # the other side's drawing met it
@@ -250,6 +495,7 @@ def one(name, n, seeds):
                         old = found.setdefault(k, {}).get(q)
                         if old is None or np.hypot(*far) > np.hypot(*old):
                             found[k][q] = far
+        reached.update(staged_parts(plans, key, frames, found))
         for k, (clock, shows, (frame, zoom)) in enumerate(frames):
             for q, row in shows.items():
                 inst = frame[int(row[0])]
@@ -275,6 +521,8 @@ def one(name, n, seeds):
             continue
         rows += [(name, n, *where, *line) for line in lines(at)]
     told += [f"{name} {n}: {q} not met" for q in {tuple(s[:4]) for s in seeds} - met]
+    if plans.keys() - reached:
+        raise ValueError(f"{name} {n} missing staged pictures {plans.keys() - reached}")
     return rows, told
 
 
@@ -282,6 +530,8 @@ def begin(folder):
     global baker
     native(folder)
     baker = Parked(folder)
+    baker.sc.c.fine_pictures.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_void_p, ct.c_int]
+    baker.sc.c.fine_seen.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int]
 
 
 def main():
@@ -291,6 +541,9 @@ def main():
     p.add_argument("--workers", type=int, default=8)
     args = p.parse_args()
     jobs = {k: v for k, v in parked().items() if not args.only or k[1] in args.only}
+    for n in staged(EDITION):
+        if not args.only or n in args.only:
+            jobs.setdefault(("TWP", n), [])
     rows = []
     with TemporaryDirectory() as tmp:
         for name in ("wide_parked", "wide_bake", "wide_keys"):

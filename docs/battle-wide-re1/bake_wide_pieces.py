@@ -29,14 +29,16 @@ import struct
 
 import numpy as np
 
+from wide_mounted_positions import mounted_xy
 from script_assets import HEAD, parent, require, sp_number, tracks, words
 from wide_cases import (CASES, FAN, FAR, LEAVE, MASKED, OVER, OVER_RIGHT, STRETCH, SURE, VEIL, VIEWS, WRAPS, DRAWN, HOLD, Again, Aside, Case, Ends, Links, Longer,
-                        corner_view, cutin_views, picture_pushes, push_at, shadow_pushes, unit_pushes)
-from wide_files import block, rebuild, require_plain, require_plain_block, require_split, split
+                        Bands, RepeatEnd, WrapAt, corner_view, cutin_views, moving_shadows, picture_pushes, push_at, returning_units, shadow_pushes, unit_pushes)
+from wide_files import block, rebuild, require_plain, require_plain_block, require_split, same_picture, split
+from wide_holds import DIALOGUE, held_frames
 import wide_player
 from wide_player import HALF169, Inst, Scanner, archive, instances, media, tops
-from wide_tracks import (ALONGX, BOX_SLIDES, DEFAULT, EXPLICIT, FLIP, HIDDEN, MODE, REVERSE, SPRITE, UPRIGHT,
-                         WIDE, for_43, is_note, keys_at, keys_of, note, write_sequence, write_track)
+from wide_tracks import (ALONGX, BOX_SLIDES, DEFAULT, EXPLICIT, FLIP, HIDDEN, MODE, REVERSE, SLIDES, SPRITE, UPRIGHT,
+                         WIDE, for_43, is_note, keys_at, keys_of, note, read_track, write_sequence, write_track)
 import wide_strips
 
 SIDE = np.dtype([("need", "<i2"), ("state", "i1"), ("kind", "i1"), ("inset", "<i2"), ("bottom", "<i2"), ("sight", "<i2")])
@@ -88,6 +90,97 @@ class View(ct.Structure):
     """WideShot"""
     _fields_ = [(k, ct.c_float) for k in ("zoom", "shift", "lift", "half")] + \
         [("layer", ct.c_int), ("bin", ct.c_void_p)]
+
+
+# Both ground cameras share the three participants, in the order escort,
+# leader, second escort. The edges of their marks can precede an entrance
+# or outlast the last visible part of a retreating unit. Leave the actor
+# and the rest of each mark's motion intact.
+TRI_GROUND_MOTION = {
+    2: ((6, 3, 100, 100, 12, 12), (7, 4, 105, 106, -50, -50),
+        (7, 4, 133, 143, -64, -64), (8, 5, 104, 104, 12, 12)),
+    3: ((8, 5, 74, 74, 12, 12),),
+    4: ((6, 3, 27, 27, 28, 28), (6, 3, 74, 74, 56, 56)),
+}
+
+
+def triple_ground_pushes(kinds, moves):
+    """Move the first escort's shadow with it in TRICMN 3 cameras 0 and 4.
+
+    Track 3 continues across the wing while track 6 leaves the screen.
+    The shadow is wider than the last visible part of the escort. At 163
+    it still shows on clock 83. Keep the same ramps and allow 200 for it.
+    """
+    require(tuple(kinds[3:9]) == (130, 130, 130, 129, 129, 129), "TRI ground participants")
+    require(3 not in moves and moves.get(6) == [
+        (77, 88, "out", 163), (89, 173, "all", 163), (174, 181, "in", 163),
+    ], "TRI ground escort departure")
+    return {**moves, 3: [(a, b, how, 200) for a, b, how, _ in moves[6]]}
+
+
+def reentry_pushes(sq, moves, legs):
+    """Only the named body can be displaced. Neither its shadow nor a
+    neighbour on a different member should inherit these intervals.
+    """
+    out = dict(moves)
+    used = set()
+    for track, role, member, first, last, start, end in legs:
+        kinds = sq.seq["kinds"]
+        require(sq.seq["cam"] and 0 < track < len(kinds) and kinds[track] == 128
+                and role in (0, 1) and member in (0, 1, 2), "returning actor track")
+        _, p, _ = sq.place(track)
+        require(sq.seq["data"][p + 4:p + 6] == bytes((role, member)), "returning actor participant")
+        require(0 <= first <= last < sq.length and start * end > 0
+                and (first < last or start == end), "returning actor interval")
+        for t in range(first, last + 1):
+            require((track, t) not in used and push_at(moves.get(track, ()), t) * start >= 0,
+                    "conflicting actor displacement")
+            used.add((track, t))
+        out[track] = [*out.get(track, ()), (first, last, "line", (start, end))]
+    return out
+
+
+def moving_ground_pushes(sq, moves, legs):
+    """Extend a shadow's displacement only over reviewed clocks. Keep
+    stationary corrections and all motion of the actor itself intact.
+    """
+    out = dict(moves)
+    data, kinds = sq.seq["data"], sq.seq["kinds"]
+    used = set()
+    for actor, shadow, a, b, x, y in legs:
+        require(sq.seq["cam"] and 0 <= actor < len(kinds) and 0 < shadow < len(kinds)
+                and kinds[shadow] == 130, "moving ground tracks")
+
+        def participant(i):
+            _, p, _ = sq.place(i)
+            return data[p + 4:p + 6]
+
+        owner = participant(shadow)
+        if actor:
+            require(kinds[actor] in (128, 129) and participant(actor) == owner, "moving ground participant")
+        else:
+            # Camera 0 cannot be an actor. This sentinel is for a
+            # script-drawn attacker with no corresponding mounted unit.
+            require(owner == bytes(2) and all(participant(i) != owner
+                    for i, kind in enumerate(kinds) if kind in (128, 129)), "unexpected ground actor")
+        require(0 <= a <= b < sq.length and x * y > 0 and (a < b or x == y), "moving ground leg")
+        for t in range(a, b + 1):
+            require((shadow, t) not in used and push_at(moves.get(shadow, ()), t) * x >= 0,
+                    "conflicting ground leg")
+            used.add((shadow, t))
+        out[shadow] = [*out.get(shadow, ()), (a, b, "line", (x, y))]
+    return out
+
+
+def compact_holds(marks, original, samples):
+    """Keep both ends of every bit-identical run of inserted actor or ground keys.
+    Never discard a key from the disc, including a command with no motion.
+    Check the immediate neighbors in the expanded timeline before dropping
+    a clock. Isolated keys and both sides of each ramp stay explicit.
+    """
+    return [t for t in sorted(marks) if t in original
+            or t - 1 not in marks or t + 1 not in marks
+            or not (samples[t - 1].tobytes() == samples[t].tobytes() == samples[t + 1].tobytes())]
 
 
 def scanner(tmp, name="wide_bake"):
@@ -142,6 +235,48 @@ class Sequence(wide_player.Sequence):
         """(keys of a copy of a picture that only 16:9 shows, the track itself
         for 4:3 only). edit(copy, show) changes the copy, clock by clock."""
         return self.copied(track, edit), for_43(self.seq["data"], *self.place(track))
+
+    def masked(self, track, clocks):
+        """Mark just the hidden interval on the original picture.
+        When a boundary cuts through interpolation, retain every original
+        pose in that interval. Do not round a scale that a key cannot hold."""
+        d = self.seq["data"]
+        i, p, stop = self.place(track)
+        if i <= 0 or d[p + 1] not in (0, 2, 3):
+            return None
+        keys = read_track(d, i, p, stop)
+        if keys["commands"].any() or keys["time"][0] or keys["time"][-1] >= self.length or (keys["s"]["b"] & np.uint32(WIDE)).any():
+            return None
+        cut = np.zeros(self.length, bool)
+        cut[sorted(clocks)] = True
+        times = keys["time"].astype(int).tolist()
+        if times != sorted(set(times)):
+            return None
+        extra = set()
+        s = self.sample(track)
+        cut &= (s["b"] & np.uint32(HIDDEN)) == 0
+        if not cut.any():
+            return d[p + 1:stop]
+        for k, (t0, t1) in enumerate(zip(times, times[1:] + [self.length])):
+            boundaries = np.flatnonzero(cut[t0 + 1:t1] != cut[t0:t1 - 1]) + t0 + 1
+            if len(boundaries):
+                if k + 1 < len(times) and int(keys["s"][k]["b"]) & SLIDES:
+                    extra.update(range(t0 + 1, t1))
+                else:
+                    extra.update(map(int, boundaries))
+        ready = sorted(set(times) | extra)
+        marked = keys_at(ready, s[ready].copy())
+        marked["s"]["b"][cut[ready]] |= np.uint32(WIDE)
+        try:
+            data = write_track(marked, d[p + 1])
+        except ValueError:
+            return None
+        if extra:
+            blob = bytes(1) + data
+            test = read_track(blob, i, 0, len(blob))
+            if not same_picture(keys, test, self.length, self.c.sample_key):
+                return None
+        return data
 
     def copy_at(self, track, edit, clocks):
         """The same copy for no more than these clocks, and up to the track's
@@ -398,8 +533,11 @@ def beyond(s, recs, wraps=False, added=False):
         corners = np.array([lo + size * end for end in ((0, 0), (0, 1), (1, 0), (1, 1))]) @ m[:4].reshape(2, 2) + m[4:]
         disc = (corners + GS_MOST + 1) % (2 * GS_MOST + 2) - GS_MOST - 1  # where the GS has them unenlarged
         plain = (zoom, shift, lift) == PLAIN
-        lost = not added and np.abs(corners).max() > GS_MOST and (
-            wraps and not sees(EDGE43, disc) and sees(EDGE169, disc) if plain else not sees(EDGE, disc))
+        # A tilted edge may cross the GS limit halfway up. Its wrapped
+        # bounding box then straddles 4:3 even when only the margin shows it.
+        reentry = t in wraps.clocks if isinstance(wraps, WrapAt) else (
+            wraps and not sees(EDGE43, disc) and sees(EDGE169, disc))
+        lost = not added and np.abs(corners).max() > GS_MOST and (reentry if plain else not sees(EDGE, disc))
         corners = corners * zoom + (shift, lift)
         if lost:
             cut = int(size[0]), 0, 0, 0
@@ -496,7 +634,10 @@ class Picture:
 
     def __init__(self, c, sq, track, recs, how, stats, most, trim, edits, nearly, held):
         self.c, self.stats, self.over, self.most = c, stats, 1 if how == OVER else 2 if how == OVER_RIGHT else 0, most
-        self.tracks, self.sq, self.track, self.wraps = [], sq, track, how == WRAPS
+        self.tracks, self.sq, self.track = [], sq, track
+        self.wraps = how if isinstance(how, WrapAt) else how == WRAPS
+        self.widths = how.widths if isinstance(how, Bands) else {}
+        sure = how == SURE or (isinstance(how, Bands) and how.sure)
         self.s, self.n, self.times = sq.sample(track), sq.length, sq.times(track)
         self.bank, self.nearly = sq.bank, nearly
         self.held = held
@@ -518,8 +659,8 @@ class Picture:
             for sides in (self.recs["side"], self.recs["far_side"], self.plain):
                 sides["inset"][:, k][sides["state"][:, k] == WANT] = lines
         if n and self.recs["far_seen"][0].any():
-            widen(c, self.recs, sign, how == SURE, how == FAR)
-        answers = {g: sides for g, a in enumerate(decide(c, self.recs, sign, how == SURE).tolist())
+            widen(c, self.recs, sign, sure, how == FAR)
+        answers = {g: sides for g, a in enumerate(decide(c, self.recs, sign, sure).tolist())
                    if any(sides := [(kind, inset) if kind >= 0 else None for kind, inset in a])}
         self.state = np.empty((n, 2, 4), "<i4")
         c.bake_states(self.s.ctypes.data, self.recs.ctypes.data, n, self.plain.ctypes.data, self.state.ctypes.data)
@@ -529,16 +670,20 @@ class Picture:
         self.trim, self.copied = [trim.get(k, 0) for k in range(4)], False
         self.edits, self.gone, self.place = edits, bool(whole), [None, None]  # of a slice, for each axis: (where it begins, where that is laid, scale)
         self.inside = [self.comes_in(k) if any(a[k] and a[k][0] == DRAWN for a in answers.values()) else None for k in range(4)]
-        self.slices(answers)
+        self.slices(answers, how.along if isinstance(how, Bands) else None)
         for k in (0, 1):
             row = recs["row"][:, k]
             if row.any():
                 self.lay_row(sq.child(track), *np.median(row[np.abs(row).sum(1) > 0], axis=0))
 
-    def slices(self, answers):
-        for axis in (0, 1):
-            if any(a and a[0] == DRAWN for told in answers.values() for a in told[2 * axis:2 * axis + 2]):
-                parts = self.sliced(axis, answers)
+    def slices(self, answers, along=None):
+        if along is not None:
+            require(along in range(4) and all(k // 2 != along // 2 for _, k in self.widths),
+                    "a corner must extend across the other axis")
+        for axis in ((0, 1) if along is None else (along // 2,)):
+            if (along is not None or any(k // 2 == axis for _, k in self.widths)
+                    or any(a and a[0] == DRAWN for told in answers.values() for a in told[2 * axis:2 * axis + 2])):
+                parts = self.sliced(axis, answers, along)
                 break
         else:
             self.lay_slice(answers)
@@ -549,7 +694,7 @@ class Picture:
             self.copied |= part.copied
             self.tracks += [(keys, up + base if up >= 0 else -1) for keys, up in part.tracks]
 
-    def sliced(self, axis, answers):
+    def sliced(self, axis, answers, along):
         """[(Picture, its answers)]: the slices of this one along that axis, for the
         ends that are drawn wider: the picture without them, and one or two at
         each end. The outer goes on from where the full screen ends, for 0.8."""
@@ -577,6 +722,13 @@ class Picture:
                     ask[self.sign == g, e::2] = 0  # it goes on otherwise there
         for e, k in enumerate(ends):
             full, small, lines = (np.ceil(ask[:, e + 2 * q] * size - 1e-6).astype(int) for q in range(3))
+            # After steady(): an explicit band belongs to this pose only,
+            # even when the next clock reuses the texture at another angle.
+            for (t, side), (a, z, rim, width) in self.widths.items():
+                if side == k:
+                    require(0 <= t < self.n and 0 < a <= z and 0 <= rim and 1 < width
+                            and rim + width + 1 <= size[t] / 2, "an invalid band")
+                    full[t], small[t], lines[t] = a, z, rim
             small = np.maximum(small, full)
             on = (small > 0) & ~self.none
             if not on.any():
@@ -584,13 +736,22 @@ class Picture:
             one = np.where((full > 0) & (small / np.maximum(full, 1) > self.nearly), full, small)
             room = np.maximum((size - 2 * lines).astype(int) // 2, 2)
             band = np.clip(np.ceil(BAND * one).astype(int), 8, None).clip(None, room)
+            for (t, side), (_, _, _, width) in self.widths.items():
+                if side == k:
+                    band[t] = width
             more = small - one
             last = np.where(more > 0, np.ceil(np.minimum(band / 3, more / 5)).astype(int).clip(1), 0)
             core.cut[:, k] = np.where(on, np.maximum(core.cut[:, k], lines + band), core.cut[:, k])
             for inner, outer, begins, long, shown in (
                     (lines + band, lines + last, lines + band, lines + band + one, on), (lines + last, lines, -one, more, on & (more > 0))):
                 if shown.any():
-                    out.append(self.band(axis, e, inner, outer, begins, long, shown))
+                    part = self.band(axis, e, inner, outer, begins, long, shown)
+                    if along is not None and k != along:
+                        part.widths = {}
+                    out.append(part)
+        if along is not None:
+            core.widths = {}
+            require(any(q.widths for q in out), "a corner needs an existing band")
         rest = {g: told for g, told in answers.items() if any(told)}
         other = {g: q for g, told in rest.items() if any(q := [None if k in ends else a for k, a in enumerate(told)])}
         self.stats["drawn wider"] += bool(out)
@@ -631,12 +792,21 @@ class Picture:
 
     def part(self, axis):
         q = copy(self)
+        q.widths = {key: v for key, v in self.widths.items() if key[1] // 2 != axis}
         q.tracks, q.cut, q.none, q.recs, q.place = [], self.cut.copy(), self.none.copy(), self.recs.copy(), list(self.place)
         return q
 
     def band(self, axis, e, inner, outer, begins, long, shown):
         """The slice between the lines `inner` and `outer` from end e, laid from
         `begins` lines within that end on (below 0: beyond it), `long` lines wide."""
+        # Share one texel of the previous slice at a hand-picked seam. This
+        # keeps a magnified alpha gradient continuous without moving the seam
+        # or overlapping the two drawn quads (which may be additive).
+        if self.widths:
+            inner = inner.copy()
+            for t, side in self.widths:
+                if side == 2 * axis + e and shown[t]:
+                    inner[t] += 1
         q, size = self.part(axis), self.s[("u", "v")[axis]].astype(int)
         q.none |= ~shown
         q.cut[:, 2 * axis + e], q.cut[:, 2 * axis + 1 - e] = outer, size - inner
@@ -889,6 +1059,8 @@ class Baker(wide_player.Player):
         super().__init__(tmp)
         self.pushes, self.drawn, self.views = unit_pushes(), wide_strips.listed(), cutin_views()
         self.parked = picture_pushes()
+        self.motion = moving_shadows()
+        self.returning = returning_units()
         for file, seqs in shadow_pushes().items():
             own = self.pushes.setdefault(file, {})
             for key, rows in seqs.items():
@@ -905,6 +1077,8 @@ class Baker(wide_player.Player):
         twin = name, n if n is None else sp_number(name, n)
         super().start(name)
         self.case = CASES.get(twin, Case())
+        self.waits = DIALOGUE.get(twin)
+        self.loop_originals, self.loop_copies = {}, {}
         self.rows, self.parts = self.drawn.get(twin, ()), {}  # what is drawn by hand
         # The one view of a cut-in, which has no camera.
         self.place = None if not self.cutin else VIEWS["right"] if name == "TICI" else \
@@ -963,7 +1137,10 @@ class Baker(wide_player.Player):
     def play(self, lib, key):
         """(clock, frame, view) of one top sequence; self.seen is set to it."""
         def frames():
-            return self.timeline(lib).play(lib.seq(*key))
+            timeline = self.timeline(lib)
+            yield from timeline.play(lib.seq(*key))
+            if key in self.case.outgoing:
+                yield from timeline.outgoing(self.case.outgoing[key])
 
         # Such a shot fills 16:9 as it is.
         still = self.rows and not self.place and any(self.drawn_in(frame) for _, frame in frames())
@@ -988,6 +1165,11 @@ class Baker(wide_player.Player):
             seen = {}
             for clock, frame, view in self.play(lib, key):
                 self.ask(frame)
+                if self.waits and (child := self.waits.get((key, clock))):
+                    # Only the inner drawing advances during speech. Ask at
+                    # the parent's current view without advancing it again.
+                    for pose in held_frames(frame, child):
+                        self.ask(pose)
                 seen[clock] = view
             if any(v != PLAIN for v in seen.values()):
                 views[key] = seen
@@ -1088,6 +1270,16 @@ class Baker(wide_player.Player):
     def links(self, sq, track, how):
         """A chain that goes on at one end: its last links there, once more."""
         s = sq.child(track)
+        if isinstance(how, RepeatEnd):
+            on = np.isin(np.arange(len(s)), how.clocks) & (s["b"] & np.uint32(HIDDEN) == 0)
+            require(on.any() and how.count > 0 and 0 < how.pitch < s["v"][on].min()
+                    and s["cy"][on].max() + how.pitch * how.count < 32768, "overlapping links")
+            links = []
+            for i in range(how.count, 0, -1):
+                q = s.copy()
+                q["cy"][on] += i * how.pitch
+                links.append((q, on))
+            return self.laid(links, sq.times(track))
         q, far = s.copy(), np.array([how.reach.get(t, 0) for t in range(sq.length)], "<i2")
         on = (far > 0) & (s["b"] & np.uint32(HIDDEN) == 0)
         require(on.any() and (s["u"][on] >= far[on]).all() and not (s["b"][on] & np.uint32(EXPLICIT | MODE)).any(), "a plain chain")
@@ -1100,7 +1292,7 @@ class Baker(wide_player.Player):
     def laid(roles, times):
         return [(keys, -1) for keys in (keys_of(*role, times) for role in roles) if keys is not None]
 
-    def pushed(self, sq, track, rows):
+    def pushed(self, sq, track, rows, *, slide=None):
         """The track of a unit, or a shadow, with the pushes in cx and cy (push_mounted in
         wide_units.c). Its keys and commands stay. Where a push lies between two
         keys, every clock there gets the key the game would work out; or, when
@@ -1122,6 +1314,18 @@ class Baker(wide_player.Player):
             xx, xy, yx, yy = (2, 0, 0, 1) if int(s["b"][t]) & UPRIGHT else m[:4]
             area = xx * yy - xy * yx
             s["cx"][t], s["cy"][t] = round(far * yy / area), round(-far * xy / area)
+
+        # Do not round an interpolated x or y into new absolute keys:
+        # even a one-pixel change would be visible in the original aspect.
+        # Interpolate just the 16:9 displacement, at the existing key times.
+        if slide is not None:
+            lo, hi = min(slide), max(slide)
+            require(not rows and lo < hi and slide.keys() == {t for t in times if lo <= t <= hi}
+                    and slide[lo] == slide[hi] == 0, "a slide between original keys")
+            for t, distance in slide.items():
+                write(t, distance)
+                if t != hi:
+                    s["b"][t] |= WIDE | BOX_SLIDES
 
         for a, b in zip(times, times[1:] + [sq.length]):
             live = a + np.flatnonzero(far[a:b])
@@ -1145,8 +1349,170 @@ class Baker(wide_player.Player):
             write(a, p0 + rate * (a - t0))
             write(b, p0 + rate * (b - t0))
             s["b"][a] |= WIDE | BOX_SLIDES
-        marks = sorted(marks)
+        mounted_xy(s, times, marks)
+        compact = self.case.compact_holds if kind in (128, 129) else self.case.compact_ground
+        marks = compact_holds(marks, told, s) if compact else sorted(marks)
         return write_track(keys_at(marks, s[marks]), kind, d[p + 4:p + 4 + HEAD[kind]], told)
+
+    def start_loops(self, lib):
+        """Keep a jet on the craft when the latter enters from off screen.
+        Leave the original loop intact for 4:3. Start its wide copy in
+        phase on the scene clock. A jet mounted directly on the neutral
+        root needs no extra parent. Other jets keep their static parent.
+        """
+        for (bank, index, up), arrivals in self.case.loop_starts.items():
+            part = lib.seq(bank, index)
+            child = Sequence(self.sc.c, part)
+            d = part["data"]
+            require(not part["cam"] and not part["live"] and child.length > 1,
+                    "a repeating group of pictures")
+            root = child.sample(0)
+            require((root["color"] == 128).all() and
+                    all((root[f] == DEFAULT[f]).all() for f in ("x", "y", "z", "w", "sx", "sy", "rot")),
+                    "a neutral root on the loop")
+            if up:
+                j, q, stop = child.place(up)
+                require(j > 0 and part["kinds"][j] == 2 and parent(d, part["seq"], j, q) == 0,
+                        "a picture on the root")
+                base = read_track(d, j, q, stop)
+                require(len(base) == 1 and base["time"][0] == 0 and not base["commands"].any(),
+                        "a static parent")
+            sources = []
+            require((bank, index) not in self.loop_originals, "one edit to the loop")
+            originals = self.loop_originals[bank, index] = {}
+            for track, kind in enumerate(part["kinds"][1:], 1):
+                i, p, end = child.place(track)
+                if parent(d, part["seq"], i, p) != up:
+                    continue
+                source = read_track(d, i, p, end)
+                require(kind == 2 and np.array_equal(source["time"], np.arange(len(source)))
+                        and not source["commands"].any() and 0 < len(source) <= child.length, "consecutive keys from zero")
+                art = source["s"]
+                require(not (art["b"] & np.uint32(HIDDEN | WIDE | UPRIGHT)).any()
+                        and (art["sx"] >= 0).all() and (art["sy"] >= 0).all(), "a visible loop")
+                originals[track] = for_43(d, i, p, end)
+                # A track without a last key holds its final drawing.
+                poses = art[np.minimum(np.arange(child.length), len(art) - 1)]
+                sources.append(poses)
+            require(bool(sources), "pictures under this mount")
+            seen = set()
+            for camera in tops(lib):
+                scene = lib.seq(*camera)
+                mount = {}
+                for clock, frame in wide_player.Timeline(lib).play(scene):
+                    for _, local, owner, tr, _, seq in frame:
+                        if seq is not part:
+                            continue
+                        require(owner == 0 and scene["kinds"][tr] == 1, "a loop on a scene")
+                        require(mount.setdefault(clock, (tr, local)) == (tr, local), "one loop on the camera")
+                if not mount:
+                    continue
+                seen.add(camera)
+                require(camera in arrivals, "a start clock for each camera")
+                begin = arrivals[camera]
+                last = max(mount) + 1
+                require(0 in mount, "a loop present at the start of the shot")
+                tr = mount[0][0]
+                require(0 < begin < last <= scene["length"] and
+                        mount == {t: (tr, t % child.length) for t in range(last)}, "a regular loop")
+                copies = self.loop_copies.setdefault(camera, {})
+                require(tr not in copies, "one delay per mount")
+                copies[tr] = []
+                if up:
+                    hidden = base.copy()
+                    hidden["s"]["b"] |= np.uint32(HIDDEN)
+                    copies[tr].append((hidden, -1))
+                # Do not emit a key beyond the end of a full-length mount.
+                cut = last < scene["length"]
+                when = np.r_[0, begin:last + int(cut)]
+                for art in sources:
+                    pictures = art[when % child.length].copy()
+                    pictures["b"] |= np.uint32(HIDDEN | WIDE)
+                    pictures["b"][0] = HIDDEN
+                    if cut:
+                        pictures["b"][-1] = HIDDEN
+                    copies[tr].append((keys_at(when, pictures), 0 if up else -1))
+            require(seen == arrivals.keys(), "the loop plays on all the listed cameras")
+
+    def follow_loops(self, lib):
+        """Keep a repeating effect on its mount while the mount leaves.
+
+        The child only knows its short loop clock. Its commands and pictures
+        still play for 4:3. For 16:9, lay the same pictures under the same
+        node in the parent, where the exit has a unique clock. Only flat
+        loops with a neutral root and one phase per parent clock qualify.
+        """
+        for key, exits in self.case.loops.items():
+            part = lib.seq(*key)
+            child = Sequence(self.sc.c, part)
+            root = child.sample(0)
+            require(not part["cam"] and not part["live"] and (root["color"] == 128).all()
+                    and all((root[f] == DEFAULT[f]).all() for f in ("x", "y", "z", "w", "sx", "sy", "rot")),
+                    "a loop with a neutral root")
+            originals = self.loop_originals[key] = {}
+            for j, kind in enumerate(part["kinds"][1:], 1):
+                i, p, end = child.place(j)
+                require(kind == 2 and parent(part["data"], part["seq"], i, p) == 0
+                        and not (child.sample(j)["b"] & np.uint32(UPRIGHT)).any(),
+                        "a flat loop of pictures")
+                originals[j] = for_43(part["data"], i, p, end)
+            cameras = set()
+            for camera in tops(lib):
+                scene = lib.seq(*camera)
+                starts = {}
+                for clock, frame in wide_player.Timeline(lib).play(scene):
+                    for _, local, up, track, _, src in frame:
+                        if src is not part:
+                            continue
+                        require(up == 0 and scene["kinds"][track] == 1, "a loop on the scene")
+                        phase = starts.setdefault(track, np.full(scene["length"], -1, int))
+                        require(phase[clock] in (-1, local), "one phase per clock")
+                        phase[clock] = local
+                if not starts:
+                    continue
+                cameras.add(camera)
+                require(camera in exits, "an exit for each camera of the loop")
+                last, step, stop = exits[camera]
+                t = np.arange(scene["length"])
+                for track, phase in starts.items():
+                    first = int(np.flatnonzero(phase >= 0)[0])
+                    require(first <= last <= stop <= len(t)
+                            and (phase[first:] == (t[first:] - first) % child.length).all(), "a regular loop")
+                    copies = self.loop_copies.setdefault(camera, {})
+                    require(track not in copies, "one loop per mount")
+                    # Keep the fractional interpolation of scale and angle.
+                    # Sampling a cycle at every clock and writing it back
+                    # would round intermediate values to integers. Move an
+                    # invisible parent instead, leaving the keys untouched.
+                    offset = step * np.clip(t - last, 0, stop - last)
+                    require((abs(offset) < 32768).all(), "a loop within key range")
+                    at = np.unique(np.r_[0, t[last:stop + 1]])
+                    move = np.full(len(at), DEFAULT)
+                    move["b"] = HIDDEN
+                    move["x"] = offset[at]
+                    copies[track] = [(keys_at(at, move), -1)]
+                    for j in originals:
+                        source = read_track(part["data"], *child.place(j))
+                        art = source["s"]
+                        require(source["time"][0] == 0 and source["time"][-1] < child.length
+                                and not (art["b"] & np.uint32(HIDDEN | WIDE)).any()
+                                and (art["sx"] >= 0).all() and (art["sy"] >= 0).all()
+                                and (art["u"] > 0).all(), "a visible loop starting on zero")
+                        starts_at = np.arange(first, stop, child.length)
+                        when = (starts_at[:, None] + source["time"]).ravel()
+                        pictures = np.tile(art, len(starts_at))
+                        pictures["b"] |= np.uint32(HIDDEN | WIDE)
+                        if stop < len(t):
+                            end = np.searchsorted(when, stop)
+                            when = np.r_[when[:end], stop]
+                            pictures = pictures[:end + 1] if end < len(pictures) else np.r_[pictures, pictures[:1]]
+                            pictures["b"][-1] = HIDDEN
+                        if first:
+                            when = np.r_[0, when]
+                            pictures = np.r_[pictures[:1], pictures]
+                            pictures["b"][0] = HIDDEN
+                        copies[track].append((keys_at(when, pictures), 0))
+            require(cameras == exits.keys(), "the loop plays on all the listed cameras")
 
     def sequence(self, seq, recs, views, pushes, parked, stats):
         """New bytes for one sequence, or None. views: of its frames, where
@@ -1175,6 +1541,18 @@ class Baker(wide_player.Player):
             recs = np.concatenate(left)
         lids = {track: clocks for track in (np.unique(recs["track"]).tolist() if self.cutin else ())
                 if track not in parked and (clocks := lid(sq.sample(track), of(recs, track)))}
+        # A bank of whole actors can be attached many times in one shot
+        # (TWP 416). Copying all its limbs would exhaust the node pool on
+        # a split turn. Mask on the original track when no other edit is made.
+        actors = any(bank == 4 and None in group for (bank, _), group in self.case.offstage.items())
+        if key in self.case.offstage:
+            pictures = set(np.unique(recs["track"]).tolist())
+            for one, clocks in self.case.offstage[key].items():
+                group = pictures if one is None else {one}
+                require(group and group <= pictures and not group.intersection(parked)
+                        and 0 <= min(clocks) <= max(clocks) < sq.length, "offstage picture clocks")
+                for track in group:
+                    lids.setdefault(track, set()).update(clocks)
         shapes = defaultdict(list)
         for track in np.unique(recs["track"]).tolist() if self.cutin else ():
             for r, shape in lid_shapes(sq.sample(track), of(recs, track)):
@@ -1187,8 +1565,17 @@ class Baker(wide_player.Player):
         for track, lo, hi, asks in tracks[:c.bake_tracks(recs.ctypes.data, len(recs), tracks.ctypes.data)].tolist():
             how, mine = hows.get(track), recs[lo:hi]
             odd = odd_lines(sq.sample(track), mine) if self.case.trim and not how else {}
-            far = beyond(sq.sample(track), mine, how == WRAPS)
-            if (how == LEAVE and track not in away) or not (asks or far or track in away or how == STRETCH or isinstance(how, (Again, Aside, Ends, Links, Longer))):
+            far = beyond(sq.sample(track), mine, how if isinstance(how, WrapAt) else how == WRAPS)
+            if (how == LEAVE and track not in away) or not (asks or far or track in away or how == STRETCH or isinstance(how, (Again, Aside, Bands, Ends, Links, Longer, RepeatEnd))):
+                continue
+            if how == LEAVE and track in parked:
+                # The original layer already ends where it should. Keep its
+                # depth and length before the exit. Widening a second copy
+                # can make a beam run across its own launcher (TWP 862).
+                require(track not in lids and track not in own, "a parked original layer")
+                shift = aside(mine, lambda t: parked[track].get(t, (0, 0)))
+                keys, own[track] = sq.copy_at(track, shift, away[track])
+                added[track] = [] if keys is None else [(keys, -1)]
                 continue
             if how == STRETCH:
                 mine = mine.copy()
@@ -1197,7 +1584,7 @@ class Baker(wide_player.Player):
             if self.case.longer and (side["kind"][side["state"] == WANT] == RAYS).any():
                 added[track] = replace(track, longer(mine))
                 continue
-            if isinstance(how, (Again, Links)):
+            if isinstance(how, (Again, Links, RepeatEnd)):
                 added[track] = (self.again if isinstance(how, Again) else self.links)(sq, track, how)
                 continue
             if isinstance(how, Longer):
@@ -1218,6 +1605,11 @@ class Baker(wide_player.Player):
                 require(track not in own, "a picture copied twice")
                 own[track] = for_43(seq["data"], *sq.place(track))
                 if track in away and len(edits) == len(pic.tracks) == 1 and np.array_equal(pic.tracks[0][0], sq.copied(track, edits[0])):
+                    if actors and key in self.case.offstage and track in lids:
+                        marked = sq.masked(track, lids[track])
+                        if marked is not None:
+                            own[track], added[track] = marked, []
+                            continue
                     keys, rest = sq.copy_at(track, edits[0], away[track])
                     if keys is not None and len(rest) + len(write_track(keys)) < len(own[track]) + len(write_track(pic.tracks[0][0])):
                         own[track], pic.tracks = rest, [(keys, -1)]
@@ -1244,6 +1636,17 @@ class Baker(wide_player.Player):
         for track, rows in pushes.items() if cam else ():
             own[track] = self.pushed(sq, track, rows)
             stats["units pushed"] += 1
+        for (bank, index, track), slide in self.case.unit_slides.items():
+            if (bank, index) == key:
+                require(cam and track not in own, "a unit on its own camera track")
+                own[track] = self.pushed(sq, track, [], slide=slide)
+                stats["units pushed"] += 1
+        if key in self.loop_originals:
+            require(not own and not any(added.values()), "a loop with no other edits")
+            own = self.loop_originals[key]
+        if key in self.loop_copies:
+            require(not (added.keys() & self.loop_copies[key].keys()), "a mount used once")
+            added.update(self.loop_copies[key])
         if any(added.values()) or own:
             return write_sequence(seq["data"], seq, added, own)
 
@@ -1267,7 +1670,8 @@ class Baker(wide_player.Player):
         # What is listed by hand for a place the file has not would be lost without a word.
         met = {(*key, track) for key, seq in lib.seqs.items() if seq["data"] is d
                for track in np.unique(of(recs, seq["handle"], "handle")["track"]).tolist()}
-        require(self.case.tracks.keys() <= met and self.case.corner.keys() <= set(tops(lib)), "a case that no frame meets")
+        require(self.case.tracks.keys() <= met and
+                (self.case.corner.keys() | self.case.outgoing.keys()) <= set(tops(lib)), "a case that no frame meets")
         if self.rows:
             seen, ramps = self.seen_strips(lib, recs)
             require({row["name"] for row in self.rows} <= {row for row, _ in seen}, "a drawing that no frame shows")
@@ -1276,11 +1680,34 @@ class Baker(wide_player.Player):
             recs, views = self.asks(lib)
         self.most = FAR_MOST[bool(views)]
         pushes, parked, changed = self.pushes.get((name, n), {}), self.parked.get((name, n), {}), {}
-        for key in pushes:
+        motion = self.motion.get((name, n), {})
+        if name == "TRICMN" and n in TRI_GROUND_MOTION:
+            require(not motion, "separate TRI and weapon motion")
+            motion = {(2, j): TRI_GROUND_MOTION[n] for j in (0, 4)}
+        returning = self.returning.get((name, n), {})
+        triple_ground = (name, n) == ("TRICMN", 3)
+        if triple_ground:
+            require({(2, 0), (2, 4)} <= pushes.keys(), "both TRI ground cameras")
+        for bank, index in self.case.offstage:
+            lib.seq(bank, index)
+        for bank, index, _ in self.case.unit_slides:
+            lib.seq(bank, index)
+        if self.case.loops:
+            self.follow_loops(lib)
+        if self.case.loop_starts:
+            self.start_loops(lib)
+        for key in dict.fromkeys((*pushes, *motion, *returning)):
             lib.seq(*key)
         for key, seq in list(lib.seqs.items()):
             if seq["data"] is d:
-                new = self.sequence(seq, of(recs, seq["handle"], "handle"), views.get(key), pushes.get(key, {}), parked.get(key, {}), stats)
+                moves = pushes.get(key, {})
+                if key in returning:
+                    moves = reentry_pushes(Sequence(self.sc.c, seq), moves, returning[key])
+                if key in motion:
+                    moves = moving_ground_pushes(Sequence(self.sc.c, seq), moves, motion[key])
+                if triple_ground and key in ((2, 0), (2, 4)):
+                    moves = triple_ground_pushes(seq["kinds"], moves)
+                new = self.sequence(seq, of(recs, seq["handle"], "handle"), views.get(key), moves, parked.get(key, {}), stats)
                 if new:
                     changed[key] = new
         room = min(q for q in ROOMS[name] if q >= len(disc))

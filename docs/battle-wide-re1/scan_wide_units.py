@@ -4,8 +4,9 @@ where only 16:9 sees it.
 Offline. Every script is played as wide_player plays it, with the real
 unit files mounted: as the attacker the unit whose weapon the script is
 (BTL/SIWP.BIN and BTL/SIRB.BIN), as the target each of TARGETS. Each unit is
-drawn alone (shot_only), so a frame says where it shows. Played twice where
-the ending differs: the target lives, or is destroyed.
+drawn alone on its continuous path to estimate motion. When confirming a
+pop we draw the actual frame, including GS coordinate wrap. Played twice
+where the ending differs: the target lives, or is destroyed.
 
 A unit is listed when it appears or goes while it stands wholly outside the
 4:3 picture and inside the 16:9 one, and its own speed would still have it in
@@ -35,9 +36,11 @@ import time
 import numpy as np
 
 from bake_wide_pieces import Baker
-from script_assets import ARCHIVES, DISC, EDITION, ROOT, members, sp_numbers
+from script_assets import ARCHIVES, DISC, EDITION, ROOT, commands, members, resource, sp_numbers, tracks
 from wide_cases import push_at, push_table
 from wide_files import mounts
+from wide_stops import add_mounts, reviewed
+from wide_mount_holds import COMMON_HOLDS, held, with_holds
 from wide_player import BG, HALF169, TRIPLE, Library, Timeline, archive, instances, media, tops
 
 RAW = ROOT / f"work/analysis/wide-scan/units{'' if EDITION == 'sp' else '-' + EDITION}.pkl"
@@ -99,6 +102,7 @@ def start(owners, folder=None):
     B, OWNERS, TRB = Baker(folder or TMP.name), owners, archive("TRB")
     B.timeline = Units
     ONLY = ct.c_ulonglong.in_dll(B.sc.c, "shot_only")
+    B.sc.c.unit_footprint.argtypes = B.sc.c.shot_frame.argtypes
 
 
 def library(n, target=TARGETS[0], data=None):
@@ -142,11 +146,14 @@ def who(frame, r):
     return q[5]["bank"], q[3], q[4][:-1], frame[q[2]][5]["slots"][q[3]]
 
 
-def paint(frame, keep, height):
-    ONLY.value = sum(1 << i for i in keep) or 1 << 63
+def paint(frame, keep, height, *, footprint=False):
+    render = B.sc.c.unit_footprint if footprint else B.sc.c.shot_frame
     rgb = np.zeros((height, W, 3), np.float32)
-    B.sc.c.shot_frame(*instances(frame), 1.0, 1, HALF169, W, height, (ct.c_float * 3)(*BG), rgb.ctypes.data)
-    ONLY.value = 0
+    ONLY.value = sum(1 << i for i in keep) or 1 << 63
+    try:
+        render(*instances(frame), 1.0, 1, HALF169, W, height, (ct.c_float * 3)(*BG), rgb.ctypes.data)
+    finally:
+        ONLY.value = 0
     return np.clip(rgb, 0, 255)
 
 
@@ -164,7 +171,7 @@ def boxes(frame, cache, banks):
                 i = frame[i][2]
         what = tuple(frame[i][:4] for i in sorted(need)) + B.view()
         if what not in cache:
-            m = np.abs(paint(frame, mine, H) - BG) > 24
+            m = np.abs(paint(frame, mine, H, footprint=True) - BG) > 24
             m = m[..., 0] | m[..., 1] | m[..., 2]
             x, y = np.flatnonzero(m.any(0)), np.flatnonzero(m.any(1))
             cache[what] = (int(m[:, 20:140].sum()), int(m.sum()),
@@ -227,10 +234,23 @@ def walks(beside, end, before, name):
     at = []
     for frame in (beside, end, *before):
         r = next((r for r in units(frame) if who(frame, r) == name), None)
-        if r is None or at and (frame[r][0] != at[0][0] or abs(frame[r][1] - at[-1][1]) > 1):
+        if r is None:
             break
-        at.append((frame[r][0], frame[r][1], np.array(node(frame, r)[4:6])))
+        handle, clock = frame[r][:2]
+        # The actor can change pose immediately *after* entering, as in
+        # TWP 838. Do not bridge a change across the missing frame itself.
+        if at and handle != at[-1][0]:
+            if len(at) != 2 or min(clock, at[-1][1]) != 0:
+                break
+        elif at and abs(clock - at[-1][1]) > 1:
+            break
+        at.append((handle, clock, np.array(node(frame, r)[4:6])))
     steps = [a[2] - b[2] for a, b in zip(at, at[1:])]
+    if len(at) >= 3 and at[1][0] != at[2][0]:
+        # Require a fast, steady crossing, including at least one more
+        # step in the new pose. A stationary swap is still a candidate.
+        return (len(steps) >= 3 and abs(steps[0][0]) >= STRIDE
+                and all(np.abs(steps[0] - s).max() <= STRIDE / 2 for s in steps[1:3]))
     return any(np.abs(steps[0] - s).max() <= .5 * np.abs(s).max() + 8 for s in steps[1:])
 
 
@@ -385,7 +405,32 @@ def table(found, plays):
                         spans[target, how].append((*sorted((clock, end)), far))
         mine = lines()
         rows += [(*where, *q) for q in mine]
-    return sorted(rows)
+    return sorted(part for row in rows for part in stop_at_launch(row))
+
+
+def stop_at_launch(row):
+    """The actor scan follows TRB (banks 0/1). On returning to a TRI
+    camera the unit can instead be part of a weapon (bank 3). Continuing
+    to displace its mount moves the shot too, even after it reaches the
+    centre of the screen. Keep the entry pose, then ease back into place.
+    """
+    name, n, bank, scene, track, first, last, how, far = row
+    if name == "TRICMN" and bank == 2 and how == "all" and last == END - 1:
+        data = archive(name).read(n)
+        table = resource(data, 0, len(data)).table
+        i, pos, end = list(tracks(data, table[scene], table[scene + 1]))[track]
+        if i > 0 and data[pos + 1] in (128, 129):
+            detached, current = False, None
+            for clock, instructions in commands(data, i, pos, end):
+                for q in instructions:
+                    if q[0] == 3:
+                        detached = True
+                    if q[0] in (0, 1):
+                        current = q[2]
+                    if first < clock and detached and q[0] in (0, 1, 2) and current == 3:
+                        return [(*row[:6], clock - 1, how, far),
+                                (*row[:5], clock, clock + EASE - 1, "in", far)]
+    return [row]
 
 
 def stretch(spans, how, play):
@@ -444,6 +489,14 @@ def main():
     elif args.write or not args.twp:
         RAW.write_bytes(pickle.dumps((found, plays)))
     rows = [r for r in table(found, plays) if EDITION == "sp" or r[0] == "TWP"]
+    rows = add_mounts(rows, (r for n, stops in reviewed(EDITION).items() if not args.twp or n in jobs
+                             for r in stops))
+    rows = with_holds(rows, (r for (_, n), holds in held(EDITION).items() if not args.twp or n in jobs
+                             for r in holds))
+    if EDITION == "sp":
+        present = {r[1] for r in rows if r[0] == "TRICMN"}
+        chosen = (h for h in COMMON_HOLDS if not args.twp or h.file in present)
+        rows = with_holds(rows, chosen, "TRICMN")
     print(len({r[:2] for r in rows}), "files,", len(rows), "runs,", frames, "frames,", round(time.time() - began), "s")
     if args.twp and not args.write:
         for r in rows:

@@ -214,6 +214,20 @@ class Background:
                         for m in opaque for top in (1, 0)}
         caps = cap_layers(self.layers,
                           lambda m, top: m in opaque and self.covered[id(m), top])
+        # In city 131 an opaque wall masks the moving spectrum behind it.
+        # Its transparent top four lines defeat the normal outer-line test.
+        # For the 88-line extension the stretched clear rim must stay within
+        # the 24 lines between the two tops: 4 * (88 + n) <= 24 * n.
+        # Leave the sky's own band intact. Only the wall gets a second cap.
+        wall = {}
+        if slot == 131:
+            m = self.layers[9]
+            same((m.y, m.dy, m.h, m.ny, m.mask, self.layers[0].y),
+                 (-584, 0, 128, 4, 17, -560), "city wall")
+            same([self.line_clear(m, y) < 0.25 for y in range(18)],
+                 [False] * 4 + [True] * 14, "city wall rim")
+            wall[9, 1] = 18
+            caps.update(wall)
         self.capped = {(id(self.layers[i]), t) for i, t in caps}
         ends = [[self.layers[i].y if t else self.layers[i].y + self.layers[i].h * self.layers[i].ny
                  for i, t in caps if t == top] for top in (1, 0)]
@@ -227,7 +241,7 @@ class Background:
             depth = m.h * m.ny
             while d < depth and (wide_only(m) or self.line_clear(m, d if t else depth - 1 - d) < 0.25):
                 d += 1
-            self.band[id(m), t] = d
+            self.band[id(m), t] = wall.get((i, t), d)
 
     def edge_clear(self, m, top):
         return self.line_clear(m, 0 if top else m.h * m.ny - 1)

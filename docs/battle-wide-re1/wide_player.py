@@ -256,6 +256,25 @@ class Timeline:
             root.time += delta
             f += 1
         require(root.time >= top["length"], "a sequence that does not end")
+        self.finished = root
+
+    def outgoing(self, ticks):
+        """Advance live children while the camera stays at its last key.
+
+        Consume play() first. There are no new root commands in the wipe.
+        A run of this method consumes the remaining state of those parts.
+        """
+        root = self.finished
+        top = root.seq
+        last = (top["handle"], top["length"] - 1, -1 if top["cam"] else -2, 0, (), top)
+        for _ in range(ticks):
+            if not root.child:
+                return
+            frame = [last]
+            for track in top["live"]:
+                if track in root.child and self.tick_part(root.child[track], frame, 0, track, 0) == 2:
+                    del root.child[track]
+            yield last[1], frame
 
 
 archive = lru_cache(None)(Archive)
