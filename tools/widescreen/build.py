@@ -105,8 +105,15 @@ def graphics_layout(edition):
         "best": (0x308B00, 0x2F7430, 0x2F6778),
         "sp": (0x30EC30, 0x2FD040, 0x2FC388),
     }[edition]
+    # Spirit command panel: its slide distance, the two steps in, and its clip.
+    slide, clip = {
+        "original": (0x227BE0, 0x2275C8),
+        "best": (0x227FA0, 0x227988),
+        "sp": (0x22CB50, 0x22C538),
+    }[edition]
     defs = dict(
         BATTLE_DRAW=battle_draw, BATTLE_CULL=cull,
+        PANEL_SLIDE=slide, PANEL_CLIP=clip,
         HELP_STATE=help_state,
         MOVIE_PIXELS={"original": 0x59BF88, "best": 0x59C788, "sp": 0x624E88}[edition],
         COMPASS_VECTOR=compass_vector,
@@ -124,7 +131,14 @@ def graphics_layout(edition):
              help_call: ("help_submit", True), display: ("display_output", False)}
     hooks[battle_call] = ("battle_layer", True)
     hooks[cull - 0x118] = ("battle_row", False)
+    hooks.update({slide + 0x30: ("slide_width", True), clip: ("panel_clip", False),
+                  slide + 0x150: ("slide_dim", True), slide + 0x1C8: ("slide_dim", True)})
     checks = {
+        slide + 0x30: 0x8C480010, slide + 0x34: 0x24050280,  # lw t0,16(v0); li a1,640
+        **{slide + at: 0x90440038 for at in (0x150, 0x1C8)},  # lbu a0,56(v0)
+        **{slide + at + 4: 0x24840008 for at in (0x150, 0x1C8)},  # addiu a0,a0,8
+        clip: 0x2673F942, clip + 4: 0x2A610280,  # addiu s3,s3,-1726; slti at,s3,640
+        clip + 0x48: 0x2622FFFF, clip + 0x4C: 0x0002103C,  # addiu v0,s1,-1; dsll32 v0,v0,0
         cull - 0x118: 0x90E70016, cull - 0x114: 0x3144FFFF,
         battle_call: branch(battle_draw),
         cull: 0x8527021C, cull + 4: 0x0107382A,

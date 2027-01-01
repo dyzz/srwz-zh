@@ -232,6 +232,8 @@ projection_state: .space 16
 .include "aspect_text.inc"
 .endif
 .align 2
+.include "panel.S"
+
 .include "hud.S"
 
 .include "bezel.S"

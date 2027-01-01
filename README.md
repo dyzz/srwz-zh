@@ -102,7 +102,8 @@ python3 tools/build_release.py --config config/release/v<x.y.z>.json
 AL-E、丸子行者、yagamitmd、紫荆花火、八翼大天使小鹿、苏苏千层饼、
 Selkie诗依路、EVA高达、往常99、木扣螺丝、菠蘿达、qw3r4y、jegun、
 蒙古王者风行烈、帝王松哥、贴吧用户_aZMJb7Q、白鸟九十九、bgcnh、
-bili1040142989、内阁学士、hhbbghjjbbhhhg、大根1112、ReniMil、贴吧用户_a6bM8ty。
+bili1040142989、内阁学士、hhbbghjjbbhhhg、大根1112、ReniMil、贴吧用户_a6bM8ty、
+剑悠忘晨。
 
 审阅站（含历史昵称）：
 

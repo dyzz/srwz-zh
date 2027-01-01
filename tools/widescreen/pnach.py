@@ -54,6 +54,8 @@ def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
     budget = 4096 if hd else CODE_BYTES
     modes = {"PNACH": True, "BITMAP_BEZEL": bitmap, "HD_TEXTURE": hd}
     defs = dict(defs, PNACH_CODE_BYTES=budget) | {name: 1 for name, on in modes.items() if on}
+    hooks = {at: hook for at, hook in hooks.items()
+             if hook[0] != "slide_width" and not (hd and hook[0] in ("slide_dim", "panel_clip"))}
     writes = dict(writes)
     display = defs["DISPLAY_RETURN"] - 8
     with tempfile.TemporaryDirectory() as tmp:
@@ -114,6 +116,7 @@ def compile_program(edition, base, defs, hooks, writes, *, bitmap, hd):
     # Boot-only PNACH has no classic toggle. Keep the 4 KiB HD prefix intact.
     writes[defs["BATTLE_CULL"]] = 0x2407FDE0  # addiu a3,zero,-544
     writes[defs["BATTLE_CULL"] + 16] = 0x24070220
+    writes[defs["PANEL_SLIDE"] + 0x34] = 0x24050000 | sy["WIDE_FIELD"]  # li a1: how far the spirit panel slides
     writes[display + 4] = 0
     lines.append("// Heap reservation and graphics hook sites.")
     for addr, word in sorted(writes.items()):

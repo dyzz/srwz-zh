@@ -979,15 +979,17 @@ hud_register:
         bne     $t6,$t8,hud_xyz_test
         lhu     $t6,2($a1)
         lhu     $t5,0($a1)
-        andi    $t5,$t5,0x7ff          # retail packets also set reserved bit 11
-        andi    $t6,$t6,0x7ff
+        sll     $t5,$t5,21             # retail packets also set reserved bit 11
+        sra     $t5,$t5,21             # panel_clip: left of the 4:3 field is negative
+        sll     $t6,$t6,21
+        sra     $t6,$t6,21
         bnez    $t5,hud_clip
         sltiu   $t8,$t6,639
         beqz    $t8,hud_next            # full-screen clip also serves the world
 hud_clip:
         sll     $t8,$t5,1
         addu    $t8,$t8,$t5
-        srl     $t8,$t8,2
+        sra     $t8,$t8,2
         lw      $t5,24($sp)
         addiu   $t5,$t5,80
         addu    $t8,$t8,$t5
@@ -995,7 +997,7 @@ hud_clip:
         sll     $t8,$t6,1
         addu    $t8,$t8,$t6
         addiu   $t8,$t8,2               # transform inclusive right boundary
-        srl     $t8,$t8,2
+        sra     $t8,$t8,2
         addu    $t8,$t8,$t5
         b       hud_next
         sh      $t8,2($a1)

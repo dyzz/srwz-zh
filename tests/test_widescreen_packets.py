@@ -218,6 +218,13 @@ class PacketTests(unittest.TestCase):
                     self.assertEqual(struct.unpack_from("<4H", out, 16),
                                      (80 + left * 3 // 4, 80 + (right * 3 + 2) // 4, 0, 223))
 
+    def test_panel_scissor_reaches_the_wide_edges(self):
+        """Spirit panel: its clip goes past the 4:3 field on either side, in 11-bit fields."""
+        for left, right, out_left, out_right in ((-106, -106, 0, 1), (-106, 58, 0, 124), (-20, 120, 65, 170),
+                                                 (600, 745, 530, 639), (745, 745, 638, 639)):
+            packet = words(0x1000000000008001, 14, left & 0x7FF | (right & 0x7FF) << 16 | 223 << 48, 0x40)
+            self.assertEqual(struct.unpack_from("<4H", self.run_packet(packet), 16), (out_left, out_right, 0, 223))
+
     def test_three_way_cut_in_keeps_portrait_scale(self):
         top = quad(-320, -120, 640, 120, 0, 0x78000001400)
         shoulder = quad(-320, -120, 216, 72, 0x100000000000, 0x150000000780)
@@ -315,10 +322,7 @@ class PacketTests(unittest.TestCase):
             changed = bytearray(layer)
             changed[176] ^= 16  # bottom right U differs by one pixel
             local.append(bytes(changed))
-        defs, hooks, _ = pnach.graphics_layout("sp")
-        defs.update(CAPTION_QUAD=0x821C2C, SP_EFFECTS=1)
-        _, code, sy = pnach.compile_program("sp", BASE, defs, hooks, {}, bitmap=False, hd=False)
-        with unittest.mock.patch.dict(self.programs, {"disc": (code, sy)}):
+        with unittest.mock.patch.dict(self.programs, {"disc": self.disc_program()}):
             for layer in layers:
                 scaled = self.run_packet(layer, False, "disc")
                 self.assertNotEqual(scaled, layer)
@@ -327,6 +331,17 @@ class PacketTests(unittest.TestCase):
                 self.assertEqual(self.run_packet(layer, ed="sp"), scaled)
             for layer in local:
                 self.assertEqual(self.run_packet(layer, ed="disc"), self.run_packet(layer, False, "disc"))
+
+    def disc_program(self):
+        """The SP disc's program, its language hooks left out."""
+        defs = pnach.graphics_layout("sp")[0] | {"CAPTION_QUAD": 0x821C2C, "SP_EFFECTS": 1, "BITMAP_BEZEL": 1,
+                                                 "BUILTIN_BITMAP": 0x7A0010}
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / "lang_hook.S").write_text(".set noreorder\n.set noat\n.text\n")
+            (work / "aspect_text.inc").touch()
+            code, _, sy = pnach.assemble(work, defs, BASE)
+        return code, sy
 
     def test_dx_mattes_require_field_width(self):
         def strip(x, width, y, height, uv):
