@@ -9,13 +9,14 @@ from pathlib import Path
 
 try:
     from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS64, UC_MODE_LITTLE_ENDIAN
-    from unicorn.mips_const import (UC_MIPS_REG_A0, UC_MIPS_REG_A1, UC_MIPS_REG_A2,
+    from unicorn.mips_const import (UC_MIPS_REG_T0, UC_MIPS_REG_A0, UC_MIPS_REG_A1, UC_MIPS_REG_A2,
                                     UC_MIPS_REG_PC, UC_MIPS_REG_T9,
                                     UC_MIPS_REG_RA, UC_MIPS_REG_SP, UC_MIPS_REG_V0, UC_MIPS_REG_V1)
 except ImportError:
     raise unittest.SkipTest("optional Unicorn MIPS64 runtime not installed")
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/widescreen"))
+import build
 import pnach
 
 BASE = 0x780000
@@ -335,13 +336,112 @@ class PacketTests(unittest.TestCase):
     def disc_program(self):
         """The SP disc's program, its language hooks left out."""
         defs = pnach.graphics_layout("sp")[0] | {"CAPTION_QUAD": 0x821C2C, "SP_EFFECTS": 1, "BITMAP_BEZEL": 1,
-                                                 "BUILTIN_BITMAP": 0x7A0010}
+                                                 "BUILTIN_BITMAP": 0x7A0010,
+                                                 "ARCHIVE_READ": 0x13A1F0, "EFFECT_LOADING": 0x62AA80}
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
             (work / "lang_hook.S").write_text(".set noreorder\n.set noat\n.text\n")
             (work / "aspect_text.inc").touch()
-            code, _, sy = pnach.assemble(work, defs, BASE)
+            (work / "gallery.inc").write_text(
+                "gallery_chunks: .word 240,0x1000,0x200,0x900, 268,0x2468ac0,0xc0000,0x140000, 0\n")
+            code, hud, sy = build.assemble(work, defs, BASE, hud=BASE + 0x8000)
+            code = code.ljust(0x8000, b"\0") + hud
         return code, sy
+
+    def gallery_vm(self, effect=0, state=1, wide=1):
+        """The SP program with one effect of the pool active, at its last slot: the scan reaches the whole pool."""
+        code, sy = self.disc_program()
+        vm = Uc(UC_ARCH_MIPS, UC_MODE_MIPS64 | UC_MODE_LITTLE_ENDIAN)
+        vm.mem_map(0, 0x900000)
+        vm.mem_write(BASE, code)
+        vm.mem_write(sy["wide_enabled"], struct.pack("<I", wide))
+        slot = 0x629BB0 + 39 * 80
+        vm.mem_write(slot, struct.pack("<I", 1))
+        vm.mem_write(slot + 44, struct.pack("<H", effect))
+        vm.mem_write(slot + 60, bytes([state]))
+        vm.reg_write(UC_MIPS_REG_SP, 0x800000)
+        return vm, sy
+
+    def test_gallery_reads_the_wide_chunk(self):
+        for loading, wide, alloc, read in [(268, 1, 0x140000, (0x2468AC0, 0xC0000)), (240, 1, 0x900, (0x1000, 0x200)),
+                                         (268, 0, 111, (222, 333)), (241, 1, 111, (222, 333)), (0, 1, 111, (222, 333))]:
+            with self.subTest(effect=loading, wide=wide):
+                vm, sy = self.gallery_vm(wide=wide)
+                vm.mem_write(0x62AA80, struct.pack("<I", loading))
+                for start, end, registers, expected in [
+                        ("gallery_alloc", 0x1003D0, (UC_MIPS_REG_A0,), (alloc,)),
+                        ("gallery_read", 0x13A1F0, (UC_MIPS_REG_A1, UC_MIPS_REG_A2), read)]:
+                    for register, value in zip(registers, (111,) if len(registers) == 1 else (222, 333)):
+                        vm.reg_write(register, value)
+                    others = [r for r in (*range(UC_MIPS_REG_A0, UC_MIPS_REG_A0 + 4), *range(UC_MIPS_REG_T0, UC_MIPS_REG_T0 + 8))
+                              if r not in registers]
+                    for register in others:  # arguments of the call go on in $t0
+                        vm.reg_write(register, 0x1000 + register)
+                    vm.reg_write(UC_MIPS_REG_RA, DATA)
+                    vm.emu_start(sy[start], end, count=200)
+                    self.assertEqual(vm.reg_read(UC_MIPS_REG_PC), end)
+                    self.assertEqual(vm.reg_read(UC_MIPS_REG_RA), DATA)
+                    self.assertEqual(tuple(map(vm.reg_read, registers)), expected)
+                    self.assertEqual([vm.reg_read(r) for r in others], [0x1000 + r for r in others])
+
+    def test_gallery_field(self):
+        picture = quad(-430, -112, 860, 224, 0, 0x8000)
+        for effect, state, playing in [(268, 1, 1), (240, 1, 1), (268, 2, 0), (239, 1, 0), (0, 1, 0)]:
+            with self.subTest(effect=effect, state=state):
+                vm, sy = self.gallery_vm(effect, state)
+                vm.reg_write(UC_MIPS_REG_RA, DATA)
+                vm.emu_start(sy["gallery_field"], DATA, count=20000)
+                self.assertEqual(vm.reg_read(UC_MIPS_REG_PC), DATA)
+                for name in ("gallery_playing", "map_drawn"):
+                    self.assertEqual(struct.unpack("<I", vm.mem_read(sy[name], 4))[0], playing)
+        vm, sy = self.gallery_vm(268)
+        vm.mem_write(sy["gallery_playing"], struct.pack("<I", 1))
+        matte = words(0x3023400000008001, 0x441, 0, 128 << 32, 0x790000006C00, 0, 0x870000009400, 0)
+        scene = picture + matte + picture
+        vm.mem_write(DATA, scene)
+        for register, value in ((UC_MIPS_REG_RA, 1), (UC_MIPS_REG_A1, DATA), (UC_MIPS_REG_A0, DATA + len(scene)),
+                                (UC_MIPS_REG_V0, 0), (UC_MIPS_REG_V1, 0)):
+            vm.reg_write(register, value)
+        vm.emu_start(sy["hud_tag"], sy["hud_finish"], count=30000)
+        out = bytes(vm.mem_read(DATA, len(scene)))
+        for at in (0, len(picture + matte)):
+            for corner in range(at + 48, at + 240, 48):
+                (x, y), (x0, y0) = (struct.unpack_from("<H2xH", data, corner) for data in (out, scene))
+                self.assertAlmostEqual(x - 0x8000, (x0 - 0x8000) * .75, delta=1)
+                self.assertEqual(y, y0)
+        self.assertEqual(out[len(picture):len(picture + matte)], matte)  # a fill of the whole field
+
+    def test_picture_left_on_screen_keeps_its_sides(self):
+        def matte(color, alpha=128):
+            return words(0x3023400000008001, 0x441, color | color << 32, color | alpha << 32,
+                         0x790000006C00, 0, 0x870000009400, 0)
+        picture = quad(-430, -112, 860, 224, 0, 0x8000)
+        white, black = matte(0xF8), matte(0)
+        # last field (0 side panels, 1 none, 2 flash or effect), map, packets -> map, last field, white stays wide
+        for before, field, packets, *expected in [
+                (1, 1, white, 1, 2, 1), (1, 1, matte(0x40, 64), 1, 1, None), (1, 1, black, 1, 1, None),
+                (1, 0, white, 1, 2, 1), (0, 0, white, 0, 0, 0),        # the map goes away behind the flash; a menu's flash
+                (2, 0, b"", 1, 2, None), (1, 0, b"", 1, 1, None), (0, 0, b"", 0, 0, None),
+                (2, 0, picture, 1, 1, None), (1, 0, picture, 0, 0, None), (1, 0, black, 0, 0, None)]:
+            with self.subTest(before=before, field=field, packets=len(packets), expected=expected):
+                vm, sy = self.gallery_vm()
+                vm.mem_write(sy["field_wide"], struct.pack("<I", before))
+                vm.mem_write(sy["map_drawn"], struct.pack("<I", field))
+                vm.mem_write(DATA, packets)
+                sp = 0x7F0000
+                vm.mem_write(sp, struct.pack("<2Q8I", DATA, DATA + len(packets), 0, 128, 0, 0, 0, 0, 0, 0))
+                for register, value in ((UC_MIPS_REG_SP, sp), (UC_MIPS_REG_RA, field), (UC_MIPS_REG_A1, DATA),
+                                        (UC_MIPS_REG_A0, DATA + len(packets)), (UC_MIPS_REG_V0, 0), (UC_MIPS_REG_V1, 0)):
+                    vm.reg_write(register, value)
+                end = next(a for a in range(sy["hud_finish_state"], sy["hud_fixed"], 4)
+                           if struct.unpack("<I", vm.mem_read(a, 4))[0] >> 16 == 0x1BE0)  # blez $ra: the panels or not
+                vm.emu_start(sy["hud_tag"], end, count=30000)
+                self.assertIn(end - vm.reg_read(UC_MIPS_REG_PC), (0, 4))  # Unicorn may not count the last store
+                state = [struct.unpack("<I", vm.mem_read(sy[name], 4))[0] for name in ("map_drawn", "field_wide")]
+                self.assertEqual(state, expected[:2])
+                self.assertEqual(vm.reg_read(UC_MIPS_REG_RA), expected[0])
+                if expected[2] is not None:
+                    self.assertEqual(bytes(vm.mem_read(DATA, len(packets))) == packets, bool(expected[2]))
 
     def test_dx_mattes_require_field_width(self):
         def strip(x, width, y, height, uv):

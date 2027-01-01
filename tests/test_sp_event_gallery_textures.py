@@ -111,6 +111,17 @@ class NativeCaptionTests(unittest.TestCase):
         self.assertIn("caption_backup:", native.FEEDBACK.read_text())
         self.assertNotIn("gallery_draw_caption", (ROOT / "tools/special_disc/event_gallery/runtime.S").read_text())
 
+    def test_field_word_must_be_the_one_the_game_returns(self):
+        from event_subtitles import native
+        # FRAME_INFO of each executable: lui v0 / jr ra / addiu v0
+        for edition, high, low in (("original", 0x40, 0xD320), ("best", 0x40, 0xDAA0), ("sp", 0x45, 0x7CF0)):
+            code = struct.pack("<3I", 0x3C020000 | high, 0x03E00008, 0x24420000 | low)
+            profile = dict(native.feedback_profile(edition))
+            native.check_frame_parity(code, profile)
+            profile["frame_parity"] += 16
+            with self.assertRaises(ValueError):
+                native.check_frame_parity(code, profile)
+
     def test_all_three_executables_link_their_own_native_text_and_preserve_the_timeline(self):
         import shutil
         from event_subtitles import apply, native
@@ -136,9 +147,10 @@ class NativeCaptionTests(unittest.TestCase):
                     effect, start, end, x, address = struct.unpack_from("<3HhI", code, offset)
                     self.assertEqual((effect, start, end), (cue["effect"], cue["start_frame"], cue["end_frame"]))
                     text = cue["chinese_draft"]
-                    self.assertEqual(x, -10 * len(text))
+                    self.assertEqual(x, -(native.caption.width(text, edition) // 2))
                     pos = address - page
-                    self.assertEqual(code[pos:pos + 6], bytes([50, 20, 51, 11, 52, 20]))
+                    w, h = native.caption.CELL[edition]
+                    self.assertEqual(code[pos:pos + 6], bytes([50, w, 51, h, 52, w]))
                     glyphs = code[pos + 6:pos + 6 + 2 * len(text)]
                     self.assertEqual(code[pos + 6 + len(glyphs):pos + 8 + len(glyphs)], bytes(2))
                     if effect in (267, 269) and "On!" in text:

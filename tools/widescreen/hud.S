@@ -70,6 +70,9 @@ right_menu:
         .align 3                       # both words share one adjusted high half
 menu_start: .word 0
 menu_size: .word 0
+.ifdef EFFECT_LOADING
+field_wide: .word 0                     # last submitted field: 0 side panels, 1 none, 2 flash or effect
+.endif
 # The SELECT help layer is a second pass that rebuilds the UI chain after the
 # field's main submission (state 2). Center it like the page beneath it. State 1
 # redraws a captured full-screen frame, which is already composited.
@@ -117,11 +120,18 @@ hud_field:
         sw      $zero,32($sp)           # DX split portrait active
         sw      $zero,28($sp)             # quick battle: 1 = backdrop, 2 = weapon bar
         sw      $zero,16($sp)           # textured scene geometry seen
+.ifdef EFFECT_LOADING
+        sw      $zero,40($sp)           # opaque colored fill over the whole field
+.endif
         li      $t0,128
         sw      $t0,20($sp)             # native full-screen fade multiplier
         sd      $ra,0($sp)
         jal     HUD_SUBMIT
         sd      $a0,8($sp)
+.ifdef EFFECT_LOADING
+        jal     gallery_field
+        nop
+.endif
         li      $v1,HUD_CHAIN
         lw      $v0,8($v1)               # first DMA tag
         lw      $v1,0($v1)               # one past last REF
@@ -309,6 +319,14 @@ hud_mask_clear:
         beql    $t5,$t6,hud_tag
         addiu   $a1,$a1,480
 hud_test_scene:
+.ifdef EFFECT_LOADING
+        lw      $t5,gallery_playing
+        beqz    $t5,hud_event_tiles
+        nop
+        j       gallery_quad
+        nop
+hud_event_tiles:
+.endif
         # Impulse launch (273) parks the portrait outside the native viewport.
         # Its black destination-alpha mask uses a 38x40 tile. Clip the mask
         # before centering so the artwork behind it cannot leak into the gutter.
@@ -850,7 +868,22 @@ hud_check_matte:
         li      $t8,3
         bnez    $ra,hud_full_field
         ld      $t5,0($a1)
+.ifdef EFFECT_LOADING                   # the HD patch has no room for this
+        beqz    $t5,hud_black_matte
+        lui     $t7,%hi(field_wide)
+        # A map-script flash: once it is opaque the map is no longer drawn,
+        # and the last field may stay up while the next scene loads.
+        lw      $t7,%lo(field_wide)($t7)
+        beqz    $t7,hud_after_matte
+        nop
+        li      $ra,1
+        lui     $t7,%hi(map_drawn)
+        b       hud_full_field
+        sw      $ra,%lo(map_drawn)($t7)
+hud_black_matte:
+.else
         bnez    $t5,hud_after_matte
+.endif
         lwu     $t5,8($a1)
         bnez    $t5,hud_after_matte
         lhu     $t5,32($a1)
@@ -865,6 +898,15 @@ hud_store_matte:
         b       hud_after_matte
         sw      $t6,20($sp)
 hud_full_field:
+.ifdef EFFECT_LOADING
+        beqz    $t5,hud_full_corners
+        lw      $t7,12($a1)
+        xori    $t7,$t7,128
+        li      $t5,1
+        beqzl   $t7,hud_full_corners
+        sw      $t5,40($sp)
+hud_full_corners:
+.endif
         addiu   $t7,$a1,32
         beq     $a3,$t8,hud_matte_bottom   # packed two-corner sprite
         li      $t8,0x8700
@@ -1043,6 +1085,34 @@ hud_next:
         b       hud_tag
         and     $a1,$a1,$t6
 hud_finish:
+.ifdef EFFECT_LOADING
+        lui     $t3,%hi(field_wide)
+        lw      $t1,%lo(field_wide)($t3)
+        slt     $t0,$zero,$ra
+        bnez    $t0,hud_finish_state
+        lw      $t2,16($sp)
+        beqz    $t1,hud_finish_state
+        lw      $t4,20($sp)
+        xori    $t4,$t4,128
+        or      $t2,$t2,$t4
+        # A field that draws nothing leaves the last picture on screen while the
+        # next scene loads: keep its sides as well. Behind a flash or an effect
+        # (2) the first field that draws does not clear it either.
+        beqzl   $t2,hud_finish_hold
+        move    $t0,$t1
+        addiu   $t0,$t1,-1
+        beqz    $t0,hud_finish_state
+hud_finish_hold:
+        lui     $t1,%hi(map_drawn)
+        li      $ra,1
+        sw      $ra,%lo(map_drawn)($t1)
+hud_finish_state:
+        lw      $t1,40($sp)
+        lw      $t2,gallery_playing
+        or      $t1,$t1,$t2
+        addu    $t0,$t0,$t1
+        sw      $t0,%lo(field_wide)($t3)
+.endif
         blez    $ra,hud_fixed
         ld      $a0,8($sp)
         lui     $t3,%hi(bezel_age)

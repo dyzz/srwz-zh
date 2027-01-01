@@ -3,9 +3,11 @@
 import hashlib
 import json
 from pathlib import Path
+import struct
 import subprocess
 import tempfile
 
+from . import caption
 from srwz.tim2 import parse_tim2
 from srwz.text import load_text_table, original_fullwidth_ascii_overrides
 
@@ -49,6 +51,14 @@ def hooks(edition):
         yield pc, 0x0C000000 | old >> 2, 0x0C000000 | (base + offset) >> 2
 
 
+def check_frame_parity(function, profile):
+    """FRAME_INFO returns the address of the field word; the backup must read the same one."""
+    lui, jr, addiu = struct.unpack("<3I", function)
+    low = (addiu & 0xFFFF ^ 0x8000) - 0x8000
+    if (lui >> 16, jr, addiu >> 16) != (0x3C02, 0x03E00008, 0x2442) or (lui << 16 & 0xFFFFFFFF) + low != profile["frame_parity"]:
+        raise ValueError("frame_parity is not the word FRAME_INFO returns")
+
+
 def check_feedback_space(records):
     end = 0x2FC0
     for idx, divisor in ((2, 512), (3, 256)):
@@ -59,7 +69,7 @@ def check_feedback_space(records):
         raise ValueError("effect 257 overlaps the clean field buffers")
 
 
-def encode_lines(root, captions):
+def encode_lines(root, captions, edition):
     ledger = json.loads((root / LEDGER).read_text())
     codes = {r["character"]: int(r["code"], 16) for r in ledger["primary_assignments"]}
     table = load_text_table(root / "vendor/upstream-python/project/tbl_all.json")
@@ -74,9 +84,8 @@ def encode_lines(root, captions):
         ends[effect] = end
         if not 1 <= len(text) <= 24 or any(c not in codes for c in text):
             raise ValueError(f"invalid event subtitle text: {text}")
-        data = (bytes([50, 20, 51, 11, 52, 20])
-                + b"".join(codes[c].to_bytes(2, "big") for c in text) + bytes(2))
-        rows.extend([f".short {effect},{start},{end},{-10 * len(text)}", f".word line_{n}"])
+        data, x = caption.line(text, codes, edition)
+        rows.extend([f".short {effect},{start},{end},{x}", f".word line_{n}"])
         strings.append(f"line_{n}: .byte " + ",".join(map(str, data)))
     if not rows:
         raise ValueError("empty event subtitle timeline")
@@ -88,7 +97,7 @@ def compile_lines(root, edition, captions):
     defs = dict(ORIGINAL=original, POOL=pool, STYLE=style, PRINT=draw)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
-        (path / "cues.inc").write_text(encode_lines(root, captions))
+        (path / "cues.inc").write_text(encode_lines(root, captions, edition))
         flags = [arg for k, v in defs.items() for arg in ("--defsym", f"{k}={v:#x}")]
         for tool, *args in [
             ("as", "-EL", "-march=r5900", "-mgp64", "-mabi=eabi", *flags, "-o", "native.o", str(SOURCE.resolve())),

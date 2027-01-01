@@ -259,7 +259,7 @@ def apply_event_gallery(elf: bytes, aid: bytes, veff: bytes, *, config: dict | N
         "proposal": {"path": str(proposal.relative_to(ROOT)), "sha256": sha(proposal.read_bytes())},
         "source_files": {str(p.relative_to(ROOT)): sha(p.read_bytes())
                          for p in sorted(Path(__file__).parent.glob("*.py")) + sorted((Path(__file__).parent / "assets").glob("*.bin"))
-                         + [Path(native.__file__), native.SOURCE, native.FEEDBACK, Path(__file__).with_name("runtime.S"), Path(__file__).parent / "assets/manifest.json"]},
+                         + [Path(native.__file__), native.SOURCE, native.FEEDBACK, Path(native.caption.__file__), native.caption.METRICS, Path(__file__).with_name("runtime.S"), Path(__file__).parent / "assets/manifest.json"]},
         "input_elf_sha256": sha(base_elf), "elf_sha256": sha(elf_out),
         "input_aid_sha256": sha(aid), "input_veff_sha256": sha(veff),
         "scene_count": len(config["entries"]), "caption_count": len(config["subtitles"]),

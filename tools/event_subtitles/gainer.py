@@ -5,10 +5,13 @@ import json
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from event_subtitles import caption  # noqa: E402
+
 BASE = 0x793000
 CUES = ROOT / "config/event-subtitles/best-gainer.tsv"
 # One 16-byte PS2 ADPCM block decodes to 28 samples, at 24000 Hz (verified against the Best SPU2 mix).
@@ -49,13 +52,9 @@ def timeline(region=""):
             or not 1 <= len(text) <= 24
         ):
             raise ValueError(line)
-        data = (
-            bytes([0x32, 20, 0x33, 11, 0x34, 20])
-            + b"".join(codes[c].to_bytes(2, "big") for c in text)
-            + bytes(2)
-        )
+        data, x = caption.line(text, codes, "best")
         strings.append(f"{region}s{i}: .byte " + ",".join(map(str, data)))
-        group.append((frame, -10 * len(text), i))
+        group.append((frame, x, i))
     rows = []
     for clip, group in groups.items():
         end = round(LENGTHS[clip] * 28 / (16 * 24000) * 60000 / 1001)

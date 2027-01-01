@@ -77,6 +77,8 @@ def apply_event_subtitles(edition: str, elf: bytes, veff: bytes, *, workdir: Pat
     base = profile["elf_file_base"]
     out = bytearray(elf)
     original_elf = bytes(elf)
+    at = profile["frame_info"] - base
+    native.check_frame_parity(original_elf[at:at + 12], profile)
     count = profile["archive_offset_count"]
     offsets = struct.unpack_from(f"<{count}I", out, profile["offset_table"])
     if offsets[0] != 0 or offsets[-1] != len(veff) or not all(a < b for a, b in zip(offsets, offsets[1:])):
@@ -121,7 +123,8 @@ def apply_event_subtitles(edition: str, elf: bytes, veff: bytes, *, workdir: Pat
                             MAIN_CAPTIONS: sha((root / MAIN_CAPTIONS).read_bytes())},
         "native_text": proof,
         "source_files": {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in
-                         (Path(__file__), Path(native.__file__), native.SOURCE, native.FEEDBACK)},
+                         (Path(__file__), Path(native.__file__), native.SOURCE, native.FEEDBACK,
+                          Path(native.caption.__file__), native.caption.METRICS)},
         "input_elf_sha256": sha(original_elf), "elf_sha256": sha(elf_out),
         "input_veff_sha256": sha(veff), "veff_sha256": sha(veff_out),
         "caption_count": len(captions), "effects": sorted({c["effect"] for c in captions}),

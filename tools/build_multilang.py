@@ -189,6 +189,7 @@ def assembly_inputs(edition: str) -> dict:
             proofs[str(path.relative_to(ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
     if edition == 'best':
         for path in [ROOT / 'tools/event_subtitles/gainer.py', ROOT / 'tools/event_subtitles/gainer.S',
+                     ROOT / 'tools/event_subtitles/caption.py', ROOT / 'shared/text-layout/proportional-metrics.mjs',
                      *sorted((ROOT / 'config/event-subtitles').glob('best-gainer*.tsv')),
                      ROOT / 'config/encoding/zh-release-font-assignments.json',
                      ROOT / 'config/zh-hant/encoding/zh-release-font-assignments.json']:

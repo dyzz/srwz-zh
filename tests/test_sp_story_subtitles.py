@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock
 
-from tools.event_subtitles import sp_story as story
+from tools.event_subtitles import caption, sp_story as story
 from tools.zh_hant.assemble_dual import Elf
 from srwz.multilang_release import verify_sp_story
 
@@ -40,11 +40,11 @@ class StorySubtitleTests(unittest.TestCase):
                              (int(row["effect"]), int(row["start"]), int(row["end"]), 0))
             for i, (region, book) in enumerate((("zh", sc), ("tw", tc), ("hk", tc))):
                 ptr, x = struct.unpack_from("<Ii", code, pos + 8 + 8 * i)
-                expected = (bytes([50, 20, 51, 11, 52, 20])
+                expected = (bytes([50, 25, 51, 12, 52, 25])
                             + b"".join(book[c].to_bytes(2, "big") for c in row[region]) + bytes(2))
                 offset = ptr - story.BASE
                 self.assertEqual(code[offset:offset + len(expected)], expected)
-                self.assertEqual(x, -10 * len(row[region]))
+                self.assertEqual(x, -(caption.width(row[region], "sp") // 2))
             pos += 32
         self.assertEqual(code[pos:pos + 4], bytes(4))
         elf = Mock(spec=Elf)

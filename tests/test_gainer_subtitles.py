@@ -5,7 +5,7 @@ import shutil
 import struct
 import unittest
 
-from tools.event_subtitles import gainer
+from tools.event_subtitles import caption, gainer
 
 
 class GainerSubtitleTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class GainerSubtitleTests(unittest.TestCase):
                 self.assertEqual(previous, round(int(ms) * 60 / 1001))
                 stop, x, ptr = struct.unpack_from("<HhI", data, offset)
                 self.assertGreater(stop, previous)
-                self.assertEqual(x, -10 * len(text))
+                self.assertEqual(x, -(caption.width(text, "best") // 2))
                 pos = ptr - gainer.BASE + 6
                 self.assertEqual(
                     "".join(

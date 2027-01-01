@@ -237,3 +237,6 @@ projection_state: .space 16
 .include "hud.S"
 
 .include "bezel.S"
+.ifdef EFFECT_LOADING
+.include "gallery.S"
+.endif

@@ -7,12 +7,14 @@ import struct
 import subprocess
 import tempfile
 
+from . import caption
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().with_name("runtime.S")
 CUES = ROOT / "config/event-subtitles/sp-story.tsv"
 SC = ROOT / "config/encoding/zh-release-font-assignments.json"
 TC = ROOT / "config/zh-hant/encoding/zh-release-font-assignments.json"
-INPUTS = (SOURCE, Path(__file__).resolve(), CUES, SC, TC)
+INPUTS = (SOURCE, Path(__file__).resolve(), CUES, SC, TC, Path(caption.__file__).resolve(), caption.METRICS)
 # Between gallery_save_roster's last byte (0x8bea2f) and the menu's language
 # imports. The widescreen builder replaces the language segment and rebinds
 # the first import to its own language selector.
@@ -47,10 +49,9 @@ def timeline(path=CUES):
                 text = row[region]
                 if not 1 <= len(text) <= 24 or any(c not in codes for c in text):
                     raise ValueError(f"invalid {region} subtitle at {voice}: {text}")
-                data = (bytes([0x32, 20, 0x33, 11, 0x34, 20])
-                        + b"".join(codes[c].to_bytes(2, "big") for c in text) + bytes(2))
+                data, x = caption.line(text, codes, "sp")
                 label = strings.setdefault(data, f"{region}_{i}")
-                records.append(f".word {label},{-10 * len(text)}")
+                records.append(f".word {label},{x}")
     records.append(".word 0")
     records.extend(f"{label}: .byte " + ",".join(map(str, data)) for data, label in strings.items())
     return "\n".join(records) + "\n"

@@ -15,6 +15,7 @@ sys.path.insert(0, str(TOOLS))
 from build_builtin_cheats import MENU_BASE, symbols  # noqa: E402
 from special_disc.vocal_bgm.build_image import make_header_room  # noqa: E402
 from special_disc.iso_relocation import append_members, verify_relocation  # noqa: E402
+from widescreen.gallery_data import wide_archive  # noqa: E402
 from widescreen.disc import HEAPS, LanguagePatch, check_clear, heap_words  # noqa: E402
 from zh_hant import assemble_dual as dual  # noqa: E402
 from zh_hant.editions import EDITIONS, edition_inc  # noqa: E402
@@ -32,6 +33,14 @@ LAYOUT = {
     ),
     "best": (0x14489C, 0x140030, 0x525740, 0x594A20, 0x10CB50, (0x78DC00, 0x790000)),
     "sp": (0x145BCC, 0x140AE0, 0x5A41F0, 0x61BD10, 0x10CAE0, None),
+}
+
+# Full-screen effects: the calls that allocate the decoded chunk and read the packed one, the reader,
+# the number of the effect being loaded, and the table of chunk offsets in EFF/VEFF2DX.BIN.
+EFFECTS = {
+    "original": (0x1A96F8, 0x1A9748, 0x1397D0, 0x5A0680, 0x419134),
+    "best": (0x1A9AB8, 0x1A9B08, 0x1397D0, 0x5A0E80, 0x4198B4),
+    "sp": (0x1AD488, 0x1AD4D8, 0x13A1F0, 0x62AA80, 0x4748B4),
 }
 
 
@@ -78,6 +87,26 @@ def caption_layout(elf, edition):
             raise ValueError("unexpected event caption geometry")
         return {"CAPTION_QUAD": address}
     return {}
+
+
+def language_copies(disc, patches, member, added, sources):
+    """`member` and the copies that the languages have instead, each with `added` behind it, in one file;
+    and for the old sector of each copy its (first sector, sectors) in that file."""
+    key, lba, _ = disc.vmap()[member]
+    size, out, places = disc.m[member].size, bytearray(), {}
+    if lba != disc.m[member].extent_lba:
+        raise ValueError("the sector table does not match the directory")
+    with disc.path.open("rb") as stream:
+        for at in dict.fromkeys([lba, *(row[1] for patch in patches if (row := patch.row(key)))]):
+            stream.seek(at * 2048)
+            copy = stream.read(size)
+            if any(source not in copy for source in sources):
+                raise ValueError(f"a language has its own pictures in {member}")
+            out += bytes(-len(out) % 2048)
+            begin = len(out)
+            out += copy + added
+            places[at] = begin // 2048, -(-(size + len(added)) // 2048)
+    return bytes(out), places
 
 
 def graphics_layout(edition):
@@ -209,17 +238,31 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     # changes its ELF CRC. Keep the versioned descriptor at the heap boundary.
     descriptor_tag = b"SRWZAR01"
     descriptor_size = len(descriptor_tag) + 8
-    # SP has no room for the full HUD routine in its language segment.
+    # SP has no room for the full HUD routine in its language segment, the others none for gallery.S.
     # The music installer (vocal_bgm/build_image.py) derives the heap from the program's
     # size: keep this the smallest whole number of 4096-byte units that holds it.
-    hud_budget = 4096 if edition == "sp" else 0
+    hud_budget = 4096
     segment_size = descriptor_size + len(pixels) + hud_budget
     segment_base, heap_writes = reserve(elf, edition, segment_size)
     pixel_base = segment_base + descriptor_size
     defs.update(BITMAP_BEZEL=1, BUILTIN_BITMAP=pixel_base)
-    if hud_budget:
+    if edition == "sp":
         defs["EXTERNAL_HUD"] = 1
         defs["SP_EFFECTS"] = 1  # effects 260 and 302; the full HD pnach slot has no room
+    # The 16:9 pictures of the stage events follow the archive's own chunks.
+    alloc, read, reader, loading, table = EFFECTS[edition]
+    defs.update(ARCHIVE_READ=reader, EFFECT_LOADING=loading)
+    graphics_hooks.update({alloc: ("gallery_alloc", True), read: ("gallery_read", True)})
+    checks.update({alloc: branch(0x1003D0), read: branch(reader)})
+    member = "EFF/VEFF2DX.BIN"
+    archive = disc.read(member)
+    offsets = struct.unpack("<301I", elf.get(table, 301 * 4))
+    if offsets[300] != len(archive) and edition != "sp":
+        raise ValueError("unexpected effect table")
+    added, chunks = wide_archive(archive, offsets)
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "gallery.inc").write_text("gallery_chunks:\n" + "".join(
+        "        .word   " + ",".join(map(str, row)) + "\n" for row in chunks) + "        .word   0\n")
     compass_vector = defs["COMPASS_VECTOR"]
     if elf.get(compass_vector, 12) != struct.pack("<3f", 2.6, -88.55, -129):
         raise ValueError("unexpected compass origin")
@@ -296,7 +339,7 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     (work / "aspect_text.inc").write_text("\n".join(lines) + "\n")
 
     payload, hud, sy = assemble(work, defs, start, includes=(lang_build, TOOLS / "zh_hant"), entry="lang_hook",
-                                hud=pixel_base + len(pixels) if hud_budget else None)
+                                hud=pixel_base + len(pixels))
     if len(payload) > end - start:
         raise ValueError("payload exceeds reserved RAM")
     if extra:
@@ -353,9 +396,10 @@ def build(edition, source, output, work, lang_build, *, replace=False):
         *((addr, *target) for addr, target in graphics_hooks.items()),
     ]:
         writes[addr] = branch(sy[label], link)
-    check_clear([language_patch(source, params[p + "_LBA"], params[p + "_SECTORS"]) for p in ("PATCH", "PATCH2")],
-                [*((a, a + 4) for a in (*checks, *writes, compass_vector)),
-                 (segment_base, segment_base + segment_size), (start, end)])
+    patches = [language_patch(source, params[p + "_LBA"], params[p + "_SECTORS"]) for p in ("PATCH", "PATCH2")]
+    effects, copies = language_copies(disc, patches, member, added, [archive[offsets[n]:offsets[n + 1]] for n, *_ in chunks])
+    check_clear(patches, [*((a, a + 4) for a in (*checks, *writes, compass_vector)),
+                          (segment_base, segment_base + segment_size), (start, end)])
     for address, word in writes.items():
         elf.putw(address, word)
     ph = struct.unpack_from("<I", elf.b, 28)[0]
@@ -363,25 +407,32 @@ def build(edition, source, output, work, lang_build, *, replace=False):
     headers = [struct.unpack_from("<8I", elf.b, ph + 32 * i) for i in range(count)]
     image, _ = make_header_room(elf.b, ph, count, headers)
     segment = descriptor_tag + struct.pack("<II", sy["wide_enabled"], 0) + pixels
-    if hud_budget and not 0 < len(hud) <= hud_budget:
+    if not 0 < len(hud) <= hud_budget:
         raise ValueError("HUD exceeds reserved RAM")
     segment += hud
     offset = len(image) + (segment_base - len(image)) % 4096
     image.extend(bytes(offset - len(image)) + segment)
     struct.pack_into("<8I", image, ph + 32 * count, 1, offset, segment_base,
-                     segment_base, len(segment), len(segment), 7 if hud_budget else 4, 64)
+                     segment_base, len(segment), len(segment), 7, 64)
     struct.pack_into("<H", image, 44, count + 1)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         staged = Path(temp) / "image.iso"
         subprocess.run(["cp", "-c", source, staged], check=True)
-        members = {ed.exe: bytes(image)}
+        members = {ed.exe: bytes(image), member: effects}
         proof = append_members(
             staged, disc.m, members,
             allowed_udf={ed.exe, "EFF/VEFF2DX.BIN"} if extra else None,
             catalog_policy="inherit",
         )
         verify_relocation(staged, disc.m, members, proof)
+        with staged.open("r+b") as stream:
+            for patch in patches:
+                if row := patch.row(disc.vmap()[member][0]):
+                    at, sectors = copies[row[1]]
+                    patch.repoint(row[0], proof["changes"][member][0] + at, sectors)
+                    stream.seek(patch.lba * 2048)
+                    stream.write(patch.data)
         final = dual.Disc(staged)
         final_elf = dual.Elf(final.read(ed.exe))
         if final_elf.get(segment_base, len(segment)) != segment:
@@ -392,9 +443,8 @@ def build(edition, source, output, work, lang_build, *, replace=False):
         default = final_elf.word(sy["wide_enabled"])
         if default != 0:
             raise ValueError("unexpected widescreen default")
-        member = "EFF/VEFF2DX.BIN"
         effect = final.read(member)
-        if effect != disc.read(member):
+        if effect != effects:
             raise ValueError(f"{member} differs from input")
         report = {"edition": edition, "input": dual.disc_identity(source),
                   "output": dual.disc_identity(staged), "elf_words": words,
