@@ -189,6 +189,9 @@ def verify_wide(target, edition, wide, menu=None, subtitles=None, sp_story=None,
         require(hashlib.sha256(payload).hexdigest() == menu['sha256']
                 and all(elf.get(site, 4 * (len(spec) - 1)).hex() == menu['hooks'][hex(site)]
                         for site, spec in SITES.items()), 'built-in cheat menu differs on final disc')
+    if 'volume' in wide:
+        code = elf.get(wide['volume']['address'], wide['volume']['size'])
+        require(hashlib.sha256(code).hexdigest() == wide['volume']['sha256'], 'volume settings differ on final disc')
     words = dict(wide['elf_words'])
     if music is not None:
         from special_disc.vocal_bgm.builtin import verify as verify_music

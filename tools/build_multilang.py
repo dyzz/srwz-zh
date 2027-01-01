@@ -11,7 +11,8 @@ frontend, a Traditional region does everything that does not read one and goes o
 announce their components. The three discs are laid out at the same time once every build has passed;
 nothing is published before that.
 
-A release goes on with the 16:9 display and battles: multilang-<edition>-wide.iso. The battles come out of
+A release goes on with the 16:9 display, the battles and the volume settings (tools/volume):
+multilang-<edition>-wide.iso. The battles come out of
 packages (build/battle-wide). Where one no longer fits the discs or the code that made it, all are made again from
 the three new discs first (docs/battle-wide-re1/make_packs.py). SP is also built once more per language to read its
 text back, as soon as that language's Original build announces its components. When all of that has passed, the
@@ -268,18 +269,25 @@ def require_every_edition(editions: list[str]) -> None:
 
 
 def widescreen(edition: str, disc: Path, output: Path) -> None:
-    """Add the 16:9 display, then the battles; only the disc with both gets the name `output`."""
+    """Add the 16:9 display, the battles, then the volume settings; only the disc with all gets the name `output`."""
     display = output.with_suffix(".partial.iso")
+    work = ROOT / f"build/multilang/widescreen-{edition}"
+    battles = output.with_suffix(".battle.partial.iso")
     run(f"widescreen-{edition}", [
-        language_python(), str(ROOT / "tools/widescreen/build.py"), edition, str(disc), str(display),
-        str(ROOT / f"build/multilang/widescreen-{edition}"), "--replace",
+        language_python(), str(ROOT / "tools/widescreen/build.py"), edition, str(disc), str(display), str(work),
+        "--replace",
     ])
     run(f"battle-{edition}", [
-        language_python(), str(ROOT / "tools/widescreen/battle.py"), edition, str(display), str(output),
+        language_python(), str(ROOT / "tools/widescreen/battle.py"), edition, str(display), str(battles),
         str(battle_package(edition)), "--replace",
     ])
-    display.unlink()
-    display.with_suffix(".receipt.json").unlink()
+    run(f"volume-{edition}", [
+        language_python(), str(ROOT / "tools/volume/build.py"), edition, str(battles), str(output), str(work),
+        "--replace",
+    ])
+    for partial in (display, battles):
+        partial.unlink()
+        partial.with_suffix(".receipt.json").unlink()
 
 
 def main() -> None:

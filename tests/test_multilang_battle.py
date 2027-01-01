@@ -41,7 +41,7 @@ class BattleStageTests(unittest.TestCase):
             return False
         if name == self.fail:
             raise SystemExit(f"{name} failed")
-        if name.startswith(("widescreen-", "battle-")) and "--replace" in command:
+        if name.startswith(("widescreen-", "battle-", "volume-")) and "--replace" in command:
             output = Path(command[4])
             output.write_text(name)
             output.with_suffix(".receipt.json").write_text("{}")
@@ -68,7 +68,9 @@ class BattleStageTests(unittest.TestCase):
             self.assertEqual(wide[3], str(self.folder / f"multilang-{edition}.iso"))
             self.assertEqual(battle[3], wide[4])
             self.assertNotEqual(battle[3], str(final))
-            self.assertEqual(battle[4:6], [str(final), str(self.package(edition))])
+            self.assertEqual(battle[5], str(self.package(edition)))
+            volume = commands[f"volume-{edition}"]
+            self.assertEqual(volume[3:6], [battle[4], str(final), wide[5]])     # wide[5]: the title panel's symbols
             self.assertEqual(commands[f"music-player-{edition}"][3:5],
                              [str(final), str(self.folder / f"multilang-{edition}-release.iso")])
             self.assertEqual(commands[f"battle-check-{edition}"][2], str(self.folder / f"multilang-{edition}.iso"))

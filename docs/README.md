@@ -13,6 +13,7 @@
 | [WRITEBACK_CONTRACT.md](WRITEBACK_CONTRACT.md) | 写回规则：前像、边界、指针、归档 |
 | [SRWZ_COMPRESSION.md](SRWZ_COMPRESSION.md) | 压缩格式与预算 |
 | [MULTILANG_DISC.md](MULTILANG_DISC.md) | 三合一光盘：布局、开机语言程序、标题设置面板、设置文件 |
+| [VOLUME_SETTINGS.md](VOLUME_SETTINGS.md) | 语音、音效、BGM 音量设置：界面、接管的调用、存档位 |
 | [TODO.md](TODO.md) | 待办 |
 
 ## 文字
