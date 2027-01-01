@@ -844,13 +844,11 @@ hud_scene_checked:
         lw      $t5,24($a1)
         li      $t6,0x81ff0
         beq     $t5,$t6,hud_keep_packed
-        # Portrait dim (0x81e00) and split-squad hit flash (0x819a0).
-        # Keep the native vertical scissor for the two independent halves.
+        # Portrait dim (0x81e00). No other fill is kept by its depth: the
+        # battle data itself reaches across 16:9.
         addiu   $t6,$t6,-0x1f0
         beq     $t5,$t6,hud_keep_packed
-        addiu   $t6,$t6,-0x460
-        beq     $t5,$t6,hud_skip_packed
-        multu   $a2,$a3
+        nop
 hud_regular_matte:
         li      $t5,0x441
         beq     $t1,$t5,hud_check_matte

@@ -6,7 +6,9 @@ that a look at the pictures of scan_wide_parked.py found out of place; each row
 names one picture of the drawing. All that touches it out there goes with it, unless
 its row says "alone": a chain that hangs on it, say, that goes on inside 4:3.
 From the clock it has left the 4:3 picture it goes on, no slower than it left,
-till it is past the 16:9 border; the same backwards before it comes in. What no
+till it is past the 16:9 border; the same backwards before it comes in. One that
+changes size as it leaves or comes in, near in one frame and far off in the
+next, is out at once, also when the change comes a clock or two past the border. What no
 frame of the shot has in 4:3 is out all the time. For an "exit" row
 move only after the approved start of the final hold. This lets a beam
 fade before its source moves, and keeps a short exit inside the cut. If only
@@ -47,7 +49,11 @@ from wide_tracks import compiled, native
 
 # GS units: between parts of one drawing, that they may go apart in a frame, that only a cut does; clocks to be out in; cells that count
 MARGIN, APART, JUMP, SOONEST, LEAST = 12, 8, 200, 14, 4
+RESIZED, MANY = 1.4, 4  # times as large; parts that have to be
 FIELDS = "archive", "file", "bank", "sequence", "track", "first", "last", "x0", "y0", "x1", "y1"
+# Black that covers a side for a shot of its own, and waits by the gun in the next: it stays, for a copy of it is not
+# made as wide as the 16:9 picture.
+COVERS = {("TWP", 479 if EDITION != "sp" else 489): {(2, 16, 80), (2, 16, 81), (2, 18, 75), (2, 18, 76)}}
 HALF = np.array([HALF169 + 6, 112 + 116])
 EDGE, FAREST = 312, 1900  # the 4:3 border, with some to spare; what the GS can still place
 
@@ -129,15 +135,28 @@ def way(shows, names, speed, side):
     return np.array([side, 0.])
 
 
-def ramp(frames, bodies, ks, speed, side):
-    """[push] for the frames ks, from the one next to the 4:3 picture on."""
+def resized(a, b, names):
+    """Is the drawing another size in these two frames? Then it was not moved
+    from one to the other but drawn anew, nearer or further off."""
+    size = [max(s[n][5] - s[n][4], s[n][7] - s[n][6]) for n in names if n in a and n in b and not flashes(a[n], b[n]) for s in (a, b)]
+    return len(size) >= 2 * MANY and not 1 / RESIZED < np.median(np.array(size[::2]) / np.maximum(size[1::2], 1)) < RESIZED
+
+
+def ramp(frames, bodies, ks, speed, side, anew=False):
+    """[push] for the frames ks, from the one next to the 4:3 picture on.
+    anew: it is another size in 4:3, so there is no movement to go on with."""
     first = ks[0]
-    u = way(frames[first][1], bodies[first], speed, side)
+    u = np.array([side, 0.]) if anew else way(frames[first][1], bodies[first], speed, side)
     far = max(need(frames[k][1], bodies[k], u) for k in ks)
+    if anew:
+        return np.tile(far * u, (len(ks), 1))
     pace, out, gone, most = max(speed @ u, far / SOONEST), [], 0, 0
     for i, k in enumerate(ks):
         if i:
-            gone += moved(frames[ks[i - 1]][1], frames[k][1], bodies[k] & bodies[ks[i - 1]]) @ u
+            both = bodies[k] & bodies[ks[i - 1]]
+            if resized(frames[ks[i - 1]][1], frames[k][1], both):  # past this one it only waits
+                return np.array(out + [far * u] * (len(ks) - i))
+            gone += moved(frames[ks[i - 1]][1], frames[k][1], both) @ u
         most = max(most, min(pace * abs(frames[k][0] - frames[first][0]) - gone, far))
         out.append(most * u)
     return np.array(out)
@@ -283,7 +302,7 @@ def pushes(frames, seed, first, last, alone=False):
         k = order[0]
         clocks = abs(frames[k + step][0] - frames[k][0]) or 1
         speed = moved(frames[k + step][1], frames[k][1], bodies[k]) / clocks
-        leg = ramp(frames, bodies, order, speed, side)
+        leg = ramp(frames, bodies, order, speed, side, resized(frames[k + step][1], frames[k][1], bodies[k]))
         legs.append(leg if step < 0 else leg[::-1])
     if not legs:
         u = np.array([side, 0.])
@@ -504,6 +523,8 @@ def one(name, n, seeds, include_staged=True):
     b.look()
     rows = []
     for where, plays in sorted(asked.items()):
+        if where in COVERS.get((name, n), ()):
+            continue
         at, held = {}, {t for t, far, inside, *_ in plays if inside and not np.any(far)}
         for t, far, *_ in plays:  # where one play has it out there unpushed, the other's push is as good
             if np.hypot(*far) > np.hypot(*at.get(t, (0, 0))):

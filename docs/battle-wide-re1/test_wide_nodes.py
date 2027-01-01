@@ -47,6 +47,16 @@ class Nodes(unittest.TestCase):
                 most = max(most, more(n, new, [(2, 0, len(new))]))
             self.assertEqual(sky + most, wide_nodes.STAGE)
 
+    def test_centred_cutins(self):
+        """At their own size two cut-ins fit only with their rays in one piece."""
+        with TemporaryDirectory() as folder:
+            baker = Baker(folder)
+            for n in (72, 150):
+                with self.subTest(n=n):
+                    self.assertFalse(wide_nodes.nodes(baker, "TCI", n, baker.bake("TCI", n)[0])[1])
+                    with patch.dict(CASES, {("TCI", n): Case()}):
+                        self.assertTrue(wide_nodes.nodes(baker, "TCI", n, baker.bake("TCI", n)[0])[1])
+
 
 if __name__ == "__main__":
     unittest.main()

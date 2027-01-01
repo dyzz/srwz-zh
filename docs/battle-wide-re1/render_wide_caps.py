@@ -42,7 +42,7 @@ def tiles(lib, bg, m, cam, face, half):
     lib.mesh_band(*(min(bg.band.get((id(m), top), -1), MOST[top]) for top in (1, 0)))
     cap = 16384
     out = (ct.c_float * (8 * cap))()
-    bounds = (ct.c_short * 4)()
+    bounds = (ct.c_short * 5)()
     n = lib.mesh_probe(ct.byref(cam), face, m.x, m.y, m.w, m.h, m.nx, m.ny, 0.0, 0.0,
                        half, out, cap, bounds)
     if n < 0 or n > cap:

@@ -6,6 +6,7 @@ import unittest
 
 from bake_wide_backgrounds import MOST, START, bake
 from check_wide_caps import exposed
+from check_wide_ground import moved
 from script_assets import Archive
 from tbg import EMPTY, Background, background
 
@@ -18,6 +19,12 @@ class BandTests(unittest.TestCase):
             with self.subTest(slot=slot):
                 new = bake(Archive("TBG").read(slot), slot)
                 self.assertEqual(list(exposed(slot, new)), [])
+
+    def test_sky_behind_a_wall(self):
+        """The sky of 147 ends at 24, behind a wall: it is left as it is. Drawn on, it moved all that shows of it."""
+        new = bake(Archive("TBG").read(147), 147)
+        self.assertEqual(set(moved(147, new).values()), {0.0})
+        self.assertGreater(min(moved(147, new, {(0, 0): 112}).values()), 0.1)
 
     def test_transparent_rim(self):
         data = Archive("TBG").read(131)
@@ -64,7 +71,7 @@ class BandTests(unittest.TestCase):
                     # Other lines come to the edge while the layer drifts: none of them clear.
                     self.assertTrue(not m.dy or all(old.line_clear(m, d) < 0.25 for d in range(depth)), slot)
             self.assertEqual(bytes(back), data, slot)
-        self.assertEqual((sides, short), (320, 99))
+        self.assertEqual((sides, short), (318, 99))
 
 
 if __name__ == "__main__":

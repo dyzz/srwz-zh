@@ -31,8 +31,8 @@ import numpy as np
 
 from wide_mounted_positions import mounted_xy
 from script_assets import HEAD, parent, require, sp_number, tracks, words
-from wide_cases import (CASES, FAN, FAR, LEAVE, MASKED, OVER, OVER_RIGHT, STRETCH, SURE, VEIL, VIEWS, WRAPS, DRAWN, HOLD, Again, Aside, Case, Ends, Links, Longer,
-                        Bands, RepeatEnd, WrapAt, corner_view, cutin_views, moving_shadows, picture_pushes, push_at, returning_units, shadow_pushes, unit_pushes)
+from wide_cases import (CASES, FAN, FAR, GROWN, LEAVE, MASKED, OVER, OVER_RIGHT, STRETCH, SURE, VEIL, VIEWS, WRAPS, DRAWN, HOLD, Again, Aside, Case, Ends, Links, Longer,
+                        Bands, RepeatEnd, Tail, WrapAt, corner_view, cutin_views, moving_shadows, pan, picture_pushes, push_at, returning_units, shadow_pushes, tails, unit_pushes)
 from wide_files import block, rebuild, require_plain, require_plain_block, require_split, same_picture, split
 from wide_holds import DIALOGUE, held_frames
 import wide_player
@@ -441,11 +441,35 @@ def longer(recs):
     return edit
 
 
-def stroke(by):
-    """The same for a ray whose drawn end 16:9 has further out."""
+def grown(recs):
+    """The same for a turned backdrop that lacks a little at several sides:
+    one size for all its clocks, so that it does not pulse."""
+    asks, most = recs["side"]["state"] == WANT, [0] * 4
+    for side in range(4):
+        most[side] = int(recs["side"]["sight"][asks[:, side], side].max(initial=-1)) + 1
+
     def edit(want, show):
-        require(not (want["b"] & np.uint32(FLIP[0])).any(), "a ray from its right end")
-        want["x"], want["sx"] = np.round((want["cx"] + want["u"]) * (1 - by)), 4096 * by
+        for low, (at, size, scale, place) in ((0, ("cx", "u", "sx", "x")), (2, ("cy", "v", "sy", "y"))):
+            by = 1 + (most[low] + most[low + 1]) / want[size]
+            require((by < 1.3).all(), "a backdrop that lacks little")
+            want[scale], want[place] = np.round(4096 * by), np.round(want[at] * (1 - by) - most[low])
+    return edit
+
+
+def stroke(by, clocks, fixed):
+    """The same for a ray whose drawn end 16:9 has further out. clocks: {clock: (by, fixed)} where they differ."""
+    size, at, scale, place = (("u", "cx", "sx", "x"), ("v", "cy", "sy", "y"))[fixed >> 1]
+
+    def edit(want, show):
+        if isinstance(clocks, dict):
+            for t, how in clocks.items():
+                stroke(how[0], (t,), how[1])(want, show)
+            return
+        on = np.isin(np.arange(len(want)), clocks)
+        require(fixed != 1 or not (want["b"][on] & np.uint32(FLIP[0])).any(), "a ray from its right end")
+        end = want[at][on] + (want[size][on] if fixed & 1 else 0)
+        want[place][on] += np.round(end * (1 - by)).astype(want[place].dtype)
+        want[scale][on] = 4096 * by
     return edit
 
 
@@ -1058,7 +1082,7 @@ class Baker(wide_player.Player):
     def __init__(self, tmp):
         super().__init__(tmp)
         self.pushes, self.drawn, self.views = unit_pushes(), wide_strips.listed(), cutin_views()
-        self.parked = picture_pushes()
+        self.parked, self.tails = picture_pushes(), tails()
         self.motion = moving_shadows()
         self.returning = returning_units()
         for file, seqs in shadow_pushes().items():
@@ -1076,7 +1100,7 @@ class Baker(wide_player.Player):
         small: it may play at SMALL, too."""
         twin = name, n if n is None else sp_number(name, n)
         super().start(name)
-        self.case = CASES.get(twin, Case())
+        self.case, self.tail = CASES.get(twin, Case()), self.tails.get(twin, {})
         self.waits = DIALOGUE.get(twin)
         self.loop_originals, self.loop_copies = {}, {}
         self.rows, self.parts = self.drawn.get(twin, ()), {}  # what is drawn by hand
@@ -1151,6 +1175,8 @@ class Baker(wide_player.Player):
                 self.look()
             elif key in self.case.corner:
                 self.look(corner_view(*self.case.corner[key], clock))
+            elif key in self.case.pans:
+                self.look(pan(self.case.pans[key], clock))
             else:
                 self.sc.c.step_view(*instances(frame), 1.0, not k)
             yield clock, frame, self.view()
@@ -1202,9 +1228,10 @@ class Baker(wide_player.Player):
                                     ramps.add(row["name"])
         return out, ramps
 
-    def strips(self, sq, track, recs):
+    def strips(self, sq, track, recs, far=None):
         """(keys of each strip that hangs on one picture, the clocks it has some,
-        shorter's cuts or {}). recs: what the frames ask of the track. A picture
+        shorter's cuts or {}). recs: what the frames ask of the track. far: {clock:
+        push} that picture_pushes moves it by, and them with it. A picture
         that is half clear at some time may neither lie under its strips there nor
         end in its last line, which the art often has darker."""
         s = sq.sample(track)
@@ -1239,6 +1266,13 @@ class Baker(wide_player.Player):
                 w["p"] = strip  # not where a corner is out of the GS's range: see bake_strays
                 off = any(self.sc.c.bake_strays(m, w.tobytes(), view, GS_MOST) for m, view in every[t])
                 roles[i][0][t], roles[i][1][t] = strip, not off
+        if far:
+            here = sq.child(track)
+            to = here.copy()
+            aside(recs, lambda t: far.get(t, (0, 0)))(to, np.zeros(sq.length, int))
+            for want, show in roles:
+                for axis in "xy":
+                    want[axis] += np.where(show, to[axis] - here[axis], 0)
         shown = np.array([any(wide_strips.shows(row, q, at.get(t)) for row in self.rows) for t, q in enumerate(s)])
         return self.laid(roles, sq.times(track)), shown, cuts
 
@@ -1272,12 +1306,36 @@ class Baker(wide_player.Player):
         s = sq.child(track)
         if isinstance(how, RepeatEnd):
             on = np.isin(np.arange(len(s)), how.clocks) & (s["b"] & np.uint32(HIDDEN) == 0)
-            require(on.any() and how.count > 0 and 0 < how.pitch < s["v"][on].min()
-                    and s["cy"][on].max() + how.pitch * how.count < 32768, "overlapping links")
+            require(on.any() and how.count > 0 and 0 < abs(how.pitch) < s["v"][on].min()
+                    and np.abs(s["cy"][on] + how.pitch * how.count).max() < 32768, "overlapping links")
             links = []
             for i in range(how.count, 0, -1):
                 q = s.copy()
                 q["cy"][on] += i * how.pitch
+                links.append((q, on))
+            return self.laid(links, sq.times(track))
+        if isinstance(how, Tail):
+            ends, links = [], []
+            for row in how.rows:  # a picture with two ends has two rows for a clock
+                end = next((end for end in ends if all(row[0] > q[1] or row[1] < q[0] for q in end)), None)
+                if end is None:
+                    ends.append(end := [])
+                end.append(row)
+            for i, end in sorted(((i + 1, end) for end in ends for i in range(max(row[-1] for row in end))), key=lambda q: -q[0]):
+                q, on = s.copy(), np.zeros(len(s), bool)  # the furthest lies behind
+                for first, last, x, y, w, h, dx, dy, count in end:
+                    if i > count:
+                        continue
+                    k = slice(first, last + 1)
+                    flags = s["b"][k]
+                    require(not (flags & np.uint32(EXPLICIT | MODE)).any() and (s["u"][k] >= x + w).all()
+                            and (s["v"][k] >= y + h).all(), f"a tail of another picture {track} {first}-{last} {hex(int(flags[0]))} {s[k][['u','v','du','dv']].tolist()} {x, y, w, h}")
+                    q["du"][k] += np.where(flags & np.uint32(FLIP[0]), s["u"][k] - x - w, x).astype("<i2")
+                    q["dv"][k] += np.where(flags & np.uint32(FLIP[1]), s["v"][k] - y - h, y).astype("<i2")
+                    q["cx"][k] += x + i * dx
+                    q["cy"][k] += y + i * dy
+                    q["u"][k], q["v"][k] = w, h
+                    on[k] = flags & np.uint32(HIDDEN) == 0
                 links.append((q, on))
             return self.laid(links, sq.times(track))
         q, far = s.copy(), np.array([how.reach.get(t, 0) for t in range(sq.length)], "<i2")
@@ -1526,7 +1584,7 @@ class Baker(wide_player.Player):
             keys, own[track] = sq.copy(track, edit)
             return [] if keys is None else [(keys, -1)]  # None: it never shows
 
-        hows, strips = {t: how for (*at, t), how in self.case.tracks.items() if tuple(at) == key}, {}
+        hows, strips = {t: how for (*at, t), how in (self.tail | self.case.tracks).items() if tuple(at) == key}, {}
         left = []
         for track in np.unique(recs["track"]).tolist() if self.rows else ():
             # Such a picture goes on by its drawing and nothing else.
@@ -1536,6 +1594,13 @@ class Baker(wide_player.Player):
                 strips[track] = replace(track, shorter(cuts)) + strips[track]
             if hows.get(track) == VEIL:
                 strips[track] = self.veil(sq, track, mine)
+            out = np.zeros(sq.length, bool)
+            out[[k for k, by in parked.get(track, {}).items() if any(by) and k < sq.length]] = True
+            if (out & clocks).any():  # it is out of 4:3 then, and its drawing goes along
+                strips[track] = self.strips(sq, track, mine, parked[track])[0]
+                mine = mine.copy()
+                mine["side"]["state"][clocks[mine["time"]]] = 0
+                clocks = clocks & ~out
             left.append(mine[~clocks[mine["time"]]])
         if left:
             recs = np.concatenate(left)
@@ -1566,7 +1631,7 @@ class Baker(wide_player.Player):
             how, mine = hows.get(track), recs[lo:hi]
             odd = odd_lines(sq.sample(track), mine) if self.case.trim and not how else {}
             far = beyond(sq.sample(track), mine, how if isinstance(how, WrapAt) else how == WRAPS)
-            if (how == LEAVE and track not in away) or not (asks or far or track in away or how == STRETCH or isinstance(how, (Again, Aside, Bands, Ends, Links, Longer, RepeatEnd))):
+            if (how == LEAVE and track not in away) or not (asks or far or track in away or how == STRETCH or isinstance(how, (Again, Aside, Bands, Ends, Links, Longer, RepeatEnd, Tail))):
                 continue
             if how == LEAVE and track in parked:
                 # The original layer already ends where it should. Keep its
@@ -1584,11 +1649,25 @@ class Baker(wide_player.Player):
             if self.case.longer and (side["kind"][side["state"] == WANT] == RAYS).any():
                 added[track] = replace(track, longer(mine))
                 continue
-            if isinstance(how, (Again, Links, RepeatEnd)):
+            if isinstance(how, (Again, Links, RepeatEnd, Tail)):
                 added[track] = (self.again if isinstance(how, Again) else self.links)(sq, track, how)
+                if isinstance(how, Links) and (*key, track) in self.tail:
+                    added[track] += self.links(sq, track, self.tail[*key, track])
+                if isinstance(how, Again) and any(how.less):
+                    require(track not in parked, "a picture copied twice")
+                    added[track] = replace(track, shorter(dict.fromkeys(range(sq.length), how.less))) + added[track]
+                if track in parked:  # and once it has left, it is moved on like any other
+                    require(track not in own, "a picture copied twice")
+                    keys, own[track] = sq.copy_at(track, aside(mine, lambda t: parked[track].get(t, (0, 0))), away[track])
+                    added[track] += [] if keys is None else [(keys, -1)]
+                continue
+            if how == GROWN:
+                added[track] = replace(track, grown(mine))
                 continue
             if isinstance(how, Longer):
-                added[track] = replace(track, stroke(how.by))
+                edits = [aside(mine, lambda t: parked[track].get(t, (0, 0)))] if track in parked else []
+                edits.append(stroke(how.by, how.clocks, how.fixed))
+                added[track] = replace(track, lambda want, show: [edit(want, show) for edit in edits])
                 continue
             if asks & 2 or far:
                 odd = {}
@@ -1671,7 +1750,7 @@ class Baker(wide_player.Player):
         met = {(*key, track) for key, seq in lib.seqs.items() if seq["data"] is d
                for track in np.unique(of(recs, seq["handle"], "handle")["track"]).tolist()}
         require(self.case.tracks.keys() <= met and
-                (self.case.corner.keys() | self.case.outgoing.keys()) <= set(tops(lib)), "a case that no frame meets")
+                (self.case.corner.keys() | self.case.pans.keys() | self.case.outgoing.keys()) <= set(tops(lib)), "a case that no frame meets")
         if self.rows:
             seen, ramps = self.seen_strips(lib, recs)
             require({row["name"] for row in self.rows} <= {row for row, _ in seen}, "a drawing that no frame shows")

@@ -66,7 +66,7 @@ static _Alignas(16) GsPair packets[MAXREC * 24];
  * camera sprite gives the view. half = 0 runs emit_mesh with the 4:3 bounds,
  * otherwise emit_mesh_wide, and half only gives the bounds. Returns the number
  * of tiles; out gets x0, y0, x1, y1, u0, v0, u1, v1 per tile, and bounds the
- * left, right, top, bottom used. */
+ * left, right, top, bottom used, and in 16:9 the bottom above the text box. */
 int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
                int height, int w, int h, float shift_x, float shift_y,
                float half, float *out, int max, short *bounds) {
@@ -147,7 +147,9 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
     bounds[3] = state->bottom;
   } else {
     emit_mesh_wide(&mesh_renderer, &sprite, &pose);
-    wide_bounds(state, half, bounds);
+    wide_bounds(state, half, WIDE_SEEN, bounds);
+    bounds[4] = bounds[3];
+    wide_bounds(state, half, WIDE_HALFY, bounds);
   }
   n = ncorner / 2;
   if (ncorner > MAXREC || nuv != ncorner)
@@ -183,7 +185,7 @@ void mesh_bounds(const Sprite *camera, float face, int reset, float half,
   native[2] = info.top;
   native[3] = info.bottom;
   state->facing = face;
-  wide_bounds(state, half, wide);
+  wide_bounds(state, half, WIDE_HALFY, wide);
 }
 
 /* Where 16:9 shows a unit of the formation, in units of the scene, which is

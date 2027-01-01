@@ -156,6 +156,9 @@ def background(data, index):
     return Maps(block, headers.ljust(256, b"\0"), layers, alias)
 
 
+SEEN = 72  # the last row above the text box, as WIDE_SEEN in emit_mesh_wide.c
+
+
 def cap_layers(layers, covers):
     """What bake_wide_backgrounds.py writes: the set of (layer index, top) that get a
     cap. covers(m, top): an opaque backdrop layer whose outer line is under
@@ -214,6 +217,10 @@ class Background:
                         for m in opaque for top in (1, 0)}
         caps = cap_layers(self.layers,
                           lambda m, top: m in opaque and self.covered[id(m), top])
+        # One that ends where every battle sees it has others in front of its
+        # end: nothing is missing, and drawing it higher moves the part that
+        # shows (147: the haze over the wall; 100 is hidden altogether).
+        caps = {(i, top) for i, top in caps if top or self.layers[i].y + self.layers[i].h * self.layers[i].ny >= SEEN}
         # In city 131 an opaque wall masks the moving spectrum behind it.
         # Its transparent top four lines defeat the normal outer-line test.
         # For the 88-line extension the stretched clear rim must stay within

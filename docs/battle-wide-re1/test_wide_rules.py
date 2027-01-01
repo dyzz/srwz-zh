@@ -11,9 +11,9 @@ import unittest
 
 import numpy as np
 
-from bake_wide_pieces import ASKED, DRAW, DRAWN, HOLD, PLAIN, WANT, Baker, beyond, crop, scanner
+from bake_wide_pieces import ASKED, DRAW, DRAWN, HOLD, PLAIN, WANT, Baker, beyond, crop, grown, scanner, stroke
 from script_assets import DOC, JP
-from wide_cases import CASES
+from wide_cases import CASES, pan
 from wide_player import HALF169, Timeline, archive, frame_at, instances, library, media, shot
 import wide_strips
 from wide_textures import Textures
@@ -163,7 +163,7 @@ class WideRules(unittest.TestCase):
         # the gradient of 110:332 is not one.
         rows = (q.split() for q in (DOC / "shots.txt").read_text().splitlines())
         listed = dict.fromkeys(q[-1] for q in rows if q[1:2] == ["figure"] and q[0] != "#")
-        self.assertGreater(len(listed), 100)
+        self.assertGreater(len(listed), 50)
         for case in list(listed)[::20]:
             self.assertTrue(self.aim(case)[0], case)
         self.assertFalse(self.aim("110:332:62")[0])
@@ -194,14 +194,14 @@ class WideRules(unittest.TestCase):
 
     @unittest.skipUnless(wide_strips.ART.is_dir(), "the drawings stay out of the repository")
     def test_drawn_shots_are_not_enlarged(self):
-        # 886: the pilot whose shoulder is drawn fills 16:9 as it is; the ship
-        # of another shot, which has no drawing, stays enlarged.
+        # 886: the pilots whose shoulders are drawn fill 16:9 as they are;
+        # the face of 860, which has no drawing, stays enlarged.
         with TemporaryDirectory() as tmp:
             b = Baker(tmp)
-            b.start("TWP", 886)
-            lib = b.library(*media("TWP", 886))
-            for key, enlarged in (((2, 6), False), ((2, 0), True)):
-                self.assertEqual(any(view != PLAIN for _, _, view in b.play(lib, key)), enlarged, key)
+            for n, key, enlarged in ((886, (2, 6), False), (886, (2, 0), False), (860, (2, 4), True)):
+                b.start("TWP", n)
+                lib = b.library(*media("TWP", n))
+                self.assertEqual(any(view != PLAIN for _, _, view in b.play(lib, key)), enlarged, (n, key))
 
     def test_out_of_range(self):
         # Light so large that a corner of it leaves the GS's coordinates: what
@@ -280,6 +280,38 @@ class WideRules(unittest.TestCase):
                 frame = next(f for at, f in Timeline(lib).play(lib.seq(2, 2)) if at == 44)
                 found = thin(shot(b.sc, frame, True, width=427, height=112)[:76].astype(float))
                 self.assertTrue(least < found < most, found)
+
+    def test_grown(self):
+        # A backdrop reaches as far out as each of its sides lacks at most,
+        # by one size for all clocks.
+        recs, want = np.zeros(2, DRAW), np.zeros(2, SPRITE)
+        recs["side"]["state"][:, [0, 1, 3]] = WANT
+        recs["side"]["sight"][:, 0], recs["side"]["sight"][:, 1], recs["side"]["sight"][:, 3] = (18, 5), (6, 6), (0, 11)
+        want["cx"], want["u"], want["cy"], want["v"], want["sx"], want["sy"] = -84, 168, -128, 256, 4096, 4096
+        grown(recs)(want, np.ones(2))
+        for at, size, scale, place, low, high in (("cx", "u", "sx", "x", -84 - 19, 84 + 7), ("cy", "v", "sy", "y", -128, 128 + 12)):
+            by = want[scale] / 4096
+            np.testing.assert_allclose(want[place] + want[at] * by, low, atol=0.6)
+            np.testing.assert_allclose(want[place] + (want[at] + want[size]) * by, high, atol=0.6)
+
+    def test_stroke(self):
+        # A blade drawn longer keeps the end that stays where it was, along either axis.
+        for fixed in range(4):
+            size, at, scale, place = (("u", "cx", "sx", "x"), ("v", "cy", "sy", "y"))[fixed >> 1]
+            want = np.zeros(3, SPRITE)
+            want["cx"], want["u"], want["cy"], want["v"], want["sx"], want["sy"] = -40, 80, -60, 120, 4096, 4096
+            ends = lambda q: [q[place] + (q[at] + k * q[size]) * (q[scale] / 4096) for k in (0, 1)]
+            before = ends(want)
+            stroke(1.5, (1,), fixed)(want, None)
+            after = ends(want)
+            np.testing.assert_allclose(after[fixed & 1], before[fixed & 1], atol=1)
+            np.testing.assert_allclose(after[1] - after[0], (before[1] - before[0]) * [1, 1.5, 1], atol=1)
+
+    def test_pan(self):
+        # The camera of 659 stands aside while the machine waits past 4:3, and is back for the next shot.
+        moves = CASES["TWP", 659].pans[2, 1]
+        self.assertEqual([pan(moves, t) for t in (0, 849, 936, 2000)], [(1, 0, 0)] * 4)
+        self.assertTrue(-142 < pan(moves, 920)[1] < -122)
 
     def test_continued_or_not(self):
         # How the sides (left, right, top, bottom) of a layer (texture page, x

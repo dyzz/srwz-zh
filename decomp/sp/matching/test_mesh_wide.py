@@ -11,7 +11,6 @@ from collections import defaultdict
 from test_bindings import native_adapter
 
 HALF169 = 640 / 3
-PAST = {1: 88, 0: 56}  # WIDE_PAST
 
 
 class Sprite(ct.Structure):
@@ -38,7 +37,7 @@ class Mesh:
     def run(self, camera, face, layer, shift, half):
         """Tiles and bounds."""
         out = (ct.c_float * (8 * 4096))()
-        bounds = (ct.c_short * 4)()
+        bounds = (ct.c_short * 5)()
         n = self.lib.mesh_probe(ct.byref(camera), face, *layer, *shift, half, out, 4096, bounds)
         assert n >= 0, n
         return [tuple(out[8 * i : 8 * i + 8]) for i in range(n)], tuple(bounds)
@@ -75,10 +74,11 @@ class MeshWideTests(unittest.TestCase):
         self.assertGreaterEqual(wb[1], nb[1])
         # Every tile the 4:3 path draws is drawn identically.
         self.assertLessEqual(set(native), set(drawn))
-        # A cap on a side whenever 16:9 reaches past that edge, drawn once
+        # A cap on a side whenever 16:9 looks past that edge above the text
+        # box, by no more than it looks past it (and 1: bounds are cut), drawn once
         # across the whole output, into the 4:3 window too where 4:3 itself
         # sees past the edge ("inside": cap tiles within the 4:3 bounds).
-        cap_top, cap_bottom = opaque and wb[2] < y, opaque and wb[3] > y + depth
+        cap_top, cap_bottom = opaque and wb[2] <= y, opaque and wb[4] >= y + depth
         self.assertEqual(len(set(drawn)), len(drawn))
         wide, caps = [], []
         for t in drawn:
@@ -89,7 +89,7 @@ class MeshWideTests(unittest.TestCase):
         for top, on in ((1, cap_top), (0, cap_bottom)):
             if on:
                 size = (band or (0, 0))[0 if top else 1] or depth
-                past = max(PAST[top], y - wb[2] if top else wb[3] - y - depth)
+                past = 1 + (y - wb[2] if top else wb[4] - y - depth)
                 mine = [t for t in caps if abs((t[3] - t[1]) / (t[7] - t[5]) - 1 - past / size) < 1e-3]
                 caps_left -= len(mine)
                 self.check_cap(mine, top, layer, shift, size, past, wb)
@@ -177,6 +177,21 @@ class MeshWideTests(unittest.TestCase):
         native, wide, inside = self.check(camera(0.4), 1.0, (-100, -70, 48, 40, 4, 3),
                                           (5, 13), True)
         self.assertTrue(inside)
+
+    def test_ground_behind_the_text_box(self):
+        """Background 35's ground ends at 112. A view that passes it only
+        behind the text box draws it as 4:3 does (SP TWP 11: to 137)."""
+        layer = (-480, -80, 80, 96, 12, 2)
+        for y, scale, more in ((0, 1, 0), (0, 0.82, 0), (30, 1, 0), (45, 1, 6), (80, 1, 41)):
+            tiles, bounds = self.mesh_tiles(camera(0, 0, y, scale), layer)
+            low = max(t[3] for t in tiles)
+            self.assertAlmostEqual(low, 112 + more, delta=1.1, msg=(y, scale, bounds))
+            self.assertEqual(any(abs(t[3] - t[1] - (t[7] - t[5])) > 1e-3 for t in tiles), more > 0)
+
+    def mesh_tiles(self, cam, layer):
+        self.mesh.lib.mesh_blend(0x44)
+        self.mesh.lib.mesh_band(-1, 112)
+        return self.mesh.run(cam, 0.0, layer, (0, 0), HALF169)
 
     def test_caps_within_the_band(self):
         # A thin covered band at each edge: the caps show only those lines.

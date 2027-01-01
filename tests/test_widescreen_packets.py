@@ -485,7 +485,8 @@ class PacketTests(unittest.TestCase):
 
     def test_battle_shutter_gradient_and_portrait_dim(self):
         # Best stage 3. The shutter and its gradient share Z, but not NREG.
-        # A normal actor quad at a different depth must still be centered.
+        # Any other depth must still be centered: 0x819A0 was once kept too, and
+        # Getter Dragon's (TWP 305) panels came out wider than their pilots.
         for ed in self.programs:
             for edge, middle in ((0x6200, 0x7600), (0x9E00, 0x8A00)):
                 for z in (0x81FF0, 0x81E00, 0x819A0, 0x81EC0):
@@ -493,7 +494,7 @@ class PacketTests(unittest.TestCase):
                                   0x790000000000 | edge, z, 0x790000000000 | middle, z,
                                   0x870000000000 | edge, z, 0x870000000000 | middle, z)
                     out = self.run_packet(strip, 4, ed)
-                    self.assertEqual(out == strip, z != 0x81EC0)
+                    self.assertEqual(out == strip, z in (0x81FF0, 0x81E00))
                     self.assertNotEqual(self.run_packet(strip, 0, ed), strip)
                 end = middle + (2560 if edge < middle else -2560)
                 gradient = words(0x60A6400000008001, 0x441441, 0, 128 << 32,

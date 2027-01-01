@@ -90,8 +90,421 @@ static int pose_frame(const Inst *inst, int n) {
     seen_poses[k] = *placed(&moved, &scan_poses[k], &check_view);
     seen_poses[k].world.m.f[3][0] -= WIDE_CENTRE;
     seen_poses[k].world.m.f[3][1] -= WIDE_CENTRE;
+    if (!check_given)
+      spread(&draws[k].img, &seen_poses[k]);
   }
   return check_count;
+}
+
+/* The fills a frame has that the squeeze leaves as they are while an end of
+ * theirs is on the screen: handle, track, where that end is and where the
+ * script has it. What reaches past both sides is as good either way. */
+int spread_fills(const Inst *inst, int n, float (*out)[4], int max) {
+  int found = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count && found < max; k++) {
+    float x[4], y[4];
+    if (!shown(k) || !spread_by(&draws[k].img, &seen_poses[k]) || draws[k].pose.world.rgba.v[3] * 128 < 8)
+      continue;
+    corners_of(k, x, y);
+    float ends[2] = {fminf(fminf(x[0], x[1]), fminf(x[2], x[3])), fmaxf(fmaxf(x[0], x[1]), fmaxf(x[2], x[3]))};
+    if (fminf(fminf(y[0], y[1]), fminf(y[2], y[3])) > LOW || fmaxf(fmaxf(y[0], y[1]), fmaxf(y[2], y[3])) < -112 ||
+        ends[1] <= -EDGE || ends[0] >= EDGE)
+      continue;
+    for (int right = 0; right < 2 && found < max; right++)
+      if (fabsf(ends[right]) < EDGE && fabsf(ends[right]) >= 16) { /* 4 units off, or more */
+        out[found][0] = inst[draws[k].inst].handle;
+        out[found][1] = draws[k].track;
+        out[found][2] = ends[right];
+        out[found++][3] = 0.75f * ends[right];
+      }
+  }
+  return found;
+}
+
+static const u8 ENDS[4][2] = {{0, 2}, {1, 3}, {0, 1}, {2, 3}};
+
+static float apart(const float *a, const float *b, int from) {
+  float d = 0;
+  for (int c = from; c < from + 3; c++)
+    d = fmaxf(d, fabsf(a[c] - b[c]));
+  return d;
+}
+
+/* Is there paint of picture k at a place on the screen? */
+static int paint_at(int k, const Texels *source, const float *x, const float *y, float px, float py) {
+  float ex = x[1] - x[0], ey = y[1] - y[0], fx = x[2] - x[0], fy = y[2] - y[0], det = ex * fy - ey * fx;
+  float s = ((px - x[0]) * fy - (py - y[0]) * fx) / det, t = ((py - y[0]) * ex - (px - x[0]) * ey) / det;
+  if (!(fabsf(det) > 1e-6f) || s < 0 || s >= 1 || t < 0 || t >= 1)
+    return 0;
+  const u8 *c = shot_texel(source, s, t);
+  return c && c[3] >= 64;
+}
+
+/* Where the disc's own art is at its end, whatever colours it lies among: a
+ * picture that hides what is behind it has paint up to an end of its texture,
+ * and nothing takes it up on the other side. An end is looked at in SPOTS
+ * places. handle, track, end, then the places that 4:3 shows and that only a
+ * margin shows, a bit each, the mean step there as composed, its x and how
+ * many rows that is. And for the picture as a whole, end -1: of 8 by 8 places
+ * with paint how many 4:3 shows, how many a margin does, how far from the
+ * middle they reach, the mean x, and the area of one; only
+ * of a drawing with firm outlines.
+ * deep: a large picture may lie askew, its drawing may stop a few lines
+ * before the end of the texture, and what lies just within the 4:3 border
+ * counts as outside, where a television of the time did not show it. */
+#define SPOTS 16
+#define SAFE 308
+typedef struct {
+  int handle, track, end, inside, outside;
+  float much, x, rows;
+} Raw;
+int raw_ends(const Inst *inst, int n, Raw *out, int max, int deep) {
+  static float side[2][MW * MH * INKS];
+  static Texels sources[4096];
+  static u8 opaque[4096];
+  static float cx[4096][4], cy[4096][4];
+  Canvas at[2] = {{-INNER - MW, MW, MW, MH, PLANES}, {INNER, MW, MW, MH, PLANES}};
+  int found = 0, painted = 0;
+  float line = deep ? SAFE : LINE43, into = deep ? 9 : 3;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count; k++) {
+    const Sprite *p = &draws[k].img;
+    opaque[k] = 0;
+    if (!shown(k) || p->b & B_SOLID || (p->m[0] & 255) != 68 || draws[k].pose.world.rgba.v[3] < 0.5f)
+      continue; /* 68: (Cs - Cd) * As + Cd */
+    corners_of(k, cx[k], cy[k]);
+    opaque[k] = shot_source(&scan_icons[k], draws[k].bank, &sources[k]) != 0;
+  }
+  for (int k = 0; k < check_count; k++) {
+    const float *x = cx[k], *y = cy[k];
+    float far = 0, near = 1e9f, area;
+    int in = 0, past = 0, firm = 0, seen = 0;
+    float where = 0, reach = 0;
+    if (!opaque[k] || draws[k].img.b & WIDE_HIDDEN)
+      continue;
+    for (int c = 0; c < 4; c++) {
+      far = fmaxf(far, fabsf(x[c]));
+      near = fminf(near, x[c]);
+    }
+    for (int j = 0; j < 64; j++) {
+      float s = (j % 8 + 0.5f) / 8, r = (j / 8 + 0.5f) / 8;
+      float px = x[0] + (x[1] - x[0]) * s + (x[2] - x[0]) * r, py = y[0] + (y[1] - y[0]) * s + (y[2] - y[0]) * r;
+      const u8 *c = shot_texel(&sources[k], s, r);
+      seen += c && c[3] >= 8;
+      firm += c && c[3] >= 120;
+      if (!c || c[3] < 64 || fabsf(px) > EDGE || py < -108 || py > LOW - 4)
+        continue;
+      in += fabsf(px) < LINE43;
+      past += fabsf(px) >= LINE43;
+      where += px;
+      reach = fmaxf(reach, fabsf(px));
+    }
+    area = fabsf((x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0])) / 64;
+    if ((in || past) && 10 * firm >= 9 * seen && found < max) /* no smoke, no glow */
+      out[found++] = (Raw){inst[draws[k].inst].handle, draws[k].track, -1, in, past, reach, where / (in + past), area};
+    if (far <= line)
+      continue;
+    for (int e = 0; e < 4 && found < max; e++) {
+      int i = ENDS[e][0], j = ENDS[e][1], o = 3 - i, count = 0; /* o: across from i */
+      float dx = x[j] - x[i], dy = y[j] - y[i], long_ = hypotf(dx, dy), nx, ny, sum = 0, mid = 0;
+      Raw r = {.handle = inst[draws[k].inst].handle, .track = draws[k].track, .end = e};
+      if (long_ < 12 || (deep && long_ >= 60 ? 1.2f : 4) * fabsf(dx) > fabsf(dy)) /* what was cut for 4:3 ends upright, however the picture lies */
+        continue;
+      nx = dy / long_, ny = -dx / long_; /* outward */
+      if (nx * (x[o] - x[i]) + ny * (y[o] - y[i]) > 0)
+        nx = -nx, ny = -ny;
+      for (int q = 0; q < SPOTS; q++) {
+        float f = (q + 0.5f) / SPOTS, px = x[i] + dx * f, py = y[i] + dy * f, s, t_;
+        const u8 *c = 0;
+        int taken = 0;
+        for (float d = 0.5f; d < (deep ? 7 : 1) && !(c && c[3] >= 64); d += 2) {
+          float edge = deep ? d / fmaxf(8, e < 2 ? draws[k].img.u : draws[k].img.v) : 0.01f;
+          s = e < 2 ? (e ? 1 - edge : edge) : f, t_ = e < 2 ? f : (e == 3 ? 1 - edge : edge);
+          c = shot_texel(&sources[k], s, t_);
+        }
+        if (!c || c[3] < 64 || py < -106 || py > LOW - 6 || fabsf(px) > EDGE - 5)
+          continue;
+        if (fabsf(px) < (deep ? SAFE : LINE43 - 2)) {
+          r.inside |= 1 << q;
+          continue;
+        }
+        if (fabsf(fabsf(px) - LINE43) < 2)
+          continue;
+        for (int m = 0; m < check_count && !taken; m++)
+          if (m != k && opaque[m])
+            taken = (paint_at(m, &sources[m], cx[m], cy[m], px + 3 * nx, py + 3 * ny) &&
+                     !paint_at(m, &sources[m], cx[m], cy[m], px - 12 * nx, py - 12 * ny)) || /* goes on from it */
+                    (m > k && paint_at(m, &sources[m], cx[m], cy[m], px - 2 * nx, py - 2 * ny)); /* before it */
+        if (taken)
+          continue;
+        for (; painted < 2; painted++)
+          compose(&at[painted], side[painted]);
+        const Canvas *w = &at[px > 0];
+        const float *rgb = side[px > 0];
+        int ax = (int)(px - into * nx - w->left), ay = (int)(py - into * ny + 112) / 2;
+        int bx = (int)(px + 3 * nx - w->left), by = (int)(py + 3 * ny + 112) / 2;
+        if (ax < 0 || ax >= MW || bx < 0 || bx >= MW || ay < 0 || ay >= MH || by < 0 || by >= MH)
+          continue;
+        r.outside |= 1 << q;
+        sum += apart(rgb + INKS * (ay * MW + ax), rgb + INKS * (by * MW + bx), 0);
+        mid += px;
+        count++;
+      }
+      if (!r.inside && !r.outside)
+        continue;
+      r.much = count ? sum / count : 0;
+      r.x = count ? mid / count : 0;
+      r.rows = long_ / SPOTS;
+      out[found++] = r;
+    }
+  }
+  return found;
+}
+
+/* The pieces of what is drawn in each firm picture that lies across the 4:3
+ * border: paint that hangs together, on a grid of ISLE by ISLE places. handle,
+ * track, which picture of the sheets, which piece of it, its places in 4:3 and
+ * in the margins, and the middle and the area of the latter. */
+#define ISLE 64
+typedef struct {
+  int handle, track, art, piece, inside, outside;
+  float x, y, area;
+} Isle;
+int isles(const Inst *inst, int n, Isle *out, int max) {
+  static short piece[ISLE * ISLE], todo[ISLE * ISLE];
+  int found = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count; k++) {
+    const Sprite *own = &draws[k].img;
+    float x[4], y[4], least = 1e9f, most = -1e9f;
+    int seen = 0, hard = 0, pieces = 0, first = found;
+    Texels from;
+    if (!shown(k) || own->b & B_SOLID || (own->m[0] & 255) != 68 || draws[k].pose.world.rgba.v[3] < 0.5f)
+      continue;
+    corners_of(k, x, y);
+    for (int c = 0; c < 4; c++)
+      least = fminf(least, x[c]), most = fmaxf(most, x[c]);
+    if (least >= LINE43 || most <= -LINE43 || (least > -LINE43 && most < LINE43) || !shot_source(&scan_icons[k], draws[k].bank, &from))
+      continue;
+    for (int j = 0; j < ISLE * ISLE; j++) {
+      const u8 *c = shot_texel(&from, (j % ISLE + 0.5f) / ISLE, (j / ISLE + 0.5f) / ISLE);
+      piece[j] = c && c[3] >= 64 ? -1 : 0;
+      seen += c && c[3] >= 8;
+      hard += c && c[3] >= 120;
+    }
+    if (10 * hard < 9 * seen)
+      continue;
+    float area = fabsf((x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0])) / (ISLE * ISLE);
+    for (int j = 0; j < ISLE * ISLE && found < max; j++) {
+      int count = 0;
+      Isle q = {inst[draws[k].inst].handle, draws[k].track,
+                (((own->du & 511) * 512 + (own->dv & 511)) * 64 + (own->m[3] & 63)) & 0x7fffffff, ++pieces, 0, 0, 0, 0, 0};
+      if (piece[j] >= 0) {
+        pieces--;
+        continue;
+      }
+      piece[j] = pieces, todo[count++] = j;
+      while (count) {
+        int at = todo[--count], u = at % ISLE, v = at / ISLE;
+        float s = (u + 0.5f) / ISLE, r = (v + 0.5f) / ISLE;
+        float px = x[0] + (x[1] - x[0]) * s + (x[2] - x[0]) * r, py = y[0] + (y[1] - y[0]) * s + (y[2] - y[0]) * r;
+        if (fabsf(px) < LINE43 && fabsf(py) < 112)
+          q.inside++;
+        else if (fabsf(px) < EDGE && py > -112 && py < LOW)
+          q.outside++, q.x += px, q.y += py;
+        for (int b = -1; b < 2; b++)
+          for (int a = -1; a < 2; a++)
+            if (u + a >= 0 && u + a < ISLE && v + b >= 0 && v + b < ISLE && piece[at + b * ISLE + a] < 0)
+              piece[at + b * ISLE + a] = pieces, todo[count++] = at + b * ISLE + a;
+      }
+      if (q.outside)
+        q.x /= q.outside, q.y /= q.outside;
+      q.area = q.outside * area;
+      out[found++] = q;
+    }
+    if (found - first < 2) /* all one piece */
+      found = first;
+  }
+  return found;
+}
+
+/* Where each picture with firm outlines has paint, in 8 by 8 places of its
+ * texture, a bit each: those that 4:3 shows, and those that only a margin
+ * does. Its paint's box on the screen, clipped to what 16:9 shows; and wide: how
+ * much of its margin part lies under what is drawn later, of 64. */
+typedef struct {
+  int handle, track, covered, paint;
+  unsigned long long inside, outside;
+  float x0, x1, y0, y1;
+  int art;       /* which picture of the sheets */
+  float thick;   /* its paint over its longer side: a limb, or a backdrop */
+  float top[2];  /* how high it comes past the 4:3 border, left and right */
+  float long_;   /* its longer side */
+  int goes[2];   /* whether another takes it up just past its left and right end */
+  float tip[2];  /* how high its left and right end are; -112: over the top */
+} Place;
+int firm_places(const Inst *inst, int n, Place *out, int max) {
+  static Texels sources[4096];
+  static u8 firm[4096];
+  static float cx[4096][4], cy[4096][4];
+  int found = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count; k++) {
+    const Sprite *p = &draws[k].img;
+    firm[k] = 0;
+    if (!shown(k) || p->b & B_SOLID || (p->m[0] & 255) != 68 || draws[k].pose.world.rgba.v[3] < 0.5f)
+      continue;
+    corners_of(k, cx[k], cy[k]);
+    firm[k] = shot_source(&scan_icons[k], draws[k].bank, &sources[k]) != 0;
+  }
+  for (int k = 0; k < check_count && found < max; k++) {
+    const float *x = cx[k], *y = cy[k];
+    const Sprite *own = &draws[k].img;
+    Place q = {inst[draws[k].inst].handle, draws[k].track, 0, 0, 0, 0, 1e9f, -1e9f, 1e9f, -1e9f,
+               (((own->du & 511) * 512 + (own->dv & 511)) * 64 + (own->m[3] & 63)) & 0x7fffffff, 0, {1e9f, 1e9f}, 0, {0, 0}, {0, 0}};
+    int seen = 0, hard = 0;
+    if (!firm[k])
+      continue;
+    for (int j = 0; j < 64; j++) {
+      float s = (j % 8 + 0.5f) / 8, r = (j / 8 + 0.5f) / 8;
+      float px = x[0] + (x[1] - x[0]) * s + (x[2] - x[0]) * r, py = y[0] + (y[1] - y[0]) * s + (y[2] - y[0]) * r;
+      const u8 *c = shot_texel(&sources[k], s, r);
+      seen += c && c[3] >= 8;
+      hard += c && c[3] >= 120;
+      if (!c || c[3] < 64)
+        continue;
+      q.paint++;
+      if (fabsf(px) > EDGE || py < -112 || py > 112)
+        continue;
+      if (fabsf(px) < LINE43)
+        q.inside |= 1ull << j;
+      else {
+        q.outside |= 1ull << j;
+        for (int o = k + 1; o < check_count; o++)
+          if (firm[o] && paint_at(o, &sources[o], cx[o], cy[o], px, py)) {
+            q.covered++;
+            break;
+          }
+      }
+    }
+    /* A chain is thinner than such a place. */
+    int fine = fmaxf(fmaxf(fabsf(x[0]), fabsf(x[1])), fmaxf(fabsf(x[2]), fabsf(x[3]))) > LINE43 ? 40 : 8;
+    for (int j = 0; j < fine * fine; j++) {
+      float s = (j % fine + 0.5f) / fine, r = (j / fine + 0.5f) / fine;
+      const u8 *c = shot_texel(&sources[k], s, r);
+      if (!c || c[3] < 64)
+        continue;
+      float px = fmaxf(-EDGE, fminf(EDGE, x[0] + (x[1] - x[0]) * s + (x[2] - x[0]) * r));
+      float py = fmaxf(-112, fminf(112, y[0] + (y[1] - y[0]) * s + (y[2] - y[0]) * r));
+      q.x0 = fminf(q.x0, px), q.x1 = fmaxf(q.x1, px), q.y0 = fminf(q.y0, py), q.y1 = fmaxf(q.y1, py);
+      if (px == q.x0)
+        q.tip[0] = py;
+      if (px == q.x1)
+        q.tip[1] = py;
+      if (fabsf(px) > LINE43)
+        q.top[px > 0] = fminf(q.top[px > 0], py);
+    }
+    {
+      float a = hypotf(x[1] - x[0], y[1] - y[0]), b = hypotf(x[2] - x[0], y[2] - y[0]);
+      q.thick = fabsf((x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])) * q.paint / 64 / fmaxf(1, fmaxf(a, b));
+      q.long_ = fmaxf(a, b);
+    }
+    for (int side = 0; side < 2 && q.x0 <= q.x1; side++) {
+      float at = side ? q.x1 : q.x0;
+      if (fabsf(at) < LINE43 || fabsf(at) > EDGE - 4)
+        continue;
+      for (int o = 0; o < check_count && !q.goes[side]; o++)
+        for (int j = 0; j < 33 && o != k && firm[o]; j++) {
+          float far = 6 + 4 * (j / 11), turn = (j % 11 - 5) * 0.35f;
+          if (fabsf(turn) > 1.1f) { /* straight up or down: a piece of the same only, for the outermost spot is not the end of it */
+            if (draws[o].inst != draws[k].inst)
+              continue;
+            far *= 4;
+          }
+          if (paint_at(o, &sources[o], cx[o], cy[o], at + (side ? far : -far) * cosf(turn), q.tip[side] + far * sinf(turn))) {
+            q.goes[side] = 1;
+            break;
+          }
+        }
+    }
+    if (q.x0 <= q.x1 && 10 * hard >= 9 * seen) /* no smoke, no glow */
+      out[found++] = q;
+  }
+  return found;
+}
+
+/* Where the paint inside a texture breaks along one upright line: a drawing cut
+ * there for 4:3, with another part of the sheet or nothing next to it. Only
+ * lines that a margin shows, and that the finished picture has too: none that
+ * another picture or a flash hides. handle, track,
+ * 1 for the right, the texel column, how many rows of the screen and its x. */
+typedef struct {
+  int handle, track, right, column;
+  float rows, x;
+} Seam;
+int seam_ends(const Inst *inst, int n, Seam *out, int max) {
+  static Texels sources[4096];
+  static u8 opaque[4096];
+  static float cx[4096][4], cy[4096][4];
+  static float side[2][MW * MH * INKS];
+  Canvas at[2] = {{-INNER - MW, MW, MW, MH, PLANES}, {INNER, MW, MW, MH, PLANES}};
+  enum { ROWS = 96 };
+  int found = 0, painted = 0;
+  pose_frame(inst, n);
+  for (int k = 0; k < check_count; k++) {
+    opaque[k] = 0;
+    if (!shown(k) || draws[k].img.b & (B_SOLID | WIDE_HIDDEN) || (draws[k].img.m[0] & 255) != 68 ||
+        draws[k].pose.world.rgba.v[3] < 0.5f)
+      continue;
+    corners_of(k, cx[k], cy[k]);
+    opaque[k] = shot_source(&scan_icons[k], draws[k].bank, &sources[k]) != 0;
+  }
+  for (int k = 0; k < check_count; k++) {
+    const float *x = cx[k], *y = cy[k];
+    int wide = abs(draws[k].img.u);
+    float tall = hypotf(x[2] - x[0], y[2] - y[0]) / ROWS;
+    if (!opaque[k] || wide < 24 || tall * ROWS < 60 || 8 * fabsf(x[2] - x[0]) > fabsf(y[2] - y[0]))
+      continue;
+    for (int right = 0; right < 2; right++) {
+      Seam best = {inst[draws[k].inst].handle, draws[k].track, right, -1, 0, 0};
+      for (int c = 8; c < wide - 8; c++) {
+        float s = (float)c / wide, mid = x[0] + (x[1] - x[0]) * s + (x[2] - x[0]) / 2;
+        int run = 0, miss = 0;
+        if ((right ? mid : -mid) < LINE43 + 2 || fabsf(mid) > EDGE - 5)
+          continue;
+        for (int q = 0; q < ROWS; q++) {
+          float t = (q + 0.5f) / ROWS, px = x[0] + (x[1] - x[0]) * s + (x[2] - x[0]) * t;
+          float py = y[0] + (y[1] - y[0]) * s + (y[2] - y[0]) * t, a[2][3];
+          const u8 *l = shot_texel(&sources[k], s - 0.5f / wide, t), *r = shot_texel(&sources[k], s + 0.5f / wide, t);
+          int step = l && r && py > -106 && py < LOW - 6 && (l[3] >= 64 || r[3] >= 64);
+          if (step && l[3] >= 64 && r[3] >= 64) {
+            for (int i = 0; i < 3; i++)
+              a[0][i] = l[i], a[1][i] = r[i];
+            step = apart(a[0], a[1], 0) >= 60;
+          }
+          for (int m = k + 1; m < check_count && step; m++)
+            step = !opaque[m] || !paint_at(m, &sources[m], cx[m], cy[m], px, py);
+          if (step) {
+            for (; painted < 2; painted++)
+              compose(&at[painted], side[painted]);
+            int i = (int)floorf(px - at[right].left), j = (int)(py + 112) / 2;
+            step = i >= 2 && i < MW - 2 && j >= 0 && j < MH &&
+                   apart(side[right] + INKS * (j * MW + i - 2), side[right] + INKS * (j * MW + i + 2), 0) >= 24;
+          }
+          if (step)
+            run += miss + 1, miss = 0;
+          else if (++miss > 4)
+            run = miss = 0;
+          if (run * tall > best.rows)
+            best.rows = run * tall, best.column = c, best.x = mid;
+        }
+      }
+      if (best.rows >= 60 && found < max)
+        out[found++] = best;
+    }
+  }
+  return found;
 }
 
 /* What a frame draws, as a number: many sequences repeat others' frames. */
@@ -109,13 +522,6 @@ u64 frame_key(const Inst *inst, int n) {
       h = (h ^ b[i]) * 1099511628211ull;
   }
   return h;
-}
-
-static float apart(const float *a, const float *b, int from) {
-  float d = 0;
-  for (int c = from; c < from + 3; c++)
-    d = fmaxf(d, fabsf(a[c] - b[c]));
-  return d;
 }
 
 /* Does a picture that hides the ground stop here, with nothing past it? However
@@ -378,7 +784,6 @@ static void part_of(const float *rgb, const Canvas *at, float x0, float y0, floa
       out->beside = fmaxf(out->beside, run_of(rows, k, far, every).score);
 }
 
-static const u8 ENDS[4][2] = {{0, 2}, {1, 3}, {0, 1}, {2, 3}};
 
 /* The part of a picture that has something drawn, from s0, t0 to s1, t1 of it: a
  * figure may stop well short of the edge of its picture, and as straight. */

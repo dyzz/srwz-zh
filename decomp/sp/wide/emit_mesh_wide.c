@@ -2,18 +2,19 @@
  *
  * Every tile is drawn by the game's own emit_mesh, one layer at a time from a
  * copy of its state: again a whole footprint further left and right as far as
- * 16:9 looks, which keeps the scroll. The lines next to its top and bottom are
- * drawn higher, to go on past the edge. Its state then moves on as in 4:3. */
+ * 16:9 looks, which keeps the scroll. Where the picture looks past its top or
+ * bottom, the lines next to that edge are drawn higher, to go on past it. Its
+ * state then moves on as in 4:3. */
 #include "ak.h"
 #include "wide.h"
 
 /* measure_view with the 16:9 corners. The game's own bounds stay. Paired and
  * split views are drawn at 0.8, so their corner tables hold +-200 by -100..80
  * (reset 1) and by -85..65 (2 and 3, and 4, which is parked); the height is
- * kept and the width scaled alike. b: left, right, top, bottom. */
-static void wide_bounds(MapState *state, float half, s16 *b) {
-  static const float rows[3][2] = {
-      {-WIDE_HALFY, WIDE_HALFY}, {-100, 80}, {-85, 65}};
+ * kept and the width scaled alike. low: the last row of a single view.
+ * b: left, right, top, bottom. */
+static void wide_bounds(MapState *state, float half, float low, s16 *b) {
+  const float rows[3][2] = {{-WIDE_HALFY, low}, {-100, 80}, {-85, 65}};
   LayerInfo *s = (LayerInfo *)((u8 *)state - AK_OFFSET(LayerInfo, storage));
   int view = s->reset > 2 ? 2 : s->reset, k, i;
   Transform t;
@@ -47,9 +48,10 @@ static void wide_bounds(MapState *state, float half, s16 *b) {
  * into the four bytes of the layer's header that the game never reads, all 0 on
  * the disc. */
 #define WIDE_BAND(t, top) (((u16 *)(t)->tail)[!(top)])
-/* How far past the top and bottom edge they go: as far as any view sees
- * (wide-caps.csv), so that they stay as they are while one turns. */
-#define WIDE_PAST(top) ((top) ? 88 : 56)
+/* The last row above the text box, which begins at 69. 4:3 itself looks past
+ * the ground behind the box in most battles: nothing is missing there, and the
+ * ground that does show must not move. */
+#define WIDE_SEEN 72.0f
 
 /* One layer, a state of its own and room for one grid row. */
 #define MOST_CELLS 64
@@ -83,12 +85,15 @@ static void across(Renderer *r, Layer *l, Transform *pose) {
 }
 
 /* A turned view can reach past the top or the bottom of the backdrop. Its last
- * lines there lie over themselves, drawn higher from the innermost on, also
- * where 4:3 itself sees past the edge and shows black (RE1-Z: 30 animations). */
-static void cap(Renderer *r, const Layer *from, const Transform *pose, int top) {
+ * lines there lie over themselves, drawn higher from the innermost on and only
+ * by what is missing, so that they start from where they are. Also where 4:3
+ * itself sees past the edge and shows black (RE1-Z: 27 animations).
+ * seen: the top or the bottom of what the picture shows. */
+static void cap(Renderer *r, const Layer *from, const Transform *pose, int top,
+                int seen) {
   const TileData *t = &from->tiles;
   int height = t->height, period = height * t->h, band = WIDE_BAND(t, top);
-  int far = top ? t->y - from->state.top : from->state.bottom - t->y - period;
+  int far = 1 + (top ? t->y - seen : seen - t->y - period); /* seen is cut */
   int k, i, s, part, first = top ? 0 : period - band;
   int inner = t->y + (top ? band : first);
   float higher;
@@ -98,8 +103,6 @@ static void cap(Renderer *r, const Layer *from, const Transform *pose, int top) 
   Transform high;
   if (!band || far <= 0)
     return;
-  if (far < WIDE_PAST(top))
-    far = WIDE_PAST(top);
   higher = (float)(band + far) / band;
   copy_transform(&high, pose);
   for (i = 0; i < 2; i++) {
@@ -136,14 +139,15 @@ static void cap(Renderer *r, const Layer *from, const Transform *pose, int top) 
 /* 16:9 version of 0x2FBBA0. */
 void emit_mesh_wide(Renderer *r, MapSprite *p, Transform *pose) {
   MapState *state = p->state;
-  s16 top = state->top;
+  s16 top = state->top, seen[4];
   int i;
   Layer l;
   l.sprite = *p;
   l.state = *state;
   l.state.speed = 0;
   l.count[1] = 1;
-  wide_bounds(state, WIDE_HALF169, &l.state.left);
+  wide_bounds(state, WIDE_HALF169, WIDE_HALFY, &l.state.left);
+  wide_bounds(state, WIDE_HALF169, WIDE_SEEN, seen);
   for (i = 0; i < state->maps->header[1]; i++) {
     l.map = state->maps->maps[i];
     l.tiles = *l.map.tiles;
@@ -154,8 +158,8 @@ void emit_mesh_wide(Renderer *r, MapSprite *p, Transform *pose) {
     if (WIDE_ONLY(&l.tiles))
       l.tiles.color[3] = 128;
     across(r, &l, pose);
-    cap(r, &l, pose, 1);
-    cap(r, &l, pose, 0);
+    cap(r, &l, pose, 1, seen[2]);
+    cap(r, &l, pose, 0, seen[3]);
   }
   /* The game's own pass moves every layer on. It draws nothing below here. */
   state->top = 32767;

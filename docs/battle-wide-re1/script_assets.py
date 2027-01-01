@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 import os
 from pathlib import Path
+import re
 import struct
 import sys
 
@@ -74,6 +75,42 @@ def sp_number(name, n):
 @lru_cache(None)
 def members(disc=DISC):
     return member_map(scan_iso9660(disc))
+
+
+def kept_in(words):
+    """The chain of hud_regular_matte in these instructions: lw t5, a first depth in t6, then `beq t5,t6` with the
+    next step to t6 in its delay slot, for as long as it goes."""
+    for i in range(len(words) - 4):
+        if words[i] != 0x8CAD0018 or words[i + 1] >> 16 != 0x3C0E or words[i + 2] >> 16 != 0x35CE:
+            continue
+        z, out, i = (words[i + 1] & 0xFFFF) << 16 | words[i + 2] & 0xFFFF, [], i + 3
+        while i + 1 < len(words) and words[i] >> 16 == 0x11AE:
+            out.append(z >> 4)
+            if words[i + 1] >> 16 != 0x25CE:
+                break
+            z += (words[i + 1] & 0xFFFF ^ 0x8000) - 0x8000
+            i += 2
+        return tuple(out)
+    return ()
+
+
+@lru_cache(None)
+def fills_kept(disc=DISC):
+    """The depths, GS Z >> 4, whose plain fills a disc's program (tools/widescreen/hud.S) shows 4/3 as wide as every
+    picture beside them. Of a bake with no disc yet: what hud.S has now."""
+    if disc != JP:
+        return tuple(z for name, r in members(disc).items() if name.startswith("SLPS_") for z in kept_in(program_words(disc, r)))
+    text = (ROOT / "tools/widescreen/hud.S").read_text().partition("hud_regular_matte:\n")[0].rpartition("hud_scene_checked:")[2]
+    steps = re.findall(r"^\s+(?:li|addiu)\s+\$t6,(?:\$t6,)?(-?)(0x[0-9a-f]{3,5})\b", text, re.M)
+    depths = [int(s + v, 16) for s, v in steps]
+    return tuple(sum(depths[:i + 1]) >> 4 for i in range(len(depths)))
+
+
+def program_words(disc, record):
+    with disc.open("rb") as f:
+        f.seek(record.extent_lba * 2048)
+        data = f.read(record.size & ~3)
+    return struct.unpack(f"<{len(data) // 4}I", data)
 
 
 class Archive:

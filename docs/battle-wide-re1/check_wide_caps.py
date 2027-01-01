@@ -15,6 +15,10 @@ import struct
 from script_assets import Archive, ARCHIVES, EDITION
 from tbg import background, Background, EMPTY
 
+# The most that any view looks past an edge, above the text box
+# (emit_mesh_wide draws the band higher by what is missing).
+PAST = (True, 88), (False, 163)
+
 
 def candidates(maps):
     def band(m, top):
@@ -26,7 +30,7 @@ def candidates(maps):
     for i, face in enumerate(maps.layers):
         if face.dy or face.blend != 0x44 or face.rgba[3] < 128 or face.ny * face.h < 24:
             continue
-        for top, past in ((True, 88), (False, 56)):
+        for top, past in PAST:
             # Another underlying plane already extends beyond this face.
             # Its exposed rim is an internal transition in the original.
             if any(m.mask == face.mask and edge(m, top) < edge(face, top)

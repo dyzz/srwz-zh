@@ -49,6 +49,8 @@ of the rules that made it (tests/wide_check.c). A line per fault:
   streak  a speed line waits in the margin before a fast entry.
   carry   pieces from the preceding pose jump together into a margin
           and remain there during a new shot.
+  peek    a tip, however small, stands by itself at the rim for a few clocks
+          before the drawing leaps in, or after it has leapt out.
   arrival a large object appears early, or a stationary tip in the
           margin marks a fast entry before the rest of the group.
   loop    an effect loops in the margin after the unit it belongs to has left.
@@ -59,6 +61,33 @@ of the rules that made it (tests/wide_check.c). A line per fault:
           rows for an end.
   flat    a vertical strip of a cut-in has lost shaded detail at the rim.
   inside  the middle of the 16:9 picture is not what the disc shows there.
+  spread  a plain fill with an end on the screen that the disc's program, not its
+          script, shows 4/3 as wide as the pictures it belongs to. The frames
+          that all the others are told from have it so as well.
+  raw     the disc's own drawing has paint right up to an upright end of its
+          texture, 4:3 never shows that end, and in a margin nothing takes it
+          up. Told from the texture and not from the colours about it: a dark
+          figure cut off in smoke of its own colour is no `end`.
+  cut     the same where the picture lies askew, where the drawing stops a few
+          lines before the end of its texture, or just within the 4:3 border.
+  seam    the same inside a texture: the drawing stops along an upright line
+          of it, and another part of the sheet or nothing comes next.
+  leap    a firm picture hangs in the margin for some clocks, less than `waits`
+          asks for, before it leaps into the picture or after it leapt out of it:
+          scan_wide_leaps.py.
+  stump   a limb, a chain or a hull crosses the 4:3 border and ends before the
+          16:9 one, where 4:3 never shows that end and nothing goes on from it:
+          scan_wide_stumps.py.
+  loose   a chain or a limb ends in the margin where the disc has the hand that
+          holds it: that was pushed out (wide-parked.csv) and left it behind.
+  stray   something else on the sheet, which 4:3 never shows, lies within the
+          frame of a picture: scan_wide_strays.py.
+  idle    a whole machine stands by past the border for a good while with only a
+          corner in 4:3: scan_wide_idles.py.
+  aside   a cut-in was moved to a side although its drawing is broad and lies
+          about the middle: the other side is left empty.
+  close   a shot was enlarged more than the ends of the disc's drawings ask for.
+          Length is the zoom and contrast the one that would do, in hundredths.
 
 wide-picture-known.csv lists what was looked at, by SP's numbers: `art` is as
 drawn, or as only this drawing has it, and passes; `fault` is one still to be
@@ -85,11 +114,15 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from script_assets import (ARCHIVES, Archive, BAKED, DISC, DOC, EDITION, JP, ROOT, read_table, resource, sp_number,
-                           sp_numbers, tracks)
+from script_assets import (ARCHIVES, Archive, BAKED, DISC, DOC, EDITION, JP, ROOT, read_table, fills_kept, resource,
+                           sp_number, sp_numbers, tracks)
 from wide_player import BG, Player, archive, instances, media, shot, tops
 from wide_tracks import HIDDEN, compiled, native, read_track
 from reviewed_returns import reviews
+from scan_wide_idles import idles
+from scan_wide_leaps import leaps
+from scan_wide_strays import strays
+from scan_wide_stumps import let_go, stumps
 from scan_wide_waits import SEEN, streaks, waits
 
 before = JP  # the disc that nothing was baked into
@@ -98,12 +131,19 @@ BREAK = np.dtype([(k, "<i4") for k in "handle track side part disc up right rows
                  + [(k, "<f4") for k in "x y much thin bare score beside bulk".split()] + [("oblique", "<i4")])
 SLIM = np.dtype([("handle", "<i4"), ("track", "<i4"), ("x", "<f4"), ("y", "<f4"), ("much", "<f4"),
                  ("links", "<i4"), ("beam", "<i4")])
+RAW = np.dtype([(k, "<i4") for k in "handle track end inside outside".split()] + [(k, "<f4") for k in "much x rows".split()])
+SEAM = np.dtype([(k, "<i4") for k in "handle track right column".split()] + [(k, "<f4") for k in "rows x".split()])
 SIDES = "left", "right", "top", "bottom", "border", "bar", "front", "gap", "lower"
 EVERY = 2       # clocks; the triple attacks, whose pictures are mostly shared, EVERY * 3
 LEAST = 20      # rows or columns an end is broken for
 ALL = 2**64 - 1
+RAW_CLOCKS = 12  # that an end has to show
+CUT = 16, 30, 40  # clocks, rows and step of one that is only a cut when looked at closely
+ABOUT, BROAD = 60, 250  # units, of 853 across: aside
+CLOSER = 0.12    # than the disc's drawings need: close
 WAIT = 24       # clocks that a picture has to wait to be told
 AGAIN, POPS, SOON, LONG = (3, 10), (8, 10), (12, 10), (36, 2)  # clocks and cells of one whose whole drawing is out there; the first if it is pushed from just there on other clocks, the second if it comes or goes there at once
+PEEK, RIM = (3, 3), (426, 53)  # clocks and cells of a tip that has the rim to itself; the picture it is looked for in, and its margin
 HELD, SWAY = 8, 32  # clocks a slim end stays, within so many units, to be told
 CELLS = 107, 23  # frame_cells: 8 by 8 units each
 WING = 13       # whole cells outside 4:3 on each side
@@ -234,8 +274,13 @@ class Checker(Player):
         p, i, u = ct.c_void_p, ct.c_int, ct.c_uint64
         c.check_frame.argtypes = c.check_portrait.argtypes = [p, i, u, i, p, i]
         c.may_flash.argtypes = [p, i, u]
+        c.spread_fills.argtypes = [p, i, p, i]
+        c.raw_ends.argtypes = [p, i, p, i, i]
+        keeps = (ct.c_int * 4).in_dll(c, "play_keeps")
+        keeps[:] = [*fills_kept(), 0, 0, 0, 0][:4]
         c.frame_key.argtypes, c.frame_key.restype = [p, i], u
         c.check_inside.argtypes = [p, i, i, i, i, i, p]
+        c.seam_ends.argtypes = [p, i, p, i]
         c.slim_ends.argtypes = [p, i, p, i]
         c.frame_cells.argtypes = [p, i, i, p, p]
         c.sample_cells.argtypes = [p, i, i, p, p, i]
@@ -311,6 +356,125 @@ class Checker(Player):
                     lower[location] = clock, x, place
                 out[None if shared else top, int(r["handle"]), int(r["track"]), int(r["side"]), int(r["part"]), int(r["right"]), place].append((top, clock, r))
         return out
+
+    def spread(self, lib):
+        """A fault for each fill and margin, where it is furthest off."""
+        found, buf = defaultdict(list), np.zeros((64, 4), "<f4")
+        if not fills_kept():
+            return
+        for top, clock, frame, _ in self.frames(lib, EVERY):
+            for handle, track, x, was in buf[:self.c.spread_fills(*instances(frame), buf.ctypes.data, len(buf))].tolist():
+                found[int(handle), int(track), x > 0].append((abs(x - was), clock, top, x))
+        seqs = {s["handle"]: s for s in lib.seqs.values()}
+        told = set()
+        for (handle, track, right), seen in found.items():
+            off, clock, top, x = max(seen, key=lambda s: s[0])
+            own = seqs.get(handle)
+            where = handle, right, clock, round(x / 8)
+            if where in told:  # the layers of one panel, and its mirrored other half
+                continue
+            told.add(where)
+            yield ("spread", *((own["bank"], own["index"], self.script_track(own, track)) if own else (*top[:2], -1)), "",
+                   "right" if right else "left", *top[:2], clock, len(seen) * EVERY, round(off), 0, round(x))
+
+    def raw(self, lib, deep=False):
+        """deep: the cuts that lie askew, short of the texture's end or just within 4:3."""
+        kind, least, large, step = ("cut", *CUT) if deep else ("raw", RAW_CLOCKS, 12, 6)
+        ends, buf = defaultdict(list), np.zeros(8192, RAW)
+        for top, clock, frame, only in self.frames(lib, EVERY):
+            own = {q[0] for i, q in enumerate(frame) if only >> i & 1 and q[5]["data"] is lib.data}
+            for r in buf[:self.c.raw_ends(*instances(frame), buf.ctypes.data, len(buf), deep)].copy():
+                if r["end"] >= 0 and int(r["handle"]) in own:
+                    ends[top, int(r["handle"]), int(r["track"]), int(r["end"])].append((clock, r))
+        seqs, worst = {s["handle"]: s for s in lib.seqs.values()}, {}
+        for (top, handle, track, end), seen in ends.items():
+            shows = int(np.bitwise_or.reduce([r["inside"] for _, r in seen]))  # in 4:3, at any clock
+            bad = [((int(r["outside"]) & ~shows).bit_count() * float(r["rows"]), clock, r) for clock, r in seen if r["much"] >= step]
+            bad = [b for b in bad if b[0] >= large]
+            if len(bad) * EVERY < least:
+                continue
+            size, clock, r = max(bad, key=lambda b: b[0])
+            own = seqs[handle]
+            row = (kind, own["bank"], own["index"], self.script_track(own, track), SIDES[end], "right" if r["x"] > 0 else "left",
+                   *top[:2], clock, len(bad) * EVERY, round(size), round(float(r["much"])), round(float(r["x"])))
+            if size > worst.get(row[:6], (0,) * 13)[10]:  # the same child under several tops is one
+                worst[row[:6]] = row
+        yield from worst.values()
+
+    def seam(self, lib):
+        """The longest of each line, where no clock has it inside 4:3."""
+        buf, worst = np.zeros(1024, SEAM), defaultdict(list)
+        for top, clock, frame, only in self.frames(lib, EVERY):
+            own = {q[0] for i, q in enumerate(frame) if only >> i & 1 and q[5]["data"] is lib.data}
+            for r in buf[:self.c.seam_ends(*instances(frame), buf.ctypes.data, len(buf))].copy():
+                if int(r["handle"]) in own:
+                    worst[int(r["handle"]), int(r["track"]), bool(r["right"])].append((float(r["rows"]), top, clock, float(r["x"])))
+        seqs = {s["handle"]: s for s in lib.seqs.values()}
+        for (handle, track, right), seen in worst.items():
+            if len(seen) * EVERY < RAW_CLOCKS:
+                continue
+            rows, top, clock, x = max(seen, key=lambda q: q[0])
+            own = seqs[handle]
+            yield ("seam", own["bank"], own["index"], self.script_track(own, track), "", "right" if right else "left",
+                   *top[:2], clock, len(seen) * EVERY, round(rows), 0, round(x))
+
+    def framing(self, name, n, lib):
+        """aside and close: what the 16:9 view of a shot was for. Asks the disc's own data, seen as they are."""
+        moved, zoomed = defaultdict(list), defaultdict(list)
+        at, few = np.zeros(3, "<f4"), np.empty((CELLS[1], CELLS[0], 3), "u1")
+        for top, clock, frame, only in self.frames(lib, 2 * EVERY):
+            self.c.sample_cells(*instances(frame), 0, at.ctypes.data, few.ctypes.data, 1)
+            if self.cutin and abs(at[1]) > 40:
+                moved[top, bool(at[1] > 0)].append(clock)
+            elif at[0] > 1.15:
+                zoomed[top].append((clock, float(at[0])))
+        if not moved and not zoomed:
+            return
+        data = self.original_data(name, n)
+        if data == lib.data:
+            return
+        original = self.library(data, list(archive(name).resources(n, data)))
+        asked = defaultdict(dict)
+        for (top, right), clocks in moved.items():
+            for clock in clocks:
+                asked[top][clock] = "aside", right, 0
+        for top, clocks in zoomed.items():
+            for clock, zoom in clocks:
+                asked[top][clock] = "close", None, zoom
+        buf, edges = np.zeros(8192, RAW), np.zeros(1024, BREAK)
+        lies, ok = defaultdict(list), defaultdict(list)
+        for top, clock, frame, only in self.frames(original, 2 * EVERY):
+            kind, right, zoom = asked.get(top, {}).get(clock, (None,) * 3)
+            if kind == "aside":
+                q = buf[:self.c.raw_ends(*instances(frame), buf.ctypes.data, len(buf), 0)]
+                area = (q["inside"] + q["outside"]) * q["rows"]
+                q, area = (a[(q["end"] < 0) & (area < 60000)] for a in (q, area))  # no backdrop
+                if len(q) > 1 and area.sum() >= 8000:
+                    order = np.argsort(q["x"])
+                    x, sums = q["x"][order], np.cumsum(area[order]) / area.sum()
+                    lies[top, right].append((clock, float((q["x"] * area).sum() / area.sum()),
+                                             float(x[np.searchsorted(sums, 0.92).clip(max=len(x) - 1)] - x[np.searchsorted(sums, 0.08)])))
+            elif kind == "close":
+                e = edges[:self.c.check_frame(*instances(frame), only, LEAST, edges.ctypes.data, len(edges))]
+                broken = e[judge(e) & (e["oblique"] >= 0) & (e["side"] != 5)]
+                need = max([1.0, *(1280 / 3 / np.abs(broken["x"]).clip(320))])  # the zoom that what ends at x asks for
+                ok[top].append((clock, zoom, zoom - need >= CLOSER, need))
+        for (top, right), seen in lies.items():
+            middle, width = np.median([q[1:] for q in seen], 0)
+            if len(seen) >= 3 and abs(middle) <= ABOUT and width >= BROAD:
+                yield ("aside", *top[:2], -1, "", "right" if right else "left", *top[:2], seen[len(seen) // 2][0],
+                       len(seen) * 2 * EVERY, round(float(width)), 0, round(float(middle)))
+        for top, seen in ok.items():
+            runs = []
+            for q in seen:
+                if q[2] and runs and runs[-1][-1][0] == q[0] - 2 * EVERY:
+                    runs[-1].append(q)
+                elif q[2]:
+                    runs.append([q])
+            for run in runs:
+                if len(run) * 2 * EVERY >= WAIT:
+                    clock, zoom, _, need = run[len(run) // 2]
+                    yield ("close", *top[:2], -1, "", "", *top[:2], clock, len(run) * 2 * EVERY, round(100 * zoom), round(100 * need), 0)
 
     def slim(self, lib):
         """{(top sequence, handle, track, margin): [(clock, SLIM)]} of slim pictures that end there."""
@@ -465,7 +629,7 @@ class Checker(Player):
                     old = np.flatnonzero(shows(disc, *table[source:source + 2]))
                     new = np.cumsum(shows(seq["data"], seq["seq"], seq["end"]))
                     self.numbers[where] = np.append(-1, old)[new]
-                    self.places[where] = {i: (disc, i, p, last) for i, p, last in tracks(disc, *table[source:source + 2])}
+                    self.places[where] = {k: (disc, *at) for k, at in enumerate(tracks(disc, *table[source:source + 2]))}
         return int(self.numbers[where][track]) if where in self.numbers else track
 
     def pushed_there(self, seq, track, first, last, far):
@@ -517,9 +681,24 @@ class Checker(Player):
             group = held.get((bank, index))
             return bool(group) and (None in group or self.script_track(lib.seq(bank, index), track) in group)
 
+        poses = {}
         def last_pixels(key, frames):
+            poses.clear()
+            poses.update(frames)
             if name == "TWP" and key in parked:
                 out.extend(exit_slivers(self, key, frames, parked[key]))
+
+        numbered = lru_cache(None)(lambda bank, index, track: self.script_track(lib.seq(bank, index), track))
+        def number(seq, track):
+            return numbered(seq["bank"], seq["index"], track)
+        for bank, index, track, *top, clock, clocks, side, cells, x, far, _ in leaps(self, lib, picture, number):
+            out.append(("leap", bank, index, track, "", side, *top, clock, clocks, cells, far, x))
+        for bank, index, track, *top, clock, clocks, side, size, x, _ in stumps(self, lib, number):
+            out.append(("stump", bank, index, track, "", side, *top, clock, clocks, size, 0, x))
+        for bank, index, track, *top, clock, clocks, side, size, x, _ in strays(self, lib, number):
+            out.append(("stray", bank, index, track, "", side, *top, clock, clocks, size, 0, x))
+        for bank, index, *top, clock, clocks, side, size, x in idles(self, lib):
+            out.append(("idle", bank, index, -1, "", side, *top, clock, clocks, size, 0, x))
 
         exits = defaultdict(list)
         for kind, bank, index, track, *top, first, last, side, _, seen, x0, x1, y0, y1, before, after in waits(
@@ -529,6 +708,16 @@ class Checker(Player):
                 lib.seq(bank, index), track, first, last, parked[bank, index][self.script_track(lib.seq(bank, index), track)]))
             size = last - first + 1, seen
             arrival = kind == "picture" and short_arrival(size, (x0, x1, y0, y1), before, after)
+            ends = (first + 1, last - 1) if size[0] > PEEK[0] else (first, last)  # the first and last may be half drawn
+            # A tip can be too small or wait too briefly for all of these.
+            # It is still seen when it has the rim to itself and then leaps.
+            if (not arrival and kind == "picture" and "goes" in (before, after) and size[0] >= PEEK[0] and seen >= PEEK[1]
+                    and not plain(*size) and not any(size[0] >= clocks and seen >= cells for clocks, cells in some)
+                    and peeks([shot(self.sc, poses[t], 1, width=RIM[0]).clip(0, 255) for t in ends if t in poses], side)):
+                own = lib.seq(bank, index)
+                out.append(("peek", bank, index, self.script_track(own, track), "", side, *top, (first + last) // 2,
+                            size[0], seen, 0, round(((x0 + x1) / 160 - 1) * 1280 / 3)))
+                continue
             if arrival or kind in ("arrival", "remnant", "carry") or (kind in ("picture", "loop") and
                            (plain(*size) or any(size[0] >= clocks and seen >= cells for clocks, cells in some))):
                 own = lib.seq(bank, index)
@@ -574,6 +763,10 @@ class Checker(Player):
         long = [(r[1:3], r[5], r[-1]) for r in out if r[0] in ("end", "border", "front")]
         out = [r for r in out if r[0] != "part" or not any(r[1:3] == k and r[5] == m and abs(r[-1] - x) < 12 for k, m, x in long)]
         out.extend(flash_reports(flashes))
+        out.extend(self.spread(lib))
+        raw = list(self.raw(lib))
+        out += raw + [q for q in self.raw(lib, True) if not any(q[1:4] == r[1:4] and q[5] == r[5] for r in raw)]
+        out.extend(self.seam(lib))
         out.extend(self.outgoing(lib))
         out.extend(self.check_waits(lib))
         slim = defaultdict(list)
@@ -589,6 +782,14 @@ class Checker(Player):
         sudden = []
         out += [("inside", *top[:2], -1, "", "", *top[:2], *r) for top, *r in self.inside(name, n, lib, sudden)]  # it leaves another library
         out.extend(sudden)
+        lib = self.library(data, list(archive(name).resources(n, data))) if data else self.library(*media(name, n))
+        out.extend(self.framing(name, n, lib))
+        if parked := self.parked.get((name, n)):
+            lib = self.library(data, list(archive(name).resources(n, data))) if data else self.library(*media(name, n))
+            own = self.original_data(name, n)
+            for bank, index, track, *top, clock, clocks, side, size, x, _ in let_go(
+                    self, lib, lambda: self.library(own, list(archive(name).resources(n, own))), set(parked), self.script_track):
+                out.append(("loose", bank, index, track, "", side, *top, clock, clocks, size, 0, x))
         return out
 
 
@@ -659,6 +860,37 @@ def exit_slivers(checker, key, frames, moves):
             track = sliver_track(checker, key, [poses[t] for t in times], sign, common)
             yield ("sliver", *key, track, "", "left" if sign < 0 else "right", *key,
                    times[1], 13, count, 0, round(sign * (320 - x.mean()) * 4 / 3))
+
+
+def alone_at_rim(picture, side):
+    """Where the margin shows something that nothing joins to the 4:3 picture."""
+    wide, rim = RIM
+    ground = np.median(picture[:, rim:wide - rim].reshape(-1, 3), 0)
+    drawn = np.abs(picture - ground).max(2) > 24
+    if drawn.mean() > .45:  # a backdrop, smoke: no plain ground to stand out from
+        return np.zeros((len(drawn), rim), bool)
+    joined = np.zeros_like(drawn)
+    joined[:, rim:wide - rim] = drawn[:, rim:wide - rim]
+    while True:
+        more = joined.copy()
+        more[1:] |= joined[:-1]
+        more[:-1] |= joined[1:]
+        more[:, 1:] |= joined[:, :-1]
+        more[:, :-1] |= joined[:, 1:]
+        more &= drawn
+        if (more == joined).all():
+            break
+        joined = more
+    rest = drawn & ~joined
+    return rest[:, :rim] if side == "left" else rest[:, wide - rim:]
+
+
+def peeks(pictures, side):
+    """Does the same small piece stand by itself in the margin at both ends of a short wait?"""
+    if len(pictures) < 2:
+        return False
+    a, b = (alone_at_rim(p, side) for p in pictures)
+    return min(a.sum(), b.sum()) >= 8 and (a & b).sum() >= .6 * max(a.sum(), b.sum())
 
 
 def short_arrival(size, box, before, after):
@@ -851,7 +1083,7 @@ def work(file):
     mapped = sp_number(name, n)
     case = CASES.get((name, mapped))
     offstage = case.offstage if case else {}
-    key = sha256(repr((known_code, name, mapped, sorted(copies(name, n).items()), sorted(shifts), offstage)).encode())
+    key = sha256(repr((known_code, name, mapped, sorted(copies(name, n).items()), sorted(shifts), offstage, fills_kept())).encode())
     baked = archive(name).read(n)
     original = base(name).read(n, own=True)
     for data in (baked, original, *shared):

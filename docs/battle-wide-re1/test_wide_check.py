@@ -1,10 +1,13 @@
 """The checker sees what is broken and is quiet about what is mended."""
 import copy
+import csv
+from dataclasses import replace
 import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -16,13 +19,14 @@ import check_wide_picture
 import check_wide_mounts
 import scan_wide_units
 import scan_wide_waits
-from script_assets import EDITION
-from check_wide_picture import Checker, listed, verdict
+import script_assets
+from script_assets import EDITION, JP, Archive, sp_numbers
+from check_wide_picture import KNOWN, Checker, listed, verdict
 from find_wide_gaps import Gaps, holes
 from check_wide_parked import GROUND, H, W, torn
 from scan_wide_waits import repeats
 from probe_wide_check import probe
-from wide_cases import CASES, LEAVE, SURE, VIEWS, Again, Case, each
+from wide_cases import CASES, LEAVE, SURE, VIEWS, Again, Case, Longer, each
 from wide_player import BG, HALF169, archive, instances, shot, tops
 
 
@@ -243,12 +247,13 @@ class Check(unittest.TestCase):
         return {(r[0], r[1], r[2], r[5]): r[-1] for r in self.checker.check("TWP", n, data)}
 
     def test_sliding_guns(self):
-        before = Case(each(SURE, 2, 4, 67) | each(SURE, 2, 8, 69))
-        cut = ("end", 2, 8, "right")
+        # It stopped at the 4:3 border. Now its rear end is drawn: what ends
+        # there is a plate of it, far out.
         for n in (713, 717):
             with self.subTest(n=n):
-                self.assertIn(cut, self.found(n, before))
-                self.assertNotIn(cut, self.found(n))
+                with self.undrawn("TWP", n):
+                    self.assertLess(self.found(n, Case(each(SURE, 2, 4, 67) | each(SURE, 2, 8, 69)))["end", 2, 8, "right"], 345)
+                self.assertGreater(self.found(n)["end", 2, 8, "right"], 375)
 
     def test_unit_footprint_before_wrap(self):
         scan = scan_wide_units
@@ -448,7 +453,8 @@ class Check(unittest.TestCase):
                 b.c.sample_cells(*instances(frame), 1, view.ctypes.data, wrapped.ctypes.data, 0)
                 delta = np.abs(wrapped.astype(int) - source).max(2)
                 self.assertGreater(int((delta > 24).sum()), 1000)
-                data = self.baker.bake("TCI", n)[0]
+                with patch.dict(self.baker.views, {("TCI", n): VIEWS["zoom"]}):
+                    data = self.baker.bake("TCI", n)[0]
                 lib = b.library(data, list(archive("TCI").resources(n, data)))
                 frame = next(f for clock, f, _ in b.play(lib, (7, 0)) if clock == t)
                 _, wide = b.cells(frame)
@@ -456,7 +462,7 @@ class Check(unittest.TestCase):
 
     def test_ladder_and_drill(self):
         """Keep the rungs during the pullback and the width of a fast moving white ray."""
-        for n, problem, t in ((23, "flat", 16), (78, "inside", 235)):
+        for n, problem, t in ((23, "flat", 16), (78, "inside", 237)):
             with self.subTest(n=n):
                 key = "TCI", n
                 with patch.dict(CASES, {key: Case()}):
@@ -512,17 +518,22 @@ class Check(unittest.TestCase):
                 self.assertFalse(held(new))
 
     def test_punch_background(self):
-        """The upper edge of the dialogue must meet the diagonal field in the third shot."""
+        """In the middle the diagonal field lacks a little at every side. In
+        pieces the file has no room for it; drawn a little larger it meets
+        the dialogue in the third shot, too."""
         key = "TCI", 2
+        now = CASES[key]
 
         def openings():
             data, stats = self.baker.bake(*key)
             self.assertEqual(stats["too large"], 0)
-            return {(r[2], r[5]) for r in self.checker.check(*key, data) if r[0] == "gap"}
+            return {(r[2], r[5]) for r in self.checker.check(*key, data) if r[0] in ("gap", "end")}
 
         with patch.dict(CASES, {key: Case()}):
+            self.assertGreater(self.baker.bake(*key)[1]["too large"], 0)
+        with patch.dict(CASES, {key: replace(now, tracks=now.tracks | {(7, 2, 3): LEAVE})}):
             self.assertIn((2, "right"), openings())
-        self.assertFalse(openings())
+        self.assertFalse({at for at in openings() if at[0] != 1})  # there a spark ends
 
     def test_cockpit_corner(self):
         """Both views shake high enough to uncover the lower left."""
@@ -546,7 +557,7 @@ class Check(unittest.TestCase):
         """A one-clock wedge and lines already visible before their fast entries."""
         for n, track, side in ((30, 11, "left"), (66, 11, "left"), (69, 6, "right"), (122, 14, "left"),
                                (127, 6, "left"), (129, 24, "left")):
-            with self.subTest(n=n):
+            with self.subTest(n=n), self.undrawn("TCI", n):
                 key = "TCI", n
 
                 def found():
@@ -567,7 +578,7 @@ class Check(unittest.TestCase):
         """The sleeve and the dark jacket have a vertical cut under the dialogue box."""
         same = {}
         for n, side in ((44, "left"), (46, "left"), (58, "right")):
-            with self.subTest(n=n):
+            with self.subTest(n=n), self.undrawn("TCI", n):
                 key = "TCI", n
                 with patch.dict(self.baker.views, {key: VIEWS["centre"]}):
                     old = self.baker.bake(*key)[0]
@@ -621,15 +632,19 @@ class Check(unittest.TestCase):
         self.assertEqual(seen, set(range(60)))
 
     def test_cut_in_exit(self):
-        for n, side in ((35, "left"), (37, "right")):
-            def inspect():
-                data, stats = self.baker.bake("TCI", n)
+        # Seen where it showed: with the portrait at the side of 16:9. It is in
+        # the middle now, where the officer on the other side shows too.
+        for n, side, place in ((35, "left", "right"), (37, "right", "left")):
+            def inspect(view, *kinds):
+                with patch.dict(self.baker.views, {("TCI", n): VIEWS[view]}):
+                    data, stats = self.baker.bake("TCI", n)
                 self.assertEqual(stats["too large"], 0)
-                return [r[5] for r in self.checker.check("TCI", n, data) if r[0] == "remnant"]
+                return [r[5] for r in self.checker.check("TCI", n, data) if r[0] in kinds and r[8] > 20]
 
             with patch.object(self.baker, "parked", {}):
-                self.assertEqual(inspect(), [side] * 3)
-            self.assertEqual(inspect(), [])
+                self.assertEqual(inspect(place, "remnant"), [side] * 3)
+                self.assertIn(place, inspect("centre", "waits"))
+            self.assertEqual(inspect("centre", "remnant", "waits"), [])
 
     def test_large_target(self):
         key = "TWP", 1198
@@ -977,6 +992,12 @@ class Check(unittest.TestCase):
     def test_list(self):
         self.assertLessEqual({v for rows in listed().values() for *_, v in rows}, {"art", "fault"})
 
+    def test_reasons(self):
+        """Nothing at a picture's edge passes without a word on why: a drawn-up sleeve (TCI 67) once did."""
+        kinds = {"end", "front", "part", "border", "raw", "seam", "flat", "slim", "bar", "gap"}
+        with KNOWN.open() as f:
+            self.assertFalse([r for r in csv.DictReader(f) if r["kind"] in kinds and r["verdict"] == "art" and not r["why"].strip()])
+
     def test_place(self):
         """What was looked at passes at its place, its clock and its size, and nothing else beside it."""
         known = {("TWP", 1, "end", 2, 0, "left"): [(-350, 40, 50, "art")]}
@@ -986,6 +1007,10 @@ class Check(unittest.TestCase):
         self.assertEqual(told(44, 55, -345), "art")
         self.assertEqual({told(44, 55, -390), told(80, 55, -350), told(44, 90, -350)}, {"new"})
 
+    def undrawn(self, name, n):
+        """As if its border had not been drawn by hand: what the rule was made on."""
+        return patch.dict(self.baker.drawn, {(name, n): []})
+
     def test_waits(self):
         """What is parked past the 4:3 border, but for the table of what is pushed out."""
         for n, where in ((226, ("waits", 2, 1, "left")), (843, ("waits", 2, 7, "left"))):
@@ -994,6 +1019,176 @@ class Check(unittest.TestCase):
                 with patch.object(self.baker, "parked", {}):
                     found = self.found(n)
                 self.assertIn(where[:3], {k[:3] for k in found})
+
+    def rule(self, n, kind, **without):
+        """{(bank, sequence, track)} that a rule of one picture each names in a file baked afresh."""
+        with patch.multiple(self.baker, **without) if without else patch.dict({}):
+            data = self.baker.bake("TWP", n)[0]
+            c = self.checker
+            c.start("TWP")
+            c.member, c.numbers, c.places = n, {}, {}
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(n, data)))
+            with patch.object(c, "parked", self.baker.parked):
+                return {r[1:4] for r in c.check_waits(lib) if r[0] == kind}
+
+    def test_leap(self):
+        """For a clock or two a tip shows in the margin, and then the camera leaps to it."""
+        for n, where in ((72, (3, 4)), (664, None), (833, None)):
+            with self.subTest(n=n):
+                before = self.rule(n, "leap", parked={})
+                self.assertTrue(before)
+                self.assertFalse({w for w in self.rule(n, "leap") if w in before and w in
+                                  {(*s, t) for s, part in self.baker.parked["TWP", n].items() for t in part}})
+
+    def test_stump(self):
+        """A chain that ends past the 4:3 border, where the disc never shows it."""
+        for n in (75, 327, 1036):
+            with self.subTest(n=n):
+                before = self.rule(n, "stump", tails={})
+                self.assertTrue(before)
+                self.assertFalse(self.rule(n, "stump") & before - {(2, 5, 13), (2, 5, 16), (2, 7, 12), (2, 7, 15)})
+
+    def test_stump_of_an_arm(self):
+        """The arm of a rocket punch, whole plates to its very end: no cut, and no end of a texture."""
+        with patch.dict(CASES, {("TWP", 11): Case()}):
+            self.assertIn((2, 2, 124), self.rule(11, "stump"))
+        self.assertNotIn((2, 2, 124), self.rule(11, "stump"))
+
+    def test_stump_of_a_limb(self):
+        """A limb of several pictures that stops in the margin, and its lower end that hangs from a corner."""
+        bare = self.rule(570, "stump", tails={}, parked={})
+        self.assertTrue(bare)
+        self.assertFalse(self.rule(570, "stump"))
+
+    def test_end_that_only_blinks_in_43(self):
+        """An arm that turns, its bare end a corner over the top, and a light cut off upright: 4:3 has them for a blink."""
+        for n, bare, where in ((572, dict(tails={}), {(2, s, t) for s, t in ((1, 168), (2, 168), (3, 168), (4, 167), (5, 155))}),
+                               (575, dict(tails={}), {(2, 1, 168)})):
+            with self.subTest(n=n):
+                self.assertLessEqual(where, self.rule(n, "stump", **bare))
+                self.assertFalse(where & self.rule(n, "stump"))
+        with patch.dict(CASES, {("TWP", 512): Case({(2, 0, track): Longer(1.3, (22,), 0) for track in (9, 19)})}):
+            self.assertIn((2, 0, 9), self.rule(512, "stump"))
+        self.assertNotIn((2, 0, 9), self.rule(512, "stump"))
+
+    def test_plate_before_its_arm(self):
+        """What carries an arm on does not show in 4:3 while the arm is still out of the picture."""
+        case, seen = CASES["TWP", 158], []
+        for how in replace(case, tracks=case.tracks | {(2, 0, 58): case.tracks[2, 0, 58]._replace(clocks=range(1 << 15))}), case:
+            with patch.dict(CASES, {("TWP", 158): how}):
+                data = self.baker.bake("TWP", 158)[0]
+            seen.append(any(r[:3] == ("inside", 2, 0) and r[8] < 98 for r in self.checker.check("TWP", 158, data)))
+        self.assertEqual(seen, [True, False])
+
+    def test_chain_let_go(self):
+        """The hand that holds a taut chain stands in the margin: pushed out, it takes no chain along."""
+        for n, chain in ((59, 8), (64, 5)):
+            with self.subTest(n=n):
+                made = self.baker.tails["TWP", n]
+                rest = {k: v for k, v in made.items() if k[:3] not in ((3, 8, chain), (3, 9, 2))}
+                self.assertLess(len(rest), len(made))
+                told = {("loose", 3, 8, "right"), ("slim", 3, 9, "right")}
+                with patch.dict(self.baker.tails, {("TWP", n): rest}):
+                    self.assertLessEqual(told, set(self.found(n)))
+                self.assertFalse(told & set(self.found(n)))
+
+    def test_cut_pictures(self):
+        """A wrist, a back and the corners of two turning bands that were cut off past the 4:3 border, but for their cases."""
+        for n, *places in ((252, (2, 6, "right")), (720, (2, 0, "right")),
+                           (72, (3, 5, "left"), (2, 12, "left")), (663, *((2, seq, "left") for seq in (5, 6)))):
+            with self.subTest(n=n):
+                wanted = {(kind, *where) for kind in ("end", "part") for where in places}
+                self.assertFalse(wanted & set(self.found(n)))
+                with patch.dict(CASES, {("TWP", n): Case()}):
+                    found = set(self.found(n))
+                for where in places:
+                    self.assertTrue({("end", *where), ("part", *where)} & found, where)
+        # The same back in two more shots: one that is ruled does not hide the others.
+        rule = CASES["TWP", 720].tracks[2, 0, 82]
+        found = self.found(720, Case({(2, 0, 82): rule}))
+        self.assertTrue({(kind, 2, seq, "right") for kind in ("end", "part") for seq in (4, 8)} & set(found))
+
+    def test_collar_of_a_cockpit(self):
+        """The collar below the eyes, cut upright at its left end, and in one of the two at its right as well."""
+        def cut(n):
+            data = self.baker.bake("TCI", n)[0]
+            return {r[5] for r in self.checker.check("TCI", n, data) if r[0] in ("end", "part", "raw") and r[2] == 0 and r[10] > 60}
+        for n in 100, 101:
+            with self.subTest(n=n):
+                self.assertFalse(cut(n))
+                with patch.dict(CASES, {("TCI", n): Case()}):
+                    self.assertIn("left", cut(n))
+
+    def test_stray_and_idle(self):
+        """An emblem beside a figure on its sheet, and a machine that stands by with a corner in 4:3, but for their cases."""
+        for n, where in ((82, ("stray", 2, 4, "right")), (659, ("idle", 3, 0, "left"))):
+            with self.subTest(n=n):
+                self.assertNotIn(where, set(self.found(n)))
+                with patch.dict(CASES, {("TWP", n): Case()}):
+                    self.assertIn(where, set(self.found(n)))
+
+    def test_cut_askew(self):
+        """A shoulder that lies askew, its paint a few lines short of the texture's end."""
+        where = "cut", 2, 9, "left"
+        self.assertIn(where, self.found(80, drawn=False))
+        self.assertNotIn(where, self.found(80))
+
+    def test_shoulder_in_the_light(self):
+        """What is drawn on to his shoulder shows red: down to the corner: the dark rim beside it is out of the picture."""
+        def red():
+            data = self.baker.bake("TWP", 943)[0]
+            c = self.checker
+            c.start("TWP")
+            c.member, c.numbers, c.places = 943, {}, {}
+            c.c.check_start()
+            lib = c.library(data, list(archive("TWP").resources(943, data)))
+            key = next(k for k in tops(lib, c.place) if k[:2] == (2, 10))
+            frame = next(f for clock, f, _ in c.play(lib, key) if clock == 226)
+            return shot(c.sc, frame, 1, width=640)[170:182, 590:610, 0].mean()  # by the 16:9 border
+        now, parked = red(), self.baker.parked["TWP", 943]
+        for x in 0, 107:  # where the disc has it, and at the 16:9 border
+            rim = {clock: (x, 0) for clock in parked[2, 10][102]}
+            with patch.dict(self.baker.parked, {("TWP", 943): {**parked, (2, 10): {**parked[2, 10], 102: rim}}}):
+                self.assertLess(red(), 60)
+        self.assertGreater(now, 120)
+
+    def test_flame_that_stays(self):
+        """Once the machine is gone its flame stays at the rim: 541 and the two that share its flight, 1224."""
+        for n in (541, 544, 547):
+            self.assertIn(180, CASES["TWP", n].offstage[3, 7][None])
+        self.assertFalse([w for w in self.rule(1224, "waits") if w[:2] in ((2, 6), (2, 7))])
+
+    def test_tail_of_what_is_moved_on(self):
+        """A whip with a tail is still moved out once it has left: laying the one must not drop the other."""
+        kinds = "waits", "remnant", "sliver"
+        self.assertFalse({(k, *w) for k in kinds for w in self.rule(1036, k) if w[:2] in ((2, 1), (2, 2), (2, 3))})
+        self.assertIn((2, 1, 12), self.baker.tails["TWP", 1036])
+        self.assertIn(12, self.baker.parked["TWP", 1036][2, 1])
+
+    def test_tails_of_the_original(self):
+        """Its own file has an arm that SP's does not; SP never takes that row."""
+        from wide_cases import tails
+        self.assertNotIn((2, 13, 27), tails()["TWP", 570])
+        with patch("wide_cases.EDITION", "original"), patch("wide_cases.sp_number", lambda _, n: n + 10):
+            self.assertIn((2, 13, 27), tails()["TWP", 570])
+
+    def test_tail_of_a_thick_rope(self):
+        """Cut off upright, its corner is no middle: the next length lies on the line of the rope, either way."""
+        from make_wide_tails import beside
+        rope = np.zeros((40, 60), "u1")
+        for x in range(60):
+            rope[10 + x // 4:20 + x // 4, x] = 255
+        self.assertEqual(beside(rope, False), (44, 21, 16, 13, 16, 3))
+        self.assertEqual(beside(rope, True), (0, 10, 16, 13, -16, -3))
+        for n, way in ((229, (3, 4, 2)), (276, (3, 5, 4)), (151, (2, 6, 16))):
+            self.assertIn(way, self.baker.tails["TWP", n])
+
+    def test_tail_only_where_nothing_goes_on(self):
+        """Another length of the same chain already lies there: one more on top of it shows as two."""
+        rows = json.loads(Path(__file__).with_name("wide-tails.json").read_text())["TWP327"]
+        self.assertFalse({tuple(r[:3]) for r in rows} & {(3, 4, 3), (3, 5, 3), (3, 3, 4)})
+        self.assertFalse([r for r in rows if r[:3] == [3, 5, 4] and r[3] < 55])
 
     def test_missiles_on_approach(self):
         """Six cameras see an early entry. In the others the same missile is already in 4:3."""
@@ -1030,7 +1225,39 @@ class Check(unittest.TestCase):
             c.c.check_start()
             lib = c.library(data, list(archive("TWP").resources(n, data)))
             with patch.dict(c.parked, {key: kept}), patch.object(scan_wide_waits, "tops", return_value=[(2, j) for j in shots]):
-                return {(r[0], *r[1:4], r[7], r[8], r[9]) for r in c.check_waits(lib)}
+                number = sp_numbers()["TWP", n][0]
+                return {(r[0], *r[1:4], r[7], r[8], r[9]) for r in c.check_waits(lib)
+                        if r[0] not in ("leap", "stump") or verdict(listed(), "TWP", number, r) != "art"}  # looked at
+
+    def test_tips_before_a_leap(self):
+        # Grendizer's Double Harken: the spacer's nose waits at the rim for
+        # nine clocks, two cells of it, and later a blade for seven.
+        moves = self.baker.parked["TWP", 943]
+        before = self.camera_waits(943, [1, 13], unpushed={(*where, track) for where, part in moves.items() for track in part})
+        for bank, seq, track, clock, span in ((2, 1, 25, 118, 9), (2, 1, 26, 118, 9), (2, 13, 130, 277, 7)):
+            self.assertIn(("peek", bank, seq, track, seq, clock, span), before)
+        self.assertFalse({r for r in self.camera_waits(943, [1, 13]) if r[0] in ("peek", "waits")})
+        # It comes in another size than it waited in: there is no movement
+        # to go on with, and it stays out until then.
+        tail = moves[2, 1][20]
+        self.assertEqual({round(tail[t][0]) for t in range(172, 184)}, {-109})
+        # It had grown smaller one clock into the picture, not at the border:
+        # it came back to the rim for the last three.
+        self.assertEqual({round(moves[2, 1][25][t][0]) for t in range(114, 123)}, {84})
+        early = {k: dict(v) for k, v in moves.items()}
+        early[2, 1] = {track: {t: by for t, by in part.items() if t not in (120, 121, 122)} for track, part in early[2, 1].items()}
+        with patch.dict(self.baker.parked, {("TWP", 943): early}):
+            self.assertIn(("peek", 2, 1, 25, 1, 121, 3), self.camera_waits(943, [1]))
+
+    def test_alone_at_rim(self):
+        picture = np.zeros((224, 426, 3))
+        picture[100:110, :12] = 200
+        self.assertEqual(check_wide_picture.alone_at_rim(picture, "left").sum(), 120)
+        self.assertFalse(check_wide_picture.alone_at_rim(picture, "right").any())
+        self.assertTrue(check_wide_picture.peeks([picture, picture], "left"))
+        self.assertFalse(check_wide_picture.peeks([picture, np.roll(picture, 30, 0)], "left"))
+        picture[104, 12:80] = 200  # what it hangs on goes on inside 4:3
+        self.assertFalse(check_wide_picture.peeks([picture, picture], "left"))
 
     def test_foot_gun_close_up(self):
         # Four views leave the preceding full-body pose in the right
@@ -1166,11 +1393,9 @@ class Check(unittest.TestCase):
         self.assertEqual({r for r in before if r[0] == "arrival"},
                          {("arrival", 3, 9 if j == 11 else 7, tr, j, 5, 11)
                           for j in (9, 10, 11) for tr in (2, 3, 7)})
-        # Track copies hidden on entry can still report an unrelated
-        # hold on the way back. Do not lose those later observations.
-        later = {r for r in before if r[5] > 10}
-        self.assertEqual(len(later), 8)
-        self.assertEqual(self.camera_waits(541, views), later)
+        # The flame of an engine that stays on the way back (to v0.5.3).
+        self.assertEqual(len({r for r in before if r[5] > 10}), 8)
+        self.assertFalse(self.camera_waits(541, views))
 
     def test_early_jet(self):
         before = self.camera_waits(937, range(12), plain=True)
@@ -1180,7 +1405,7 @@ class Check(unittest.TestCase):
         self.assertFalse(self.camera_waits(937, range(12)))
 
     def test_rocket_sparks(self):
-        before = self.camera_waits(1221, range(3), plain=True)
+        before = {r for r in self.camera_waits(1221, range(3), plain=True) if r[0] != "peek"}
         self.assertEqual(len(before), 7)
         self.assertEqual({r[4] for r in before}, {0, 1, 2})
         self.assertFalse(self.camera_waits(1221, range(3)))
@@ -1269,6 +1494,51 @@ class Check(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertLessEqual(cut, set(self.found(n, Case())))
                 self.assertFalse(cut & set(self.found(n)))
+
+    def test_cut_in_its_own_smoke(self):
+        """The right shoulder of Chaos Leo stops upright at 352, dark on dark. 4:3 ends at 320 and never shows it."""
+        data = Archive("TWP", JP).read(658, own=True)
+        kinds = {r[:3] + (r[5],) for r in self.checker.check("TWP", 658, data, data)}
+        self.assertIn(("raw", 2, 3, "right"), kinds)
+
+    def test_cut_inside_a_texture(self):
+        """Shinn stops at 342 in the sheet, and a part of another drawing comes next. Only the
+        enlargement keeps that out; the crates and hulls that are drawn with upright lines pass."""
+        data = self.baker.bake("TWP", 860)[0]
+        self.assertFalse([r for r in self.checker.check("TWP", 860, data) if r[0] == "seam"])
+        disc = Archive("TWP", JP).read(860, own=True)
+        kinds = {r[:3] + (r[5],) for r in self.checker.check("TWP", 860, disc, disc)}
+        self.assertIn(("seam", 2, 4, "right"), kinds)
+
+    def test_frontal_face_moved_aside(self):
+        """17 and 153 look into the camera, 116 and 144 lean on a side of 4:3: only the first are told."""
+        for n, view, told in ((17, "right", True), (17, "centre", False), (153, "left", True),
+                              (153, "centre", False), (116, "right", False), (144, "right", False)):
+            with self.subTest(n=n, view=view), self.undrawn("TCI", n), patch.dict(self.baker.views, {("TCI", n): VIEWS[view]}):
+                data = self.baker.bake("TCI", n)[0]
+                self.checker.start("TCI")
+                self.checker.member, self.checker.original = n, None
+                lib = self.checker.library(data, list(archive("TCI").resources(n, data)))
+                self.assertEqual("aside" in {r[0] for r in self.checker.framing("TCI", n, lib)}, told)
+
+
+class Spread(unittest.TestCase):
+    def test_depths_of_a_program(self):
+        """The chain as v0.5.3 has it, and a program without."""
+        words = [0x8CAD0018, 0x3C0E0008, 0x35CE1FF0, 0x11AEFDD8, 0x25CEFE10, 0x11AEFDD6, 0x25CEFBA0, 0x11AEFDD6, 0x00C70019]
+        self.assertEqual(script_assets.kept_in([0, *words, 0]), (0x81FF, 0x81E0, 0x819A))
+        self.assertEqual(script_assets.kept_in([0] * 12), ())
+
+    def test_panels_behind_three_pilots(self):
+        """TWP 305: in the game the red panel ends at -142 and the picture on it at -106, for the squeeze left the
+        panel as it was. With no such depth in the program the two end together."""
+        for keeps, told in (((0x819A,), True), ((), False)):
+            with TemporaryDirectory() as tmp, patch.object(check_wide_picture, "fills_kept", lambda: keeps):
+                checker = Checker(tmp)
+                checker.start("TWP")
+                checker.member, checker.numbers, checker.places = 305, {}, {}
+                lib = checker.library(*archive("TWP").file(305))
+                self.assertEqual(any(r[:3] == ("spread", 3, 6) for r in checker.spread(lib)), told)
 
 
 if __name__ == "__main__":

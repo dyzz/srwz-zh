@@ -149,11 +149,10 @@ class TerminalShots(unittest.TestCase):
             old, _ = self.baker.bake(*key)
         final, _ = self.baker.bake(*key)
 
-        def waits(data):
-            return {(r[2], r[5], r[8]) for r in c.check(*key, data, raw) if r[0] == "waits"}
+        def waits(data):  # a short one is told as a tip that peeks or leaps
+            return {(r[2], r[5]) for r in c.check(*key, data, raw) if r[0] in ("waits", "peek", "leap") and r[8] < 250}
 
-        lost = {(0, "left", 96), (0, "right", 231), (0, "right", 232),
-                (9, "left", 96), (9, "right", 232)}
+        lost = {(j, side) for j in (0, 9) for side in ("left", "right")}
         # Match the list of applied displacements to each checked member.
         with patch.dict(c.parked, {key: earlier}):
             self.assertLessEqual(lost, waits(old))

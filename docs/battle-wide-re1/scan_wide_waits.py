@@ -358,7 +358,7 @@ def waits(b, lib, own=False, every_end=False, least=SEEN, alone=None, shortest=L
         p, i = ct.c_void_p, ct.c_int
         c.apart_boxes.argtypes = [p, i, p, i]
         c.apart_inside.argtypes = [p, i, p, p, i, i]
-    if not c.lone_pictures.argtypes:
+    if not c.all_shown.argtypes:
         p, i = ct.c_void_p, ct.c_int
         c.lone_pictures.argtypes, c.all_shown.argtypes, c.lone_seen.argtypes = [p, i, i, p, i], [p, i, p, i], [p, i, i, i]
     for key in tops(lib, b.place):

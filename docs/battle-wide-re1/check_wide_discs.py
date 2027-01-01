@@ -4,10 +4,11 @@ build waits for it.
     check_wide_discs.py [DISCS] [--editions sp original best] [--seen FILE]
 
 DISCS: folder with multilang-ED-release.iso and the multilang-ED.iso each was
-made from (build/iso/test). Nine questions, of every edition: is the picture past
+made from (build/iso/test). Ten questions, of every edition: is the picture past
 4:3 whole (check_wide_picture.py), does a unit's shadow wait there alone
 (push_wide_shadows.py), does a turning view expose a lower layer through the edge of its cover
-(check_wide_caps.py), do returning TRI attacks regain their positions (check_wide_mounts.py),
+(check_wide_caps.py), does the ground that 4:3 shows stay where it is
+(check_wide_ground.py), do returning TRI attacks regain their positions (check_wide_mounts.py),
 do objects leaving the picture stop early (check_wide_exits.py), do the reviewed
 first and last poses stay clear (check_wide_endpoints.py), do small parts reappear mid-shot
 (check_wide_fragments.py), do dialogue
@@ -69,6 +70,7 @@ def main():
                 csv.writer(f).writerows([("archive", "member"), *own(Disc(base), Disc(japanese(EDITIONS[edition])))])
             env = {k: v for k, v in os.environ.items() if k != "SRWZ_BAKED"} | {"SRWZ_EDITION": edition}
             for script, disc, more in (("check_wide_caps.py", finished, []),
+                                       ("check_wide_ground.py", finished, []),
                                        ("check_wide_mounts.py", finished, ["--tri-only"]),
                                        ("check_wide_mounts.py", finished, ["--reviewed"]),
                                        ("check_wide_picture.py", finished, ["--base", base, "--also", table, "--seen", args.seen.resolve()]),

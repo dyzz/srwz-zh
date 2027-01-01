@@ -608,6 +608,28 @@ static void shot_paint(const Icon *q, const Transform *pose, int bank,
   shot_columns(q, pose, bank, at, range, rgb, 0, at->nx - 1);
 }
 
+/* hud.S gives a battle the field's width by squeezing every draw to 3/4 about
+ * the middle. It knows some plain fills by nothing but their depth and leaves
+ * them as they are: on the screen they are 4/3 as wide as the pictures beside
+ * them. The depths a program leaves, as GS Z >> 4; fills_kept of script_assets.py
+ * reads them from the disc. None is right since the scripts themselves reach 16:9. */
+int play_keeps[4];
+static int spread_by(const Sprite *p, const Transform *pose) {
+  u32 z = (u32)(32768.0f + pose->world.m.f[3][2] + p->w + (p->b & 0x20000000u ? p->z : 0));
+  if (p->a || !(p->b & B_SOLID))
+    return 0;
+  for (int i = 0; i < 4; i++)
+    if (play_keeps[i] && z == (u32)play_keeps[i])
+      return 1;
+  return 0;
+}
+/* t is seen from the middle of the screen. */
+static void spread(const Sprite *p, Transform *t) {
+  if (spread_by(p, t))
+    for (int i = 0; i < 4; i++)
+      t->world.m.f[i][0] *= 4.0f / 3;
+}
+
 /* Not 0: shot_frame paints only the instances with their bit set. */
 unsigned long long shot_only = 0;
 
@@ -645,6 +667,7 @@ static int paint_frame(const Inst *inst, int n, float face, int wide, float half
       seen = *placed(&moved, &scan_poses[k], &view);
       seen.world.m.f[3][0] -= WIDE_CENTRE;
       seen.world.m.f[3][1] -= WIDE_CENTRE;
+      spread(&d->img, &seen);
     }
     shot_paint(icon, &seen, d->bank, &canvas, range, rgb);
   }

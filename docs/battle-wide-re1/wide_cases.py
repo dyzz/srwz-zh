@@ -5,12 +5,13 @@ Files go by SP's numbers. The
 original Z and The Best have the same tracks at the places named here."""
 
 import csv
+import json
 from collections import defaultdict, namedtuple
 from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from script_assets import DOC, EDITION, sp_numbers
+from script_assets import DOC, EDITION, sp_number, sp_numbers
 from wide_player import HALF169
 
 HOLD, DRAWN = 0, 1  # what goes on: the last line drawn out, or the whole picture drawn wider
@@ -21,14 +22,19 @@ SURE = "sure"        # it is cut in a few frames and whole in most: in those few
 OVER = "over"        # from its left edge too, which 4:3 shows once it slides in
 OVER_RIGHT = "over right"  # the same from its right edge
 STRETCH = "stretch"  # by being drawn as wide as 16:9
+GROWN = "grown"      # by being drawn a little larger, each axis by what its sides lack: a turned backdrop of streaks, where pieces
+#                      at its sides and corners take more room than the file has
 FAN = "fan"          # light that spreads from the middle: outwards, in rays
 FAR = "far"          # wide enough in the full screen, where a few clocks do not see it: what 0.8 needs
 VEIL = "veil"        # as far as the drawn sides that its alpha shows
-Again = namedtuple("Again", "whole parts")  # by parts of itself, where it shows `whole`: [(from, to)], all four
-#                      boxes x, y, width, height in its texture.
+Again = namedtuple("Again", "whole parts less", defaults=((0, 0),))  # by parts of itself, where it shows `whole`: [(from, to)], all four
+#                      boxes x, y, width, height in its texture. less: 16:9 shows the picture itself without so many columns
+#                      at its left and right, where its box takes in a neighbour on the sheet
 Aside = namedtuple("Aside", "x clocks", defaults=(range(1 << 15),))  # 16:9 has it this many scene units further right, at these clocks
 Links = namedtuple("Links", "reach left clear", defaults=(False, 0))  # a chain goes on at its right end, or its left, as it is drawn itself, by its last links there: {clock: lines}, a multiple of a link's; clear: so many lines at that end show nothing
-Longer = namedtuple("Longer", "by")  # a ray that ends in a brush stroke at its left: this much longer from its right end
+Tail = namedtuple("Tail", "rows")  # the last piece of a picture goes on where it ends: wide-tails.json, by make_wide_tails.py
+Longer = namedtuple("Longer", "by clocks fixed", defaults=(range(1 << 15), 1))  # a ray that ends in a brush stroke at its left, or a
+#                      plain blade: this many times as long at these clocks, from the end that stays (a side, as in Ends)
 
 # {side as drawn (0 left, 1 right, 2 top, 3 bottom): (HOLD, DRAWN or None, lines)}: whatever the rules say it goes on so
 # (None: it ends) from this many lines before its end, for the last are darker, half clear or empty. cut: 16:9 does not
@@ -41,7 +47,7 @@ Ends = namedtuple("Ends", "sides cut over clocks", defaults=(True, False, range(
 # along limits the extension to a corner. Split off the existing band
 # on this side first, then continue only that band in the other axis.
 Bands = namedtuple("Bands", "widths sure along", defaults=(False, None))
-RepeatEnd = namedtuple("RepeatEnd", "clocks pitch count")  # overlapping links, along the picture's local y
+RepeatEnd = namedtuple("RepeatEnd", "clocks pitch count")  # overlapping links, along the picture's local y (pitch below 0: up)
 WrapAt = namedtuple("WrapAt", "clocks")  # GS wrap across only part of a rotated quad
 WRAPS = "wraps"      # for a few clocks it is too large for the GS's range and comes in again from the other side, past the
 #                      4:3 border: 16:9 has none of it there, like 4:3. Not a rule: at 0.8 those clocks go without it
@@ -62,6 +68,8 @@ class Case:
     corner: dict = field(default_factory=dict)  # {(bank, sequence): (enlargement, from after this clock, whole at
     #                       this one)}, to the end, about 16:9's upper left corner, not as shots.txt has it: what
     #                       ends inside 4:3 is at the right. Its pictures are cut to what a GS coordinate holds
+    pans: dict = field(default_factory=dict)  # {(bank, sequence): {clock: units to the right}}: the camera stands aside
+    #                       by so much, in between by straight lines, so that what it brings in past 4:3 stays out of 16:9 too
     held: bool = False    # no nodes for pictures in slices: their last line is held, however uneven
     whole: bool = False   # measured as in need of an enlargement, but no frame shows a cut
     # A mounted unit that needs to go farther out between two moves.
@@ -142,26 +150,37 @@ HOOK = Case({(3, 0, 25): Links({78: 32} | dict.fromkeys(range(79, 131), 112)),
              (2, 10, 47): Links(dict.fromkeys(range(88, 116), 112))})
 CASES = {
     ("TRICMN", 3): Case(compact_ground=True),  # a single displaced clock in a 170-clock hold
+    # The arm that comes for the fist ends at 4:3's border: more of its plates, up and out of the picture.
+    ("TWP", 11): Case({(2, 2, 124): RepeatEnd(range(183, 215), -46, 3)}),
     ("TWP", 54): Case(each(Ends({0: (HOLD, 0)}, False, clocks=range(5)), 3, 4, 2, 3, 6, 9, 12)  # light that flies in
                       | each(Ends({0: (HOLD, 0)}), 3, 1, 75, 79, 92, 96)  # the beam's light: a bar where it lay twice
                       | {(3, seq, track): Ends({0: (HOLD, 0)}) for seq in (2, 7, 8) for track in (86, 90, 94, 98)}),
     ("TWP", 75): Case(each(LEAVE, 2, 5, 38, 40)),  # a room in space: its walls end there
     ("TWP", 76): Case(trim=True),
-    **{("TWP", n): speed_lines() for n in (82, 100, 118)},
+    # The upper right of his face's box has a third of an emblem that lies beside it on the sheet.
+    **{("TWP", n): Case(speed_lines().tracks | {(2, 4, 11): Again((0, 0, 328, 256), [((297, 110, 31, 146), (297, 110, 31, 146))], (0, 31))})
+       for n in (82, 100, 118)},
+    # The long sabre: after the thrust its guard, and in the third view the hand, stop past the right
+    # border, and its tip past the left one. 4:3 has nothing but the blade there.
+    ("TWP", 80): Case({(2, sq, 36): Longer(1.245, range(187, 201), 3) for sq in (0, 2)} | {(2, 3, 4): Longer(1.1, range(21, 60), 0)}),
     ("TWP", 87): Case(each(Ends({0: (DRAWN, 1)}), 2, 3, 2) | each(Ends({0: (DRAWN, 1)}), 2, 4, 2)
                        | each(Ends({1: (DRAWN, 3)}), 3, 0, 173)),
     ("TWP", 110): Case(each(LEAVE, 2, 9, 13, 17), trim=True),  # a beam that has a tail as drawn
     ("TWP", 68): Case(each(WRAPS, 3, 10, 26) | each(WRAPS, 3, 12, 26)),
     ("TWP", 116): Case(each(Ends({2: (DRAWN, 4)}, False), 2, 3, 3)),
-    ("TWP", 158): Case({(2, sq, track): Ends({1: (HOLD, 14)}, over=True)
+    ("TWP", 158): Case({(2, 0, 58): Ends({0: (HOLD, 1)}, clocks=range(98, 1 << 15), over=True)}  # before, the arm is not there yet
+                        | {(2, sq, track): Ends({1: (HOLD, 14)}, over=True)
                         for sq in range(1, 13) for track in ((58, 65, 66) if sq < 5 else (12, 19, 20))}),
     ("TWP", 205): Case({(2, sq, track): Links(dict.fromkeys(range(22, last), 112))  # feelers cut off, at the right
                         for sq, track, last in ((2, 17, 70), (3, 11, 54), (4, 11, 35), (5, 18, 70), (6, 7, 58), (6, 11, 54), (10, 12, 54), (11, 12, 35))}
                        | {(2, sq, track): Links(dict.fromkeys(range(57, 68), 112), left=True, clear=8) for sq in (0, 8) for track in (18, 22, 43, 56)}),
-    ("TWP", 327): Case({(3, sq, track): Links(dict.fromkeys(range(at, 100), 48), left=True)  # a chain that does not reach the fist
-                        for sq, track, at in ((3, 7, 33), (4, 6, 14), (5, 6, 14))}),
+    # The mouth over the third helmet ends in lines that are not the helmet's.
+    ("TWP", 305): Case({(3, 6, 12): Ends({1: (None, 30)})}),
+    # A chain that does not reach the fist. From then on it hangs loose: wide-tails.csv.
+    ("TWP", 327): Case({(3, sq, track): Links(dict.fromkeys(range(at, last), 48), left=True)
+                        for sq, track, at, last in ((3, 7, 33, 68), (4, 6, 14, 49), (5, 6, 14, 49))}),
     ("TWP", 229): Case(each(Ends({0: (DRAWN, 0)}), 3, 2, 13)),
-    ("TWP", 252): Case(each(Ends({2: (HOLD, 1)}, over=True), 2, 7, 162)),
+    ("TWP", 252): Case(each(Ends({2: (HOLD, 1)}, over=True), 2, 7, 162) | each(Ends({2: (HOLD, 1)}), 2, 6, 70, 74)),
     ("TWP", 226): Case(each(Ends({0: (DRAWN, 9), 1: (DRAWN, 9)}), 2, 8, 75), trim=True),
     # The target shadow is still sliding between keys. Subdividing
     # this interval perturbs the 4:3 transform, so use those keys only.
@@ -204,7 +223,7 @@ CASES = {
     ("TWP", 485): Case(each(Ends({0: (DRAWN, 0)}), 2, 1, 6), trim=True),
     ("TWP", 494): Case(each(LEAVE, 2, 4, 27)),  # its mask has another blade past the 4:3 border
     ("TWP", 478): Case(each(LEAVE, 2, 0, 43) | each(LEAVE, 2, 10, 18)),  # the end of a jet, before the drill that has it
-    ("TWP", 506): Case(each(Ends({0: (DRAWN, 0)}), 2, 7, 10) | each(Ends({0: (HOLD, 0)}), 2, 4, 54)),
+    ("TWP", 506): Case(each(Ends({0: (DRAWN, 0)}), 2, 7, 10) | each(Ends({0: (HOLD, 0)}), 2, 4, 54) | each(Ends({0: (HOLD, 0)}), 2, 10, 50)),
     ("TWP", 481): Case(each(Ends({0: (HOLD, 3), 1: (HOLD, 3)}), 2, 5, 7)),
     ("TWP", 89): Case(held=True),  # no room for the slices of the scenes at 0.8; the held line leaves no gap
     ("TWP", 107): Case(held=True),
@@ -240,11 +259,24 @@ CASES = {
     ("TWP", 631): Case(each(OVER_RIGHT, 2, 4, 116)),
     ("TWP", 658): Case(each(Ends({2: (DRAWN, 0)}), 2, 3, 165)),
     ("TWP", 633): Case(each(LEAVE, 2, 17, 104)),  # rays: their side in blocks
+    # While the beams fan out the camera drifts toward the machine that sends them, which 4:3 never shows.
+    ("TWP", 659): Case(pans={(2, 1): {849: 0, 862: -52, 874: -90, 886: -104, 910: -122, 935: -142, 936: 0}}),
+    # Both bodies of the speaking pilot end at the 4:3 border, in the dark.
+    # A cable over each arm goes on down: the left one (32) has one more piece, whose end goes on in both.
+    ("TCI", 32): Case({(7, 0, track): Again((360, 192, 152, 88), [((296, 256, 64, 72), (491, 273, 64, 72))][:track == 29]
+                                            + [((320, 264, 32, 52), (515 + 32 * k, 281 + 34 * k, 32, 52)) for k in (1, 2)]) for track in (29, 32)}),
+    # The collar, at both ends, once the view is wide.
+    **{("TCI", n): Case({(7, 0, 142): Ends({1: (HOLD, 1)}, cut=False), (7, 0, 143): Ends({0: (HOLD, 1)}, cut=False)}) for n in (100, 101)},
+    ("TWP", 48): Case({(2, sq, 37): Ends({1: (HOLD, 3)}, clocks=range(44, 54)) for sq in (2, 6)}),
+    ("TWP", 484): Case({(2, 1, 97): Ends({0: (HOLD, 1), 1: (HOLD, 1)})}),  # its ghost, large, before the cut
+    ("TWP", 512): Case({(2, 0, track): Longer(None, {13: (1.2, 1), 14: (1.2, 1), 22: (1.3, 0), 23: (1.1, 0), 24: (1.1, 0)}) for track in (9, 19)}),
+    ("TWP", 643): Case({(2, 5, 74): Longer(1.06, range(15, 21), 3), (2, 9, 74): Longer(1.06, range(15, 21), 3)}),
+    ("TWP", 720): Case({(2, sq, 82): Ends({1: (HOLD, 5)}) for sq in (0, 4, 8)}),
     # The eight cameras of this attack wait on a 175-clock key.
     # SP has a second, stationary copy of a ground track in cameras 5..8.
     # Keep both ends, so the extra keys fit without re-baking unrelated pictures.
     ("TWP", 660): Case(compact_holds=True, compact_ground=EDITION == "sp"),
-    ("TWP", 663): Case(trim=True),
+    ("TWP", 663): Case({(2, sq, 4): Ends({0: (HOLD, 4), 3: (HOLD, 4)}, over=True, clocks=range(44, 66)) for sq in (5, 6)}, trim=True),
     # It lies out of the GS's range and past 16:9's border; a half of it would come in again.
     ("TWP", 665): Case(each(LEAVE, 2, 2, 79) | each(LEAVE, 2, 8, 79)),
     ("TWP", 679): Case(each(Ends({0: (DRAWN, 5), 1: (DRAWN, 5)}), 2, 1, 205) | each(LEAVE, 2, 0, 159), trim=True),  # dust on the ground
@@ -260,6 +292,7 @@ CASES = {
     ("TWP", 161): Case(each(SURE, 2, 3, 67, 68)),
     ("TWP", 187): Case(each(Ends({1: (DRAWN, 0)}, cut=False), 2, 5, 37) | each(Ends({1: (DRAWN, 0)}, cut=False), 2, 10, 37)),  # clouds that shake: not on some clocks only
     ("TWP", 194): Case(each(LEAVE, 3, 0, 44)),
+    ("TWP", 72): Case(each(Ends({2: (HOLD, 2)}, over=True), 2, 12, 7) | each(Ends({2: (HOLD, 2)}, over=True), 3, 5, 3)),  # the corner of a turning band
     ("TWP", 201): Case(each(MASKED, 2, 1, 6) | each(MASKED, 2, 7, 6)),
     ("TWP", 232): Case(split=(((2, 9), (3, 3)),)),
     ("TWP", 246): Case(each(WRAPS, 2, 2, 104, 105)),
@@ -267,9 +300,9 @@ CASES = {
     ("TWP", 278): Case(each(VEIL, 3, 10, *(k + i for k in (15, 37, 58, 89, 110, 131) for i in range(3)))),
     ("TWP", 347): Case(low=True),
     ("TWP", 482): Case(each(Ends({1: (HOLD, 45)}, clocks=range(60, 200)), 2, 2, 13)  # before: the drill, whole as it turns
-                       | {(2, seq, track): LEAVE for seq, track in ((7, 30), (10, 30), (13, 30), (15, 25), (16, 30), (17, 30), (18, 30))}),  # a ray that has ended
+                       | {(2, seq, track): Ends({1: (HOLD, 1)}) for seq, track in ((7, 30), (10, 30), (13, 30), (15, 25), (16, 30), (17, 30), (18, 30))}),  # one glow of two
     ("TWP", 735): Case(each(Ends({1: (HOLD, 0)}), 3, 1, 2, 3, 4, 5)),
-    ("TWP", 1242): Case(each(Ends({1: (HOLD, 64)}, False), 3, 6, 3)),
+    **{("TWP", n): Case(each(Ends({1: (HOLD, 64)}), 3, 6, 3)) for n in (1242, 1245)},
     # Faint slivers, seen for a few frames. In a split turn of 143 or 793 with 151, or 122 with 639, there are no
     # nodes for them.
     ("TWP", 122): Case(each(LEAVE, 2, 1, 59)),
@@ -286,8 +319,9 @@ CASES = {
     ("TWP", 449): Case(each(MASKED, 2, 10, 42, 58, 66)),
     ("TWP", 528): Case(each(Longer(1.6), 3, 2, *range(2, 44))),
     # Ten views share these two entries. The craft hovers in
-    # the new margin for eleven clocks before the approach starts.
-    **{("TWP", n): Case(offstage={(3, j): {None: range(11)} for j in (7, 9)})
+    # the new margin for eleven clocks before the approach starts, and
+    # its flame stops there again once it is gone.
+    **{("TWP", n): Case(offstage={(3, 7): {None: [*range(11), *range(170, 200)]}, (3, 9): {None: range(11)}})
        for n in (541, 544, 547)},
     ("TWP", 572): Case({(2, sq, 15): WRAPS for sq in range(1, 6)}),
     ("TWP", 632): Case(low=True),
@@ -387,9 +421,12 @@ CASES = {
     # both punches. Continue the top strip of light and only the outer
     # strip of the rear plate. The two sequences can still share keys.
     ("TCI", 2): Case({
-        (7, 2, 3): Bands({(t, 3): (22, 22, 0, 4) for t in range(59)}, along=1),
         (7, 1, 12): Bands({(t, 1): (18, 18, 0, 3) for t in range(59)}, along=2),
         (7, 2, 11): Bands({(t, 1): (18, 18, 0, 3) for t in range(59)}, along=2),
+        # In the middle the streaks behind the shots lack a little at every
+        # side. In pieces at sides and corners the file is 12 KB too large.
+        (7, 1, 3): GROWN, (7, 2, 3): GROWN, (7, 3, 3): GROWN, (7, 3, 24): GROWN,
+        (7, 0, 27): Aside(-8),  # his shoulder is drawn to 6 units short of the 16:9 border
     }),
     # The lettering ends within the picture. Drawing more pulls a red stripe out of the final stroke.
     ("TCI", 4): Case(each(LEAVE, 7, 0, 214, 215)),
@@ -404,13 +441,18 @@ CASES = {
     ("TCI", 26): Case(each(STRETCH, 7, 0, 71)),  # a dark rim about the screen, round
     ("TCI", 27): COUNTER,
     ("TCI", 33): Case(each(LEAVE, 7, 0, 60)),  # a leg that comes in: its side is a wedge
+    # In the middle of 16:9 the green hull ends a little short of both borders (one half is the other turned over).
+    ("TCI", 35): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 26, 42)),
+    ("TCI", 37): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 27, 43)),
     ("TCI", 64): Case(each(LEAVE, 7, 0, 70)),  # a sleeve past the 4:3 border
+    ("TCI", 67): Case(each(Ends({2: (None, 0)}, cut=False), 7, 0, 24, 25)),  # sleeves past the 4:3 border: no column up from them
     ("TCI", 69): Case(each(LEAVE, 7, 0, 26)),  # a shoulder, as TCI 33
-    ("TCI", 74): Case(whole=True),
+    ("TCI", 72): Case(longer=True),  # at its own size its speed lines in pieces take 298 nodes of 290
     ("TCI", 78): Case(each(LEAVE, 7, 0, 52)),  # white lines crossing the drill already show in full
     ("TCI", 86): Case(each(LEAVE, 7, 0, 7)),  # the slope along the shoulder is complete behind this piece
     # When the cockpit shakes the flat blue backing is too short at the
     # lower left. Carry it down there and keep the previous right edge.
+    ("TCI", 111): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 23, 24)),  # the red light over the drawn helmet
     ("TCI", 117): Case({
         (7, s, 5): Again((0, 0, 400, 200), [
             ((0, 0, 68, 176), (8, 200, 68, 176)),
@@ -424,6 +466,7 @@ CASES = {
     ("TCI", 149): Case(each(LEAVE, 7, 0, 19, 20, 21, 22, 24, 30, 31, 33, 34, 35, 36, 37)),  # a counter on a panel
     ("TCI", 138): Case(each(LEAVE, 7, 0, 8, 10)),  # streaks that slide in: their end shows within 4:3
     ("TCI", 144): Case(each(LEAVE, 7, 0, 9, 11)),  # the same
+    ("TCI", 150): Case(longer=True),  # the same, its glow: 330
     ("TCI", 151): COUNTER,
     ("TCI", 161): Case(each(Aside(-100), 7, 0, 67)),  # a dark strip left lying past the 4:3 border
 }
@@ -469,6 +512,11 @@ def corner_view(zoom, first, last, clock):
     t = min(max((clock - first) / (last - first), 0), 1)
     more = (zoom - 1) * t * t * (3 - 2 * t)
     return 1 + more, HALF169 * more, 112 * more
+
+
+def pan(moves, clock):
+    """The view of a `pans` shot."""
+    return 1, float(np.interp(clock, list(moves), list(moves.values()))), 0
 
 
 def push_table(edition):
@@ -556,7 +604,7 @@ def unit_pushes():
 def picture_holds(edition):
     """Offscreen poses made of several pictures and a separate ground track.
 
-    Return file, sequence, inclusive clocks, component tracks, x and ground.
+    Return file, sequence, inclusive clocks, component tracks, x (or x and y) and ground.
     The clock is local to the camera. Never postpone a continuous entry.
     """
     if edition == "sp":
@@ -564,8 +612,25 @@ def picture_holds(edition):
         # together when the charge begins. Camera 4 already clears the edge.
         for j in (0, 8):
             yield 48, j, 62, 67, (42, 43, 69, 78, 79, 80, 81, 86), -108, 5
+        # Her weapon, out of the picture at the left while that shakes.
+        yield 943, 10, 335, 375, (57,), (-110, 0), None
+        # The dark rim at the right of the pilot, at 4:3's border: out of the picture now that his shoulder is drawn on
+        # (wide-strips.csv), red down to the corner.
+        yield 943, 10, 205, 270, (102,), 200, None
 
     if edition in ("sp", "original"):
+        # A limb on its way up: its lower end, which 4:3 never shows, hangs from the upper left corner.
+        for n in (570, 573, 576) if edition == "sp" else (560, 563, 566):
+            yield n, 12, 62, 65, (18,), (0, -60), None
+        # The long sabre, out along its blade: the guard and the hand once it has shot out, and the
+        # point of the one that comes from the front.
+        yield 80, 0, 187, 200, (35, 36), 75, None
+        yield 80, 2, 187, 200, (15, 17, 34, 35, 36), (110, -19), None
+        yield 80, 3, 0, 20, (4,), (90, 15), None
+        # The circle behind the one in front, which begins to open past the left border once the one in front is done with it.
+        yield 657 if edition == "sp" else 643, 5, 231, 240, range(6, 23), (-400, 0), None
+        # The face that a wedge opens on ends short of the border until it moves.
+        yield 537 if edition == "sp" else 527, 4, 210, 212, (110,), 58, None
         # At the right-hand turn the outgoing pose has a second set of
         # keys after the sampled stop. The incoming pose is on other tracks.
         first, second = (675, 684) if edition == "sp" else (658, 667)
@@ -587,12 +652,13 @@ def picture_pushes():
                 for t in range(first, last + 1):
                     out[r["archive"], n][bank, sequence][track][t] = a + (b - a) * (t - first) / max(1, last - first)
         for n, j, first, last, tracks, x, _ in picture_holds(edition):
+            far = x if isinstance(x, tuple) else (x, 0)
             for track in tracks:
                 clocks = out["TWP", n][2, j][track]
                 for t in range(first, last + 1):
-                    if t in clocks:
+                    if t in clocks and np.hypot(*clocks[t]) > np.hypot(*far):  # a hold may only shorten the way out
                         raise ValueError(f"duplicate picture hold {edition}/{n}/{j}/{track}/{t}")
-                    clocks[t] = (x, 0)
+                    clocks[t] = far
         return out
     return of_this_edition(read)
 
@@ -629,7 +695,7 @@ def shadow_pushes():
                 rows = out["TWP", 1198][2, j].pop(5)
                 if len(rows) != 2 or rows[0][3] != [-122, -122]:
                     raise ValueError(f"unexpected 1198 shadow stop {j}")
-        for n, j, first, last, _, _, ground in picture_holds(edition):
+        for n, j, first, last, _, _, ground in (hold for hold in picture_holds(edition) if hold[-1] is not None):
             moves = out["TWP", n][2, j][ground]
             if n == 48:
                 if moves:
@@ -671,6 +737,21 @@ def movement_table(filename, column):
                     out["TWP", n][2, j].append((actor, *participant, a, b, x, y))
         return out
     return of_this_edition(read)
+
+
+def tails():
+    """{(archive, SP's number): {(bank, sequence, track): Tail}}, with what only the original's own file has."""
+    out = defaultdict(lambda: defaultdict(list))
+    for name, rows in json.loads((DOC / "wide-tails.json").read_text()).items():
+        edition, _, name = name.rpartition(":")
+        archive, n = name.rstrip("0123456789"), int(name.lstrip("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+        if edition:
+            if EDITION == "sp":
+                continue
+            n = sp_number(archive, n)
+        for bank, index, track, *row in rows:
+            out[archive, n][bank, index, track].append(row)
+    return {file: {track: Tail(rows) for track, rows in part.items()} for file, part in out.items()}
 
 
 def parked():
