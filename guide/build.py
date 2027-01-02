@@ -18,12 +18,13 @@ import sys
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "tools"))
 
+from srwz import stage_events  # noqa: E402
 from srwz.archive import load_offset_layout, slice_archive, verify_archive  # noqa: E402
 from srwz.codec import decode_production  # noqa: E402
 from srwz.display_names import load_display_name_source  # noqa: E402
@@ -52,6 +53,7 @@ TEXT_TABLE = PROJECT_ROOT / "vendor/upstream-python/project/tbl_all.json"
 GLOSSARY_DIR = PROJECT_ROOT / "corpus/glossary"
 UNITS_FULL = PROJECT_ROOT / "corpus/zh/display-names/units-full.json"
 WEAPONS_UI = PROJECT_ROOT / "corpus/zh/menu/weapons.json"
+SR_TRIGGERS = PROJECT_ROOT / "guide/data/sr-triggers.json"
 UI_STRINGS = PROJECT_ROOT / "guide/data/ui-strings.json"
 REGIONAL_SOURCES = PROJECT_ROOT / "guide/data/regional-sources.json"
 GUIDE_DIR = PROJECT_ROOT / "guide"
@@ -632,11 +634,51 @@ def _decoded_stages() -> tuple[Any, list[tuple[int, bytes, bytes, str, int, int,
     return layout, stages
 
 
+@functools.lru_cache(maxsize=1)
+def _sr_phases() -> dict[int, list[dict[str, Any]]]:
+    """Read the same seven-byte part records used at SLPS 0x35A2F0.
+
+    The first three bytes index victory text, byte 6 selects the SR text.
+    Only count parts selected by map scripts, never adjacent overlay data.
+    Record decoded script offsets for auditing the hand-written event labels.
+    """
+    result = {}
+    for index, _, data, _, number, function, parsed in _decoded_stages()[1]:
+        if number > 107 or not any(x.section == "_SR Conditions" for x in parsed.entries):
+            continue
+        analysis = stage_events.analyze_stage(data, function)
+        table = int(analysis["installed"]["0x5952c8"], 16) - stage_events.BASE
+        sites: dict[int, set[int]] = defaultdict(set)
+        for address in analysis["scripts"]:
+            walker = stage_events.ScriptWalker(data)
+            walker.walk(int(address, 16))
+            for offset in walker.visited:
+                op, part, _, _ = walker.record(offset)
+                if op == stage_events.OP_SET_PART:
+                    sites[part].add(offset)
+        phases = []
+        for part in sorted(set(sites) | {0}):
+            pos = table + 7 * part
+            if not 0 <= pos <= len(data) - 7:
+                raise GuideBuildError(f"invalid condition part {index}/{part}")
+            phases.append({
+                "part": part,
+                "sr": data[pos + 6],
+                "victory": [v for v in data[pos:pos + 3] if v != 255],
+                "set_part_offsets": [hex(addr) for addr in sorted(sites[part])],
+            })
+        result[index] = phases
+    return result
+
+
 def parse_stage_resources() -> tuple[dict[int, list[dict[str, Any]]], dict[str, Any]]:
     """Build reproducible resource facts with this edition's condition text."""
 
     layout, stages = _decoded_stages()
     conditions = _condition_translations()
+    phases = _sr_phases()
+    labels = _json(SR_TRIGGERS)
+    used_labels = set()
     resources: dict[int, list[dict[str, Any]]] = defaultdict(list)
     parsed_condition_ids: set[str] = set()
 
@@ -663,6 +705,24 @@ def parse_stage_resources() -> tuple[dict[int, list[dict[str, Any]]], dict[str, 
                     "text_offset": entry.text_offset,
                 }
             )
+        timing = {}
+        if stage_index in phases:
+            rows = phases[stage_index]
+            selected = {row["sr"] for row in rows}
+            goals = [c for c in translated_conditions if c["kind"] == _t("SR点数条件")]
+            if selected != set(range(len(goals))):
+                raise GuideBuildError(f"SR table mismatch in {resource_name}: {selected}")
+            timing["sr_phases"] = rows
+            for goal in goals[1:]:
+                if goal["id"] not in SR_DIFFICULTY and goal["id"] not in labels:
+                    raise GuideBuildError(f"missing SR trigger for {goal['id']}")
+            for condition in translated_conditions:
+                key = condition["id"]
+                if key in labels:
+                    if set(labels[key]) != set(EDITIONS) or not labels[key][EDITION].strip():
+                        raise GuideBuildError(f"incomplete trigger for {key}")
+                    condition["trigger"] = labels[key][EDITION]
+                    used_labels.add(key)
         resources[resource_number].append(
             {
                 "archive_index": stage_index,
@@ -680,9 +740,12 @@ def parse_stage_resources() -> tuple[dict[int, list[dict[str, Any]]], dict[str, 
                     if entry.kind in {"speaker", "dialogue"}
                 ),
                 "conditions": translated_conditions,
+                **timing,
             }
         )
 
+    if set(labels) != used_labels:
+        raise GuideBuildError(f"unused SR trigger labels: {set(labels) - used_labels}")
     missing = sorted(set(range(1, 108)) - set(resources))
     if missing:
         raise GuideBuildError(f"playable STAGE resources missing: {missing}")
@@ -893,21 +956,69 @@ def _esc(value: Any) -> str:
     return html.escape(str(value), quote=True)
 
 
-def _conditions_html(resources: Iterable[dict[str, Any]]) -> str:
-    rows = []
-    seen: set[str] = set()
+# Gain Over has alternative limits by difficulty, not three successive goals.
+SR_DIFFICULTY = {
+    "story/130/condition/02/00": "HARD",
+    "story/130/condition/02/01": "NORMAL",
+    "story/130/condition/02/02": "EASY",
+}
+
+
+def _sr_html(resources: list[dict[str, Any]]) -> str:
+    """Keep battle parts separate and preserve hidden and cleared SR states."""
+    label = _t("SR点数条件")
+    victory = _t("胜利条件")
+    battles = []
     for resource in resources:
-        for condition in resource["conditions"]:
-            if condition["id"] in seen:
+        conditions = resource["conditions"]
+        goals = [c for c in conditions if c["kind"] == label]
+        if goals:
+            battles.append((goals, resource))
+    if not battles or len(battles) > 2:
+        raise GuideBuildError(f"unexpected SR battles for {resources[0]['resource_name']}")
+
+    rows = []
+    for index, (goals, resource) in enumerate(battles):
+        prefix = ""
+        if len(battles) == 2:
+            prefix = f'<b>{_t("前半" if index == 0 else "后半")}</b>'
+        for position, goal in enumerate(goals):
+            difficulty = SR_DIFFICULTY.get(goal["id"])
+            if difficulty:
+                prefix = f'<b class="difficulty">{difficulty}</b>'
+            elif position:
+                prefix = f'<b class="later">→ {_esc(goal["trigger"])}</b>'
+            elif len(goals) > 1:
+                prefix += f'<b>{_t("初始")}</b>'
+            text = _esc(goal["text"].replace("\n", ""))
+            rows.append(f"<p>{prefix}{text}</p>")
+            if victory not in text:
                 continue
-            seen.add(condition["id"])
+            # A later victory objective can belong to a part with no SR point.
+            active = {
+                slot for phase in resource["sr_phases"] if phase["sr"] == position
+                for slot in phase["victory"]
+            }
+            items = ""
+            for condition in resource["conditions"]:
+                if condition["kind"] != victory:
+                    continue
+                slot = int(condition["id"].split("/")[-1])
+                if slot not in active:
+                    continue
+                trigger = condition.get("trigger")
+                when = f'<b class="later">→ {_esc(trigger)}</b>' if trigger else ""
+                objective = _esc(condition["text"].replace("\n", ""))
+                items += f"<li>{when}{objective}</li>"
+            if not items:
+                raise GuideBuildError(f"no active victory condition for {goal['id']}")
             rows.append(
-                f'<li><span class="condition-kind">{_esc(condition["kind"])}</span>'
-                f'<span>{_esc(condition["text"])}</span></li>'
+                f'<div class="sr-victory"><strong>{victory}</strong><ul>{items}</ul></div>'
             )
-    if not rows:
-        return f'<p class="empty">{_t("本关没有可显示的胜败／SR条件。")}</p>'
-    return '<ul class="conditions">' + "".join(rows) + "</ul>"
+    return (
+        f'<section class="sr-goal"><h4>{label}</h4>'
+        f'<div>{"".join(rows)}</div></section>'
+    )
 
 
 def _simple_list_block(
@@ -983,6 +1094,7 @@ def _stage_card_html(
       <header class="stage-header"><span class="lane">{_esc(record['lane'])}</span>
       <h3>{_esc(record['title'])}</h3>
       <p class="source-title" lang="ja">{_esc(record['source_title'])}</p></header>
+      {_sr_html(record["resources"])}
       <div class="stage-content">{content}</div>
     </article>"""
 
@@ -1036,6 +1148,7 @@ def _flow_html(
     return (
         f'<nav class="stage-ruler" aria-label="{_t("流程图")}">'
         f'<div class="ruler-track">{"".join(ruler)}</div></nav>'
+        f'<p class="sr-note">{_t("箭头标出关卡脚本中的条件切换时机。「无」表示该阶段没有新的 SR 目标，是否得点以游戏结算为准。")}</p>'
         + "".join(blocks)
     )
 
@@ -1475,6 +1588,17 @@ main{width:min(var(--wide),100% - 32px);margin:0 auto 72px}
 .lane::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--tone)}
 .stage-card h3{margin-top:3px;font-size:1.06rem;line-height:1.4;font-weight:750}
 .source-title{margin-top:1px;color:var(--muted);font-family:var(--font);font-size:.74rem}
+.sr-note{margin:0 0 18px;font-size:.85rem;color:var(--ink-2)}
+.sr-goal{display:flex;align-items:flex-start;gap:10px;padding:11px 16px;border-top:1px solid var(--line-soft);font-size:.875rem;line-height:1.65;overflow-wrap:anywhere}
+.sr-goal h4{flex:none;padding:1px 7px;border-radius:5px;background:var(--stage);color:var(--stage-ink);font-size:.76rem;margin:0}
+.sr-goal p{margin:0}
+.sr-goal b{display:inline-block;color:var(--accent-ink);font-size:.8rem;margin-right:5px}
+.sr-goal p+p,.sr-victory+p{margin-top:6px}
+.sr-goal .later{display:block;line-height:1.55;margin:0 0 2px;padding-left:1.25em;text-indent:-1.25em}
+.sr-goal>div{min-width:0}
+.sr-goal .difficulty{min-width:5em}
+.sr-victory{margin-top:4px;color:var(--ink-2);font-size:.82rem}
+.sr-goal ul{padding-left:1.3em;margin:3px 0 0}
 .stage-content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 24px;padding:13px 16px 15px;border-top:1px solid var(--line-soft)}
 .stage-content:empty{display:none}
 .stage-block{min-width:0;--kind:var(--muted);--kind-bg:var(--surface-2)}
@@ -1997,6 +2121,8 @@ def _build_edition() -> tuple[str, dict[str, Any]]:
         ROUTE_MAP,
         STAGE_NAMES,
         STAGE_CONDITIONS,
+        SR_TRIGGERS,
+        PROJECT_ROOT / "tools/srwz/stage_events.py",
         REMAINING_UI,
         UNCLASSIFIED_UI,
         PILOT_SKILLS_UI,
@@ -2042,6 +2168,7 @@ def _build_edition() -> tuple[str, dict[str, Any]]:
             ],
             "playable_chunk_count": stage_report["playable_chunk_count"],
             "flow_condition_count": len(flow_conditions),
+            "sr_transition_count": sum("/02/" in key for key in _json(SR_TRIGGERS)),
             "all_parsed_condition_count": stage_report["parsed_condition_count"],
             "condition_corpus_count": stage_report["corpus_condition_count"],
             "hidden_entry_count": len(hidden_entries),

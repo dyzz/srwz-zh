@@ -18,6 +18,22 @@
 游戏 UI 语料、术语表和原盘 STAGE 脚本解析结果生成页面。人物、机体、武器和技能名
 使用稳定术语 ID；稀有小队长能力用原界面偏移绑定当前译文。不要直接修改生成的 HTML。
 
+流程卡按战斗资源分列前后半场。SR 切换时机在 `data/sr-triggers.json`，以各版共用的条件 ID 绑定三版手写说明。
+54 场战斗有 59 次 SR 文本变化。第 36 话「恸哭的星空」还会在 SR 文本不变时切换胜利条件。
+「无」表示当前阶段没有新的目标，不能据此判断是否得点。
+
+复核时在 `stage-guide-manifest.json` 按资源号找到 `archive_index` 和 `sr_phases`。
+原版 SLPS 在 `0x35A2F0` 用 `0x558815` 的阶段号索引 `0x5952C8` 指向的七字节记录，
+前三字节为胜利条件槽，末字节为 SR 槽。构建时用 `srwz.stage_events` 遍历事件脚本，
+记录 `0x58` 写阶段号的位置（`set_part_offsets` 是解压后资源内偏移），并检查各 SR 槽的说明覆盖。
+触发文字来自对事件处理函数、标志位和脚本分支的静态判读，构建检查不验证文字语义或实机时序。
+例如 `story/001` 的两个击坠事件分别置位 12、13，各自检查另一标志后才执行 `0x5480`；
+`story/117` 击坠诗翅先进入阶段 5 时仍指向 SR 槽 0，击坠盖纳 B 进入阶段 3 或 4 才切到槽 1。
+敌方阶段和区域事件另参照[白银之牙](https://gunlion2008.blog60.fc2.com/blog-entry-79.html)、
+[Into the Nature](https://gunlion2008.blog60.fc2.com/blog-entry-64.html) 和
+[遗产继承者](https://gamers-high.com/srwz/c_45.html)。
+第 52 话 Gain Over 的三条 SR 文本按难度分列（[日文攻略的难度说明](https://gunlion2008.blog60.fc2.com/blog-entry-129.html)）。
+
 在 `srwz-zh` 根目录运行：
 
 ```sh

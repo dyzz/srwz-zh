@@ -231,6 +231,58 @@ class StageGuideTests(unittest.TestCase):
         for ordinal in range(107):
             self.assertIn(f'id="stage-{ordinal:03d}"', page)
 
+    def test_sr_changes_by_battle_and_difficulty(self):
+        for page in GUIDE.parent.glob("srwz-z-flow-guide*.html"):
+            with self.subTest(page=page.name):
+                cards = dict(re.findall(
+                    r'id="stage-(\d{3})">.*?<section class="sr-goal">(.*?)</section>',
+                    page.read_text(encoding="utf-8"), re.S,
+                ))
+                self.assertEqual(len(cards), 107)
+                self.assertEqual(sum('<p><b class="later"' in v for v in cards.values()), 54)
+                self.assertEqual(sum("sr-victory" in v for v in cards.values()), 17)
+                self.assertEqual(sum(v.count('<p><b class="later">') for v in cards.values()), 59)
+                self.assertIn('？？？</p><p><b class="later">→ ', cards["000"])
+                self.assertIn("第4回合", cards["052"])
+                self.assertEqual(cards["024"].count('class="later"'), 2)
+                self.assertIn("20%", cards["024"])
+                self.assertIn("第3回合", cards["024"])
+                self.assertIn("Y≥21", cards["041"])
+                self.assertIn("Y＜28", cards["057"])
+                self.assertEqual(cards["031"].count("<li>"), 1)
+                self.assertIn("BIG-FAU", cards["101"])
+                self.assertIn("The Big", cards["101"])
+                self.assertIn("4000", cards["000"])
+                self.assertRegex(cards["058"], r"前半</b>[无無]</p><p><b>[后後]半</b>.*4回合")
+                self.assertRegex(cards["096"], r"前半</b>.*5回合.*[后後]半</b>[无無]")
+                self.assertNotIn("→", cards["093"])
+                for mode, turns in (("HARD", 5), ("NORMAL", 6), ("EASY", 7)):
+                    self.assertRegex(cards["093"], rf"{mode}</b>[^<]*{turns}回合")
+
+    def test_sr_phase_witnesses_and_localized_triggers(self):
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["coverage"]["sr_transition_count"], 59)
+        labels = json.loads((GUIDE.parent / "data/sr-triggers.json").read_text(encoding="utf-8"))
+        resources = manifest["resources"]
+        self.assertEqual(resources["001"][0]["sr_phases"][1]["set_part_offsets"], ["0x5480"])
+        self.assertEqual([p["sr"] for p in resources["086"][-1]["sr_phases"]], [0, 0, 0, 1, 1, 0])
+        self.assertEqual([p["sr"] for p in resources["094"][-1]["sr_phases"]], [0, 1, 2] * 4)
+        for code, suffix in (("zh", ""), ("zh-hant", "-tw"), ("zh-hant-hk", "-hk")):
+            page = (GUIDE.parent / f"srwz-z-flow-guide{suffix}.html").read_text(encoding="utf-8")
+            for number, chunks in resources.items():
+                card = page.split(f'id="stage-{int(number)-1:03d}">', 1)[1].split("</article>", 1)[0]
+                for chunk in chunks:
+                    index = chunk["archive_index"]
+                    phases = chunk.get("sr_phases", [])
+                    for phase in phases:
+                        if phase["part"]:
+                            self.assertTrue(phase["set_part_offsets"])
+                    if index == 130:
+                        continue
+                    for slot in {p["sr"] for p in phases} - {0}:
+                        key = f"story/{index:03d}/condition/02/{slot:02d}"
+                        self.assertIn(labels[key][code], card, key)
+
     def test_manifest_input_hashes_are_current(self):
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         for relative, lock in manifest["inputs"].items():
