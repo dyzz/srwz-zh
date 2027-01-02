@@ -27,9 +27,11 @@ GROWN = "grown"      # by being drawn a little larger, each axis by what its sid
 FAN = "fan"          # light that spreads from the middle: outwards, in rays
 FAR = "far"          # wide enough in the full screen, where a few clocks do not see it: what 0.8 needs
 VEIL = "veil"        # as far as the drawn sides that its alpha shows
-Again = namedtuple("Again", "whole parts less", defaults=((0, 0),))  # by parts of itself, where it shows `whole`: [(from, to)], all four
+Again = namedtuple("Again", "whole parts less clocks cover", defaults=((0, 0), None, ()))  # by parts of itself, where it shows `whole`: [(from, to)], all four
 #                      boxes x, y, width, height in its texture. less: 16:9 shows the picture itself without so many columns
-#                      at its left and right, where its box takes in a neighbour on the sheet
+#                      at its left and right, where its box takes in a neighbour on the sheet.
+#                      clocks: limit the additions when another pose uses the same texture.
+#                      cover: sides of each part to extend by a subpixel over its neighbour.
 Aside = namedtuple("Aside", "x clocks", defaults=(range(1 << 15),))  # 16:9 has it this many scene units further right, at these clocks
 Links = namedtuple("Links", "reach left clear", defaults=(False, 0))  # a chain goes on at its right end, or its left, as it is drawn itself, by its last links there: {clock: lines}, a multiple of a link's; clear: so many lines at that end show nothing
 Tail = namedtuple("Tail", "rows")  # the last piece of a picture goes on where it ends: wide-tails.json, by make_wide_tails.py
@@ -82,6 +84,12 @@ class Case:
     outgoing: dict = field(default_factory=dict)  # camera: child ticks during the outgoing wipe
     compact_holds: bool = False
     compact_ground: bool = False
+    strip_cuts: dict = field(default_factory=dict)  # drawing: rows or columns to avoid a T junction
+    strip_guard: tuple = ()  # only when a drawing cannot fit in full-height columns
+    guard_clocks: dict = field(default_factory=dict)  # (drawing, side) -> clocks of a rounding crack
+    tail_guard: tuple = ()  # reviewed diagonal joins in a chain
+    ray_cover: dict = field(default_factory=dict)  # per-clock guard on an opaque strip
+    shared_cuts: tuple = ()  # frame the two axes together, even if part of a band goes out of sight
 
 
 def each(how, bank, sequence, *tracks):
@@ -144,11 +152,49 @@ def twin_rays():
 
 
 COUNTER = Case(each(OVER, 7, 0, 10, 110, 127, 132, 135), longer=True)
+# Both angles show the same forearm against the translucent dialogue panel.
+FOREARM = Again((408, 400, 104, 112), [
+    ((427, 463, 65, 40), (412, 503, 30, 20)),
+    ((408, 466, 35, 27), (380, 492, 37, 34)),
+])
+# The illuminated forearm and its sloping highlight are independent.
+# Repeating the whole highlight would light the sky behind the head.
+LIT_ARM = Case({
+    (7, 0, 12): Again((416, 232, 64, 56), [
+        ((416, 232, 25, 54), (416 - i * 25, 232 + i * 11, 25, 54)) for i in (1, 2, 3)
+    ], clocks=range(4, 13)),
+    (7, 0, 13): Again((408, 176, 88, 40), [
+        ((408, 176, 32, 32), (386, 143, 37, 33)),
+        ((408, 176, 20, 20), (386, 176, 22, 20)),
+    ], clocks=range(4, 13)),
+})
 # A hook on a chain: once the hook has left, the chain ends at the border.
 HOOK = Case({(3, 0, 25): Links({78: 32} | dict.fromkeys(range(79, 131), 112)),
              (3, 3, 58): Links({88: 32} | dict.fromkeys(range(89, 131), 112)),
              (2, 10, 47): Links(dict.fromkeys(range(88, 116), 112))})
+def sleeve_join(clock, role):
+    # At 18 the first strip shares the outline with the original. Adjust
+    # its span instead. At 22 a smaller step preserves the highlight.
+    if (role == 0 and clock == 18) or (role == 5 and clock == 26):
+        return None
+    if role == 0 and clock == 22:
+        return "left", 48
+    return "left", 24
+
+
+def panel_join(clock, role):
+    # As the panel swings up, the lit rim runs along its lower edge.
+    if clock in (31, 33, 38, 39):
+        return "left", 36
+    return ("right", 16) if clock >= 30 and role else ("left", 24)
+
+
 CASES = {
+    # On the finishing blow a triangular portrait enters from the right.
+    # Its far backing flashes on the left for one clock in both terrains.
+    ("TWP", 499): Case({
+        (2, j, k): Ends({0: (None, 0)}, clocks=(310,)) for j, k in ((6, 174), (13, 175))
+    }),
     ("TRICMN", 3): Case(compact_ground=True),  # a single displaced clock in a 170-clock hold
     # The arm that comes for the fist ends at 4:3's border: more of its plates, up and out of the picture.
     ("TWP", 11): Case({(2, 2, 124): RepeatEnd(range(183, 215), -46, 3)}),
@@ -162,7 +208,8 @@ CASES = {
        for n in (82, 100, 118)},
     # The long sabre: after the thrust its guard, and in the third view the hand, stop past the right
     # border, and its tip past the left one. 4:3 has nothing but the blade there.
-    ("TWP", 80): Case({(2, sq, 36): Longer(1.245, range(187, 201), 3) for sq in (0, 2)} | {(2, 3, 4): Longer(1.1, range(21, 60), 0)}),
+    ("TWP", 80): Case({(2, sq, 36): Longer(1.245, range(187, 201), 3) for sq in (0, 2)} |
+                      {(2, 3, 4): Longer(1.1, range(21, 60), 0)}, strip_cuts={"twp0080-0514-232-0": "height"}),
     ("TWP", 87): Case(each(Ends({0: (DRAWN, 1)}), 2, 3, 2) | each(Ends({0: (DRAWN, 1)}), 2, 4, 2)
                        | each(Ends({1: (DRAWN, 3)}), 3, 0, 173)),
     ("TWP", 110): Case(each(LEAVE, 2, 9, 13, 17), trim=True),  # a beam that has a tail as drawn
@@ -229,7 +276,9 @@ CASES = {
     ("TWP", 107): Case(held=True),
     ("TWP", 123): Case(held=True),
     ("TWP", 514): Case(held=True),
-    ("TWP", 524): Case(each(Ends({1: (DRAWN, 3)}), 2, 0, 157)),
+    ("TWP", 524): Case(each(Ends({1: (DRAWN, 3)}), 2, 0, 157),
+                       strip_cuts={"twp0524-030c-360-0": "height"}),
+    **{("TWP", n): Case(tail_guard=((2, 12, 3), (2, 12, 18))) for n in (570, 573, 576)},
     # A face whose hair is drawn as far as 16:9 goes.
     ("TWP", 532): Case(each(LEAVE, 2, 0, 66) | each(LEAVE, 2, 5, 65)),
     ("TWP", 536): Case(each(LEAVE, 2, 0, 67) | each(LEAVE, 2, 5, 66)),
@@ -264,7 +313,11 @@ CASES = {
     # Both bodies of the speaking pilot end at the 4:3 border, in the dark.
     # A cable over each arm goes on down: the left one (32) has one more piece, whose end goes on in both.
     ("TCI", 32): Case({(7, 0, track): Again((360, 192, 152, 88), [((296, 256, 64, 72), (491, 273, 64, 72))][:track == 29]
-                                            + [((320, 264, 32, 52), (515 + 32 * k, 281 + 34 * k, 32, 52)) for k in (1, 2)]) for track in (29, 32)}),
+                                            + [((320, 264, 32, 52), (515 + 32 * k, 281 + 34 * k, 32, 52)) for k in (1, 2)],
+                                            cover=((),) * (2 if track == 29 else 1) + (("left",),)) for track in (29, 32)},
+                      strip_cuts={"tci0032-0004-359-287": "height"},
+                      guard_clocks={("tci0032-0004-296-256", "right"): (40,)},
+                      ray_cover={(7, 0, 42): sleeve_join, (7, 0, 22): panel_join}),
     # The collar, at both ends, once the view is wide.
     **{("TCI", n): Case({(7, 0, 142): Ends({1: (HOLD, 1)}, cut=False), (7, 0, 143): Ends({0: (HOLD, 1)}, cut=False)}) for n in (100, 101)},
     ("TWP", 48): Case({(2, sq, 37): Ends({1: (HOLD, 3)}, clocks=range(44, 54)) for sq in (2, 6)}),
@@ -345,6 +398,12 @@ CASES = {
         ((64, 120, 21, 32), (104, 103, 21, 32)), ((76, 146, 8, 5), (104, 135, 21, 17)),
         ((76, 146, 8, 5), (77, 151, 48, 7)),
     ])} | each(Aside(60), 2, 1, 114, 115), corner={(2, 1): (1.2, 300, 326)}),
+    # The black backings travel with the foreground. Extending them to
+    # the edge leaves a streak on the way in and again on the way out.
+    ("TWP", 889): Case(each(LEAVE, 3, 2, 23)),
+    ("TWP", 894): Case({(3, 2, 22): LEAVE, (3, 3, 18): LEAVE, (3, 4, 18): LEAVE}),
+    # Only the last two clocks of this child cover the moving display lines.
+    ("TWP", 919): Case(each(Ends({i: (None, 0) for i in range(4)}, clocks=(161, 162)), 3, 6, 2)),
     ("TWP", 986): Case(each(SURE, 2, 0, 42)),
     # The full Iron Gear pose jumps to the right at the cut to the
     # gun on its foot. The arm, aerial and raised foot survive there
@@ -392,7 +451,7 @@ CASES = {
                        offstage={(3, 0): {t: range(129, 160) for t in (2, 4, 6, 21, 29, 30, 31, 38)}}),
     # The tip of a large target (TRB 331) waits on the left for over
     # 100 clocks. Only move it during the departure, hold and return.
-    ("TWP", 1198): Case(unit_slides={
+    ("TWP", 1198): Case({(3, k, 14): LEAVE for k in (1, 2, 3)}, unit_slides={
         (2, j, 6 if j == 11 else 8): {
             27: 0, 33: -290, end - 8: -290, end: -290, end + 4: -166, end + 8: 0,
         } for j in range(3, 12) for end in (133 if j >= 9 else 135,)
@@ -417,6 +476,7 @@ CASES = {
     }),
     # A panel's edge held out for a few clocks where it lies past 4:3 already.
     ("TWP", 1118): Case(each(LEAVE, 2, 0, 64, 66) | each(LEAVE, 2, 1, 61, 63) | each(LEAVE, 2, 2, 61, 63), split=(((2, 0), (3, 2)),)),
+    ("TWP", 1230): Case(each(LEAVE, 2, 0, 52)),  # firelight has its own moving background
     # The diagonal flashes stop short of the lower right corner during
     # both punches. Continue the top strip of light and only the outer
     # strip of the rear plate. The two sequences can still share keys.
@@ -427,7 +487,7 @@ CASES = {
         # side. In pieces at sides and corners the file is 12 KB too large.
         (7, 1, 3): GROWN, (7, 2, 3): GROWN, (7, 3, 3): GROWN, (7, 3, 24): GROWN,
         (7, 0, 27): Aside(-8),  # his shoulder is drawn to 6 units short of the 16:9 border
-    }),
+    }, guard_clocks={("tci0002-0004-0-0", "right"): (13,)}),
     # The lettering ends within the picture. Drawing more pulls a red stripe out of the final stroke.
     ("TCI", 4): Case(each(LEAVE, 7, 0, 214, 215)),
     ("TCI", 18): Case(held=True),
@@ -440,19 +500,59 @@ CASES = {
     }),
     ("TCI", 26): Case(each(STRETCH, 7, 0, 71)),  # a dark rim about the screen, round
     ("TCI", 27): COUNTER,
+    ("TCI", 30): Case(each(LEAVE, 7, 0, 47, 58, 59, 65)),  # plates behind the earpiece
     ("TCI", 33): Case(each(LEAVE, 7, 0, 60)),  # a leg that comes in: its side is a wedge
+    ("TCI", 34): Case(each(Bands({(21, 1): (56, 56, 0, 13)}), 7, 0, 43)),
     # In the middle of 16:9 the green hull ends a little short of both borders (one half is the other turned over).
-    ("TCI", 35): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 26, 42)),
-    ("TCI", 37): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 27, 43)),
+    ("TCI", 35): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 26, 42) | each(FOREARM, 7, 0, 52, 55)),
+    ("TCI", 37): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 27, 43) | each(FOREARM, 7, 0, 53, 56)),
+    ("TCI", 39): Case(each(LEAVE, 7, 0, 112, 113),  # backgrounds under the hair
+                      guard_clocks={("tci0039-0000-0-272", "bottom"): (31,)}),
+    ("TCI", 41): Case(each(Again((128, 0, 160, 272), [
+        ((128, 128, 35, 70), (88, 151, 40, 70)),
+    ], clocks=range(34, 39)), 7, 0, 4)),
+    ("TCI", 53): LIT_ARM,
+    ("TCI", 55): LIT_ARM,
+    ("TCI", 59): Case(each(Bands({(52, 3): (22, 22, 0, 10)}), 7, 0, 34)),
+    ("TCI", 61): Case(each(Ends({2: (None, 0)}, clocks=range(39, 42)), 7, 0, 54)),
+    ("TCI", 62): Case(each(Bands({(t, 3): (35, 35, 0, 4) for t in range(11, 19)}), 7, 0, 49)),
     ("TCI", 64): Case(each(LEAVE, 7, 0, 70)),  # a sleeve past the 4:3 border
+    ("TCI", 66): Case(each(Ends({2: (None, 0), 3: (None, 0)}), 7, 0, 20, 21)),
     ("TCI", 67): Case(each(Ends({2: (None, 0)}, cut=False), 7, 0, 24, 25)),  # sleeves past the 4:3 border: no column up from them
     ("TCI", 69): Case(each(LEAVE, 7, 0, 26)),  # a shoulder, as TCI 33
-    ("TCI", 72): Case(longer=True),  # at its own size its speed lines in pieces take 298 nodes of 290
+    ("TCI", 72): Case(each(LEAVE, 7, 0, 56, 59), longer=True),  # keep the speed lines within the node budget
     ("TCI", 78): Case(each(LEAVE, 7, 0, 52)),  # white lines crossing the drill already show in full
+    ("TCI", 79): Case(each(Ends({1: (None, 0)}), 7, 0, 16)),  # the red chest ends behind the black sleeve
+    ("TCI", 82): Case(each(Bands({(t, 0): (92, 92, 0, 23) for t in range(14, 22)}), 7, 0, 4)),
+    ("TCI", 85): Case(each(Again((264, 376, 40, 136), [
+        ((264, 376, 40, 110), (224, 386, 40, 110)),
+    ], clocks=range(20, 35)), 7, 0, 6)),
     ("TCI", 86): Case(each(LEAVE, 7, 0, 7)),  # the slope along the shoulder is complete behind this piece
+    # Both arms end at the bottom of their sheets. Follow the slope of
+    # each stripe instead of stretching its last row vertically.
+    ("TCI", 94): Case({
+        (7, 0, 9): Again((0, 234, 282, 182), [
+            ((0, 356, 244, 60), (-60, 416, 244, 61)),
+        ], clocks=range(29, 50), cover=(("top",),)),
+        (7, 0, 12): Again((0, 0, 236, 229), [
+            ((55, 206, 176, 23), (76, 229, 168, 26)),
+        ], clocks=range(29, 50), cover=(("top",),)),
+    }),
+    # The upper black mask rotates past the right rim for two clocks.
+    # Over a bright scene a small triangle of background comes through.
+    ("TCI", 104): Case({(7, j, 107): Ends({1: (HOLD, 0)}, clocks=range(5, 7)) for j in (0, 1)}),
+    # Below the badge the last three rows are transparent. The two tilted
+    # layers separate along a scanline before the end of the upper one.
+    # Start the upper repeat inside its flat colour, one row taller.
+    ("TCI", 105): Case({
+        (7, 0, k): Again((400, 200, 112, 8), [
+            ((476, 200, 36, 8), (x, 200, 560 - x, h)),
+        ], clocks=range(37, 56)) for k, x, h in ((89, 488, 9), (90, 512, 8))
+    }, strip_cuts={"tci0104-0300-400-64": "rows"}),
     # When the cockpit shakes the flat blue backing is too short at the
     # lower left. Carry it down there and keep the previous right edge.
     ("TCI", 111): Case(each(Ends({1: (HOLD, 0)}), 7, 0, 23, 24)),  # the red light over the drawn helmet
+    ("TCI", 116): Case(each(Ends({2: (None, 0)}), 7, 0, 29)),  # the panel stays behind the hair
     ("TCI", 117): Case({
         (7, s, 5): Again((0, 0, 400, 200), [
             ((0, 0, 68, 176), (8, 200, 68, 176)),
@@ -460,16 +560,52 @@ CASES = {
         ]) for s in (0, 1)
     }),
     ("TCI", 121): Case(each(LEAVE, 7, 0, 7, 8)),  # smoke that ends within 4:3 of itself
+    ("TCI", 122): Case(strip_cuts={"tci0122-0004-0-384": "columns"}),
     ("TCI", 125): Case(each(LEAVE, 7, 0, 46)),  # a collar, as TCI 33
     ("TCI", 127): Case(each(LEAVE, 7, 0, 18)),  # the opening mask ends in a slope
+    ("TCI", 134): Case(each(Bands({(t, 0): (24, 24, 0, 3) for t in range(21, 28)}), 7, 0, 28)),
     ("TCI", 139): Case(each(LEAVE, 7, 0, 9, 11, 12, 14)),  # tiles of a carpet that has its neighbours there
     ("TCI", 149): Case(each(LEAVE, 7, 0, 19, 20, 21, 22, 24, 30, 31, 33, 34, 35, 36, 37)),  # a counter on a panel
     ("TCI", 138): Case(each(LEAVE, 7, 0, 8, 10)),  # streaks that slide in: their end shows within 4:3
     ("TCI", 144): Case(each(LEAVE, 7, 0, 9, 11)),  # the same
     ("TCI", 150): Case(longer=True),  # the same, its glow: 330
     ("TCI", 151): COUNTER,
+    ("TCI", 157): Case(each(Again((272, 280, 128, 56), [
+        ((368, 291, 32, 21), (400, 303, 23, 46)),
+        ((368, 320, 32, 10), (336, 333, 64, 12)),
+    ], clocks=range(17, 27)), 7, 0, 35)),
     ("TCI", 161): Case(each(Aside(-100), 7, 0, 67)),  # a dark strip left lying past the 4:3 border
+    # Continue the white shoulder, splitting at the end of its vertical shade.
+    # The green sleeve on the other side has a separate drawing.
+    ("TCI", 162): Case(each(Again((424, 448, 88, 64), [
+        ((492, 455, 20, 15), (512, 474, 19, 38)),
+        ((492, 470, 20, 11), (512, 512, 19, 27)),
+        ((472, 496, 40, 13), (466, 512, 46, 22)),
+    ], cover=(("left",), ("left", "top"), ("right", "top"))), 7, 0, 23)),
+    # Texture placement for drawn borders. Prefer one uninterrupted edge
+    # against the original layer, even when that needs a sideways slot.
+    # On 50 and 155 no such slot fits. Cover only the inward edge.
+    ("TCI", 19): Case(strip_cuts={"tci0019-f3ed24d1": "columns"}),
+    ("TCI", 31): Case(strip_cuts={"tci0031-0001-0-0": "height", "tci0031-0004-296-0": "turn"}),
+    ("TCI", 50): Case(strip_guard=("tci0050-0001-0-0",)),
+    ("TCI", 65): Case(strip_cuts={"tci0065-0001-328-304": "height"}),
+    ("TCI", 83): Case(strip_cuts={"tci0083-0004-0-224": "rows"}),
+    ("TCI", 110): Case(strip_cuts={"tci0110-0204-256-0": "height", "tci0110-0000-40-0": "height"}),
+    ("TCI", 155): Case(strip_cuts={"tci0155-0000-336-136": "height"}, strip_guard=("tci0155-0000-416-416",)),
+    ("TCI", 163): Case(strip_cuts={"tci0163-0000-32-288": "height"}),
+    ("TCI", 165): Case(strip_cuts={"tci0165-0200-0-344": "turn"}),
+    ("TCI", 166): Case(strip_cuts={"tci0166-0400-0-344": "height"}),
+    ("TCI", 170): Case(strip_cuts={"tci0170-0004-0-352": "height"}),
 }
+# A moving band can leave the picture before the centre does. Both must
+# still split their common edge at the same positions on their return.
+for member, common in {
+    124: ((2, 0, 81),),
+    252: ((2, 3, 28), (2, 3, 31)),
+    482: tuple((2, j, 25 if j == 15 else 30) for j in (7, 10, 13, 15, 16, 17, 18)),
+    537: ((2, 1, 43), (2, 2, 35), (2, 3, 35)),
+}.items():
+    CASES["TWP", member] = replace(CASES.get(("TWP", member), Case()), shared_cuts=common)
 # Units with the same weapon: the same pictures in the same tracks.
 CASES.update({("TWP", twin): CASES["TWP", n]
               for twin, n in ((96, 75), (105, 87), (193, 158), (250, 246), (495, 486), (575, 572), (670, 663), (672, 665), (674, 658), (689, 680), (778, 774), (1048, 1044), (1052, 1044), (1245, 1242))})
@@ -612,11 +748,24 @@ def picture_holds(edition):
         # together when the charge begins. Camera 4 already clears the edge.
         for j in (0, 8):
             yield 48, j, 62, 67, (42, 43, 69, 78, 79, 80, 81, 86), -108, 5
+        # Hold all three layers in each pose together through 41. Moving
+        # just the blue tip leaves the neighbouring green layer visible
+        # for four pixels in cameras 9 and 11. The entry from above is 42.
+        for j, tracks in ((9, (22, 23, 28)), (10, (34, 35, 40)), (11, (130, 131, 136))):
+            yield 535, j, 41, 41, tracks, (27, 40), None
+        # The same launch in three files. The nose and its adjoining
+        # piece barely move at 20. The actual flight starts at 21.
+        for n in (797, 801, 805):
+            for j, tracks, dx in ((1, (109, 113), 61), (2, (95, 99), 61), (3, (85, 89), 62)):
+                yield n, j, 20, 20, tracks, (dx, -5), None
         # Her weapon, out of the picture at the left while that shakes.
         yield 943, 10, 335, 375, (57,), (-110, 0), None
         # The dark rim at the right of the pilot, at 4:3's border: out of the picture now that his shoulder is drawn on
         # (wide-strips.csv), red down to the corner.
         yield 943, 10, 205, 270, (102,), 200, None
+        # Double Harken stays still through 280. The automatic entry ramp
+        # reaches zero on that last hold, one tick before the flight at 281.
+        yield 943, 13, 280, 280, (130,), (-46, 1), None
 
     if edition in ("sp", "original"):
         # A limb on its way up: its lower end, which 4:3 never shows, hangs from the upper left corner.

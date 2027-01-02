@@ -44,7 +44,7 @@
 ## 开关与约定
 
 - `submit_wide` 代替 `battle_tick` 里逐层调用的 `submit_bins`（SP `0x30EC30`），开关由 [hud.S](../../../tools/widescreen/hud.S) 的 `battle_layer` 读：为 0 就跳到原 `submit_bins`，否则经 `wide_layer_entry` 进 `submit_wide`。最后一遍没有图层，开关由 `submit_wide` 自己读。单画面（`LayerInfo.reset` 0）、双方同框（1）和上下分屏（2、3）都走宽屏。同框和分屏的场景按 0.8 倍画，所以背景范围和取景的平移都按 `scene_windows` 换算。
-- 只改画出来的内容，不改状态。`emit_mesh_wide` 自己求 16:9 范围；`LayerInfo` 和 `MapState` 里的 `left/right/top/bottom`、滚动和计时都与原版一样更新。
+- 只改画出来的内容，不改状态。唯一自己记的是背景近期看到过多高、多低（`hold`），放在这段代码自己的数据里。`emit_mesh_wide` 自己求 16:9 范围；`LayerInfo` 和 `MapState` 里的 `left/right/top/bottom`、滚动和计时都与原版一样更新。
 - 宽屏输出按 v4 投影 `320 + 0.75 × (x − 320)` 横向压进同一帧缓冲，所以 4:3 窗口是第 80–559 列。
 - 不改任何 GS 状态，SCISSOR_1 始终是本遍原来的矩形。
 - `emit_mesh.c` 和 `submit.c` 就是仓库里的匹配源码，没有 `#ifdef WIDE`。

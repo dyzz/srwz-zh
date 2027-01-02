@@ -6,6 +6,7 @@ from dataclasses import replace
 import random
 import shutil
 import statistics
+import struct
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -62,6 +63,28 @@ class WideRules(unittest.TestCase):
             for _ in range(2000):
                 x, y = rng.randrange(p.width), rng.randrange(p.height)
                 self.assertEqual(full[y * p.width + x], tex.index(kind, 1, x, y))
+
+    def test_simultaneous_pages(self):
+        # A GS page per picture, with different palette indices. All sources
+        # must survive sampling in the second pass, including after a rebind.
+        c = self.sc.c
+        stride = 32 + 8192
+        offsets = (ct.c_int * 8)(*range(0, 8 * stride, stride))
+        c.unbind_packs()
+        self.addCleanup(c.unbind_packs)
+        pages = []
+        for bank in range(19):
+            for group in (0, 1):
+                data = bytearray(8 * stride + 1024)
+                for i, start in enumerate(offsets):
+                    struct.pack_into("<12xH5xBHH", data, start, 32, 5 - group, 128, 64 << group)
+                    data[start + 32] = 8 * bank + i
+                pages.append(bytes(data))
+                self.assertEqual(c.bind_pack(bank, group, pages[-1], offsets, 8, 8 * stride, 1024), 0)
+        self.assertEqual(c.simultaneous_pages(), 19 * 2 * 8)
+        c.unbind_packs()
+        self.assertEqual(c.bind_pack(0, 1, pages[-1], offsets, 8, 8 * stride, 1024), 0)
+        self.assertEqual(c.simultaneous_pages(), 8)
 
     @staticmethod
     def texel(s, k, x):

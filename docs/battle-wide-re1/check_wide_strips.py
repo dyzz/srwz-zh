@@ -10,22 +10,29 @@ drawn twice, the second time with the last lines of the drawing in another
 colour.
 
 A line per drawn side: the texels it has, and if it is too narrow, how many more
-it needs, in how many clocks, and where that is worst. Exit code 1 if one is
-that wide-strips.csv does not pass (`short`: how many it may lack, looked at).
+it needs, in how many poses, and where that is worst. A reviewed shortage
+must be within the drawing's limit in wide-strips.csv and match the exact
+child and camera clocks, visit and shortage in reviewed-strips.csv.
+--strict also fails on previously reviewed shortages. --csv records every
+visible occurrence, including repeated camera clocks. --packed checks that
+the tested scripts are the ones actually on a finished disc.
 A drawing to be ordered is measured the same way: list it, with any picture of
 the least width, and take what this asks for.
 """
 import argparse
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+import csv
+from functools import lru_cache
 import multiprocessing
+from pathlib import Path
 from tempfile import TemporaryDirectory
 import zlib
 
 import numpy as np
 
 from bake_wide_pieces import Baker, Sequence, of
-from script_assets import EDITION, sp_number, sp_numbers
+from script_assets import Archive, EDITION, require, sp_number, sp_numbers
 from srwz.psmt4 import _stored_location
 from srwz.tim2_writeback import _psmt8_stored_offset
 import wide_strips
@@ -127,6 +134,38 @@ def marked(d, row, side, parts):
     return bytes(out)
 
 
+def visits(play):
+    """A camera can hold its clock while a child keeps moving."""
+    seen = defaultdict(int)
+    for clock, frame, _ in play:
+        visit = seen[clock]
+        seen[clock] += 1
+        yield clock, visit, frame
+
+
+@lru_cache(None)
+def reviewed():
+    """A run increments both clocks. A repeated parent clock starts a new run."""
+    result = {}
+    with Path(__file__).with_name("reviewed-strips.csv").open() as f:
+        for row in csv.DictReader(f):
+            prefix = row["archive"], int(row["sp"]), row["drawing"], row["side"]
+            bank, seq, clock, at, visit, missing, duration = (
+                int(row[k]) for k in ("bank", "sequence", "clock", "camera_clock", "visit", "missing", "duration"))
+            camera = tuple(map(int, row["camera"].split("/")))
+            require(row["side"] in SIDES and min(missing, duration) > 0 and visit >= 0,
+                    f"invalid strip review {row}")
+            for step in range(duration):
+                key = (*prefix, (bank, seq, clock + step), (camera, at + step, visit))
+                require(key not in result, f"duplicate strip review {key}")
+                result[key] = missing
+    return result
+
+
+def accepted(name, sp, drawing, side, key, at, missing, allowed):
+    return missing <= allowed and reviewed().get((name, sp, drawing, side, key, at)) == missing
+
+
 def shots(baker, member, d, clocks):
     """((bank, sequence, clock), where in the play, picture) of every frame that has one of these clocks."""
     name, n = member
@@ -135,11 +174,11 @@ def shots(baker, member, d, clocks):
     plays = [(top, baker.play(lib, top)) for top in tops(lib, baker.place)]
     plays += [(top, ((clock, frame, None) for clock, frame in frames)) for top, frames in baker.triples(lib)]
     for top, play in plays:
-        for clock, frame, _ in play:
+        for clock, visit, frame in visits(play):
             keys = {s["handle"]: k for k, s in lib.seqs.items()}
             here = [w for q in frame if (w := (*keys.get(q[0], (None, None)), int(q[1]))) in clocks]
             if here:
-                yield here, (top, clock), np.clip(shot(baker.sc, frame, 1), 0, 255).astype(np.uint8)
+                yield here, (top, clock, visit), np.clip(shot(baker.sc, frame, 1), 0, 255).astype(np.uint8)
 
 
 def differs(a, b, side, whole):
@@ -148,14 +187,17 @@ def differs(a, b, side, whole):
     return any(hi - lo >= RUN for lo, hi in runs(on.any(1 if side in ("left", "right") else 0)))
 
 
-def one(member):
-    """[(row, side, {clock of a sequence: (texels, where in the play)})]"""
+def one(member, packed=None):
+    """[(row, side, clocks tested, {(clock of a sequence, where in the play): texels})]"""
     with TemporaryDirectory() as folder:
         baker = Baker(folder)
         baker.start(*member)
         rows = baker.rows
         want = asked(baker, baker.library(*media(*member)))
-        d = baker.bake(*member)[0] if want else b""
+        d = baker.bake(*member)[0] if want or packed else b""
+        if packed:
+            require(d == Archive(member[0], packed).read(member[1], True),
+                    f"{member}: packed member differs from the drawing being checked")
         parts, plain, out = dict(baker.parts), {}, []
         if want:
             plain = {at: zlib.compress(p.tobytes(), 1) for _, at, p in shots(baker, member, d, want)}
@@ -169,7 +211,7 @@ def one(member):
                         was = np.frombuffer(zlib.decompress(plain[at]), np.uint8).reshape(picture.shape)
                         if differs(picture, was, side, baker.place):
                             for w in here:
-                                bad[w] = clocks[w], at
+                                bad[w, at] = clocks[w]
                 if row[side]:
                     out.append((row, side, len(clocks), bad))
         return out
@@ -177,26 +219,48 @@ def one(member):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--only", nargs="+", metavar="ARCHIVE:N")
+    select = parser.add_mutually_exclusive_group()
+    select.add_argument("--only", nargs="+", metavar="ARCHIVE:N")
+    select.add_argument("--all", action="store_true", help="also check shared mainline drawings")
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--packed", type=Path)
+    parser.add_argument("--csv", type=Path)
     args = parser.parse_args()
     drawn = wide_strips.listed()
     members = [k for k, v in sorted(sp_numbers().items()) if (k[0], sp_number(*k)) in drawn and
-               (f"{k[0]}:{k[1]}" in args.only if args.only else EDITION == "sp" or v[1] == "other")]
-    narrow = 0
+               (f"{k[0]}:{k[1]}" in args.only if args.only else args.all or EDITION == "sp" or v[1] == "other")]
+    narrow, report = 0, []
     with ProcessPoolExecutor(args.workers, multiprocessing.get_context("spawn")) as pool:
-        for (name, n), found in zip(members, pool.map(one, members)):
+        for (name, n), found in zip(members, pool.map(one, members, [args.packed] * len(members))):
             for row, side, behind, bad in found:
                 line = f"{name} {n} {row['name']} {side} {row[side]}"
-                if bad and (most := max(q[0] for q in bad.values())) <= row["short"].get(side, 0):
-                    line += f" short of {most} in {len(bad)} clocks, passed"
-                elif bad:
-                    (bank, sequence, clock), (more, (top, at)) = max(bad.items(), key=lambda q: q[1][0])
-                    narrow += 1
-                    line += f" short of {more} in {len(bad)} clocks: {bank},{sequence} clock {clock}, in {','.join(map(str, top))} at {at}"
+                if bad:
+                    allowed = row["short"].get(side, 0)
+                    unreviewed = 0
+                    for (key, where), more in bad.items():
+                        top, at, visit = where
+                        known = accepted(name, sp_number(name, n), row["name"], side, key, where, more, allowed)
+                        unreviewed += int(not known)
+                        report.append((name, n, row["name"], side, more, allowed, *key,
+                                       "/".join(map(str, top)), at, visit, "reviewed" if known else "new"))
+                    ((bank, sequence, clock), (top, at, visit)), most = max(bad.items(), key=lambda q: q[1])
+                    line += (f" short of {most} in {len({where for _, where in bad})} poses: "
+                             f"{bank},{sequence} clock {clock}, in {','.join(map(str, top))} at {at} visit {visit}")
+                    if unreviewed:
+                        line += f" ({unreviewed} unreviewed occurrences)"
+                    else:
+                        line += f" (reviewed poses, limit {allowed})"
+                    narrow += int(args.strict or unreviewed > 0)
                 elif behind:
                     line += f" ends unseen in {behind} clocks"
                 print(line, flush=True)
+    if args.csv:
+        with args.csv.open("w") as f:
+            writer = csv.writer(f, lineterminator="\n")
+            writer.writerow(("archive", "member", "drawing", "side", "missing", "allowed", "bank",
+                             "sequence", "clock", "camera", "camera_clock", "visit", "status"))
+            writer.writerows(report)
     print(f"{len(members)} files, {narrow} sides too narrow")
     raise SystemExit(narrow > 0)
 

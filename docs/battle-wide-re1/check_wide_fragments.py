@@ -47,10 +47,17 @@ class Window(NamedTuple):
 # SP source numbers. Shots in other editions use these checks only when
 # the disc index maps them to the same source.
 CLEAR = {
-    # The engine clears the rim at 166, returns for one clock at
-    # 167, then stays outside until the shot ends.
+    # The whole pose waits below the right rim, entering from above at
+    # 42. Check the painted bounds even if the layer has a large quad.
+    535: tuple(Window(j, 35, 41, 560, 640, 245, 368) for j in (9, 10, 11)),
+    **{n: tuple(Window(j, 17, 20, 560, 640, 0, 100) for j in (1, 2, 3))
+       for n in (797, 801, 805)},
+    # Double Harken must stay completely outside until its flight at 281.
+    943: (Window(13, 278, 280, 0, 80, 0, 368),),
     # Only the tips of two layers remain after this departure.
     995: (Window(11, 90, 97, 560, 640, 0, 368),),
+    # The engine clears the rim at 166, returns for one clock at
+    # 167, then stays outside until the shot ends.
     472: (Window(2, 166, 170, 0, 80, 0, 368),),
     489: (Window(1, 166, 170, 0, 80, 0, 368),),
     1117: tuple(Window(j, 14, 136, 585, 640, 211, 282) for j in range(3)),

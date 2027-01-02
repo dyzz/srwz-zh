@@ -20,7 +20,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS), str(TOOLS / "widescreen")]
 from battle_code import hooks, layer_call, link, native  # noqa: E402
-from battle_data import LEVEL, MAGIC, Package  # noqa: E402
+from battle_data import LEVEL, MAGIC, TCI_SECTORS, Package  # noqa: E402
 from special_disc.iso_relocation import append_members, verify_relocation, verify_untouched  # noqa: E402
 from widescreen.disc import HEAPS, LanguagePatch, check_clear, heap_words  # noqa: E402
 from zh_hant import assemble_dual as dual  # noqa: E402
@@ -160,7 +160,11 @@ def build(edition, source, output, package, *, replace=False):
 
     members = {exe: executable, COMMON: common, CUTINS: cutins}
     first, last = disc.m[COMMON].extent_lba, disc.m[CUTINS].extent_lba
-    shift = sector_count(len(cutins)) - sector_count(disc.m[CUTINS].size)
+    # The TCI segment table ends at its real length. Reserve the full
+    # allocation even for a shorter build, without padding any member.
+    if sector_count(len(cutins)) > TCI_SECTORS:
+        raise ValueError("cut-ins exceed the reserved sectors")
+    shift = TCI_SECTORS - sector_count(disc.m[CUTINS].size)
     place = {CUTINS: last - shift}
     for name, m in disc.m.items():
         if first < m.extent_lba < last:

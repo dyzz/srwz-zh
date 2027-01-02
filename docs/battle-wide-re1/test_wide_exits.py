@@ -718,6 +718,44 @@ class BakedEndpoints(unittest.TestCase):
                 self.assertFalse(stats["too large"])
                 self.assertFalse(differences(want, self.checker.check(n, data, want)))
 
+    def test_last_pose_of_the_three_entries(self):
+        from check_wide_fragments import Fragments, reviewed as clear
+        n = 535 if EDITION == "sp" else 525
+        key = "TWP", n
+        windows = clear()[n]
+        old = deepcopy(self.baker.parked[key])
+        for j, tr in ((9, 28), (11, 136)):
+            del old[2, j][tr][41]
+        with TemporaryDirectory() as folder:
+            checker = Fragments(folder)
+            with patch.dict(self.baker.parked, {key: old}):
+                partial, _ = self.baker.bake(*key)
+            sampled, found = checker.check(n, partial, windows)
+            self.assertEqual(sampled, 21)
+            self.assertEqual([(r[0], r[3], *r[-5:]) for r in found],
+                             [(j, 41, 638, 640, 293, 311, 12) for j in (9, 11)])
+            self.assertEqual(checker.check(n, self.baker.bake(*key)[0], windows), (21, []))
+
+    def test_launch_at_upper_right_waits_until_21(self):
+        from check_wide_fragments import Fragments, reviewed as clear
+        with TemporaryDirectory() as folder:
+            checker = Fragments(folder)
+            for n in ((797, 801, 805) if EDITION == "sp" else (780, 784, 788)):
+                with self.subTest(n=n):
+                    key = "TWP", n
+                    old = deepcopy(self.baker.parked[key])
+                    for j, tracks in ((1, (109, 113)), (2, (95, 99)), (3, (85, 89))):
+                        for tr in tracks:
+                            self.assertEqual(tuple(old[2, j][tr].pop(20)), tuple(old[2, j][tr][19]))
+                    with patch.dict(self.baker.parked, {key: old}):
+                        premature, _ = self.baker.bake(*key)
+                    sampled, findings = checker.check(n, premature, clear()[n])
+                    self.assertEqual(sampled, 12)
+                    self.assertEqual([(r[0], r[3], *r[-5:]) for r in findings],
+                                     [(1, 20, 604, 640, 0, 18, 409), (2, 20, 604, 640, 0, 18, 409),
+                                      (3, 20, 604, 640, 0, 19, 419)])
+                    self.assertEqual(checker.check(n, self.baker.bake(*key)[0], clear()[n]), (12, []))
+
     def test_two_frozen_tips(self):
         from check_wide_fragments import Fragments, reviewed as clear
         n = 995 if EDITION == "sp" else 978

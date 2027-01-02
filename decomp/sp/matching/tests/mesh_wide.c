@@ -54,6 +54,14 @@ void mesh_band(int top, int bottom) {
 #undef select_page
 
 static Renderer mesh_renderer;
+/* Each probe is a shot of its own, unless this says what an earlier clock has
+ * left: how far up and down it has looked (hold). */
+static int kept, kept_top, kept_bottom;
+void mesh_kept(int on, int top, int bottom) {
+  kept = on;
+  kept_top = top;
+  kept_bottom = bottom;
+}
 static int blend = 0x44; /* 0x44 and alpha 128: an opaque backdrop layer */
 void mesh_blend(int b) { blend = b; }
 /* For real backgrounds: cell UVs step by `stride` (64 by default). */
@@ -146,6 +154,14 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
     bounds[2] = state->top;
     bounds[3] = state->bottom;
   } else {
+    memset(held, 0, sizeof held);
+    if (kept) {
+      s16 now[4];
+      wide_bounds(state, WIDE_HALF169, WIDE_SEEN, now);
+      hold(&sprite, now);
+      held[0].far[0] = -kept_top > held[0].far[0] ? -kept_top : held[0].far[0];
+      held[0].far[1] = kept_bottom > held[0].far[1] ? kept_bottom : held[0].far[1];
+    }
     emit_mesh_wide(&mesh_renderer, &sprite, &pose);
     wide_bounds(state, half, WIDE_SEEN, bounds);
     bounds[4] = bounds[3];
@@ -165,6 +181,29 @@ int mesh_probe(const Sprite *camera, float face, int x, int y, int width,
     out[8 * i + 7] = uv[2 * i + 1][1];
   }
   return n;
+}
+
+/* What hold makes of a shot: top, bottom and whether it is a cut, for
+ * each of n clocks. */
+void mesh_hold(const Sprite *camera, int n, float face, short *out) {
+  static LayerInfo info;
+  MapState *state = (MapState *)info.storage;
+  MapSprite sprite;
+  memset(&info, 0, sizeof info);
+  memset(&sprite, 0, sizeof sprite);
+  memset(held, 0, sizeof held);
+  held_next = 0;
+  sprite.state = state;
+  state->facing = face;
+  state->tick = 1;
+  for (int i = 0; i < n; i++) {
+    s16 seen[4];
+    memcpy(&info.keys.output.image, camera + i, sizeof(Sprite));
+    wide_bounds(state, WIDE_HALF169, WIDE_SEEN, seen);
+    out[3 * i + 2] = hold(&sprite, seen);
+    out[3 * i] = seen[2];
+    out[3 * i + 1] = seen[3];
+  }
 }
 
 /* left, right, top, bottom of a scene of that view (LayerInfo.reset): what

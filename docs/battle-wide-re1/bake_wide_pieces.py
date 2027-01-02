@@ -40,6 +40,7 @@ from wide_player import HALF169, Inst, Scanner, archive, instances, media, tops
 from wide_tracks import (ALONGX, BOX_SLIDES, DEFAULT, EXPLICIT, FLIP, HIDDEN, MODE, REVERSE, SLIDES, SPRITE, UPRIGHT,
                          WIDE, for_43, is_note, keys_at, keys_of, note, read_track, write_sequence, write_track)
 import wide_strips
+import wide_rays
 
 SIDE = np.dtype([("need", "<i2"), ("state", "i1"), ("kind", "i1"), ("inset", "<i2"), ("bottom", "<i2"), ("sight", "<i2")])
 DRAW = np.dtype([(n, "<i4") for n in ("handle", "track", "time", "crosses", "bin", "inst", "order", "moved")]
@@ -514,6 +515,21 @@ def cut_ramp(q, a, z, long):
     q["m"][0, 4:] = np.clip(second * 128 / np.maximum(own, 1), 0, 255).round()
 
 
+def part_ramp(q, t, whole, dest):
+    """Shade a copied piece where it lands. Beyond the ramp hold its end
+    colour. A piece crossing an end must be split there by the caller."""
+    axis = int((int(q["b"][t]) & ALONGX) == 0)
+    length = whole[axis + 2]
+    start = dest[axis] - whole[axis]
+    end = start + dest[axis + 2]
+    if end <= 0 or start >= length:
+        side = ("left", "right", "top", "bottom")[2 * axis + int(start >= length)]
+        q[t] = wide_strips.held(q[t], side)
+    else:
+        require(0 <= start < end <= length, "split the copied picture at the end of its ramp")
+        cut_ramp(q[t:t + 1], start, length - end, length)
+
+
 def odd_lines(s, recs):
     """{side: lines}: the last lines of a picture, darker
     or brighter than the rest, where it goes on from the lines before them. The
@@ -656,11 +672,14 @@ class Picture:
     picture consists of slices, each a Picture of its own: the sides it goes on
     past the other way it has from what lies there."""
 
-    def __init__(self, c, sq, track, recs, how, stats, most, trim, edits, nearly, held):
+    def __init__(self, c, sq, track, recs, how, stats, most, trim, edits, nearly, held,
+                 *, shared=False, joins=None, cover=None):
         self.c, self.stats, self.over, self.most = c, stats, 1 if how == OVER else 2 if how == OVER_RIGHT else 0, most
         self.tracks, self.sq, self.track = [], sq, track
+        self.joins, self.cover = joins, cover
         self.wraps = how if isinstance(how, WrapAt) else how == WRAPS
         self.widths = how.widths if isinstance(how, Bands) else {}
+        self.corner_band = isinstance(how, Bands) and how.along is not None
         sure = how == SURE or (isinstance(how, Bands) and how.sure)
         self.s, self.n, self.times = sq.sample(track), sq.length, sq.times(track)
         self.bank, self.nearly = sq.bank, nearly
@@ -694,6 +713,10 @@ class Picture:
         self.trim, self.copied = [trim.get(k, 0) for k in range(4)], False
         self.edits, self.gone, self.place = edits, bool(whole), [None, None]  # of a slice, for each axis: (where it begins, where that is laid, scale)
         self.inside = [self.comes_in(k) if any(a[k] and a[k][0] == DRAWN for a in answers.values()) else None for k in range(4)]
+        # Use the parent's visibility intervals on both axes. A short
+        # absence of one column must not put a new horizontal cut on it
+        # when the adjacent column has continued without that cut.
+        self.shared_none = self.none.copy() if shared else None
         self.slices(answers, how.along if isinstance(how, Bands) else None)
         for k in (0, 1):
             row = recs["row"][:, k]
@@ -765,9 +788,18 @@ class Picture:
                     band[t] = width
             more = small - one
             last = np.where(more > 0, np.ceil(np.minimum(band / 3, more / 5)).astype(int).clip(1), 0)
-            core.cut[:, k] = np.where(on, np.maximum(core.cut[:, k], lines + band), core.cut[:, k])
+            begins = lines + band
+            if self.corner_band:
+                # At a corner the band already shares a long edge with
+                # the centre. Keep that edge whole. Borrow the outer
+                # texels for the extension beyond it, without cutting a
+                # new vertex into the opposite edge (TCI 2, both blows).
+                for t, side in self.widths:
+                    if side == k:
+                        begins[t] = 0
+            core.cut[:, k] = np.where(on, np.maximum(core.cut[:, k], begins), core.cut[:, k])
             for inner, outer, begins, long, shown in (
-                    (lines + band, lines + last, lines + band, lines + band + one, on), (lines + last, lines, -one, more, on & (more > 0))):
+                    (lines + band, lines + last, begins, begins + one, on), (lines + last, lines, -one, more, on & (more > 0))):
                 if shown.any():
                     part = self.band(axis, e, inner, outer, begins, long, shown)
                     if along is not None and k != along:
@@ -893,10 +925,11 @@ class Picture:
     def steady(self, ask, size):
         """The same for as long as the picture is in sight: a flame's drawings
         ask for this and that, and would shake. Below 0: not at all there."""
-        ends = np.flatnonzero(np.append(True, (np.diff(ask, axis=0) != 0).any(1) | (np.diff(size) != 0) | (np.diff(self.none) != 0)))
+        absent = self.none if self.shared_none is None else self.shared_none
+        ends = np.flatnonzero(np.append(True, (np.diff(ask, axis=0) != 0).any(1) | (np.diff(size) != 0) | (np.diff(absent) != 0)))
         runs = []
         for a, b in zip(ends.tolist(), ends[1:].tolist() + [self.n]):
-            if self.none[a]:
+            if absent[a]:
                 continue
             runs.append([a, b, ask[a]])
             while len(runs) > 1 and runs[-2][1] == runs[-1][0] and size[runs[-2][0]] == size[runs[-1][0]]:
@@ -1056,6 +1089,11 @@ class Picture:
                           which.ctypes.data, show.ctypes.data, ct.byref(stray))
         show[:, self.none] = 0
         tracks, base, none = [], len(self.tracks), np.append(count, 0)[kind]  # -1: the last, 0
+        rays = not base and len(sides) == 1 and (self.joins or self.cover) and np.any(how & 1)
+        if rays and self.joins:
+            for t, fit in self.joins.items():
+                require(t < n and how[t] & 1 and fit.side == sides[0] and len(fit.shifts) == none[t] + 1,
+                        "reviewed rays changed shape")
         for role in range(roles):
             picked = rows[which[role]]
             want, chain, parent, links = picked["p"], np.where(role < none, picked["chain"], 0), -1, []
@@ -1069,6 +1107,15 @@ class Picture:
                 links[-1]["s"]["b"] &= ~np.uint32(WIDE)
             if links:
                 want["x"] = want["y"] = 0
+            if rays:
+                for t in np.flatnonzero((show[role] != 0) & (kind >= 0) & ((how & 1) != 0)):
+                    if self.joins and t in self.joins:
+                        wide_rays.place(want[t], role, self.joins[t])
+                    if self.cover and (rule := self.cover(t, role)):
+                        q = want[t]
+                        require(sides[0] == 1 and q["sx"] == 4096 and q["m"][0] == wide_strips.PLAIN
+                                and q["color"][3] == 128, "expected an opaque right extension")
+                        wide_strips.cover(q, (rule[0],), units=rule[1])
             keys = keys_of(want, show[role], self.times)
             for q in links + [keys] if keys is not None else ():
                 tracks.append((q, parent))
@@ -1101,6 +1148,7 @@ class Baker(wide_player.Player):
         twin = name, n if n is None else sp_number(name, n)
         super().start(name)
         self.case, self.tail = CASES.get(twin, Case()), self.tails.get(twin, {})
+        self.joins = wide_rays.joins_for(twin, n)
         self.waits = DIALOGUE.get(twin)
         self.loop_originals, self.loop_copies = {}, {}
         self.rows, self.parts = self.drawn.get(twin, ()), {}  # what is drawn by hand
@@ -1258,7 +1306,15 @@ class Baker(wide_player.Player):
                          for k in wide_strips.SIDES}
                 if joint["left"] or joint["right"]:
                     cuts[t] = joint["left"], joint["right"]
-                laid = [wide_strips.sprite(row, q, p, self.sc.c.bake_copy, k, t in faint, joint.get(k, 0) > 0) for k, p in of]
+                laid = []
+                for k, p in of:
+                    guard = row["name"] in self.case.strip_guard or t in self.case.guard_clocks.get((row["name"], k), ())
+                    if k == "bottom" and guard:
+                        # Only a T junction. Equal edges have identical GS vertices.
+                        guard = any(other == k and a.y + a.h == p.y and a.x <= p.x
+                                    and p.x + p.w <= a.x + a.w and a.w > p.w for other, a in of)
+                    laid.append(wide_strips.sprite(row, q, p, self.sc.c.bake_copy, k, t in faint,
+                                                   joint.get(k, 0) > 0, guard))
                 laid = [q for q in laid if q is not None]
             for i, strip in enumerate(laid):
                 if i == len(roles):
@@ -1292,12 +1348,24 @@ class Baker(wide_player.Player):
         """What goes on by parts of its own picture: a track for each."""
         s, roles = sq.child(track), []
         on = np.logical_and.reduce([s[f] & 511 == v for f, v in zip(("du", "dv", "u", "v"), how.whole)])
-        require(on.any() and not (s["b"][on] & np.uint32(FLIP[0] | FLIP[1] | EXPLICIT | MODE)).any(), "a plain picture")
-        for (x, y, w, h), (x1, y1, w1, h1) in how.parts:
+        if how.clocks is not None:
+            require(not any(how.less), "cannot shorten the whole picture for a partial repeat")
+            on &= np.isin(np.arange(len(s)), how.clocks)
+        mode = s["b"] & np.uint32(MODE)
+        require(on.any() and not (s["b"][on] & np.uint32(FLIP[0] | FLIP[1] | EXPLICIT)).any()
+                and np.isin(mode[on], (0, 0x200)).all(), "a plain or shaded picture")
+        shaded = np.flatnonzero(on & (mode == 0x200))
+        require(not how.cover or len(how.cover) == len(how.parts), "a cover for each part")
+        for i, ((x, y, w, h), (x1, y1, w1, h1)) in enumerate(how.parts):
             q = s.copy()
+            for t in shaded:
+                part_ramp(q, t, how.whole, (x1, y1, w1, h1))
             q["x"], q["y"] = s["cx"] + x1 - how.whole[0], s["cy"] + y1 - how.whole[1]
             q["du"], q["dv"], q["u"], q["v"] = s["du"] + x - how.whole[0], s["dv"] + y - how.whole[1], w, h
             q["sx"], q["sy"], q["cx"], q["cy"] = 4096 * w1 / w, 4096 * h1 / h, 0, 0
+            if how.cover:
+                for t in np.flatnonzero(on):
+                    wide_strips.cover(q[t], how.cover[i])
             roles.append((q, np.where(s["b"] & np.uint32(HIDDEN), 0, on)))
         return self.laid(roles, sq.times(track))
 
@@ -1336,6 +1404,17 @@ class Baker(wide_player.Player):
                     q["cy"][k] += y + i * dy
                     q["u"][k], q["v"][k] = w, h
                     on[k] = flags & np.uint32(HIDDEN) == 0
+                    if dx and dy and (sq.seq["bank"], sq.seq["index"], track) in self.case.tail_guard:
+                        require((q["m"][k, 0] == wide_strips.PLAIN).all(), "a plain diagonal tail")
+                        if dy == h and abs(dx) < w:
+                            if i < count:
+                                for t in range(first, last + 1):
+                                    wide_strips.cover(q[t], ("bottom",), units=16)
+                        else:
+                            require(dx == w and abs(dy) < h, "unexpected diagonal tail")
+                            if i == 1:
+                                for t in range(first, last + 1):
+                                    wide_strips.cover(q[t], ("left",), units=64)
                 links.append((q, on))
             return self.laid(links, sq.times(track))
         q, far = s.copy(), np.array([how.reach.get(t, 0) for t in range(sq.length)], "<i2")
@@ -1679,7 +1758,10 @@ class Baker(wide_player.Player):
                 edits.append(aside(mine, lambda t: parked[track].get(t, (0, 0))))
             if track in lids:
                 edits.append(without(lids[track]))
-            pic = Picture(c, sq, track, mine, how, stats, self.most, trim, edits, self.nearly, self.case.held)
+            label = (*key, track)
+            pic = Picture(c, sq, track, mine, how, stats, self.most, trim, edits, self.nearly, self.case.held,
+                          shared=label in self.case.shared_cuts, joins=self.joins.get(label),
+                          cover=self.case.ray_cover.get(label))
             if pic.copied:
                 require(track not in own, "a picture copied twice")
                 own[track] = for_43(seq["data"], *sq.place(track))
@@ -1749,12 +1831,12 @@ class Baker(wide_player.Player):
         # What is listed by hand for a place the file has not would be lost without a word.
         met = {(*key, track) for key, seq in lib.seqs.items() if seq["data"] is d
                for track in np.unique(of(recs, seq["handle"], "handle")["track"]).tolist()}
-        require(self.case.tracks.keys() <= met and
+        require((self.case.tracks.keys() | self.case.ray_cover.keys() | self.joins.keys() | set(self.case.shared_cuts)) <= met and
                 (self.case.corner.keys() | self.case.pans.keys() | self.case.outgoing.keys()) <= set(tops(lib)), "a case that no frame meets")
         if self.rows:
             seen, ramps = self.seen_strips(lib, recs)
             require({row["name"] for row in self.rows} <= {row for row, _ in seen}, "a drawing that no frame shows")
-            d, self.parts = wide_strips.paint(d, blocks, self.rows, seen, ramps)
+            d, self.parts = wide_strips.paint(d, blocks, self.rows, seen, ramps, cuts=self.case.strip_cuts)
             lib = self.library(d, blocks)  # the scripts are as before
             recs, views = self.asks(lib)
         self.most = FAR_MOST[bool(views)]

@@ -2,7 +2,7 @@
 from contextlib import redirect_stdout
 import csv
 import importlib.util
-from io import StringIO
+from io import BytesIO, StringIO
 import json
 import lzma
 import shutil
@@ -19,10 +19,72 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/widescreen")]
 import battle_data as data  # noqa: E402
 from srwz import codec  # noqa: E402
+from widescreen import check_battle  # noqa: E402
 from widescreen.battle import common_slot  # noqa: E402
 
 
 class CommonLayout(unittest.TestCase):
+    def test_v053_cutin_slot_and_both_neighbours(self):
+        def slot(start, size=2048):
+            return SimpleNamespace(extent_lba=start, size=size)
+
+        for size in (25106656, 25106640):
+            self.assertEqual((size + 2047) // 2048, data.TCI_SECTORS)
+        end = 30000
+        first = end - data.TCI_SECTORS
+        base = SimpleNamespace(m={"BTL/TRICMN.BIN": slot(1), "BTL/SRVC.BIN": slot(end - 3),
+                                  "BTL/TCI.BIN": slot(end - 2, 4096), "BTL/TBG.BIN": slot(end)},
+                               read=lambda _: b"moved without changes")
+        current = SimpleNamespace(m={**base.m, "BTL/SRVC.BIN": slot(first - 1),
+                                     "BTL/TCI.BIN": slot(first, 25106656)}, read=base.read)
+        check_battle.cutin_layout(base, current)
+        for key, bad in (("BTL/SRVC.BIN", slot(first)), ("BTL/TCI.BIN", slot(first - 1)),
+                         ("BTL/TCI.BIN", slot(first, 2048 * data.TCI_SECTORS + 16)),
+                         ("BTL/TBG.BIN", slot(end + 1))):
+            with patch.dict(current.m, {key: bad}), self.assertRaises(ValueError):
+                check_battle.cutin_layout(base, current)
+        current.read = lambda _: b"changed"
+        with self.assertRaisesRegex(ValueError, "SRVC"):
+            check_battle.cutin_layout(base, current)
+
+    def test_fit_cutins_retries_without_touching_an_unedited_member(self):
+        class Pool:
+            def map(self, work, tasks, chunk):
+                return [work(task) for task in tasks]
+
+        slots = [bytes(128), bytes(128), bytes(256)]
+        def squeeze(source, contents, *, max_output_size=None):
+            self.assertIs(source, slots[contents[0]])
+            if max_output_size is not None and max_output_size < 96:
+                raise codec.CodecWorkerError("does not fit")
+            return bytes(max_output_size or 128)
+
+        with patch.object(data.codec, "splice_stream", side_effect=squeeze):
+            new = {0: b"\0", 1: b"\1"}
+            self.assertIs(data.fit_cutins(slots, new, slots, Pool(), {}, 512), slots)
+            out = data.fit_cutins(slots, new, slots, Pool(), {}, 448)
+            self.assertEqual(list(map(len, out)), [96, 96, 256])
+            self.assertIs(out[2], slots[2])
+            with self.assertRaisesRegex(ValueError, "TCI is 16 bytes too large"):
+                data.fit_cutins(slots, new, slots, Pool(), {}, 432)
+            self.assertEqual(list(map(len, slots)), [128, 128, 256])
+
+    def test_readback_uses_the_sectors_the_game_selects(self):
+        entry = SimpleNamespace(extent_lba=12, size=2 * 2048)
+        row = SimpleNamespace(row=lambda key: (5, 13, 1) if key == 7 else None)
+        common = "BTL/TRICMN.BIN"
+        for key in (common, "BTL/TWP.BIN"):
+            disc = SimpleNamespace(m={key: entry})
+            table = {key: (7, 12, 2)}
+            if key == common:
+                self.assertEqual(check_battle.location(disc, table, [row, row], key),
+                                 [(12, 2), (13, 1), (13, 1)])
+            else:
+                with self.assertRaisesRegex(ValueError, "unexpected language copy"):
+                    check_battle.location(disc, table, [row], key)
+            with self.assertRaisesRegex(ValueError, "catalogue"):
+                check_battle.location(disc, {key: (7, 11, 2)}, [], key)
+
     def test_shorter_cameras_keep_both_language_addresses(self):
         for previous in (714240, 714208):
             short = previous - 5024 - 1968
@@ -74,6 +136,23 @@ class PackageTests(unittest.TestCase):
         new, *_ = self.package.patch("TRICMN", old + self.old[1], self.table)
         self.assertEqual(new, self.new[0][:-100] + bytes(100) + self.new[1])
 
+    def test_readback_names_stale_member_and_checks_translation_tail(self):
+        patch, table, _ = self.package.patch("TRICMN", b"".join(self.old), self.table)
+
+        def check(result, segments=table):
+            return check_battle.readback(BytesIO(b"".join(self.old)), BytesIO(result),
+                                         "TRICMN", self.package, self.table, segments)
+
+        self.assertEqual(check(patch), 2)
+        with self.assertRaisesRegex(ValueError, "TRICMN:0"):
+            check(b"".join(self.old))
+        with self.assertRaisesRegex(ValueError, "TRICMN:0"):
+            check(patch[:-65] + b"!" + patch[-64:])  # one wrong pixel in the copied tail
+        with self.assertRaisesRegex(ValueError, "TRICMN:1"):
+            check(patch[:-1])
+        with self.assertRaisesRegex(ValueError, "TRICMN.SEG"):
+            check(patch, self.table)
+
     def test_another_script_is_refused(self):
         with self.assertRaises(ValueError):
             self.package.patch("TRICMN", b"X" + self.old[0][1:] + self.old[1], self.table)
@@ -109,6 +188,20 @@ class PackageTests(unittest.TestCase):
         del self.package.sources[rules]
         with self.assertRaisesRegex(ValueError, rules):
             self.package.check(disc, tables=True)
+
+    def test_chain_extensions_are_bake_inputs(self):
+        table = "docs/battle-wide-re1/wide-tails.json"
+        self.assertEqual(self.package.sources[table], data.sha((ROOT / table).read_bytes()))
+        del self.package.sources[table]
+        with self.assertRaisesRegex(ValueError, "wide-tails.json"):
+            self.package.check(None, tables=True)
+
+    def test_rotated_joins_are_bake_inputs(self):
+        table = "docs/battle-wide-re1/wide-ray-joins.csv"
+        self.assertEqual(self.package.sources[table], data.sha((ROOT / table).read_bytes()))
+        del self.package.sources[table]
+        with self.assertRaisesRegex(ValueError, "wide-ray-joins.csv"):
+            self.package.check(None, tables=True)
 
     def test_a_package_of_the_old_format_is_refused(self):
         with tempfile.NamedTemporaryFile() as f:

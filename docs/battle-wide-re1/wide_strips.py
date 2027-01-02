@@ -11,7 +11,8 @@ stay in work/. For bake_wide_pieces.py:
 Column `half`: from that row on a side is stored at half its size and drawn
 twice as large, for smooth shading in a file with little room. `four`,
 side:row:palette: from that row on the side goes into the 4-bit picture
-instead, in the 16 colours it has most, laid in a palette row nothing reads. `up`,
+instead, in the 16 colours it has most, laid in a palette row nothing reads.
+Sides of the same drawing may share an unused row if the whole drawing fits. `up`,
 `down`: how many rows above and below the picture its left and right sides
 reach. `clean`: 16:9 leaves out the picture's `pads` and the line before them,
 which show specks of the art next to it. `free`: a part of
@@ -44,6 +45,14 @@ LIST, ART = DOC / "wide-strips.csv", ROOT / "work/codex-handoff/strips"
 SIDES = "left", "right", "top", "bottom"
 PLAIN = 0x44  # ALPHA_1 of a plain blend
 Part = namedtuple("Part", "x y w h m2 m3 u v size")  # x, y from the picture's corner; m2 None: the picture's
+
+
+class Turned(Part):
+    """Stored a quarter turn counter-clockwise. u,v are storage coordinates."""
+
+    __slots__ = ()
+
+
 SHADE, RUN = 2, 5  # how far off, and for how many rows, a seam has to be
 LEAST = 0.5  # of the picture a key has to show to be taken for it
 CROP = 80  # and what it may leave out on a side
@@ -255,21 +264,34 @@ class Shelf:
         require(not self.used[k][y:y + h, x:x + w].any(), "room")
         self.used[k][y:y + h, x:x + w] = True
 
-    def lay(self, need, whole=False):
-        """[(x, y, w, h of the drawing, picture, u, v)] covering `need`."""
+    def lay(self, need, whole=False, *, cuts=None):
+        """[(x, y, w, h of the drawing, picture, u, v)] covering `need`.
+
+        For a rotating piece, rows or columns keep the two ends of each
+        seam identical after GS vertex truncation. Trim the outside only.
+        Trimming again after the first cut can create a T junction.
+        """
+        require(cuts in (None, "rows", "columns", "height", "width"), "unknown strip cuts")
         out, todo = [], [(0, 0, need.shape[1], need.shape[0])]
         while todo:
             x, y, w, h = todo.pop()
             part = need[y:y + h, x:x + w]
             if not part.any():
                 continue
-            if not whole:
+            if not whole and (not cuts or not out):
                 ys, xs = np.flatnonzero(part.any(1)), np.flatnonzero(part.any(0))
                 x, y, w, h = x + int(xs[0]), y + int(ys[0]), int(xs[-1] - xs[0]) + 1, int(ys[-1] - ys[0]) + 1
+                if cuts == "height":
+                    # Share both ends of the vertical edge with its parent.
+                    y, h = 0, need.shape[0]
+                elif cuts == "width":
+                    x, w = 0, need.shape[1]
             best = None
             for k, fx, fy, fw, fh in self.rooms():
                 a, b = min(w, fw), min(h, fh)
                 if a < w and b < h or whole and (a, b) != (w, h):
+                    continue
+                if (cuts in ("rows", "width") and a < w) or (cuts in ("columns", "height") and b < h):
                     continue
                 score = (a * b, -min(fw - a, fh - b))
                 if best is None or score > best[0]:
@@ -285,14 +307,28 @@ class Shelf:
         return out
 
 
-def paint(d, blocks, rows, seen, ramps=()):
+def paint(d, blocks, rows, seen, ramps=(), *, cuts=None):
     """(file with the drawn texels, {(name, side): [Part]}). seen: {(name,
     side): which of its texels 16:9 shows}. ramps: names whose keys shade them from
     end to end, which only a whole side can follow."""
+    cuts = cuts or {}
+    require(cuts.keys() <= {name for name, _ in seen}, "strip cuts for an unused drawing")
     t, used, palettes = reads(d, blocks)
     shelf, out, jobs, parts = {k: Shelf(used, k) for k in t.packs}, bytearray(d), [], {}
     for row in rows:
         index, colours, clear = drawing(row)
+        uses = Counter(palette for side, _, palette in row["four"] if (row["name"], side) in seen)
+        shared = {}
+        for palette, count in uses.items():
+            require(palette << 3 not in palettes, "a palette in use")
+            palettes.add(palette << 3)
+            if count > 1:
+                # One CLUT for both sides, including their common corner.
+                # Remapping each side separately changes the first one's colours.
+                used_here = np.zeros(len(colours), bool)
+                used_here[np.unique(index)] = True
+                require((used_here & (colours[:, 3] > 0)).sum() <= 15, "too many colours for one shared palette")
+                shared[palette] = sixteen(t, out, palette, used_here, np.arange(len(colours)), colours)
         ox, oy = row["origin"]
         own = 4 if int(row["texture"][2:], 16) & 3 else 5
         if row["free"] and any(q[0] == row["name"] for q in seen):
@@ -325,8 +361,10 @@ def paint(d, blocks, rows, seen, ramps=()):
             stop = h
             for _, first, palette in sorted((q for q in row["four"] if q[0] == side), key=lambda q: -q[1]):
                 first -= y
-                require(palette << 3 not in palettes, "a palette in use")
-                few = sixteen(t, out, palette, need[first:stop], index_[first:stop], colours)
+                if palette in shared:
+                    few = shared[palette][index_[first:stop]]
+                else:
+                    few = sixteen(t, out, palette, need[first:stop], index_[first:stop], colours)
                 jobs.append((need[first:stop], few, whole, row, side, x, y + first, 1, palette << 3, 4))
                 stop = max(first, 0)
             half = min(row["half"] - y, stop)
@@ -334,8 +372,16 @@ def paint(d, blocks, rows, seen, ramps=()):
                 jobs.append((need[:half], index_[:half], whole, row, side, x, y, 1, None, own))
             if half < stop:
                 jobs.append((*halve(need[half:], index_[half:], colours), whole, row, side, x, y + half, 2, None, own))
-    for need, index, whole, row, side, x, y, size, m2, kind in sorted(jobs, key=lambda q: (-q[2], -q[0].sum())):
-        for a, b, w, h, k, u, v in shelf[kind].lay(need, whole):
+    for need, index, whole, row, side, x, y, size, m2, kind in sorted(jobs, key=lambda q: (-q[2], -int(q[3]["name"] in cuts), -q[0].sum())):
+        how = cuts.get(row["name"])
+        turned = how == "turn"
+        if turned:
+            require(side in ("left", "right") and not row.get("slit") and size == 1, "turned strip")
+            width = need.shape[1]
+            # A horizontal slot can hold the full height. Restore the
+            # drawing's coordinates below and undo this turn on its node.
+            need, index, how = np.rot90(need), np.rot90(index), "width"
+        for a, b, w, h, k, u, v in shelf[kind].lay(need, whole, cuts=how):
             p = t.packs[kind][1][k]
             base = p.offset + p.header_size
             for j in range(h):
@@ -346,8 +392,10 @@ def paint(d, blocks, rows, seen, ramps=()):
                         at, high = _stored_location(u + i, v + j, p.width, p.height, row_major_pages=True)
                         was = out[base + at]
                         out[base + at] = was & 15 | index[b + j, a + i] << 4 if high else was & 240 | index[b + j, a + i]
+            if turned:
+                a, b, w, h = width - b - h, a, h, w
             parts.setdefault((row["name"], side), []).append(
-                Part(x + size * a, y + size * b, w, h, m2, k << 2 | (kind == 4), u, v, size))
+                (Turned if turned else Part)(x + size * a, y + size * b, w, h, m2, k << 2 | (kind == 4), u, v, size))
     out = bytes(out)
     require_unread(d, blocks, out)
     return out, parts
@@ -380,6 +428,7 @@ def sixteen(t, out, palette, need, index, colours):
     clut = p.offset + p.header_size + p.image_size
     for i, c in enumerate(new):
         at = clut + 4 * _csm1_palette_offset(palette * 16 + i)
+        require(palette >= 0 and clut <= at and at + 4 <= clut + p.clut_size, "palette outside CLUT")
         out[at:at + 4] = bytes([*(int(v) for v in c[:3]), (int(c[3]) + 1) // 2])
     look = np.zeros(len(colours), int)
     for i, c in enumerate(colours):
@@ -435,6 +484,8 @@ def trim(row, side, part):
     if side in ("left", "right"):
         lo, hi = (bx, bx + bw + pad) if side == "left" else (bx - pad, bx + bw)
         a, b = max(0, lo - x + size - 1) // size, max(0, x + size * w - hi + size - 1) // size
+        if isinstance(part, Turned):
+            return part._replace(x=x + size * a, v=v + b, w=w - a - b) if w > a + b else None
         return part._replace(x=x + size * a, u=u + a, w=w - a - b) if w > a + b else None
     lo, hi = (by, by + bh + pad) if side == "top" else (by - pad, by + bh)
     a, b = max(0, lo - y + size - 1) // size, max(0, y + size * h - hi + size - 1) // size
@@ -462,7 +513,28 @@ def held(q, side):
     return q
 
 
-def sprite(row, s, part, child, side, faint=False, joined=False):
+def cover(q, sides, *, units=12):
+    """Cover a rounding crack on selected sides of a child rectangle.
+
+    Keep the far edge fixed. Move the other by 1/units local unit (1/12
+    horizontally at 3/4 scale, 1/16 vertically), rounding outwards. Only
+    use on reviewed opaque joins. An additive overlap can flash instead.
+    """
+    require(units > 0, "invalid subpixel step")
+    for side in sides:
+        k = SIDES.index(side)
+        axis, end = divmod(k, 2)
+        pos, extent = "xy"[axis], "uv"[axis]
+        origin, scale = "c" + pos, "s" + pos
+        length = int(q[extent])
+        require(length > 0, "cannot cover a zero-length edge")
+        anchor = int(q[origin]) + (0 if end else length)
+        q[pos] = int(q[pos]) + round(float(q[scale]) * anchor / 4096)
+        q[origin] = 0 if end else -length
+        q[scale] += (4096 + units * length - 1) // (units * length)
+
+
+def sprite(row, s, part, child, side, faint=False, joined=False, guard=False):
     """Key s, that shows the picture, as one drawn part beside it, or None.
     child: bake_copy, which hangs a sprite on its own node. faint: a parent
     makes the picture half clear. joined: the picture ends where the part begins."""
@@ -491,10 +563,22 @@ def sprite(row, s, part, child, side, faint=False, joined=False):
     one = np.array([q])
     require(child(one.ctypes.data), "a strip's tint")
     q = one[0]
+    if isinstance(part, Turned):
+        require(not guard and size == 1 and side in ("left", "right") and
+                bool(flags & FLIP[0]) == bool(flags & FLIP[1]), "unexpected turned strip orientation")
+        q["cx"], q["cy"] = int(q["cy"]), -int(q["cx"]) - w
+        q["u"], q["v"], q["rot"] = h, w, 90 * 4096
     if size > 1:
         q["x"], q["y"], q["cx"], q["cy"] = q["cx"], q["cy"], 0, 0
         q["sx"] = q["sy"] = 4096 * size
         q["b"] |= np.uint32(LINEAR)
+    if guard and side in ("left", "right"):
+        require(size == 1 and int(q["m"][0]) == PLAIN, "a guarded side must be plain")
+        near = (side == "right") != bool(flags & FLIP[0])
+        cover(q, ("left" if near else "right",))
+    if guard and side == "bottom":
+        require(size == 1 and int(q["m"][0]) == PLAIN and not flags & FLIP[1], "expected a plain lower strip")
+        cover(q, ("top",), units=16)
     return q
 
 

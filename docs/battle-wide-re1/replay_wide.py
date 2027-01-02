@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 import struct
 
-from script_assets import ARCHIVES, DISC, fmt, members, require
+from script_assets import ARCHIVES, Archive, DISC, fmt, members, require
 from wide_player import FRAMES, Library, Node, Part, Player, Timeline, TRIPLE, archive, media, shot
 from wide_tracks import native
 
@@ -241,15 +241,20 @@ class Battle(Timeline):
 
 class Replay(Player):
     """An independent drawing context for one shot at a time. Loading a new
-    library replaces the preceding native sequence table."""
+    library replaces the preceding native sequence table. disc: another disc
+    of the same edition, for its scripts and units."""
 
     code = "wide_check"
 
-    def __init__(self, tmp):
+    def __init__(self, tmp, disc=None):
         native(tmp)
         super().__init__(tmp)
         self.cast = Cast()
-        self.robot = lru_cache(24)(archive("TRB").file)
+        self.archive = archive if disc is None else lru_cache(None)(lambda name: Archive(name, disc))
+        if disc is not None:
+            self.common = self.archive("TRICMN").file(1)
+            self.stages = [self.archive("TRICMN").file(n)[0] for n in (2, 3, 4)]
+        self.robot = lru_cache(24)(self.archive("TRB").file)
 
     def load(self, lineup):
         self.start("TWP")
@@ -257,7 +262,7 @@ class Replay(Player):
         require(1 <= len(lineup.weapons) <= 3 and len(lineup.attackers) <= 3 and len(lineup.defenders) <= 3, "team size")
         sources = []
         for slot, n in enumerate(lineup.weapons):
-            data, blocks = media("TWP", n)
+            data, blocks = self.archive("TWP").file(n)
             require(blocks, f"empty TWP {n}")
             sources.append((data, [(slot_bank(bank, slot), lo, hi) for bank, lo, hi in blocks]))
         sources.append(self.common)
@@ -272,7 +277,7 @@ class Replay(Player):
                 _, lo, hi = blocks[0]
                 sources.append((d, [(slot_bank(bank, slot), lo, hi)]))
         if lineup.cutin is not None:
-            sources.append(media("TCI", lineup.cutin))
+            sources.append(self.archive("TCI").file(lineup.cutin))
         return Library(self.sc, sources)
 
     def lineup(self, n, target, unit=None, pilot=None):

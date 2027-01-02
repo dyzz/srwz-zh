@@ -1,6 +1,28 @@
 /* What test_wide_rules.py asks of the rules besides. */
 #include "wide_bake.c"
 
+/* Like firm_places: collect every source first and only then read the texels.
+ * A later layer must not replace an earlier layer's decoded indices. */
+int simultaneous_pages(void) {
+  Texels sources[19 * 2 * 8];
+  int count = 0;
+  for (int bank = 0; bank < 19; bank++)
+    for (int group = 0; group < 2; group++)
+      for (int picture = 0; picture < 8; picture++) {
+        Icon icon = {0};
+        icon.image.m[3] = group + 4 * picture;
+        icon.image.u = icon.image.v = 1;
+        if (shot_source(&icon, bank, &sources[count]))
+          count++;
+      }
+  for (int i = 0; i < count; i++) {
+    const Texels *s = &sources[i];
+    if (shot_texel(s, 0, 0) != texel(s->info, s->pixels, s->clut, 0, 0, 0))
+      return -1;
+  }
+  return count;
+}
+
 /* One texel as read_edge reads it: palette RGBA of (x, y). */
 int wide_texel(int bank, int m2, int m3, int x, int y, int *out) {
   Texture *tex = &wide_renderer.textures[bank].slot[m3 & 3];

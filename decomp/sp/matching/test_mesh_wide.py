@@ -29,10 +29,18 @@ class Mesh:
         f = ct.c_float
         self.lib.mesh_blend.argtypes = self.lib.mesh_setup.argtypes = [ct.c_int]
         self.lib.mesh_band.argtypes = [ct.c_int] * 2
+        self.lib.mesh_kept.argtypes = [ct.c_int] * 3
+        self.lib.mesh_hold.argtypes = [ct.POINTER(Sprite), ct.c_int, f, ct.POINTER(ct.c_short)]
         self.lib.mesh_probe.argtypes = [ct.POINTER(Sprite), f] + [ct.c_int] * 6 + [
             f, f, f, ct.POINTER(f), ct.c_int, ct.POINTER(ct.c_short)]
         self.lib.mesh_bounds.argtypes = [ct.POINTER(Sprite), f, ct.c_int, f] + [ct.POINTER(ct.c_short)] * 2
         self.lib.unit_place.argtypes, self.lib.unit_place.restype = [ct.c_int, f, f], f
+
+    def hold(self, cameras, face=1.0):
+        """[(top, bottom, whether it is a cut)] that the caps go by at each clock of a shot."""
+        out = (ct.c_short * (3 * len(cameras)))()
+        self.lib.mesh_hold((Sprite * len(cameras))(*cameras), len(cameras), face, out)
+        return list(zip(out[::3], out[1::3], out[2::3]))
 
     def run(self, camera, face, layer, shift, half):
         """Tiles and bounds."""
@@ -192,6 +200,35 @@ class MeshWideTests(unittest.TestCase):
         self.mesh.lib.mesh_blend(0x44)
         self.mesh.lib.mesh_band(-1, 112)
         return self.mesh.run(cam, 0.0, layer, (0, 0), HALF169)
+
+    def test_shaking_camera(self):
+        """What a shake has shown stays, then goes back a little at a time; a cut and a pan are followed at once."""
+        level = self.mesh.hold([camera()])[0]
+        shake = [camera(y=y) for y in (0, 20, -12, 15, 0, 18, -5)]
+        each = [self.mesh.hold([c])[0] for c in shake]
+        held = self.mesh.hold(shake + [camera()] * 60)
+        far = max(each, key=lambda e: e[1])[1], min(each)[0]
+        last = max(k for k, e in enumerate(each) if e[1] == far[0])
+        for k in range(last, last + 17):
+            self.assertEqual(held[k][1], far[0])
+        for (a, b, _), (c, d, _) in zip(held[8:], held[9:]):
+            self.assertLessEqual(a, c)
+            self.assertLessEqual(c, a + 2)
+            self.assertLessEqual(d, b)
+            self.assertLessEqual(b, d + 2)
+        far = [e[1] for e in self.mesh.hold([camera(y=90)] + [camera(y=-50)] * 120)]
+        self.assertEqual(far[:7], [far[0]] * 7)
+        self.assertLess(far[8], far[0])
+        self.assertLessEqual(max(a - b for a, b in zip(far, far[1:])), 2)
+        self.assertEqual(far[-1], self.mesh.hold([camera(y=-50)])[0][1])
+        self.assertEqual(held[-1][:2], level[:2])
+        for cut in (camera(y=20, scale=0.7), camera(rot=0.5), camera(x=400)):
+            self.assertEqual(self.mesh.hold([camera(y=30), camera(y=-30), cut])[-1], self.mesh.hold([cut])[0])
+        self.assertEqual([h[2] for h in held], [1] + [0] * (len(held) - 1))
+        pan = [camera(y=3 * k) for k in range(30)]
+        outward = self.mesh.hold(pan), [self.mesh.hold([c])[0] for c in pan]
+        side = 1 if outward[1][-1][1] > outward[1][0][1] else 0
+        self.assertEqual([e[side] for e in outward[0]], [e[side] for e in outward[1]])
 
     def test_caps_within_the_band(self):
         # A thin covered band at each edge: the caps show only those lines.

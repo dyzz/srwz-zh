@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, str(ROOT / "tools/widescreen"))
 import build
-from widescreen import gallery_data as G
+from widescreen import check_event_art, gallery_data as G
 
 WHITE = b"\x80" * 16
 CLEAR = G.pack(b"\x02\0\0\0", (-336, -140, 336, -140, 336, 140, -336, 140), WHITE, (0, 0, 8, 8), b"\x44\x80\0\0")
@@ -103,6 +103,15 @@ class GalleryDataTests(unittest.TestCase):
                 self.assertGreaterEqual(abs((quad.x0, quad.x1)[edge]), 320)
             again = G.Effect(999, effect.wide_chunk())
             self.assertTrue((again.image(b"\x44\x80\0\0", ART) == G.Effect(999, native).image(b"\x44\x80\0\0", ART)).all())
+            original = G.Effect(999, native)
+            row, = check_event_art.drawings(original, effect, again)
+            self.assertEqual(row[1], "999-a")
+            self.assertEqual(row[-4:], (0, 0, 0, 0))
+            with self.assertRaisesRegex(ValueError, "missing event drawing"):
+                list(check_event_art.drawings(original, original, again))
+            again.image(b"\x44\x80\0\0", ART)[0, 0, 0] ^= 1
+            with self.assertRaisesRegex(ValueError, "original event picture changed"):
+                list(check_event_art.drawings(original, effect, again))
             drawing[:, :extra] = (255, 0, 255, 255)
             Image.fromarray(drawing).save(Path(folder) / "999-a.png")
             with self.assertRaisesRegex(ValueError, "magenta"):

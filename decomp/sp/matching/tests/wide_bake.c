@@ -642,6 +642,13 @@ static void piece_corners(const float *m, const BakePiece *w, float *x, float *y
   for (int i = 0; i < 4; i++) {
     float lx = p->x + sx * (p->cx + (i == 1 || i == 2 ? p->u : 0));
     float ly = p->y + sy * (p->cy + (i > 1 ? p->v : 0));
+    /* A strip stored sideways in the texture page has a quarter turn
+     * around its own origin. Test the corners the GS will actually see. */
+    if (p->rot == 90 * 4096) {
+      float dx = lx - p->x;
+      lx = p->x - (ly - p->y);
+      ly = p->y + dx;
+    }
     x[i] = m[0] * lx + m[2] * ly + m[4];
     y[i] = m[1] * lx + m[3] * ly + m[5];
   }

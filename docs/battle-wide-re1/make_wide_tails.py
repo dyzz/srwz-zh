@@ -122,6 +122,16 @@ def beside(alpha, left, length=16):
     return x, int(ys.min()), length, int(np.ptp(ys)) + 1, -length if left else length, way if left else -way
 
 
+def follows_side(kind, sign, go):
+    """An outer end must travel outwards after the camera has posed it.
+
+    The outermost pixels of a curve can be the side of a bend. Repeating
+    them mostly up or down ladders the bend along the rim (Finger Net).
+    Chains with a real hanging end and limbs cut below can be vertical.
+    """
+    return kind != "outer" or sign * go[0] * 2 >= abs(go[1])
+
+
 def main():
     from bake_wide_pieces import Sequence
     from check_wide_picture import Checker, archive
@@ -151,6 +161,7 @@ def main():
             lib = b.library(data, list(archive(name).resources(n, data)))
             disc = b.original_data(name, n)
             sheets, cels, got, why = Textures(disc), {}, {}, defaultdict(set)
+            bends = set()
             sides, twice, since, until = ({r[:3]: r[k] for r in rows} for k in (3, 4, 5, 6))
             def of(frame, q):
                 seq = frame[int(q[8])][5]
@@ -239,8 +250,16 @@ def main():
                                 end = end + go
                                 count += 1
                             if count:
+                                if not follows_side(twice[track], sign, go):
+                                    why[track].add((at, "side of a bend"))
+                                    bends.add((track, at, other))
+                                    continue
                                 was = got.setdefault((track, at, other), (*made, 0))
                                 got[track, at, other] = (*made, max(count, was[6]))
+            # Several cameras can share a child track. A valid projection
+            # elsewhere would put the same tiles back into the bad view.
+            for bend in bends:
+                got.pop(bend, None)
             lines = []
             for (track, at, other), made in sorted(got.items(), key=lambda q: (q[0][0], q[0][2], q[0][1])):
                 if lines and lines[-1][:3] == list(track) and lines[-1][4] == at - 1 and lines[-1][5:] == list(made):

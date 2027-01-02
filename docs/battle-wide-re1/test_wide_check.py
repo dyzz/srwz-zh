@@ -16,7 +16,12 @@ import numpy as np
 import bake_wide_pieces
 from bake_wide_pieces import Baker
 import check_wide_picture
+import check_wide_pulses as pulses
+import check_wide_reference as reference
+import review_wide_pulses
+import wide_rays
 import check_wide_mounts
+from scan_wide_leaps import exposed_tip, rim_step
 import scan_wide_units
 import scan_wide_waits
 import script_assets
@@ -31,6 +36,131 @@ from wide_player import BG, HALF169, archive, instances, shot, tops
 
 
 class ShortEdges(unittest.TestCase):
+    def test_reference_compares_both_wide_margins_without_track_ids(self):
+        def quad(x, y=2, track=9, original=0):
+            return [x, y, x + 16, y, x, y + 8, x + 16, y + 8, 1, track, original]
+
+        rows = np.asarray([quad(320), quad(-368), quad(-368, track=2),
+                           quad(-448), quad(432), quad(4), quad(338, y=112), quad(390, original=1)], "<f4")
+        found = reference.outlines(rows)
+        self.assertEqual(found, reference.outlines(rows[::-1]))
+        self.assertEqual(sum(found.values()), 3)
+        self.assertEqual(found[(560, 114, 572, 114, 560, 122, 572, 122)], 1)
+        self.assertEqual(found[(44, 114, 56, 114, 44, 122, 56, 122)], 2)
+        self.assertFalse(reference.outlines(rows[:0]))
+        rows[0, 4] += 1
+        self.assertNotEqual(found, reference.outlines(rows))
+
+    def test_reviewed_triplets_include_camera_position_and_each_visit(self):
+        cols = "camera previous clock next side x0 x1 y0 y1 pixels contrast background pose status example"
+        values = "100/4/2 35 35 35 left 0 1 20 21 4 125 flat 42 changed 00000000000000000001"
+        a = dict(zip(cols.split(), values.split()), archive="TWP", member="8")
+        b = dict(a, pose="43")
+        pulse = review_wide_pulses
+        with patch.object(pulse, "sp_number", return_value=17):
+            (_, _, count, digest), = pulse.changes([a, b])
+            self.assertEqual(count, 2)
+            known = {("TWP", 17, count, digest): "lightning"}
+            self.assertFalse(list(pulse.unreviewed([b, a, dict(a, status="same", example="")], known)))
+            for change in (dict(pose="42"), dict(camera="100/4/1"), dict(side="right"), dict(clock="36"),
+                           dict(y0="19"), dict(example="00000000000000000002"), dict(status="background")):
+                self.assertTrue(list(pulse.unreviewed([a, dict(b, **change)], known)), change)
+            self.assertTrue(list(pulse.unreviewed([a, b, b], known)))
+            self.assertTrue(list(pulse.unreviewed([a, b], {})))
+
+    def test_invalid_triplet_review(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reviews.csv"
+            fields = "archive,sp,poses,digest,why\n"
+            line = "TCI,122,1," + "a" * 64 + ",moving lines\n"
+            path.write_text(fields + line)
+            self.assertEqual(len(review_wide_pulses.reviews(path)), 1)
+            for rows in (line + line, line.replace("moving lines", " "), line.replace("aa", "xx")):
+                path.write_text(fields + rows)
+                with self.assertRaises(ValueError):
+                    review_wide_pulses.reviews(path)
+
+    def test_pulse_recheck_on_each_side(self):
+        # Distinguish a new flash from a change under all three poses.
+        for side, x in (("left", 0), ("right", 638)):
+            rgb = np.full((3, 224, 640, 3), 130, "u1")
+            rgb[1, 20:22, x:x + 2] = 5
+            current = list(map(review_wide_pulses.bands, rgb))
+            row, = pulses.scan(((100, 4, 2), 35, p) for p in current)
+            self.assertEqual(row[:5], ("100/4/2", 35, 35, 35, side))
+            def status(before):
+                return review_wide_pulses.compare(list(map(review_wide_pulses.bands, before)), current, row)[0]
+            self.assertEqual(status(rgb), "same")
+            self.assertEqual(status(rgb + 5), "background")
+            rgb[1, 20:22, x:x + 2] = 130
+            self.assertEqual(status(rgb), "changed")
+
+    def test_raster_pulse_on_a_repeated_clock(self):
+        blank = np.full((2, 224, 80, 3), 95, "u1")
+        exposed = blank.copy()
+        exposed[1, 152:154, :2] = 20
+        camera = (2, 9)
+        def survey(last, key=camera):
+            return list(pulses.scan([(camera, 40, blank), (camera, 40, exposed), (key, 41, last)]))
+        self.assertEqual(survey(blank), [("2/9", 40, 40, 41, "right", 638, 639, 152, 153, 4, 75, "flat")])
+        self.assertFalse(survey(exposed))  # remains in the following pose
+        self.assertFalse(survey(blank, (2, 10)))  # no comparisons across a cut
+        exposed[1, 152:154, 2:62] = 20
+        self.assertFalse(survey(blank))  # continues into a larger drawing
+        exposed[:] = blank
+        exposed[0, 2:5, :7] = 180
+        self.assertEqual(survey(blank)[0][4:10], ("left", 0, 6, 2, 4, 21))
+
+    def test_reference_compares_all_three_regions(self):
+        a = np.zeros((224, 640, 3), dtype=np.uint8)
+        b = a.copy()
+        b[7, [79, 80, 559, 560], 0] = 250
+        for old, new in ((a, b), (b, a)):
+            self.assertEqual(reference.difference(old, new, 24), (4, 79, 560, 7, 7, 1, 2, 1))
+            self.assertIsNone(reference.difference(old, new, 250))
+
+    def test_reference_replays_unmodified_camera(self):
+        players = [Mock(), Mock()]
+        for player in players:
+            player.frames.return_value = [((2, 9), 41, "frame")]
+        image = np.zeros((224, 640, 3), dtype=np.uint8)
+        with patch.object(reference, "shot", return_value=image) as draw:
+            result = list(reference.samples(players, [Mock(), Mock()], 535, 0, standard=True))
+        self.assertEqual(result, [((2, 9), 41, None)])
+        self.assertEqual([call.args[1:] for call in draw.call_args_list], [("frame", 0, 320, 640)] * 2)
+
+    def test_reference_separates_single_pulses_and_repeated_clocks(self):
+        a, b = (2, 9), (2, 10)
+        rows = [(a, 40, None), (a, 41, (10,)), (a, 42, None), (a, 43, (8,)),
+                (a, 43, (11,)), (a, 45, (9,)), (b, 45, (4,))]
+        self.assertEqual(list(reference.spans(rows)), [
+            (a, 41, 41, 1, 41, 10), (a, 43, 43, 2, 43, 11),
+            (a, 45, 45, 1, 45, 9), (b, 45, 45, 1, 45, 4)])
+
+    def test_one_clock_rim(self):
+        def path(*positions):
+            return rim_step(*((x, 0, 40, abs(x)) for x in positions))
+
+        self.assertTrue(path(444, 444, 417, 299))
+        self.assertTrue(path(-444, -444, -417, -299))
+        self.assertFalse(path(498, 444, 417, 299))  # already in flight
+        self.assertFalse(path(444, 444, 417, 406))  # remains at the edge
+        self.assertFalse(path(537, 537, 419, 131))  # fast streak across the margin
+        blank = np.zeros((224, 640, 3), dtype=float)
+        for left in (True, False):
+            frame = blank.copy()
+            edge = frame if left else frame[:, ::-1]
+            edge[152:154, :2] = 128
+            self.assertEqual(exposed_tip(frame, blank, blank, left), 4)
+            frame.fill(0)
+            edge[180:185, :2] = 128
+            self.assertEqual(exposed_tip(frame, blank, blank, left), 10)
+            self.assertFalse(exposed_tip(frame, frame, blank, left))
+            self.assertFalse(exposed_tip(frame, blank, frame, left))
+            rest = frame.copy()
+            edge[180:185, 2:60] = 128
+            self.assertFalse(exposed_tip(frame, frame - rest, blank, left))
+
     def test_pose_change_after_entry(self):
         scan = scan_wide_units
 
@@ -1125,7 +1255,10 @@ class Check(unittest.TestCase):
         for n, where in ((82, ("stray", 2, 4, "right")), (659, ("idle", 3, 0, "left"))):
             with self.subTest(n=n):
                 self.assertNotIn(where, set(self.found(n)))
-                with patch.dict(CASES, {("TWP", n): Case()}):
+                # Removing the pan in 659 changes the number of visible
+                # ray strips. Its join coordinates belong to the panned view.
+                key = ("TWP", n)
+                with patch.dict(CASES, {key: Case()}), patch.dict(wide_rays.table(), {key: {}}):
                     self.assertIn(where, set(self.found(n)))
 
     def test_cut_askew(self):
@@ -1229,6 +1362,31 @@ class Check(unittest.TestCase):
                 return {(r[0], *r[1:4], r[7], r[8], r[9]) for r in c.check_waits(lib)
                         if r[0] not in ("leap", "stump") or verdict(listed(), "TWP", number, r) != "art"}  # looked at
 
+    def test_one_clock_tips(self):
+        for n, tracks in ((535, [(9, 22, 41), (9, 28, 41), (10, 34, 41), (10, 40, 41),
+                                 (11, 130, 41), (11, 136, 41)]),
+                          (943, [(13, 130, 280)])):
+            with self.subTest(n=n):
+                key = "TWP", n
+                old = copy.deepcopy(self.baker.parked[key])
+                shots = sorted({seq for seq, _, _ in tracks})
+                for seq, tr, t in tracks:
+                    old[2, seq][tr].pop(t)
+                expected = {("leap", 2, seq, tr, seq, t, 1) for seq, tr, t in tracks}
+                with patch.dict(self.baker.parked, {key: old}):
+                    self.assertFalse(expected - self.camera_waits(n, shots))
+                self.assertFalse({r for r in self.camera_waits(n, shots) if r[0] == "leap" and r[-1] == 1})
+
+    def test_green_layer_alone_after_the_blue_tip_was_fixed(self):
+        key = "TWP", 535
+        old = copy.deepcopy(self.baker.parked[key])
+        for j, track in ((9, 28), (11, 136)):
+            old[2, j][track].pop(41)
+        with patch.dict(self.baker.parked, {key: old}):
+            found = self.camera_waits(535, [9, 10, 11])
+        self.assertEqual({r for r in found if r[0] == "leap" and r[-1] == 1},
+                         {("leap", 2, 9, 28, 9, 41, 1), ("leap", 2, 11, 136, 11, 41, 1)})
+
     def test_tips_before_a_leap(self):
         # Grendizer's Double Harken: the spacer's nose waits at the rim for
         # nine clocks, two cells of it, and later a blade for seven.
@@ -1237,6 +1395,11 @@ class Check(unittest.TestCase):
         for bank, seq, track, clock, span in ((2, 1, 25, 118, 9), (2, 1, 26, 118, 9), (2, 13, 130, 277, 7)):
             self.assertIn(("peek", bank, seq, track, seq, clock, span), before)
         self.assertFalse({r for r in self.camera_waits(943, [1, 13]) if r[0] in ("peek", "waits")})
+        # One script tick (two fields) is below the peek threshold.
+        blade = moves[2, 13][130]
+        for t in range(274, 281):
+            np.testing.assert_array_equal(blade[t], (-46, 1))
+        self.assertNotIn(281, blade)
         # It comes in another size than it waited in: there is no movement
         # to go on with, and it stays out until then.
         tail = moves[2, 1][20]
@@ -1523,6 +1686,23 @@ class Check(unittest.TestCase):
 
 
 class Spread(unittest.TestCase):
+    def test_same_script_different_fill_width(self):
+        """A change to the HUD depth list alone must schedule a comparison."""
+        with TemporaryDirectory() as tmp:
+            player = reference.Replay(tmp, JP)
+            old, new = (0x81FF, 0x81E0, 0x819A), (0x81FF, 0x81E0)
+            player.kept = old
+            player.depths(old)
+            archive = Archive("TWP", JP)
+            stream = reference.fill_samples(player, new, archive, 17, 0)
+            try:
+                camera, clock, delta = next(r for r in stream if r[2])
+                self.assertEqual((camera, clock), ((2, 1), 37))
+                self.assertGreater(min(delta[-3:]), 0)
+            finally:
+                stream.close()
+            self.assertEqual(tuple(player.limits), (*old, 0))
+
     def test_depths_of_a_program(self):
         """The chain as v0.5.3 has it, and a program without."""
         words = [0x8CAD0018, 0x3C0E0008, 0x35CE1FF0, 0x11AEFDD8, 0x25CEFE10, 0x11AEFDD6, 0x25CEFBA0, 0x11AEFDD6, 0x00C70019]

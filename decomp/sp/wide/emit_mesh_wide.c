@@ -3,8 +3,8 @@
  * Every tile is drawn by the game's own emit_mesh, one layer at a time from a
  * copy of its state: again a whole footprint further left and right as far as
  * 16:9 looks, which keeps the scroll. Where the picture looks past its top or
- * bottom, the lines next to that edge are drawn higher, to go on past it. Its
- * state then moves on as in 4:3. */
+ * bottom, the lines next to that edge are drawn higher, to go on past it. How
+ * far is kept through a shake (hold). Its state then moves on as in 4:3. */
 #include "ak.h"
 #include "wide.h"
 
@@ -52,6 +52,74 @@ static void wide_bounds(MapState *state, float half, float low, s16 *b) {
  * the ground behind the box in most battles: nothing is missing there, and the
  * ground that does show must not move. */
 #define WIDE_SEEN 72.0f
+
+/* How far up and down the picture has looked of late. With the camera's every
+ * shake the lines next to an edge would be drawn higher and lower again, and
+ * slide against all that ends elsewhere. So what a shake has shown stays for
+ * REST frames and then goes back by a line or two a frame, which does not show
+ * under a camera at rest; after a long way back, more than MOST, that begins
+ * SOONER. A cut starts anew. Not for
+ * the game, which never sees it: one for each sprite that draws a map, the
+ * close and the open half of each scene. */
+#define REST 16
+#define MOST 32
+#define SOONER 10
+#define CUT_TURN 70000.0f /* of 1474560 to a turn: 0.3; a camera can spin */
+#define CUT_ZOOM 0.25f
+#define CUT_MOVE 160
+typedef struct {
+  const MapSprite *of;
+  float rot, zoom, facing;
+  s16 x, y;
+  s16 far[2], rest[2];
+} Held;
+static Held held[8];
+static u32 held_next;
+
+static float apart(float a, float b) { return a < b ? b - a : a - b; }
+
+/* seen: left, right, top, bottom of what shows; top and bottom get the kept.
+ * Returns whether this is a cut. */
+static int hold(const MapSprite *p, s16 *seen) {
+  const MapState *state = p->state;
+  const LayerInfo *s =
+      (const LayerInfo *)((const u8 *)state - AK_OFFSET(LayerInfo, storage));
+  const Sprite *view = &s->keys.output.image;
+  int x = (seen[0] + seen[1]) / 2, y = (seen[2] + seen[3]) / 2, i, cut;
+  Held *h;
+  for (i = 0; i < 8 && held[i].of != p; i++)
+    ;
+  cut = i == 8;
+  if (cut)
+    i = held_next++ & 7;
+  h = &held[i];
+  cut = cut || h->facing != state->facing ||
+        apart(h->rot, view->rot) > CUT_TURN ||
+        apart(h->zoom, view->sx) > CUT_ZOOM * h->zoom ||
+        apart(h->x, x) > CUT_MOVE || apart(h->y, y) > CUT_MOVE;
+  h->of = p;
+  h->facing = state->facing;
+  h->rot = view->rot;
+  h->zoom = view->sx;
+  h->x = x;
+  h->y = y;
+  for (i = 0; i < 2; i++) {
+    int now = i ? seen[3] : -seen[2];
+    if (cut || now >= h->far[i]) {
+      h->far[i] = now;
+      h->rest[i] = REST;
+    } else if (state->tick) { /* the battle does not stand still */
+      int over = h->far[i] - now;
+      if (h->rest[i] > (over > MOST ? SOONER : 0))
+        h->rest[i]--;
+      else
+        h->far[i] -= over > 16 ? 2 : 1;
+    }
+  }
+  seen[2] = -h->far[0];
+  seen[3] = h->far[1];
+  return cut;
+}
 
 /* One layer, a state of its own and room for one grid row. */
 #define MOST_CELLS 64
@@ -148,6 +216,7 @@ void emit_mesh_wide(Renderer *r, MapSprite *p, Transform *pose) {
   l.count[1] = 1;
   wide_bounds(state, WIDE_HALF169, WIDE_HALFY, &l.state.left);
   wide_bounds(state, WIDE_HALF169, WIDE_SEEN, seen);
+  hold(p, seen);
   for (i = 0; i < state->maps->header[1]; i++) {
     l.map = state->maps->maps[i];
     l.tiles = *l.map.tiles;

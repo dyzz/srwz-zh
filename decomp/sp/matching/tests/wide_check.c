@@ -96,6 +96,21 @@ static int pose_frame(const Inst *inst, int n) {
   return check_count;
 }
 
+/* For equal script bytes and different HUD rules. play_keeps holds the
+ * depths the two discs disagree on. Use the same test as paint_frame,
+ * including low opacity fills and those behind the dialogue. */
+int frame_uses_fill(const Inst *inst, int n) {
+  int count = collect(inst, n, 1);
+  WideView view = frame_view();
+  for (int k = 0; k < count; k++) {
+    Transform moved;
+    Sprite *p = &draws[k].img;
+    if (p->u && WIDE_SHOWS(p) && spread_by(p, placed(&moved, &scan_poses[k], &view)))
+      return 1;
+  }
+  return 0;
+}
+
 /* The fills a frame has that the squeeze leaves as they are while an end of
  * theirs is on the screen: handle, track, where that end is and where the
  * script has it. What reaches past both sides is as good either way. */

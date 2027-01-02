@@ -6,8 +6,8 @@ into the archives once. It keeps, member by member, what differs from the disc's
 bytes, and the hashes of what baked it; `patch` needs nothing but that file. The
 scripts and backgrounds keep their places. If one outgrows its room, the ones
 after it are packed tighter and move until the archive is level again. The
-cut-ins and common pictures (MOVED) take the room they need, and battle.py puts
-the archive elsewhere.
+cut-ins and common pictures (MOVED) have separate slots. Keep the cut-ins
+within the v0.5.3 allocation so a longer sleeve cannot move other archives.
 
 usage: battle_data.py DISC.iso PACK [--tables]
        Is PACK made by the present baker, and from the members DISC has? One
@@ -36,12 +36,16 @@ LEVEL = "TWP", "TBG"
 MOVED = "TCI", "TRICMN"
 PLAIN = "TRICMN"  # not compressed
 STALE = 3  # exit code: the package has to be made again
+# TCI on v0.5.3 occupies 25,106,656 bytes on SP and 25,106,640 on
+# original/The Best. All three end immediately before TBG.
+TCI_SECTORS = 12260
 
 # What decides how a member is baked, by folder; the disc formats in tools/srwz, which only read and write, do not.
 BAKER = {
     "docs/battle-wide-re1": ("bake_wide_*.py", "wide_*.py", "script_assets.py", "tbg.py", "add_background_sky.py",
                              "write_wide_shots.py", "shots.txt", "cutin-sides.csv", "unit-pushes*.csv", "picture-pushes*.csv", "shadow-pushes*.csv",
-                             "wide-mainline.csv", "wide-strips.csv", "wide-unseen.csv", "scan_wide_units.py"),
+                             "wide-mainline.csv", "wide-strips.csv", "wide-unseen.csv", "wide-tails.json", "wide-ray-joins.csv",
+                             "scan_wide_units.py"),
     "decomp/sp/wide": ("wide.h", "wide_view.h", "rules/*.[ch]"),
     "decomp/sp/matching": ("test_key_streams.py", "test_bindings.py", "sp.h"),
     "decomp/sp/matching/tests": tuple(f"wide_{name}.c" for name in ("bake", "geometry", "keys", "play")),
@@ -96,6 +100,8 @@ class Package:
                          and (k in now or not k.startswith(DRAWINGS)))  # a checkout need not have the drawings
         if changed:
             raise ValueError(f"the battle package is older than {', '.join(changed)}: run {MAKE}")
+        if "TCI" in self.index and self.index["TCI"]["table"][-1] > TCI_SECTORS * 2048:
+            raise ValueError(f"cut-ins exceed the reserved sectors: run {MAKE}")
         for name, entry in self.index.items():
             segments = disc.read(f"BTL/{name}.SEG")
             if sha(segments) != entry["segments"]:
@@ -201,6 +207,39 @@ def lay(name, old, new, pool, done_before):
     return out
 
 
+def fit_cutins(old, new, laid, pool, known, budget=TCI_SECTORS * 2048):
+    """Repack only changed streams, keeping the original tokens where possible.
+
+    A member is independently decoded, so space can be recovered anywhere
+    in TCI. Try large members first. The bounded encoder verifies the full
+    decoded result and pads to 16 bytes. A failed attempt at a tighter limit
+    must not replace a previous successful one with a longer stream.
+    """
+    left = sum(map(len, laid)) - budget
+    if left <= 0:
+        return laid
+    out = laid.copy()
+    candidates = sorted(new, key=lambda i: (-len(laid[i]), i))
+    step = 1024
+    while left and step >= 16:
+        saved = 0
+        for n in candidates:
+            room = len(out[n]) - min(step, left)
+            if room < 16:
+                continue
+            stream, = once(pool, encode, [(old[n], new[n], room)], known)
+            gain = len(out[n]) - len(stream)
+            if gain > 0:
+                out[n] = stream
+                saved += gain
+                left -= gain
+                if not left:
+                    return out
+        if not saved:
+            step //= 2
+    raise ValueError(f"TCI is {left} bytes too large for its slot")
+
+
 def content_sha(task):
     name, slot = task
     return sha(slot if name == PLAIN else codec.decode_production(slot).output)
@@ -241,9 +280,12 @@ def pack(disc, out, folders, made_by, done_before=None, *, workers=None):
             if name in LEVEL:
                 laid = lay(name, old, new, pool, done_before)
             else:
+                streams = new
                 if name != PLAIN:
-                    new = dict(zip(new, once(pool, encode, [(old[n], data, 0) for n, data in new.items()], done_before)))
-                laid = [new.get(n, slot) for n, slot in enumerate(old)]
+                    streams = dict(zip(new, once(pool, encode, [(old[n], data, 0) for n, data in new.items()], done_before)))
+                laid = [streams.get(n, slot) for n, slot in enumerate(old)]
+                if name == "TCI":
+                    laid = fit_cutins(old, new, laid, pool, done_before)
                 if any(len(slot) % 16 for slot in laid):
                     raise ValueError(f"{name} loses its alignment")
             ends = [0]

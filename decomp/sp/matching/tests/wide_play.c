@@ -8,7 +8,11 @@
 #define WIDE_PLAY
 #include <stdlib.h>
 #include "wide_geometry.c"
+/* The baker and the checker use more of these than the player does alone. */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"
 #include "../wide/rules/wide_rules.c"
+#pragma clang diagnostic pop
 
 #define KEY 60
 #define HALF43 320.0f
@@ -123,36 +127,29 @@ static Renderer wide_renderer;
 
 /* The pictures as they were read last, a palette entry (or half of one) for each
  * texel in its row: where a texel is stored takes longer to work out than to
- * read. By the address of the pixels, until another file is bound. */
-#define PLAINS 256
-static struct {
-  const u8 *pixels;
-  int width, height;
-  u8 *index;
-} plains[PLAINS];
+ * read. firm_places, raw_ends and seam_ends keep pointers to several decoded
+ * pictures at once. Give each bound picture its own slot until the next bind.
+ * Evicting by address hash made earlier pictures depend on allocation order. */
+static u8 *plains[19 * 2 * 8];
 static void forget_plains(void) {
-  for (int i = 0; i < PLAINS; i++)
-    free(plains[i].index);
+  for (size_t i = 0; i < sizeof plains / sizeof *plains; i++)
+    free(plains[i]);
   memset(plains, 0, sizeof plains);
 }
-static const u8 *plain_of(const Picture *info, const u8 *pixels) {
-  int i = ((size_t)pixels >> 4) * 2654435761u >> 24 & (PLAINS - 1), w = info->width, h = info->height, nibble;
-  if (plains[i].pixels == pixels && plains[i].width == w && plains[i].height == h)
-    return plains[i].index;
-  free(plains[i].index);
-  plains[i].pixels = pixels;
-  plains[i].width = w;
-  plains[i].height = h;
-  plains[i].index = malloc((size_t)w * h);
+static const u8 *plain_of(int i, const Picture *info, const u8 *pixels) {
+  int w = info->width, h = info->height, nibble;
+  if (plains[i])
+    return plains[i];
+  plains[i] = malloc((size_t)w * h);
   for (int y = 0; y < h; y++)
     for (int x = 0; x < w; x++)
       if (info->format == 5)
-        plains[i].index[y * w + x] = csm1(pixels[psmt8_offset(x, y, w)]);
+        plains[i][y * w + x] = csm1(pixels[psmt8_offset(x, y, w)]);
       else {
         int at = psmt4_offset(x, y, w, &nibble);
-        plains[i].index[y * w + x] = pixels[at] >> 4 * nibble & 15;
+        plains[i][y * w + x] = pixels[at] >> 4 * nibble & 15;
       }
-  return plains[i].index;
+  return plains[i];
 }
 
 /* Bind one TIM2 pack as bind_texture does: picture i's header at
@@ -386,8 +383,11 @@ typedef struct {
 static int shot_source(const Icon *q, int bank, Texels *o) {
   const Sprite *p = &q->image;
   u32 b = p->b;
-  Texture *tex = &wide_renderer.textures[bank].slot[p->m[3] & 3];
-  TextureEntry *e = &tex->pictures[(p->m[3] >> 2) & 15];
+  int group = p->m[3] & 3, picture = (p->m[3] >> 2) & 15;
+  if (bank < 0 || bank >= 19 || group >= 2 || picture >= 8)
+    return 0;
+  Texture *tex = &wide_renderer.textures[bank].slot[group];
+  TextureEntry *e = &tex->pictures[picture];
   int first[2] = {p->du & 511, p->dv & 511}, last[2];
   o->info = e->info;
   o->pixels = e->pixels;
@@ -395,7 +395,7 @@ static int shot_source(const Icon *q, int bank, Texels *o) {
   o->order = p->m[2] >> 3 & 31;
   if (!o->info || !o->clut || !o->pixels || (o->info->format != 4 && o->info->format != 5))
     return 0;
-  o->plain = plain_of(o->info, o->pixels);
+  o->plain = plain_of((bank * 2 + group) * 8 + picture, o->info, o->pixels);
   last[0] = b & B_EXPLICIT ? q->right : first[0] + p->u;
   last[1] = b & B_EXPLICIT ? q->bottom : first[1] + p->v;
   for (int k = 0; k < 2; k++) {

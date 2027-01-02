@@ -10,7 +10,8 @@ table of bake_wide_library.py: the members of a Chinese disc that are other
 than the Japanese; the others are seen with SP's TRICMN alone. --base: the disc
 before anything was baked, the Japanese unless given. FILE keeps what was found, by the bytes of the member and of
 this program; what it has already is not looked at again. check_wide_discs.py
-runs this for all three.
+runs this for all three. Both unreviewed findings and known faults fail the
+check. Only reviewed art is accepted.
 
 It sees what the margins past 4:3 show, over black and over grey, and knows none
 of the rules that made it (tests/wide_check.c). A line per fault:
@@ -74,7 +75,8 @@ of the rules that made it (tests/wide_check.c). A line per fault:
           of it, and another part of the sheet or nothing comes next.
   leap    a firm picture hangs in the margin for some clocks, less than `waits`
           asks for, before it leaps into the picture or after it leapt out of it:
-          scan_wide_leaps.py.
+          scan_wide_leaps.py. Also checks a single-clock return from a hold
+          before entry, measuring exposed pixels instead of coarse cells.
   stump   a limb, a chain or a hull crosses the 4:3 border and ends before the
           16:9 one, where 4:3 never shows that end and nothing goes on from it:
           scan_wide_stumps.py.
@@ -93,7 +95,9 @@ wide-picture-known.csv lists what was looked at, by SP's numbers: `art` is as
 drawn, or as only this drawing has it, and passes; `fault` is one still to be
 mended, and is counted apart. A row passes what lies at its place, x, and at its
 clock and is no larger than it was, not all of its kind in that sequence: else
-what breaks beside a drawn line passes with the line. Not seen: units,
+what breaks beside a drawn line passes with the line. One-clock leaps
+require an exact match in reviewed-edges.csv, including the layer, camera,
+size, position and timing. Not seen: units,
 backgrounds, HUD and dialogue. A short, low-contrast cut can still be missed.
 """
 
@@ -1041,10 +1045,33 @@ def reviewed_motion():
     return result
 
 
+@lru_cache(None)
+def reviewed_edges():
+    """Exact reviews, including the child track and the parent shot."""
+    result = {}
+    with (DOC / "reviewed-edges.csv").open() as f:
+        for r in csv.DictReader(f):
+            key = tuple(r[k] if k in ("kind", "side", "margin") else int(r[k])
+                        for k in r if k != "why")
+            if key in result or key[1] not in ("leap", "stump") or not r["why"].strip():
+                raise ValueError(f"invalid edge review: {key}")
+            result[key] = r["why"]
+    return result
+
+
 def verdict(known, name, n, found):
     kind, bank, index, _, _, margin, _, _, clock, _, size, _, x = found
-    value = next((v for x_, clock_, size_, v in known.get((name, n, kind, bank, index, margin), ())
-                  if abs(x - x_) <= PLACE and abs(clock - clock_) <= CLOCKS and size <= GROWN * size_ + MOST), "new")
+    matches = {v for x_, clock_, size_, v in known.get((name, n, kind, bank, index, margin), ())
+               if abs(x - x_) <= PLACE and abs(clock - clock_) <= CLOCKS and size <= GROWN * size_ + MOST}
+    if "fault" in matches:
+        return "fault"
+    if kind == "leap" and found[9] == 1:
+        # A previously reviewed spark in the same place can hide a new
+        # one-clock tip on a different layer. Never use the coarse match.
+        return "art" if name == "TWP" and (n, *found) in reviewed_edges() else "new"
+    if name == "TWP" and kind == "stump" and (n, *found) in reviewed_edges():
+        return "art"
+    value = "art" if "art" in matches else "new"
     if value == "new" and kind == "inside" and name == "TWP" and (n, *found) in reviewed_motion():
         return "art"
     return value
@@ -1145,7 +1172,7 @@ def main():
         if v != "art":
             print(v, *r)
     print(f"{len(files)} files, {looked} looked at: {verdicts.count('new')} new, {verdicts.count('fault')} known faults, {verdicts.count('art')} passed as art")
-    return "new" in verdicts
+    return "new" in verdicts or "fault" in verdicts
 
 
 if __name__ == "__main__":
