@@ -1281,7 +1281,7 @@ def _route_analysis_html(entries: list[dict[str, Any]]) -> str:
         (_t("ZEUTH 点数"),
          _t("节子最高12点，兰德最高9点。兰德走太平洋第16话就能拿分，走加利亚第29话才开分，最高8点。一周目有36 SR以上，节子10点或兰德8点即可自选。未获自选时，满9点或有36 SR且满7点自动进 ZEUTH，其余进 ZAFT。二周目起自由选。")),
         (_t("结局点数"),
-         _t("第41话起另算。第58话过关时有15点，或7点＋46 SR，可争取 {character-tsine}。第58话选“留在帕拉迪姆城生活”扣15点。第59话以18点为最佳结局门槛。")),
+         _t("两条路线最高均为21点。第47话结束最多11点，第55话结束 ZEUTH 最多20点、ZAFT 最多18点。第41话起另算。第58话过关时有15点，或7点＋46 SR，可争取 {character-tsine}。第58话选“留在帕拉迪姆城生活”扣15点。第59话以18点为最佳结局门槛。")),
     ]
     cells = []
     for heading, text in rows:
@@ -1305,6 +1305,11 @@ def _point_steps_html(key: str, steps: list[dict[str, Any]], items: list[str], l
         intro = f'<p class="point-intro">{_esc(note)}</p>' if note else ""
         return f'<section><h4>{_esc(label)}</h4>{intro}<ol class="secret-steps">{"".join(rows)}</ol></section>'
 
+    def scored(row: str, gain: int, total: int) -> str:
+        label = _t("本话＋{gain} · 累计{total}") if gain else _t("本话不扣分 · 累计{total}")
+        score = label.format(gain=gain, total=total)
+        return row.replace("<p>", f'<p><strong class="point-total">{score}</strong>')
+
     if key == "system-zeuth-points":
         labels = [_t("节子 · 最高12点"), _t("兰德 · 最高9点")]
         notes = [
@@ -1321,28 +1326,47 @@ def _point_steps_html(key: str, steps: list[dict[str, Any]], items: list[str], l
                 row = item
                 if gain := step.get("max_gain"):
                     totals[index] += gain
-                    score = _t("本话＋{gain} · 累计{total}").format(gain=gain, total=totals[index])
-                    row = row.replace("<p>", f'<p><strong class="point-total">{score}</strong>')
+                    row = scored(item, gain, totals[index])
                 buckets[index].append(row)
         if totals != [12, 9]:
             raise GuideBuildError(f"ZEUTH route totals changed: {totals}")
         groups = "".join(group(label, rows, note) for label, rows, note in zip(labels, buckets, notes))
         return f'<div class="point-groups zeuth-ledger">{groups}</div><a class="route-back" href="#route-analysis">{_t("路线分析")} ↑</a>'
 
-    labels = [_t("共通与主角分支 · 第41–47话"), "ZEUTH", "ZAFT", _t("两条路线共通 · 第55、57–59话")]
+    labels = [_t("共通与主角分支 · 第41–47话"), "ZEUTH", "ZAFT", _t("两线共通 · 第58–59话")]
+    notes = [
+        _t("第47话二选一 · 累计上限11点"),
+        _t("第48–53话最多再拿6点。第55话拿满后可达20点，第56话没有加分。"),
+        _t("第48–53话最多再拿4点。第55话拿满后正好18点，第56话还有2点可拿。"),
+        _t("最高21点"),
+    ]
     buckets = [[] for _ in labels]
+    # Count each protagonist separately until the split. Both must arrive
+    # with the same ceiling before we can show a single running route total.
+    leads = {"节子": 0, "兰德": 0}
+    totals = {"隐藏路线": 0, "通常路线": 0}
     for step, item in zip(steps, items, strict=True):
+        stage = step["stage"]
         routes = {lanes[n] for n in step.get("ordinals", [])}
-        if step["stage"] <= 47:
-            index = 0
-        elif routes == {"隐藏路线"}:
-            index = 1
-        elif routes == {"通常路线"}:
-            index = 2
-        else:
-            index = 3
-        buckets[index].append(item)
-    groups = "".join(group(label, rows) for label, rows in zip(labels, buckets))
+        if stage >= 58:
+            buckets[3].append(item)
+            continue
+        gain = step["max_gain"]
+        if stage <= 47:
+            for lead in routes or leads.keys():
+                leads[lead] += gain
+            buckets[0].append(scored(item, gain, max(leads.values())))
+            continue
+        if set(leads.values()) != {11}:
+            raise GuideBuildError(f"Ending points before the split changed: {leads}")
+        for index, lane in enumerate(totals, start=1):
+            if routes and lane not in routes:
+                continue
+            totals[lane] += gain
+            buckets[index].append(scored(item, gain, leads["节子"] + totals[lane]))
+    if set(totals.values()) != {10}:
+        raise GuideBuildError(f"Ending points after the split changed: {totals}")
+    groups = "".join(group(label, rows, note) for label, rows, note in zip(labels, buckets, notes))
     return f'<div class="point-groups">{groups}</div><a class="route-back" href="#route-analysis">{_t("路线分析")} ↑</a>'
 
 

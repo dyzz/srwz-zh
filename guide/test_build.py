@@ -39,8 +39,8 @@ class StageGuideTests(unittest.TestCase):
                 self.assertEqual(page.count(f'id="{target}"'), 1)
             for key, stages in (
                 ("zeuth", [[2, 8, 16, 29, 30, 35, 36, 38, 43, 47], [16, 29, 30, 36, 38, 43, 47]]),
-                ("ending", [[41, 42, 43, 44, 45, 46, 47, 47], [48, 49, 50, 51, 52],
-                            [48, 49, 50, 51, 53, 56], [55, 57, 58, 59]]),
+                ("ending", [[41, 42, 43, 44, 45, 46, 47, 47], [48, 49, 50, 51, 52, 55, 57],
+                            [48, 49, 50, 51, 53, 55, 56, 57], [58, 59]]),
             ):
                 card = page.split(f'id="secret-system-{key}-points"', 1)[1].split("</article>", 1)[0]
                 groups = re.findall(r"<section>(.*?)</section>", card, re.S)
@@ -51,6 +51,47 @@ class StageGuideTests(unittest.TestCase):
                           for group in groups]
                 if key == "zeuth":
                     self.assertEqual(totals, [[1, 2, 3, 5, 7, 8, 9, 11, 12], [1, 3, 4, 7, 8, 9]])
+                else:
+                    self.assertEqual(totals, [[2, 3, 4, 7, 9, 10, 11, 11],
+                                              [12, 13, 14, 15, 17, 20, 21],
+                                              [11, 12, 13, 14, 15, 18, 20, 21], []])
+                    self.assertIn("雙翅" if suffix else "双翅", groups[0])
+                    self.assertIn("兩翅" if suffix else "两翅", groups[1])
+
+    def test_ending_counter_on_original_disc(self):
+        import build as guide_builder
+        import struct
+
+        stages = {i: data for i, _, data, *_ in guide_builder._decoded_stages()[1]}
+        # Each script site, before resolving IF/ELSE and alternative event handlers.
+        sites = {}
+        for i, data in stages.items():
+            for offset in range(0, len(data) - 15, 16):
+                op, amount, arg, dest = struct.unpack_from("<4I", data, offset)
+                if dest == 0x9027 and op in (0x1390, 0x1391):
+                    self.assertEqual((amount >> 16, arg), (0x9000, 0))
+                    sites.setdefault(i, []).append((amount & 0xffff) * (1 if op == 0x1390 else -1))
+        self.assertEqual(sites, {
+            103: [1, 1, -1], 105: [-1, 1], 107: [1, 1, 1], 108: [1, 1, 1],
+            109: [1], 110: [1], 111: [1], 112: [1], 113: [1], 117: [-1, 1, -1],
+            118: [1], 119: [1, 1], 122: [-1], 126: [1], 127: [1], 128: [1, -1],
+            131: [1], 133: [1, 1, 1], 136: [1, 1], 138: [1, -1, 1],
+            139: [1, 1], 140: [-15, -15],
+        })
+        # Aki's point is native code in the transition to 42. Global flag
+        # 0x260 is set, then the ending byte at 0x558813 is incremented.
+        self.assertEqual(struct.unpack_from("<8I", stages[103], 0x918),
+                         (0x24040260, 0x0c052cac, 0, 0x3c010056, 0x80228813,
+                          0x24420001, 0x3c010056, 0xa0228813))
+        # Apollo vs Futaba, not Moroha. Both brothers must be at zero HP.
+        self.assertEqual(struct.unpack_from("<2I", stages[107], 0xc98), (0x2404025a, 0x24050279))
+        for resource, offset in ((119, 0x116e0), (127, 0x13e80)):
+            self.assertEqual(struct.unpack_from("<8I", stages[resource], offset),
+                             (0x138a, 0x9200015b, 0x800, 0x90000000,
+                              0x1389, 0x9200015c, 0x800, 0x90000000))
+        for resource in (142, 147):
+            for limit in (7, 18):
+                self.assertIn(struct.pack("<III", 0x9027, 0x804, 0x90000000 + limit), stages[resource])
 
     def test_zeuth_counter_writes_on_original_disc(self):
         import build as guide_builder
