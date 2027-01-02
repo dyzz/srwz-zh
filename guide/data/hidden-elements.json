@@ -425,18 +425,18 @@
       "id": "system-aki-points",
       "category": "system",
       "title": "亚纪生存点数",
-      "summary": "节子开局需7点；兰德开局需4点并有32以上SR点数。成功时第42话{{people/kappei}}以200气力出击，并增加1结局点数。",
+      "summary": "第41话结束时判定。节子至少7点，不限 SR。兰德至少4点且须有32 SR。以下按原盘脚本推算，逐话累计采用加利亚路线，节子另选周边警戒。",
       "term_refs": ["people/aki", "people/kappei", "people/speaker-a52075c737b1", "people/setsuko", "people/rand", "faction/zeravire", "system/sr-point"],
       "steps": [
-        {"stage": 7, "ordinals": [6], "text": "节子：赞波特3登场时，{{people/kappei}}击坠数至少5，＋1。", "evidence_level": "stage-static"},
-        {"stage": 8, "ordinals": [7], "text": "节子：击坠{{people/speaker-a52075c737b1}}，＋5。", "evidence_level": "stage-static"},
-        {"stage": 15, "text": "{{people/kappei}}与{{people/speaker-a52075c737b1}}交战，＋1；击坠{{people/speaker-a52075c737b1}}，再＋1。", "evidence_level": "stage-static"},
-        {"stage": 18, "ordinals": [30], "text": "加利亚路线：敌方增援到达前（2回合内）击坠至少2个小队，＋1。", "evidence_level": "stage-static"},
-        {"stage": 28, "ordinals": [41], "text": "节子：{{faction/zeravire}}出现前击坠所有装甲怪兽，且不能让其抵达地图边缘，＋1。", "evidence_level": "stage-static"},
-        {"stage": 33, "ordinals": [49], "text": "节子周边警戒路线：完成关卡，＋3。", "evidence_level": "stage-static"},
-        {"stage": 40, "ordinals": [56], "text": "节子：击坠{{people/speaker-a52075c737b1}}，＋1。", "evidence_level": "stage-static"},
-        {"stage": 40, "ordinals": [74], "text": "兰德：击坠{{people/speaker-a52075c737b1}}，＋2。", "evidence_level": "stage-static"},
-        {"stage": 42, "text": "开场判定：节子至少7点；兰德至少4点并有32以上{{system/sr-point}}。满足时亚纪生存、{{people/kappei}}200气力出击、结局点数＋1。", "evidence_level": "cross-stage"}
+        {"stage": 7, "ordinals": [6], "max_gain": 1, "text": "节子：赞波特3登场时，{{people/kappei}}击坠数至少5，＋1。建议在第6话结束前攒够击坠数。", "evidence_level": "stage-static"},
+        {"stage": 8, "ordinals": [7], "max_gain": 5, "text": "节子：击坠{{people/speaker-a52075c737b1}}，＋5。优先在击坠{{people/sato}}或进入第8回合前完成。", "evidence_level": "stage-static"},
+        {"stage": 15, "max_gain": 2, "text": "先让{{people/kappei}}与{{people/speaker-a52075c737b1}}交战，＋1，再击坠{{people/speaker-a52075c737b1}}，＋1。交战只计一次，先击坠{{people/teral}}会错过击坠分。", "evidence_level": "stage-static"},
+        {"stage": 18, "ordinals": [30], "max_gain": 1, "text": "仅加利亚。第2回合结束前击坠至少2个敌方小队，提前触发增援，＋1。第3回合自动增援不加分。", "evidence_level": "stage-static"},
+        {"stage": 28, "ordinals": [41], "max_gain": 1, "text": "在{{faction/zeravire}}出现前全灭{{unit/kragen}}，不能让任何一台逃到地图边缘，＋1。不要先击坠{{people/teral}}。只满足 SR 条件未必能拿到这一分。", "evidence_level": "stage-static"},
+        {"stage": 33, "ordinals": [49], "max_gain": 3, "text": "节子周边警戒路线：完成关卡，＋3。直布罗陀没有这3点。", "evidence_level": "stage-static"},
+        {"stage": 40, "ordinals": [56], "max_gain": 1, "text": "节子：击坠{{people/speaker-a52075c737b1}}，＋1。这是最后一次加分机会，进场前至少要有6点。", "evidence_level": "stage-static"},
+        {"stage": 40, "ordinals": [74], "max_gain": 2, "text": "兰德：击坠{{people/speaker-a52075c737b1}}，＋2。必须拿到。即使走加利亚，此前最多也只有3点。", "evidence_level": "stage-static"},
+        {"stage": 42, "text": "进入本话前已结算。亚纪生存时，{{people/kappei}}以200气力出击，结局点数＋1。超出门槛的点数不会额外加分。", "evidence_level": "cross-stage"}
       ]
     },
     {

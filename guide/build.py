@@ -1278,6 +1278,8 @@ def _route_analysis_html(entries: list[dict[str, Any]]) -> str:
          _t("独占 {character-haman} 和 {character-rey-talia}。{character-stella} 第51话加入，{character-tiffa} 第52话判定。结局点数看第48–52话，第52话可拿2点。")),
         (_t("第47话后 · ZAFT"),
          _t("{character-tiffa} 提前到第50话判定，{character-stella} 推迟到第56话加入。第48话全灭敌军会扣1点结局点数，第56话可拿2点。两线都能收 {character-yzak}，也都能争取高分结局。")),
+        (_t("亚纪生存"),
+         _t("节子最高14点，兰德最高5点。节子漏掉第8话的5点就要选周边警戒。兰德必须在第40话击坠布彻，并在第41话结束时达到4点和32 SR。")),
         (_t("ZEUTH 点数"),
          _t("节子最高12点，兰德最高9点。兰德走太平洋第16话就能拿分，走加利亚第29话才开分，最高8点。一周目有36 SR以上，节子10点或兰德8点即可自选。未获自选时，满9点或有36 SR且满7点自动进 ZEUTH，其余进 ZAFT。二周目起自由选。")),
         (_t("结局点数"),
@@ -1298,11 +1300,11 @@ def _route_analysis_html(entries: list[dict[str, Any]]) -> str:
 
 def _point_steps_html(key: str, steps: list[dict[str, Any]], items: list[str], lanes: dict[int, str]) -> str:
     """Group the existing ledger by scenario, preserving order within each route."""
-    if key not in ("system-zeuth-points", "system-ending-points"):
+    if key not in ("system-aki-points", "system-zeuth-points", "system-ending-points"):
         return f'<ol class="secret-steps">{"".join(items)}</ol>'
 
-    def group(label: str, rows: list[str], note: str = "") -> str:
-        intro = f'<p class="point-intro">{_esc(note)}</p>' if note else ""
+    def group(label: str, rows: list[str], note: str = "", limits_html: str = "") -> str:
+        intro = f'<div class="point-intro">{limits_html}{_esc(note)}</div>' if note else ""
         return f'<section><h4>{_esc(label)}</h4>{intro}<ol class="secret-steps">{"".join(rows)}</ol></section>'
 
     def scored(row: str, gain: int, total: int) -> str:
@@ -1310,12 +1312,20 @@ def _point_steps_html(key: str, steps: list[dict[str, Any]], items: list[str], l
         score = label.format(gain=gain, total=total)
         return row.replace("<p>", f'<p><strong class="point-total">{score}</strong>')
 
-    if key == "system-zeuth-points":
-        labels = [_t("节子 · 最高12点"), _t("兰德 · 最高9点")]
-        notes = [
-            _t("太平洋＋直布罗陀 12 点。改走加利亚或周边警戒，各少 1 点，两处分支都换则为 10 点。四种组合满分配 36 SR 都能自选。"),
-            _t("太平洋 9 点，加利亚 8 点。加利亚从第29话开始得分，须拿满并有 36 SR 才能自选。搜寻兰顿或留守不影响上限。"),
-        ]
+    if key in ("system-aki-points", "system-zeuth-points"):
+        aki = key == "system-aki-points"
+        if aki:
+            labels = [_t("节子 · 最高14点"), _t("兰德 · 最高5点")]
+            notes = [
+                _t("第8、15话拿满就有7点。漏掉第8话的5点，直布罗陀最多只剩6点，必须选周边警戒。"),
+                _t("太平洋要拿满第15、40话的4点。加利亚可用第18话补1点，但不能替代第40话的2点。两线都要在第41话结束时攒够32 SR。"),
+            ]
+        else:
+            labels = [_t("节子 · 最高12点"), _t("兰德 · 最高9点")]
+            notes = [
+                _t("太平洋＋直布罗陀 12 点。改走加利亚或周边警戒，各少 1 点，两处分支都换则为 10 点。四种组合满分配 36 SR 都能自选。"),
+                _t("太平洋 9 点，加利亚 8 点。加利亚从第29话开始得分，须拿满并有 36 SR 才能自选。搜寻兰顿或留守不影响上限。"),
+            ]
         buckets = [[], []]
         totals = [0, 0]
         for step, item in zip(steps, items, strict=True):
@@ -1328,10 +1338,20 @@ def _point_steps_html(key: str, steps: list[dict[str, Any]], items: list[str], l
                     totals[index] += gain
                     row = scored(item, gain, totals[index])
                 buckets[index].append(row)
-        if totals != [12, 9]:
-            raise GuideBuildError(f"ZEUTH route totals changed: {totals}")
-        groups = "".join(group(label, rows, note) for label, rows, note in zip(labels, buckets, notes))
-        return f'<div class="point-groups zeuth-ledger">{groups}</div><a class="route-back" href="#route-analysis">{_t("路线分析")} ↑</a>'
+        if totals != ([14, 5] if aki else [12, 9]):
+            raise GuideBuildError(f"{key} route totals changed: {totals}")
+        route_limits = ["", ""]
+        if aki:
+            gains = {step["stage"]: step["max_gain"] for step in steps if step["stage"] in (18, 33)}
+            for index, branches in enumerate((("周边警戒", "直布罗陀"), ("第32话后任选",))):
+                limits = []
+                for branch in branches:
+                    ceiling = totals[index] - (gains[33] if branch == "直布罗陀" else 0)
+                    limits.append(f'<div><b>{_t(branch)}</b><span>{_t("加利亚")} {ceiling}</span>'
+                                  f'<span>{_t("太平洋")} {ceiling - gains[18]}</span></div>')
+                route_limits[index] = f'<div class="aki-limits">{"".join(limits)}</div>'
+        groups = "".join(group(*args) for args in zip(labels, buckets, notes, route_limits, strict=True))
+        return f'<div class="point-groups lead-ledger">{groups}</div><a class="route-back" href="#route-analysis">{_t("路线分析")} ↑</a>'
 
     labels = [_t("共通与主角分支 · 第41–47话"), "ZEUTH", "ZAFT", _t("两线共通 · 第58–59话")]
     notes = [
@@ -1852,12 +1872,16 @@ main{width:min(var(--wide),100% - 32px);margin:0 auto 72px}
 .route-analysis nav a{border-radius:5px;padding:4px 10px;background:var(--join-bg);font-size:.82rem}
 .route-pairs,.point-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
 .route-pairs>div{border-top:1px solid var(--line);padding:10px 0 8px;break-inside:avoid}
+.route-pairs>div:nth-last-child(3){grid-column:1/-1}
 .route-pairs h4,.point-groups h4{font-size:.9rem;margin:0 0 4px;color:var(--secret)}
 .secret-card:has(.point-groups){grid-column:1/-1;break-inside:auto}
 .point-groups{gap:8px 0}
-.point-groups:not(.zeuth-ledger) section:last-child,.point-groups section:first-child:nth-last-child(4){grid-column:1/-1}
+.point-groups:not(.lead-ledger) section:last-child,.point-groups section:first-child:nth-last-child(4){grid-column:1/-1}
 .point-groups h4{padding:6px 18px;background:var(--secret-bg)}
 .point-intro{padding:6px 18px 12px;color:var(--ink-2);font-size:.85rem}
+.aki-limits{margin-bottom:8px}
+.aki-limits>div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line-soft)}
+.aki-limits span{color:var(--up);font-weight:700;text-align:right}
 .point-total{display:block;margin-bottom:2px;font-size:.8rem;color:var(--up)}
 .point-groups li{break-inside:avoid}
 .route-back{display:inline-block;margin:0 18px 12px;font-size:.85rem}

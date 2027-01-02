@@ -425,18 +425,18 @@
       "id": "system-aki-points",
       "category": "system",
       "title": "亞紀生存點數",
-      "summary": "節子開局需7點；蘭德開局需4點並有32以上SR點數。成功時第42話{{people/kappei}}以200氣力出擊，並增加1結局點數。",
+      "summary": "第41話結束時判定。節子至少7點，不限 SR。蘭德至少4點且須有32 SR。以下按原版腳本推算，逐話累計採用加利亞路線，節子另選周邊警戒。",
       "term_refs": ["people/aki", "people/kappei", "people/speaker-a52075c737b1", "people/setsuko", "people/rand", "faction/zeravire", "system/sr-point"],
       "steps": [
-        {"stage": 7, "ordinals": [6], "text": "節子：珍寶3登場時，{{people/kappei}}擊墜數至少5，＋1。", "evidence_level": "stage-static"},
-        {"stage": 8, "ordinals": [7], "text": "節子：擊墜{{people/speaker-a52075c737b1}}，＋5。", "evidence_level": "stage-static"},
-        {"stage": 15, "text": "{{people/kappei}}與{{people/speaker-a52075c737b1}}交戰，＋1；擊墜{{people/speaker-a52075c737b1}}，再＋1。", "evidence_level": "stage-static"},
-        {"stage": 18, "ordinals": [30], "text": "加利亞路線：敵方增援到達前（2回合內）擊墜至少2個小隊，＋1。", "evidence_level": "stage-static"},
-        {"stage": 28, "ordinals": [41], "text": "節子：{{faction/zeravire}}出現前擊墜所有裝甲怪獸，且不能讓其抵達地圖邊緣，＋1。", "evidence_level": "stage-static"},
-        {"stage": 33, "ordinals": [49], "text": "節子周邊警戒路線：完成關卡，＋3。", "evidence_level": "stage-static"},
-        {"stage": 40, "ordinals": [56], "text": "節子：擊墜{{people/speaker-a52075c737b1}}，＋1。", "evidence_level": "stage-static"},
-        {"stage": 40, "ordinals": [74], "text": "蘭德：擊墜{{people/speaker-a52075c737b1}}，＋2。", "evidence_level": "stage-static"},
-        {"stage": 42, "text": "開場判定：節子至少7點；蘭德至少4點並有32以上{{system/sr-point}}。滿足時亞紀生存、{{people/kappei}}200氣力出擊、結局點數＋1。", "evidence_level": "cross-stage"}
+        {"stage": 7, "ordinals": [6], "max_gain": 1, "text": "節子：珍寶3登場時，{{people/kappei}}擊墜數至少5，＋1。建議在第6話結束前累積足夠的擊墜數。", "evidence_level": "stage-static"},
+        {"stage": 8, "ordinals": [7], "max_gain": 5, "text": "節子：擊墜{{people/speaker-a52075c737b1}}，＋5。優先在擊墜{{people/sato}}或進入第8回合前完成。", "evidence_level": "stage-static"},
+        {"stage": 15, "max_gain": 2, "text": "先讓{{people/kappei}}與{{people/speaker-a52075c737b1}}交戰，＋1，再擊墜{{people/speaker-a52075c737b1}}，＋1。交戰只計一次，先擊墜{{people/teral}}會錯過擊墜分。", "evidence_level": "stage-static"},
+        {"stage": 18, "ordinals": [30], "max_gain": 1, "text": "僅加利亞。第2回合結束前擊墜至少2個敵方小隊，提前觸發增援，＋1。第3回合自動增援不加分。", "evidence_level": "stage-static"},
+        {"stage": 28, "ordinals": [41], "max_gain": 1, "text": "在{{faction/zeravire}}出現前全滅{{unit/kragen}}，不能讓任何一台逃到地圖邊緣，＋1。不要先擊墜{{people/teral}}。只滿足 SR 條件未必能拿到這一點。", "evidence_level": "stage-static"},
+        {"stage": 33, "ordinals": [49], "max_gain": 3, "text": "節子周邊警戒路線：完成關卡，＋3。直布羅陀沒有這3點。", "evidence_level": "stage-static"},
+        {"stage": 40, "ordinals": [56], "max_gain": 1, "text": "節子：擊墜{{people/speaker-a52075c737b1}}，＋1。這是最後一次加分機會，進場前至少要有6點。", "evidence_level": "stage-static"},
+        {"stage": 40, "ordinals": [74], "max_gain": 2, "text": "蘭德：擊墜{{people/speaker-a52075c737b1}}，＋2。必須拿到。即使走加利亞，此前最多也只有3點。", "evidence_level": "stage-static"},
+        {"stage": 42, "text": "進入本話前已結算。亞紀生存時，{{people/kappei}}以200氣力出擊，結局點數＋1。超出門檻的點數不會額外加分。", "evidence_level": "cross-stage"}
       ]
     },
     {

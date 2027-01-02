@@ -38,6 +38,7 @@ class StageGuideTests(unittest.TestCase):
             for target in re.findall(r'href="#([^"]+)"', overview):
                 self.assertEqual(page.count(f'id="{target}"'), 1)
             for key, stages in (
+                ("aki", [[7, 8, 15, 18, 28, 33, 40, 42], [15, 18, 40, 42]]),
                 ("zeuth", [[2, 8, 16, 29, 30, 35, 36, 38, 43, 47], [16, 29, 30, 36, 38, 43, 47]]),
                 ("ending", [[41, 42, 43, 44, 45, 46, 47, 47], [48, 49, 50, 51, 52, 55, 57],
                             [48, 49, 50, 51, 53, 55, 56, 57], [58, 59]]),
@@ -49,7 +50,11 @@ class StageGuideTests(unittest.TestCase):
 
                 totals = [[int(n) for n in re.findall(r'class="point-total">[^<]*?(\d+)</strong>', group)]
                           for group in groups]
-                if key == "zeuth":
+                if key == "aki":
+                    self.assertEqual(totals, [[1, 6, 8, 9, 10, 13, 14], [2, 3, 5]])
+                    self.assertEqual(re.findall(r'<span>[^<]*? (\d+)</span>', card),
+                                     ["14", "13", "11", "10", "5", "4"])
+                elif key == "zeuth":
                     self.assertEqual(totals, [[1, 2, 3, 5, 7, 8, 9, 11, 12], [1, 3, 4, 7, 8, 9]])
                 else:
                     self.assertEqual(totals, [[2, 3, 4, 7, 9, 10, 11, 11],
@@ -57,6 +62,36 @@ class StageGuideTests(unittest.TestCase):
                                               [11, 12, 13, 14, 15, 18, 20, 21], []])
                     self.assertIn("雙翅" if suffix else "双翅", groups[0])
                     self.assertIn("兩翅" if suffix else "两翅", groups[1])
+
+    def test_aki_counter_on_original_disc(self):
+        import build as guide_builder
+        import struct
+
+        stages = {i: data for i, _, data, *_ in guide_builder._decoded_stages()[1]}
+        sites = {}
+        for i, data in stages.items():
+            for offset in range(0, len(data) - 15, 16):
+                op, amount, arg, dest = struct.unpack_from("<4I", data, offset)
+                if dest == 0x9022 and op in (0x1390, 0x1391):
+                    self.assertEqual((op, amount >> 16, arg), (0x1390, 0x9000, 0))
+                    sites[i, offset] = amount & 0xffff
+        self.assertEqual(sites, {
+            (9, 0x7010): 1, (10, 0xa3d0): 5, (28, 0xea20): 1, (37, 0xa4f0): 1,
+            (53, 0xb280): 1, (62, 0x6cf0): 3, (72, 0xa090): 1, (101, 0xbee0): 2,
+        })
+        # Stage 15 has an independent one-time battle award in native code.
+        self.assertEqual(struct.unpack_from("<3I", stages[28], 0x98c),
+                         (0x2404008a, 0x2405009e, 0x0c06e5c4))
+        self.assertEqual(struct.unpack_from("<3I", stages[28], 0x9e4),
+                         (0xa022880e, 0x24040016, 0x0c052d04))
+        self.assertEqual(struct.unpack_from("<4I", stages[28], 0xea00),
+                         (0x138a, 0x9204009e, 0x800, 0x90000000))
+        # Stage 41 checks 7 points or the Rand-specific SR and points thresholds.
+        for offset, word in ((0x8b0, 0x28420007), (0x8c4, 0x9022856e),
+                             (0x8e0, 0x28420020), (0x8fc, 0x28420004)):
+            self.assertEqual(struct.unpack_from("<I", stages[103], offset)[0], word)
+        self.assertEqual(struct.unpack_from("<4I", stages[104], 0xee90),
+                         (0x138a, 0x90020260, 0x800, 0x90000001))
 
     def test_ending_counter_on_original_disc(self):
         import build as guide_builder
