@@ -1279,7 +1279,7 @@ def _route_analysis_html(entries: list[dict[str, Any]]) -> str:
         (_t("第47话后 · ZAFT"),
          _t("{character-tiffa} 提前到第50话判定，{character-stella} 推迟到第56话加入。第48话全灭敌军会扣1点结局点数，第56话可拿2点。两线都能收 {character-yzak}，也都能争取高分结局。")),
         (_t("ZEUTH 点数"),
-         _t("一周目有36 SR以上，节子10点或兰德8点即可自选。未获自选时，满9点或有36 SR且满7点自动进 ZEUTH，其余进 ZAFT。二周目起自由选。")),
+         _t("节子最高12点，兰德最高9点。兰德走太平洋第16话就能拿分，走加利亚第29话才开分，最高8点。一周目有36 SR以上，节子10点或兰德8点即可自选。未获自选时，满9点或有36 SR且满7点自动进 ZEUTH，其余进 ZAFT。二周目起自由选。")),
         (_t("结局点数"),
          _t("第41话起另算。第58话过关时有15点，或7点＋46 SR，可争取 {character-tsine}。第58话选“留在帕拉迪姆城生活”扣15点。第59话以18点为最佳结局门槛。")),
     ]
@@ -1301,20 +1301,39 @@ def _point_steps_html(key: str, steps: list[dict[str, Any]], items: list[str], l
     if key not in ("system-zeuth-points", "system-ending-points"):
         return f'<ol class="secret-steps">{"".join(items)}</ol>'
 
-    def group(label: str, rows: list[str]) -> str:
-        return f'<section><h4>{_esc(label)}</h4><ol class="secret-steps">{"".join(rows)}</ol></section>'
+    def group(label: str, rows: list[str], note: str = "") -> str:
+        intro = f'<p class="point-intro">{_esc(note)}</p>' if note else ""
+        return f'<section><h4>{_esc(label)}</h4>{intro}<ol class="secret-steps">{"".join(rows)}</ol></section>'
 
     if key == "system-zeuth-points":
-        labels = [_t("节子"), _t("兰德"), _t("两位主角 · 第16话限太平洋")]
-    else:
-        labels = [_t("共通与主角分支 · 第41–47话"), "ZEUTH", "ZAFT", _t("两条路线共通 · 第55、57–59话")]
+        labels = [_t("节子 · 最高12点"), _t("兰德 · 最高9点")]
+        notes = [
+            _t("太平洋＋直布罗陀 12 点。改走加利亚或周边警戒，各少 1 点，两处分支都换则为 10 点。四种组合满分配 36 SR 都能自选。"),
+            _t("太平洋 9 点，加利亚 8 点。加利亚从第29话开始得分，须拿满并有 36 SR 才能自选。搜寻兰顿或留守不影响上限。"),
+        ]
+        buckets = [[], []]
+        totals = [0, 0]
+        for step, item in zip(steps, items, strict=True):
+            leads = {lanes[n][:2] for n in step.get("ordinals", [])}
+            for index, lead in enumerate(("节子", "兰德")):
+                if leads & {"节子", "兰德"} and lead not in leads:
+                    continue
+                row = item
+                if gain := step.get("max_gain"):
+                    totals[index] += gain
+                    score = _t("本话＋{gain} · 累计{total}").format(gain=gain, total=totals[index])
+                    row = row.replace("<p>", f'<p><strong class="point-total">{score}</strong>')
+                buckets[index].append(row)
+        if totals != [12, 9]:
+            raise GuideBuildError(f"ZEUTH route totals changed: {totals}")
+        groups = "".join(group(label, rows, note) for label, rows, note in zip(labels, buckets, notes))
+        return f'<div class="point-groups zeuth-ledger">{groups}</div><a class="route-back" href="#route-analysis">{_t("路线分析")} ↑</a>'
+
+    labels = [_t("共通与主角分支 · 第41–47话"), "ZEUTH", "ZAFT", _t("两条路线共通 · 第55、57–59话")]
     buckets = [[] for _ in labels]
     for step, item in zip(steps, items, strict=True):
         routes = {lanes[n] for n in step.get("ordinals", [])}
-        if key == "system-zeuth-points":
-            lead = {lane[:2] for lane in routes}
-            index = 0 if lead == {"节子"} else 1 if lead == {"兰德"} else 2
-        elif step["stage"] <= 47:
+        if step["stage"] <= 47:
             index = 0
         elif routes == {"隐藏路线"}:
             index = 1
@@ -1812,8 +1831,10 @@ main{width:min(var(--wide),100% - 32px);margin:0 auto 72px}
 .route-pairs h4,.point-groups h4{font-size:.9rem;margin:0 0 4px;color:var(--secret)}
 .secret-card:has(.point-groups){grid-column:1/-1;break-inside:auto}
 .point-groups{gap:8px 0}
-.point-groups section:only-child,.point-groups section:last-child,.point-groups section:first-child:nth-last-child(4){grid-column:1/-1}
+.point-groups:not(.zeuth-ledger) section:last-child,.point-groups section:first-child:nth-last-child(4){grid-column:1/-1}
 .point-groups h4{padding:6px 18px;background:var(--secret-bg)}
+.point-intro{padding:6px 18px 12px;color:var(--ink-2);font-size:.85rem}
+.point-total{display:block;margin-bottom:2px;font-size:.8rem;color:var(--up)}
 .point-groups li{break-inside:avoid}
 .route-back{display:inline-block;margin:0 18px 12px;font-size:.85rem}
 @media(max-width:760px){.route-pairs,.point-groups{grid-template-columns:1fr}}

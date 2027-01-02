@@ -38,7 +38,7 @@ class StageGuideTests(unittest.TestCase):
             for target in re.findall(r'href="#([^"]+)"', overview):
                 self.assertEqual(page.count(f'id="{target}"'), 1)
             for key, stages in (
-                ("zeuth", [[2, 8, 29, 30, 35, 36, 38, 47], [29, 30, 36, 38, 47], [16, 43]]),
+                ("zeuth", [[2, 8, 16, 29, 30, 35, 36, 38, 43, 47], [16, 29, 30, 36, 38, 43, 47]]),
                 ("ending", [[41, 42, 43, 44, 45, 46, 47, 47], [48, 49, 50, 51, 52],
                             [48, 49, 50, 51, 53, 56], [55, 57, 58, 59]]),
             ):
@@ -46,6 +46,44 @@ class StageGuideTests(unittest.TestCase):
                 groups = re.findall(r"<section>(.*?)</section>", card, re.S)
                 self.assertEqual([[int(n) for n in re.findall(r'#flow-stage-([0-9]+)', group)]
                                   for group in groups], stages)
+
+                totals = [[int(n) for n in re.findall(r'class="point-total">[^<]*?(\d+)</strong>', group)]
+                          for group in groups]
+                if key == "zeuth":
+                    self.assertEqual(totals, [[1, 2, 3, 5, 7, 8, 9, 11, 12], [1, 3, 4, 7, 8, 9]])
+
+    def test_zeuth_counter_writes_on_original_disc(self):
+        import build as guide_builder
+        import struct
+
+        # Every aligned immediate add/sub to ZEUTH (0x9021), including alternate
+        # branches. These are instruction sites, NOT a sum of obtainable points.
+        stages = {i: data for i, _, data, *_ in guide_builder._decoded_stages()[1]}
+        writes = {}
+        for i, data in stages.items():
+            for offset in range(0, len(data) - 15, 16):
+                op, amount, arg, dest = struct.unpack_from("<4I", data, offset)
+                if dest == 0x9021 and op in (0x1390, 0x1391):
+                    self.assertEqual((amount >> 16, arg), (0x9000, 0))
+                    writes.setdefault(i, []).append((offset, (amount & 0xffff) * (1 if op == 0x1390 else -1)))
+        self.assertEqual(writes, {
+            2: [(0x9ab0, 1)], 10: [(0xa290, 1)], 29: [(0x9610, 1)],
+            54: [(0xc5b0, 1), (0xc660, 1)], 55: [(0xdf20, 1), (0xdfb0, 1)],
+            61: [(0x8fd0, 1)], 66: [(0xe2a0, 1), (0xe2f0, 1)],
+            69: [(0x12470, 2), (0x12540, 1)], 80: [(0x9540, 2), (0x9560, 1)],
+            82: [(0x9c80, 1)], 95: [(0xac20, 2), (0xac50, -1), (0xb270, 1)],
+            98: [(0x10dc0, -1), (0x10e50, 1)], 105: [(0x52a0, -1), (0x5320, 1)],
+        })
+        # Two independent defeat events in each Setsuko map, not an IF/ELSE.
+        for i, a, b in ((54, 0xc5b0, 0xc660), (55, 0xdfb0, 0xdf20)):
+            for offset, pilot in ((a, 0x19a), (b, 0x1a2)):
+                self.assertEqual(struct.unpack_from("<4I", stages[i], offset + (48 if i == 54 else 32)), (0x18, 2, pilot, 0))
+            self.assertIn(struct.pack("<4I", 0xb, 0, 0, 0), stages[i][min(a,b):max(a,b)])
+        # Rand 29 uses ELSE. Rand 36 reads the battle dialogue flag separately.
+        self.assertEqual(struct.unpack_from("<I", stages[80], 0x9550)[0], 0x138b)
+        self.assertEqual(struct.unpack_from("<4I", stages[95], 0x4450), (0x41, 0x1a4, 0, 0))
+        self.assertEqual(struct.unpack_from("<4I", stages[95], 0xb260),
+                         (0x1389, 0x900201a4, 0x800, 0x90000001))
 
     def test_reference_annotations_follow_current_terminology_and_ui(self):
         import build as guide_builder
