@@ -30,7 +30,7 @@
 
 本篇和 The Best 从三张单语候选盘取差异合盘。SP 不生成单语盘：三种语言各编译一份资源视图（`.spview`，底盘加偏移和数据块），再一次写成三合一盘。
 
-SP 繁体视图分 `font-configs` 和 `baseline-atlas` 两步，结果按实际读过的内容复用（`tools/srwz/step_memo.py`）。简体、港台三条线并行，港台等本篇的组件成员定稿后才做继承步骤。全部版本通过后才写 SP 盘。环境变量见 [构建与发布](BUILD_EDITIONS.md#复用与强制重建)。
+SP 繁体视图分 `font-configs` 和 `baseline-atlas` 两步，结果按实际读过的内容复用（`tools/srwz/step_memo.py`）。每一步只留最近写入或用过的 2 份，写入新记录时自动删掉其余的。简体、港台三条线并行，港台等本篇的组件成员定稿后才做继承步骤。全部版本通过后才写 SP 盘。环境变量见 [构建与发布](BUILD_EDITIONS.md#复用与强制重建)。
 
 ## 盘上布局
 

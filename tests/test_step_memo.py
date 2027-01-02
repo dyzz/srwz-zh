@@ -10,7 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from srwz import file_identity
-from srwz.step_memo import Step, StepError
+from srwz.step_memo import KEEP_RECORDS, Step, StepError
 
 STEP = textwrap.dedent('''
     import json, os, sys
@@ -105,6 +105,19 @@ class StepMemoTests(unittest.TestCase):
         extra = self.project("p3"); (extra / "corpus/new.txt").write_text("a file the step may look for")
         self.assertFalse(self.run_step(extra))
         self.assertEqual(self.runs(), 3)
+
+    def test_only_the_latest_records_are_kept_over_all_scopes(self):
+        for number in range(KEEP_RECORDS + 2):
+            self.run_step(self.project(f"p{number}"), scope=f"v{number}")
+        store = self.root / "store/toy"
+        self.assertEqual(len(list(store.glob("*/*/record.json"))), KEEP_RECORDS)
+        self.assertEqual(len(list(store.iterdir())), KEEP_RECORDS)           # no empty scope is left behind
+        self.assertTrue(self.run_step(self.project("last"), scope=f"v{KEEP_RECORDS + 1}"))
+        # a reused record counts as recent: the next one replaces the other
+        self.assertTrue(self.run_step(self.project("older"), scope=f"v{KEEP_RECORDS}"))
+        self.run_step(self.project("new"), scope="new")
+        self.assertTrue(self.run_step(self.project("again"), scope=f"v{KEEP_RECORDS}"))
+        self.assertFalse(self.run_step(self.project("gone"), scope=f"v{KEEP_RECORDS + 1}"))
 
     def test_verify_runs_the_step_and_rejects_a_record_that_does_not_reproduce_it(self):
         self.run_step(self.project("p1"))

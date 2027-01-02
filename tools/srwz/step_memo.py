@@ -33,7 +33,7 @@ from .release_inputs import copy_file
 TRACE_PATH = Path(__file__).resolve().parent / "step_trace"
 ENV_TRACE = "SRWZ_STEP_TRACE"
 SKIP_PARTS = {"__pycache__", ".git"}
-KEEP_RECORDS = 4
+KEEP_RECORDS = 2          # per step, over all its scopes: a scope that changed never comes back by itself
 
 
 class StepError(RuntimeError):
@@ -110,6 +110,22 @@ def _listing(path: Path):
         return _digest(sorted(os.listdir(path)))
     except OSError:
         return None
+
+
+def prune_records(store: Path, keep: int = KEEP_RECORDS) -> int:
+    """Delete all but the ``keep`` most recently written or reused records of one step; return how many went."""
+    records = []
+    for path in store.glob("*/*/record.json"):
+        if not path.parent.name.startswith("."):                     # .new-*: still being written
+            records.append((path.stat().st_mtime, path.parent))
+    stale = [directory for _, directory in sorted(records, reverse=True)[keep:]]
+    for directory in stale:
+        shutil.rmtree(directory, ignore_errors=True)
+        try:
+            directory.parent.rmdir()
+        except OSError:                                              # the scope still has a record
+            pass
+    return len(stale)
 
 
 class Step:
@@ -289,8 +305,7 @@ class Step:
             copy_file(self.project / relative, staging / "files" / relative)
         (staging / "record.json").write_text(json.dumps(new, ensure_ascii=False), encoding="utf-8")
         staging.rename(bucket / hashlib.sha256(os.urandom(16)).hexdigest()[:16])
-        for stale in sorted(bucket.glob("*/record.json"), key=lambda p: p.stat().st_mtime, reverse=True)[KEEP_RECORDS:]:
-            shutil.rmtree(stale.parent, ignore_errors=True)
+        prune_records(self.store)
         self.log(f"[sp-stage] {self.name}: ran and recorded ({len(reads)} reads, {len(files)} files), "
                  f"{time.perf_counter()-started:.2f}s")
         return False
