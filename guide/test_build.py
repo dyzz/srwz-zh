@@ -374,7 +374,11 @@ class StageGuideTests(unittest.TestCase):
                 self.assertEqual(page.count('class="guide-panel"'), 10)
                 self.assertEqual(page.count("data-edition="), 3)
                 # Picture slots only: the site fills them; no game art in this repo.
-                self.assertEqual(page.count('<span class="art-slot"'), 38)
+                self.assertEqual(page.count('<span class="art-slot"'), 38 + 15 + 29 + 40)
+                for panel, count in (("bazaar", 15), ("team-attacks", 29), ("upgrade-carryover", 40)):
+                    body = page.split(f'data-panel-content="{panel}"', 1)[1].split('data-panel-content="', 1)[0]
+                    self.assertEqual(body.count('data-art-kind="unit"'), count)
+                self.assertEqual(page.count('class="unit-op"'), 17)
                 self.assertNotIn("data:image/", page)
                 self.assertIn(f'href="{name}" data-edition="{code}"', page)
                 self.assertRegex(page, rf'data-edition="{code}"[^>]*aria-current="page"')

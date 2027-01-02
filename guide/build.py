@@ -1226,6 +1226,35 @@ def _art_slots_html(entry: dict[str, Any]) -> str:
     return f'<div class="secret-art">{slots}</div>' if slots else ""
 
 
+def _attach_reference_art(
+    source: dict[str, Any], reference: dict[str, Any],
+    terms: dict[str, str], surfaces: dict[str, list[str]],
+) -> None:
+    """Keep each unit next to its name, including alternatives in team attacks."""
+    for table, fields in (
+        ("bazaar_units", ("name",)),
+        ("upgrade_carryover", ("from", "to")),
+        ("team_attacks", ("units",)),
+    ):
+        for raw, entry in zip(source[table], reference[table], strict=True):
+            for field in fields:
+                parts = TERM_RE.split(raw[field])
+                rendered = []
+                for index in range(1, len(parts), 2):
+                    key = parts[index]
+                    # The art catalog uses the abbreviated Ｓフリーダムガンダム.
+                    art_id = "display-name/unit/0196/name" if key == "unit/strike-freedom-gundam" else key
+                    art = _art_slots_html({"_art": [{
+                        "kind": "unit", "id": art_id, "name": terms[key],
+                        "ja": (surfaces.get(art_id) or [""])[0],
+                    }]})
+                    if index > 1:
+                        rendered.append(f'<span class="unit-op">{_esc(parts[index - 1])}</span>')
+                    name = terms[key] if field == "units" else entry[field]
+                    rendered.append(f'<div class="guide-unit">{art}<strong>{_esc(name)}</strong></div>')
+                entry[f"_{field}_html"] = "".join(rendered)
+
+
 def _route_analysis_html(entries: list[dict[str, Any]]) -> str:
     titles = {entry["id"]: entry["title"] for entry in entries}
 
@@ -1421,8 +1450,8 @@ def _carryover_html(reference: dict[str, Any]) -> str:
 def _upgrade_carryover_html(reference: dict[str, Any]) -> str:
     rows = "".join(
         '<tr>'
-        f'<td><strong>{_esc(item["from"])}</strong></td>'
-        f'<td><span class="carry-arrow">→</span><strong>{_esc(item["to"])}</strong></td>'
+        f'<td>{item["_from_html"]}</td>'
+        f'<td><div class="carry-target"><span class="carry-arrow">→</span>{item["_to_html"]}</div></td>'
         f'<td>{_esc(item["when"])}</td>'
         f'<td><span class="keep-badge {"yes" if item["keeps_old"] else "no"}">'
         f'{_t("保留") if item["keeps_old"] else _t("替换")}</span>'
@@ -1554,7 +1583,7 @@ def _bazaar_html(reference: dict[str, Any], catalogs: dict[str, Any]) -> str:
     )
     unit_rows = "".join(
         '<tr>'
-        f'<td><strong>{_esc(item["name"])}</strong></td>'
+        f'<td>{item["_name_html"]}</td>'
         f'<td class="number-cell" data-label="BS">{_esc(item["cost"])}</td>'
         f'<td data-label="{_t("出现时期")}">{_esc(item["availability"])}</td>'
         '</tr>'
@@ -1582,7 +1611,7 @@ def _team_attacks_html(reference: dict[str, Any]) -> str:
         f'<td><strong>{_esc(item["name"])}</strong>'
         + (f'<p class="cell-note">{_esc(item["note"])}</p>' if item.get("note") else "")
         + '</td>'
-        f'<td data-label="{_t("所需机体")}">{_esc(item["units"])}</td>'
+        f'<td data-label="{_t("所需机体")}"><div class="attack-lineup">{item["_units_html"]}</div></td>'
         f'<td class="number-cell" data-label="{_t("气力")}">{_esc(item["morale"])}</td>'
         f'<td class="number-cell" data-label="{_t("射程")}">{_esc(item["range"])}</td>'
         '</tr>'
@@ -1874,6 +1903,28 @@ a.when:hover{text-decoration-color:currentColor}
 .reference-table th{padding:8px 13px;background:var(--surface-2);color:var(--muted);font-size:.76rem;font-weight:700;text-align:left;white-space:nowrap}
 .reference-table td{padding:10px 13px;border-top:1px solid var(--line-soft);vertical-align:top}
 .reference-table td strong{font-weight:700}
+.guide-unit,.carry-target,.attack-lineup{display:flex;align-items:center;min-width:0}
+.guide-unit{gap:10px;overflow-wrap:anywhere}
+.guide-unit .secret-art{float:none;flex:none}
+.guide-unit .secret-art:empty,.guide-unit .secret-art:not(:has([data-art-tone])){display:none}
+.guide-unit .art-slot[data-art-tone=unit]{margin:0;width:84px;height:62px}
+.reference-table tr:has(.guide-unit) td{vertical-align:middle}
+.attack-lineup{flex-wrap:wrap;gap:8px 4px}
+.attack-lineup .guide-unit{flex-direction:column;gap:4px;width:106px;text-align:center;font-size:.8rem;line-height:1.35}
+.unit-op{color:var(--accent-ink);font-weight:750}
+@media(max-width:760px){
+.guide-unit .art-slot[data-art-tone=unit]{width:72px;height:54px}
+.carry-table tr:has(.guide-unit){align-items:center;row-gap:8px}
+.carry-table tr:has(.guide-unit) td:nth-child(-n+2){flex:1 1 0}
+.carry-table .guide-unit{flex-direction:column;gap:4px;flex:1;text-align:center;font-size:.85rem}
+.data-table td[data-label]:has(.attack-lineup){display:block}
+.data-table td[data-label]:has(.attack-lineup)::before{display:block;margin-bottom:6px}
+.attack-lineup{flex-wrap:nowrap;align-items:flex-start;gap:2px}
+.attack-lineup .guide-unit{flex:1 1 0;font-size:.75rem}
+.attack-lineup .secret-art{width:100%;justify-content:center}
+.attack-lineup .art-slot[data-art-tone=unit]{width:100%;max-width:88px}
+.unit-op{line-height:54px}
+}
 .carry-table td:nth-child(1),.carry-table td:nth-child(2){width:25%}.carry-table td:nth-child(3){width:30%}
 .data-table td{white-space:pre-line}
 .data-table td:first-child{min-width:150px}
@@ -2257,6 +2308,7 @@ def _build_edition() -> tuple[str, dict[str, Any]]:
     reference, reference_terms = _expand_reference_terms(reference_source, terms)
     catalogs = _load_reference_catalogs(reference)
     _validate_reference_against_game(reference, catalogs)
+    _attach_reference_art(reference_source, reference, terms, source_surfaces)
     verified_progression = (
         progression_verification.get("stage-script", 0)
         + progression_verification.get("stage-script-partial", 0)
