@@ -94,7 +94,7 @@ class StageGuideTests(unittest.TestCase):
         for entry_id in ids:
             self.assertIn(f'id="secret-{entry_id}"', page)
         placeholders = set()
-        for source_path in (HIDDEN, PROGRESSION, REFERENCE):
+        for source_path in (HIDDEN, PROGRESSION, REFERENCE, HIDDEN.parent / "sr-triggers.json"):
             placeholders.update(
                 re.findall(
                     r"\{\{([^{}]+)\}\}",
@@ -231,6 +231,27 @@ class StageGuideTests(unittest.TestCase):
         for ordinal in range(107):
             self.assertIn(f'id="stage-{ordinal:03d}"', page)
 
+    def test_regional_character_and_unit_identities(self):
+        for suffix, expected, stale in (
+            ("", ("查尔斯／蕾", "查尔斯、蕾", "雷／塔丽亚", "比亚路I世", "巴尔特菲尔德驾驶村雨"),
+             ("查尔斯／雷", "查尔斯、雷", "塔莉亚", "比亚I世")),
+            ("-tw", ("查爾斯／蕾", "雷／妲莉雅", "哥連卡普爾", "奇拉姆攻擊航艦", "費加大王號的HP"),
+             ("科倫卡普爾", "奇拉姆攻擊航母", "費加大王的HP")),
+            ("-hk", ("查爾斯／蕾", "尼爾／泰莉亞", "哥連卡布爾", "比加大王號的HP", "大鐵牛", "擊墜日札"),
+             ("科倫卡普爾", "波士機械人", "擊墜亞贊", "比加大王的HP")),
+        ):
+            with self.subTest(edition=suffix):
+                page = (GUIDE.parent / f"srwz-z-flow-guide{suffix}.html").read_text(encoding="utf-8")
+                body = page.split("<body>", 1)[1].split("<script", 1)[0]
+                for name in expected:
+                    self.assertIn(name, body, name)
+                for name in stale:
+                    self.assertNotIn(name, body, name)
+                self.assertIn(
+                    'data-art-id="display-name/pilot/0685/display" data-art-ja="レイ" data-art-name="蕾"',
+                    body, "Ray Beams must use the Eureka Seven pilot record",
+                )
+
     def test_sr_changes_by_battle_and_difficulty(self):
         for page in GUIDE.parent.glob("srwz-z-flow-guide*.html"):
             with self.subTest(page=page.name):
@@ -267,7 +288,12 @@ class StageGuideTests(unittest.TestCase):
         self.assertEqual(resources["001"][0]["sr_phases"][1]["set_part_offsets"], ["0x5480"])
         self.assertEqual([p["sr"] for p in resources["086"][-1]["sr_phases"]], [0, 0, 0, 1, 1, 0])
         self.assertEqual([p["sr"] for p in resources["094"][-1]["sr_phases"]], [0, 1, 2] * 4)
+        import build as guide_builder
+
+        self.addCleanup(guide_builder._use_edition, "zh")
         for code, suffix in (("zh", ""), ("zh-hant", "-tw"), ("zh-hant-hk", "-hk")):
+            guide_builder._use_edition(code)
+            terms, _ = guide_builder._load_terms()
             page = (GUIDE.parent / f"srwz-z-flow-guide{suffix}.html").read_text(encoding="utf-8")
             for number, chunks in resources.items():
                 card = page.split(f'id="stage-{int(number)-1:03d}">', 1)[1].split("</article>", 1)[0]
@@ -281,7 +307,7 @@ class StageGuideTests(unittest.TestCase):
                         continue
                     for slot in {p["sr"] for p in phases} - {0}:
                         key = f"story/{index:03d}/condition/02/{slot:02d}"
-                        self.assertIn(labels[key][code], card, key)
+                        self.assertIn(guide_builder._expand_terms(labels[key][code], terms, set()), card, key)
 
     def test_manifest_input_hashes_are_current(self):
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

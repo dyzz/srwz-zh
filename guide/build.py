@@ -291,6 +291,13 @@ def _load_terms() -> tuple[dict[str, str], dict[str, str]]:
         translations[term_id] = translation
         sources[term_id] = REMAINING_UI.relative_to(PROJECT_ROOT).as_posix()
 
+    # The same Japanese speaker name can belong to different works (レイ).
+    for entry in _json(REMAINING_UI).get("pilot_name_overrides", []):
+        term_id = entry["id"]
+        if term_id.endswith("/display"):
+            translations[term_id] = entry["translation"]
+            sources[term_id] = REMAINING_UI.relative_to(PROJECT_ROOT).as_posix()
+
     display_path = UNITS_FULL
     display = _json(display_path)
     for segment in display.get("segments", []):
@@ -320,7 +327,7 @@ def _load_term_source_surfaces() -> dict[str, list[str]]:
                 surfaces.setdefault(term_id, []).extend(values)
 
     _, _, parsed, _ = load_display_name_source(PROJECT_ROOT, DISPLAY_NAME_CONFIG)
-    for entry in parsed.unit_entries:
+    for entry in (*parsed.pilot_entries, *parsed.unit_entries):
         surfaces[entry.entry_id] = [entry.text]
     return {
         term_id: list(dict.fromkeys(values))
@@ -671,7 +678,9 @@ def _sr_phases() -> dict[int, list[dict[str, Any]]]:
     return result
 
 
-def parse_stage_resources() -> tuple[dict[int, list[dict[str, Any]]], dict[str, Any]]:
+def parse_stage_resources(
+    terms: dict[str, str], used: set[str]
+) -> tuple[dict[int, list[dict[str, Any]]], dict[str, Any]]:
     """Build reproducible resource facts with this edition's condition text."""
 
     layout, stages = _decoded_stages()
@@ -721,7 +730,10 @@ def parse_stage_resources() -> tuple[dict[int, list[dict[str, Any]]], dict[str, 
                 if key in labels:
                     if set(labels[key]) != set(EDITIONS) or not labels[key][EDITION].strip():
                         raise GuideBuildError(f"incomplete trigger for {key}")
-                    condition["trigger"] = labels[key][EDITION]
+                    label = labels[key][EDITION]
+                    if Counter(TERM_RE.findall(label)) != Counter(TERM_RE.findall(labels[key]["zh"])):
+                        raise GuideBuildError(f"{EDITION} SR trigger names differ for {key}")
+                    condition["trigger"] = _expand_terms(label, terms, used)
                     used_labels.add(key)
         resources[resource_number].append(
             {
@@ -1167,6 +1179,7 @@ def _category_label(category: str) -> str:
 
 ART_KINDS = (
     ("people/", "person"),
+    ("display-name/pilot/", "person"),
     ("display-name/unit/", "unit"),
     ("unit/", "unit"),
     ("weapon/", "weapon"),
@@ -2069,9 +2082,10 @@ def accept_regional() -> None:
 def _build_edition() -> tuple[str, dict[str, Any]]:
     regional_status = _regional_data_status()
     sections = parse_route_map()
-    resources, stage_report = parse_stage_resources()
-    catalog = _stage_catalog(sections, resources)
     terms, term_sources = _load_terms()
+    trigger_terms: set[str] = set()
+    resources, stage_report = parse_stage_resources(terms, trigger_terms)
+    catalog = _stage_catalog(sections, resources)
     hidden_source = _json(HIDDEN_ELEMENTS)
     hidden_entries, hidden_terms = _expand_hidden_terms(hidden_source, terms)
     hidden_by_stage = _attach_hidden(hidden_entries, catalog)
@@ -2097,7 +2111,7 @@ def _build_edition() -> tuple[str, dict[str, Any]]:
         raise GuideBuildError(
             "Timeline cross-check coverage must exceed guide-only supplements"
         )
-    used_terms = hidden_terms | progression_terms | reference_terms
+    used_terms = hidden_terms | progression_terms | reference_terms | trigger_terms
     flow_conditions = {
         condition["id"]
         for ordinal in range(107)

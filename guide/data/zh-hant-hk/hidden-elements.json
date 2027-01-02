@@ -161,12 +161,12 @@
     {
       "id": "character-charles-ray",
       "category": "character",
-      "title": "{{people/charles}}／{{people/ray}}",
+      "title": "{{people/charles}}／{{display-name/pilot/0685/display}}",
       "summary": "蘭德限定；兩人只在最終話作為援軍出現，不會編入隊伍。",
       "term_refs": ["people/charles", "people/holland", "people/renton"],
       "steps": [
         {"stage": 32, "ordinals": [63], "text": "選擇搜尋{{people/renton}}路線。", "evidence_level": "cross-stage"},
-        {"stage": 35, "ordinals": [66], "text": "讓{{people/holland}}分別與查爾斯、蕾交戰，再由{{people/renton}}分別説得兩人，最後由{{people/renton}}擊墜兩人。", "evidence_level": "stage-static"},
+        {"stage": 35, "ordinals": [66], "text": "讓{{people/holland}}分別與{{people/charles}}、{{display-name/pilot/0685/display}}交戰，再由{{people/renton}}分別説得兩人，最後由{{people/renton}}擊墜兩人。", "evidence_level": "stage-static"},
         {"stage": 60, "ordinals": [105, 106], "text": "滿足條件後，兩人在最終話前半作為援軍出現。", "evidence_level": "cross-stage"}
       ]
     },
@@ -285,7 +285,7 @@
       "summary": "節子可提前；蘭德或漏條件時第41話自動取得。",
       "term_refs": ["weapon/0022", "people/speaker-ad9d3832188b", "part/photon-power-research-report"],
       "steps": [
-        {"stage": 24, "text": "讓波士機械人移動到光子力研究所西側南端、鐵甲萬能俠2號撞過屏障的位置，觸發碎片事件。", "evidence_level": "stage-static"},
+        {"stage": 24, "text": "讓{{unit/boss-borot}}移動到光子力研究所西側南端、鐵甲萬能俠2號撞過屏障的位置，觸發碎片事件。", "evidence_level": "stage-static"},
         {"stage": 36, "ordinals": [52], "text": "節子路線過關後購買{{part/photon-power-research-report}}，合成{{weapon/0022}}。", "evidence_level": "cross-file", "evidence_note": "交易所商品組合不屬於戰鬥STAGE文本。"},
         {"stage": 41, "text": "蘭德路線或漏掉條件時自動取得。", "evidence_level": "stage-static"}
       ]
@@ -320,7 +320,7 @@
       "summary": "Z高達追加能力與兩招；對應路線關卡可提前，漏掉第56話補取。",
       "term_refs": ["ability/bio-sensor", "people/kamille", "people/speaker-71fbb7dba7d3"],
       "steps": [
-        {"stage": 49, "ordinals": [90], "text": "ZAFT路線：讓{{people/kamille}}駕駛Z高達擊墜亞贊。", "evidence_level": "stage-static"},
+        {"stage": 49, "ordinals": [90], "text": "ZAFT路線：讓{{people/kamille}}駕駛Z高達擊墜{{people/speaker-bcb1626f40d4}}。", "evidence_level": "stage-static"},
         {"stage": 51, "ordinals": [86], "text": "ZEUTH路線執行同一條件。", "evidence_level": "stage-static"},
         {"stage": 56, "ordinals": [97, 99], "text": "漏掉時讓嘉美尤駕駛Z高達出擊並存活，在擊墜{{people/speaker-71fbb7dba7d3}}時補取。", "evidence_level": "stage-static"}
       ]
@@ -472,7 +472,7 @@
       "steps": [
         {"stage": 41, "text": "奇拉姆增援前，除埃曼艦外不擊墜其他埃曼單位：＋1；全滅其他埃曼單位：－1；{{people/olson}}説得{{people/athena}}：＋1。", "evidence_level": "stage-static"},
         {"stage": 42, "text": "亞紀生存：＋1。", "evidence_level": "cross-stage"},
-        {"stage": 43, "text": "拖到第4回合完成關卡：＋1；尼爾擊墜亞斯蘭：－1。", "evidence_level": "stage-static"},
+        {"stage": 43, "text": "拖到第4回合完成關卡：＋1；{{people/rey-za-burrel-short}}擊墜{{people/athrun}}：－1。", "evidence_level": "stage-static"},
         {"stage": 44, "text": "露比娜成功撤離：＋1；{{unit/sol-gravion}}登場後3回合內（含登場當回合）擊墜人工太陽：＋1；用機械天使擊墜兩翅：＋1。", "evidence_level": "stage-static"},
         {"stage": 45, "text": "{{people/holland}}或{{people/jiron}}到達標記點：＋1；中立增援無人被擊墜：＋1。", "evidence_level": "stage-static"},
         {"stage": 46, "text": "4回合內擊墜至少12個敵方小隊：＋1。", "evidence_level": "stage-static"},
