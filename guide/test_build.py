@@ -14,6 +14,39 @@ REFERENCE = PROJECT_ROOT / "guide/data/reference.json"
 
 
 class StageGuideTests(unittest.TestCase):
+    def test_secret_route_tags(self):
+        import build as guide_builder
+
+        routes = guide_builder._SECRET_ROUTES
+        entries = json.loads(HIDDEN.read_text(encoding="utf-8"))["entries"]
+        self.assertEqual(set(routes), {entry["id"] for entry in entries})
+        self.assertEqual(routes["item-haro"], ("兰德限定", "加利亚", "搜寻兰顿", "ZEUTH／ZAFT"))
+        self.assertEqual(routes["weapon-mega-bazooka"], ("太平洋提前",))
+        self.assertEqual(routes["character-haman"], ("ZEUTH 限定",))
+        for suffix in ("", "-tw", "-hk"):
+            page = GUIDE.with_name(f"srwz-z-flow-guide{suffix}.html").read_text(encoding="utf-8")
+            for key, labels in routes.items():
+                header = page.split(f'id="secret-{key}"', 1)[1].split("</header>", 1)[0]
+                self.assertTrue(labels)
+                self.assertEqual(header.count('class="secret-route"'), len(labels), key)
+
+    def test_route_analysis_and_point_ledgers(self):
+        for suffix in ("", "-tw", "-hk"):
+            page = GUIDE.with_name(f"srwz-z-flow-guide{suffix}.html").read_text(encoding="utf-8")
+            overview = page.split('id="route-analysis">', 1)[1].split("</section>", 1)[0]
+            self.assertNotIn("{", overview)
+            for target in re.findall(r'href="#([^"]+)"', overview):
+                self.assertEqual(page.count(f'id="{target}"'), 1)
+            for key, stages in (
+                ("zeuth", [[2, 8, 29, 30, 35, 36, 38, 47], [29, 30, 36, 38, 47], [16, 43]]),
+                ("ending", [[41, 42, 43, 44, 45, 46, 47, 47], [48, 49, 50, 51, 52],
+                            [48, 49, 50, 51, 53, 56], [55, 57, 58, 59]]),
+            ):
+                card = page.split(f'id="secret-system-{key}-points"', 1)[1].split("</article>", 1)[0]
+                groups = re.findall(r"<section>(.*?)</section>", card, re.S)
+                self.assertEqual([[int(n) for n in re.findall(r'#flow-stage-([0-9]+)', group)]
+                                  for group in groups], stages)
+
     def test_reference_annotations_follow_current_terminology_and_ui(self):
         import build as guide_builder
 

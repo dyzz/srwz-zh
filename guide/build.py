@@ -1226,7 +1226,135 @@ def _art_slots_html(entry: dict[str, Any]) -> str:
     return f'<div class="secret-art">{slots}</div>' if slots else ""
 
 
-def _hidden_html(entries: list[dict[str, Any]]) -> str:
+def _route_analysis_html(entries: list[dict[str, Any]]) -> str:
+    titles = {entry["id"]: entry["title"] for entry in entries}
+
+    def link(key: str) -> str:
+        return f'<a href="#secret-{key}">{_esc(titles[key])}</a>'
+
+    rows = [
+        (_t("节子"),
+         _t("限定 {unit-black-mk2}、{unit-dijeh}。{character-stella} 和 {character-four} 可同时加入。第36话前两人各攒至少4点，先由真击坠史黛拉，再由卡缪击坠凤，即可跨过8点和5点的门槛。第29、30话各击坠基拉和玛琉，合计 ZEUTH＋4。")),
+        (_t("兰德"),
+         _t("限定 {item-hero-mark}、{item-fallen-angel-wing}。想让 {character-asakim} 参战，先招募 {character-tsine}，再由兰德击坠狩狼牙。第29话伊扎克登场后不击坠其他 ZAFT 兵，直接击坠他可得 ZEUTH＋2，不能再叠加同话的＋1。")),
+        (_t("第15话后 · 太平洋"),
+         _t("第16话击坠中立的基拉，ZEUTH＋1。可提前取得 {weapon-mega-bazooka}，走加利亚则等合流后补上。")),
+        (_t("第15话后 · 加利亚"),
+         _t("第18话可拿亚纪＋1。兰德想收 {character-yassaba} 和 {unit-rush-rod}，或换取 {item-steel-soul}、{item-haro}，都要走这里。救亚纪需兰德线4点和32 SR，第15、40话各拿2点也够。")),
+        (_t("第32话后 · 节子"),
+         _t("直布罗陀才能收 {character-sarah-reccoa}，第35话过关还得 ZEUTH＋1。周边警戒第33话可拿亚纪＋3。若第8、15话已拿满5＋2点，走直布罗陀也能救人。")),
+        (_t("第32话后 · 兰德"),
+         _t("搜寻兰顿可争取 {character-charles-ray} 的最终话增援，前面走加利亚还能继续换 {item-haro}。留在舰上才能造 {unit-xabungle-2}，两边奖励互斥。")),
+        (_t("第47话后 · ZEUTH"),
+         _t("独占 {character-haman} 和 {character-rey-talia}。{character-stella} 第51话加入，{character-tiffa} 第52话判定。结局点数看第48–52话，第52话可拿2点。")),
+        (_t("第47话后 · ZAFT"),
+         _t("{character-tiffa} 提前到第50话判定，{character-stella} 推迟到第56话加入。第48话全灭敌军会扣1点结局点数，第56话可拿2点。两线都能收 {character-yzak}，也都能争取高分结局。")),
+        (_t("ZEUTH 点数"),
+         _t("一周目有36 SR以上，节子10点或兰德8点即可自选。未获自选时，满9点或有36 SR且满7点自动进 ZEUTH，其余进 ZAFT。二周目起自由选。")),
+        (_t("结局点数"),
+         _t("第41话起另算。第58话过关时有15点，或7点＋46 SR，可争取 {character-tsine}。第58话选“留在帕拉迪姆城生活”扣15点。第59话以18点为最佳结局门槛。")),
+    ]
+    cells = []
+    for heading, text in rows:
+        body = re.sub(r"\{([a-z0-9-]+)\}", lambda m: link(m[1]), _esc(text))
+        cells.append(f'<div><h4>{_esc(heading)}</h4><p>{body}</p></div>')
+    return (
+        '<section class="route-analysis" id="route-analysis">'
+        f'<h3>{_t("路线分析")}</h3>'
+        f'<p>{_t("单周目无法全收。先选主角，再看第15、32、47话后的分支。ZEUTH 点数决定分路，结局点数决定最终选项。")}</p>'
+        f'<nav>{link("system-aki-points")}{link("system-zeuth-points")}{link("system-ending-points")}</nav>'
+        f'<div class="route-pairs">{"".join(cells)}</div></section>'
+    )
+
+
+def _point_steps_html(key: str, steps: list[dict[str, Any]], items: list[str], lanes: dict[int, str]) -> str:
+    """Group the existing ledger by scenario, preserving order within each route."""
+    if key not in ("system-zeuth-points", "system-ending-points"):
+        return f'<ol class="secret-steps">{"".join(items)}</ol>'
+
+    def group(label: str, rows: list[str]) -> str:
+        return f'<section><h4>{_esc(label)}</h4><ol class="secret-steps">{"".join(rows)}</ol></section>'
+
+    if key == "system-zeuth-points":
+        labels = [_t("节子"), _t("兰德"), _t("两位主角 · 第16话限太平洋")]
+    else:
+        labels = [_t("共通与主角分支 · 第41–47话"), "ZEUTH", "ZAFT", _t("两条路线共通 · 第55、57–59话")]
+    buckets = [[] for _ in labels]
+    for step, item in zip(steps, items, strict=True):
+        routes = {lanes[n] for n in step.get("ordinals", [])}
+        if key == "system-zeuth-points":
+            lead = {lane[:2] for lane in routes}
+            index = 0 if lead == {"节子"} else 1 if lead == {"兰德"} else 2
+        elif step["stage"] <= 47:
+            index = 0
+        elif routes == {"隐藏路线"}:
+            index = 1
+        elif routes == {"通常路线"}:
+            index = 2
+        else:
+            index = 3
+        buckets[index].append(item)
+    groups = "".join(group(label, rows) for label, rows in zip(labels, buckets))
+    return f'<div class="point-groups">{groups}</div><a class="route-back" href="#route-analysis">{_t("路线分析")} ↑</a>'
+
+
+# Route requirements cannot be inferred from stage locations alone.
+# Some branches only unlock an earlier pickup, or offer a fallback.
+_SECRET_ROUTES = {
+    "character-tekkoki": ("共通",),
+    "character-athena": ("共通",),
+    "character-rubina": ("共通",),
+    "character-yzak": ("ZEUTH／ZAFT", "ZAFT 可补说得"),
+    "character-haman": ("ZEUTH 限定",),
+    "character-tiffa": ("ZEUTH／ZAFT", "节子需 40 SR"),
+    "character-rey-talia": ("ZEUTH 限定",),
+    "character-tsine": ("共通",),
+    "character-stella": ("节子限定", "ZEUTH／ZAFT"),
+    "character-four": ("节子限定",),
+    "character-sarah-reccoa": ("节子限定", "直布罗陀", "ZEUTH／ZAFT"),
+    "character-yassaba": ("兰德限定", "加利亚"),
+    "character-charles-ray": ("兰德限定", "搜寻兰顿"),
+    "character-asakim": ("兰德限定",),
+    "unit-black-mk2": ("节子限定", "太平洋提前"),
+    "unit-tfo": ("共通",),
+    "unit-rush-rod": ("兰德限定", "加利亚"),
+    "unit-dijeh": ("节子限定",),
+    "unit-xabungle-2": ("兰德限定", "留在舰上"),
+    "unit-aquarion-alpha": ("ZEUTH／ZAFT",),
+    "weapon-flying-armour": ("节子提前",),
+    "weapon-mega-bazooka": ("太平洋提前",),
+    "weapon-great-booster": ("节子提前",),
+    "weapon-big-o-early": ("兰德 · 搜寻兰顿提前",),
+    "weapon-baldirosier": ("共通",),
+    "weapon-biosensor": ("ZEUTH／ZAFT",),
+    "weapon-big-o-final": ("ZEUTH／ZAFT",),
+    "weapon-g-bits": ("ZEUTH／ZAFT", "节子需 50 SR"),
+    "weapon-final-dynamic-special": ("ZEUTH／ZAFT",),
+    "item-hero-mark": ("兰德限定",),
+    "item-steel-soul": ("兰德限定", "加利亚", "ZEUTH／ZAFT"),
+    "item-haro": ("兰德限定", "加利亚", "搜寻兰顿", "ZEUTH／ZAFT"),
+    "item-fallen-angel-wing": ("兰德限定",),
+    "system-aki-points": ("节子／兰德",),
+    "system-zeuth-points": ("节子／兰德", "第47话分支"),
+    "system-ending-points": ("ZEUTH／ZAFT",),
+}
+
+
+def _secret_route_tags(entry_id: str) -> str:
+    tags = []
+    for label in _SECRET_ROUTES[entry_id]:
+        tone = "common"
+        if label.endswith("限定"):
+            tone = "only"
+        elif label.endswith("提前"):
+            tone = "early"
+        elif label not in ("共通", "ZEUTH／ZAFT", "节子／兰德"):
+            tone = "branch"
+        tags.append(f'<span class="secret-route" data-tone="{tone}">{_esc(_t(label))}</span>')
+    return "".join(tags)
+
+
+def _hidden_html(entries: list[dict[str, Any]], lanes: dict[int, str]) -> str:
     cards = []
     for entry in entries:
         steps = []
@@ -1241,9 +1369,11 @@ def _hidden_html(entries: list[dict[str, Any]]) -> str:
         cards.append(
             f'<article class="secret-card" id="secret-{_esc(entry["id"])}" '
             f'data-category="{_esc(entry["category"])}">'
-            f'<header class="secret-header">{_art_slots_html(entry)}<div class="secret-kicker">{_esc(_category_label(entry["category"]))}</div>'
+            f'<header class="secret-header">{_art_slots_html(entry)}<div class="secret-meta">'
+            f'<span class="secret-kicker">{_esc(_category_label(entry["category"]))}</span>'
+            f'{_secret_route_tags(entry["id"])}</div>'
             f'<h3>{_esc(entry["title"])}</h3><p class="secret-summary">{_esc(entry.get("summary", ""))}</p></header>'
-            f'<ol class="secret-steps">{"".join(steps)}</ol>'
+            f'{_point_steps_html(entry["id"], entry["steps"], steps, lanes)}'
             f'</article>'
         )
     return "".join(cards)
@@ -1519,7 +1649,7 @@ _GUIDE_CSS = r"""
 --num:"DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow",-apple-system,"Segoe UI",sans-serif;
 --bg:#f5f2ea;--surface:#fffdf8;--surface-2:#efebe1;--ink:#17232b;--ink-2:#3d4b54;--muted:#5f6c75;--line:#dbd5c8;--line-soft:#e8e3d8;
 --band:#10283b;--band-2:#173a54;--band-ink:#fff;--band-muted:rgba(255,255,255,.66);--band-line:rgba(255,255,255,.16);
---art-bg:#10283b;--accent:#e96c2c;--accent-ink:#b03f12;--chip:#10283b;--chip-ink:#fff;--stage:#10283b;--stage-ink:#fff;
+--art-bg:#b8cedc;--accent:#e96c2c;--accent-ink:#b03f12;--chip:#10283b;--chip-ink:#fff;--stage:#10283b;--stage-ink:#fff;
 --join:#1c6a8e;--join-bg:#e3eff4;--temp:#6846a0;--temp-bg:#eee8f6;--leave:#b03f12;--leave-bg:#fae8dc;--up:#1f6b54;--up-bg:#e0efe9;--secret:#7d5a08;--secret-bg:#f6edd3;--secret-line:#e3cf94;--warn:#a8241c;--warn-bg:#fbe8e4;--warn-line:#efc0b9;
 --lane-common:#6b7a84;--lane-setsuko:#2b7fa5;--lane-rand:#e96c2c;--lane-a:#2f8a6c;--lane-b:#8a63c2;
 --tabs-h:48px;--bar-h:46px;--wide:1240px;--shadow:0 1px 2px rgba(16,40,59,.05),0 6px 18px rgba(16,40,59,.05)}
@@ -1529,7 +1659,7 @@ _GUIDE_CSS = r"""
 :lang(ja){--font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo","Noto Sans CJK JP","Noto Sans JP",sans-serif}
 @media screen and (prefers-color-scheme:dark){:root{
 --bg:#0a1620;--surface:#10212e;--surface-2:#172c3b;--ink:#ece7db;--ink-2:#c5cbce;--muted:#94a2ab;--line:#263c4d;--line-soft:#1c3040;
---band:#0d1f2d;--band-2:#14324a;--accent:#f0803f;--accent-ink:#ffa46e;--chip:#ece7db;--chip-ink:#0a1620;--stage:#1f3a4f;--stage-ink:#ece7db;
+--art-bg:#829eb2;--band:#0d1f2d;--band-2:#14324a;--accent:#f0803f;--accent-ink:#ffa46e;--chip:#ece7db;--chip-ink:#0a1620;--stage:#1f3a4f;--stage-ink:#ece7db;
 --join:#74c3e2;--join-bg:rgba(116,195,226,.12);--temp:#b9a0ee;--temp-bg:rgba(185,160,238,.13);--leave:#ffa46e;--leave-bg:rgba(255,164,110,.12);--up:#74d1ac;--up-bg:rgba(116,209,172,.12);--secret:#e6bd5e;--secret-bg:rgba(230,189,94,.11);--secret-line:rgba(230,189,94,.32);--warn:#ff938a;--warn-bg:rgba(255,147,138,.11);--warn-line:rgba(255,147,138,.34);
 --lane-common:#7d8c96;--lane-setsuko:#4fa6cc;--lane-rand:#f0803f;--lane-a:#4fb391;--lane-b:#a384dc;--shadow:none}}
 *{box-sizing:border-box}
@@ -1641,6 +1771,23 @@ main{width:min(var(--wide),100% - 32px);margin:0 auto 72px}
 .category-filters .count{font:600 .76rem/1 var(--num);opacity:.62}
 [data-category=character]{--cat:var(--join)}[data-category=unit]{--cat:var(--leave)}[data-category=weapon]{--cat:var(--temp)}[data-category=item]{--cat:var(--up)}[data-category=system]{--cat:var(--secret)}
 .category-filters button[data-category]:not([data-category=all])::before,.secret-kicker::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--cat)}
+.route-analysis{margin-bottom:18px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--join);border-radius:10px;scroll-margin-top:calc(var(--tabs-h) + var(--bar-h) + 12px)}
+.route-analysis h3{font-size:1.1rem}
+.route-analysis p{font-size:.88rem;color:var(--ink-2)}
+.route-analysis nav{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.route-analysis a,.route-back{color:var(--join);font-weight:650}
+.route-analysis a:hover,.route-back:hover{text-decoration:underline}
+.route-analysis nav a{border-radius:5px;padding:4px 10px;background:var(--join-bg);font-size:.82rem}
+.route-pairs,.point-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.route-pairs>div{border-top:1px solid var(--line);padding:10px 0 8px;break-inside:avoid}
+.route-pairs h4,.point-groups h4{font-size:.9rem;margin:0 0 4px;color:var(--secret)}
+.secret-card:has(.point-groups){grid-column:1/-1;break-inside:auto}
+.point-groups{gap:8px 0}
+.point-groups section:only-child,.point-groups section:last-child,.point-groups section:first-child:nth-last-child(4){grid-column:1/-1}
+.point-groups h4{padding:6px 18px;background:var(--secret-bg)}
+.point-groups li{break-inside:avoid}
+.route-back{display:inline-block;margin:0 18px 12px;font-size:.85rem}
+@media(max-width:760px){.route-pairs,.point-groups{grid-template-columns:1fr}}
 .secret-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .secret-card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);scroll-margin-top:calc(var(--tabs-h) + var(--bar-h) + 12px)}
 .secret-header{display:flow-root;padding:14px 18px 13px}
@@ -1651,6 +1798,11 @@ main{width:min(var(--wide),100% - 32px);margin:0 auto 72px}
 .art-slot:first-child{margin-left:14px}
 .art-slot img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .art-slot[data-art-tone=unit] img{object-fit:contain;object-position:50% 100%}
+.secret-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-bottom:5px}
+.secret-route{font-size:.73rem;font-weight:650;line-height:1.5;padding:1px 7px;border-radius:5px;color:var(--ink-2);background:var(--surface-2)}
+.secret-route[data-tone=only]{color:var(--temp);background:var(--temp-bg)}
+.secret-route[data-tone=branch]{color:var(--join);background:var(--join-bg)}
+.secret-route[data-tone=early]{color:var(--up);background:var(--up-bg)}
 .secret-kicker{display:flex;align-items:center;gap:6px;color:var(--cat);font-size:.72rem;font-weight:750;letter-spacing:.03em}
 .secret-card h3{margin-top:3px;font-size:1.08rem;line-height:1.4;font-weight:750}
 .secret-summary{margin-top:5px;color:var(--ink-2);font-size:.85rem}
@@ -1811,6 +1963,7 @@ const tabBar=document.querySelector('.mode-tabs');
 let shown='flow';
 function center(strip,item){if(strip&&item&&strip.scrollWidth>strip.clientWidth)strip.scrollLeft=item.offsetLeft-(strip.clientWidth-item.offsetWidth)/2;}
 function selectCategory(category){
+  document.getElementById('route-analysis').classList.toggle('is-hidden',category!=='all'&&category!=='system');
   categoryButtons.forEach(button=>button.classList.toggle('active',button.dataset.category===category));
   document.querySelectorAll('.secret-card').forEach(card=>card.classList.toggle('is-hidden',category!=='all'&&card.dataset.category!==category));
 }
@@ -1897,7 +2050,8 @@ def _render_html(
         "</", "<\\/"
     )
     flow = _flow_html(sections, catalog, hidden_by_stage, progression_by_stage)
-    secrets = _hidden_html(hidden_entries)
+    lanes = {c["ordinal"]: c["lane"] for section in sections for row in section["rows"] for c in row["cells"]}
+    secrets = _hidden_html(hidden_entries, lanes)
     carryover = _carryover_html(reference)
     upgrade_carryover = _upgrade_carryover_html(reference)
     full_upgrade_bonus = _full_upgrade_bonus_html(reference)
@@ -1944,6 +2098,7 @@ def _render_html(
         "flow": flow,
         "hidden-elements": (
             f'<div class="category-filters">{filters}</div>'
+            f'{_route_analysis_html(hidden_entries)}'
             f'<div class="secret-grid">{secrets}</div>'
         ),
         "carryover": carryover,
