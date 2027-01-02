@@ -36,23 +36,24 @@
     "reference_rare_pilot_skill_count": 12,
     "reference_team_attack_count": 12,
     "reference_upgrade_carryover_count": 20,
+    "sr_transition_count": 59,
     "used_global_term_count": 386
   },
   "edition": "zh",
   "editions": {
     "zh": {
       "html": "srwz-z-flow-guide.html",
-      "sha256": "880a8df5d6b0a39741c1a62f0faaf11457daee4726c318af82f04113e43b02e1",
+      "sha256": "d9f5f26e7537ae2169db2977f59444a72982e4f9bd0e381916fc01ab9a27e50b",
       "used_global_term_count": 386
     },
     "zh-hant": {
       "html": "srwz-z-flow-guide-tw.html",
-      "sha256": "e312fd35784695b3780f82f695f356c7229662f3040d1350a75084450ab99f05",
+      "sha256": "4a52e63a56b03aea8631096c4ae23c73265849a3562f937f7bc3810bd0bf948a",
       "used_global_term_count": 386
     },
     "zh-hant-hk": {
       "html": "srwz-z-flow-guide-hk.html",
-      "sha256": "e590b57873ccb71c7a1a7020d4060402a5b0752142a77ed6403a40f87066bb8a",
+      "sha256": "6ab0b9c9e74e8162dd39d7bbac422c4510708f525b2462d2544a5724c73e03d4",
       "used_global_term_count": 386
     }
   },
@@ -163,8 +164,8 @@
       "size": 15991
     },
     "corpus/zh/menu/remaining-ui.json": {
-      "sha256": "67436da5a1603e3555a84dd5b879991154696edfadd9e04a0af8c2202555d9f5",
-      "size": 115665
+      "sha256": "49614cc73bbd31f772cf3ec0e3cfe32b8e2b04f1694dc8a66d43780ec988a166",
+      "size": 115734
     },
     "corpus/zh/menu/stage-names.json": {
       "sha256": "6cbfe2b298bf2dd5a7462c638fa663479779e48f2530fd9adb8ad8c1d11c36f3",
@@ -203,8 +204,8 @@
       "size": 13086
     },
     "guide/build.py": {
-      "sha256": "ccdfd3aacf8af181d12d514db611e4224d210a91846456b1b7324cdf5311e6c7",
-      "size": 103278
+      "sha256": "acdc30010c12328222dd3ac3ffa86eda5084f21295090f56d477c6d7217502fa",
+      "size": 109470
     },
     "guide/data/hidden-elements.json": {
       "sha256": "3cabb23649c48b7f7b66e4726d05c7ed6730fcc10c063edaf168c9187ab316c8",
@@ -217,6 +218,14 @@
     "guide/data/reference.json": {
       "sha256": "2a27b35f711bdb31527a1fdf921ab0a68b3990ddbbb4a5efc116c620cf90bf08",
       "size": 23785
+    },
+    "guide/data/sr-triggers.json": {
+      "sha256": "ea7594d8289c60d92e1b845bd762810e5cf10fdaa81750ece4765772ec332ba9",
+      "size": 14778
+    },
+    "tools/srwz/stage_events.py": {
+      "sha256": "a85dd912970f89364e5d4b1372c0ca71fc72c62c73d07370fc7e95b5d67148c7",
+      "size": 78034
     },
     "vendor/upstream-python/project/tbl_all.json": {
       "sha256": "843b43293d65543c065e2847dfa1d2a39aa6ea563f1461729b3ff2c5f6d3d69c",
@@ -245,6 +254,28 @@
         "function_address": "0x00756DD0",
         "resource_name": "stg_001.bin",
         "speaker_count": 13,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x55a0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x5480"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "7871a3f384612b8a33465de17f35a8036e12b95796bfd98b3dd7981dd298a803",
         "stored_size": 17024
       }
@@ -258,6 +289,39 @@
         "function_address": "0x00757020",
         "resource_name": "stg_002.bin",
         "speaker_count": 20,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xb100"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x8510"
+            ],
+            "sr": 1,
+            "victory": [
+              1,
+              2
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x9b60"
+            ],
+            "sr": 1,
+            "victory": [
+              3
+            ]
+          }
+        ],
         "stored_sha256": "84aaa58595918e20538d65d34844ca664663bd74d868f9c12a3d8992232ac19b",
         "stored_size": 22608
       }
@@ -282,6 +346,38 @@
         "function_address": "0x00757410",
         "resource_name": "stg_003b.bin",
         "speaker_count": 35,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9910"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x96b0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x8ae0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "acf67b31977443c9d046e4172b4d5d71052a146b0f3edea4019eb0ce468b16c5",
         "stored_size": 26752
       }
@@ -295,6 +391,28 @@
         "function_address": "0x00756D00",
         "resource_name": "stg_004.bin",
         "speaker_count": 23,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x5330"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x5180"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "ce6d36321a18a2ea3b7558af9202b405325d46754151212c015844577c3b525e",
         "stored_size": 17216
       }
@@ -308,6 +426,28 @@
         "function_address": "0x00756EB0",
         "resource_name": "stg_005.bin",
         "speaker_count": 34,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x76d0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x6d90"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "b2a756a5ed34015b8f3b842f52f82ea95d296b9a54aa4fdcb6ec67cb13bb4793",
         "stored_size": 21584
       }
@@ -321,6 +461,28 @@
         "function_address": "0x00756F00",
         "resource_name": "stg_006.bin",
         "speaker_count": 39,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9920"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x9550"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "a7861da234d43636c83652a90939c2b4afe20629e8f24973887f33063fef13c4",
         "stored_size": 27648
       }
@@ -345,6 +507,28 @@
         "function_address": "0x00757070",
         "resource_name": "stg_007b.bin",
         "speaker_count": 39,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7770"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x70a0"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "e2057f65ae5c04362e4f354d3f6ff5ddc5480465e021e989bd4c4694250303cc",
         "stored_size": 18624
       }
@@ -358,6 +542,29 @@
         "function_address": "0x007573A0",
         "resource_name": "stg_008.bin",
         "speaker_count": 57,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xaa80"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xb200"
+            ],
+            "sr": 0,
+            "victory": [
+              1,
+              2
+            ]
+          }
+        ],
         "stored_sha256": "3c01b83bfa1a776442d0b5600bba68f92c293ea89c4cf92d1aa6c8a2923fe2fa",
         "stored_size": 30752
       }
@@ -382,6 +589,18 @@
         "function_address": "0x00756E50",
         "resource_name": "stg_009b.bin",
         "speaker_count": 8,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x4b40"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "259e201c86638edd8d8cebb2b254cd9e3e92c787c99b42f5ffeccfa555b2a224",
         "stored_size": 12928
       }
@@ -395,6 +614,18 @@
         "function_address": "0x00756F40",
         "resource_name": "stg_010.bin",
         "speaker_count": 9,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x4390"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "85920c92bc4d1092fb79eb1a21f82da17e1ea024c739e3c53572485d774b8559",
         "stored_size": 14560
       }
@@ -408,6 +639,28 @@
         "function_address": "0x00756D90",
         "resource_name": "stg_011.bin",
         "speaker_count": 25,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x5f00"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x6060"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "1eeb668142a27eb2ae77e970958823f362a017d84a5f74621b2f666a1300b676",
         "stored_size": 19232
       }
@@ -421,6 +674,38 @@
         "function_address": "0x00756F30",
         "resource_name": "stg_012.bin",
         "speaker_count": 30,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x80c0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x8000"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x7a60"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "8b535cbc21d2ca945708d00a8ca47b208afbf77b9c0ca6911acf849aa9431328",
         "stored_size": 22320
       }
@@ -434,6 +719,28 @@
         "function_address": "0x00756EC0",
         "resource_name": "stg_013.bin",
         "speaker_count": 33,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x88c0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x87b0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "caaa16ab0198835525e9557fc268eccb70f48b6aa61a49143c9d663e29ef1e25",
         "stored_size": 26448
       }
@@ -447,6 +754,28 @@
         "function_address": "0x00756DE0",
         "resource_name": "stg_014a.bin",
         "speaker_count": 28,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x4c40"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x4930"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "1df31298f37b51dde6961843f5f0021d00f9f4a504586fa8d43a36bbdd198d6f",
         "stored_size": 13392
       },
@@ -471,6 +800,18 @@
         "function_address": "0x00756BE0",
         "resource_name": "stg_015.bin",
         "speaker_count": 30,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x5c80"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "e7c80ab271905e1cf32e15d4c471d3f9bcb68586e1866a9a4dffe83f37a347ce",
         "stored_size": 16368
       }
@@ -484,6 +825,38 @@
         "function_address": "0x00757190",
         "resource_name": "stg_016.bin",
         "speaker_count": 39,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9bc0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x96f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x9870"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "8f53be608536e13017c7a6b0136487fb4b2058c4d16092e939d484c6208328f3",
         "stored_size": 28080
       }
@@ -497,6 +870,28 @@
         "function_address": "0x00756EA0",
         "resource_name": "stg_017.bin",
         "speaker_count": 45,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9410"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x89f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "5b9cb858720710253261be8f97f6e4976df83fa4a0148c8cf3d04e029fe7395c",
         "stored_size": 23872
       }
@@ -510,6 +905,18 @@
         "function_address": "0x00756EC0",
         "resource_name": "stg_018.bin",
         "speaker_count": 36,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7fa0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "41a03a8dc5f307636e75b861ffe174904583c3a62dea94def4789c4963529c31",
         "stored_size": 19968
       }
@@ -523,6 +930,28 @@
         "function_address": "0x00756D00",
         "resource_name": "stg_019.bin",
         "speaker_count": 20,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x4660"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x42a0"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "e38d0dd359afe7bdd186d3aa656d018cf8498d5f2ec61417828a1e7a29f9abba",
         "stored_size": 11776
       }
@@ -536,6 +965,28 @@
         "function_address": "0x00756DB0",
         "resource_name": "stg_020.bin",
         "speaker_count": 21,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xbcb0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xb280"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "65ba9282d207664c4d7b7a13c5c1dd1754f04cfeb016687b6d5b8ffb7f1b8849",
         "stored_size": 26528
       }
@@ -549,6 +1000,38 @@
         "function_address": "0x00757320",
         "resource_name": "stg_021.bin",
         "speaker_count": 43,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xec90"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xe3f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xe240"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "030e4f2e2c3cb48475dc3542e088928d884f7be0993b992918ee1c89c933743e",
         "stored_size": 39856
       }
@@ -562,6 +1045,18 @@
         "function_address": "0x007570A0",
         "resource_name": "stg_022.bin",
         "speaker_count": 43,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xad80"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "83f1a5379df168dc8e528ada4b77d155bc028f583a4a52e97b532872af31be0d",
         "stored_size": 30768
       }
@@ -575,6 +1070,38 @@
         "function_address": "0x007572E0",
         "resource_name": "stg_023.bin",
         "speaker_count": 41,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xb750"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xb4f0"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xac60"
+            ],
+            "sr": 0,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "b1141a4deb510a45eba35dffa05568b9cf255182021f4d8f3b918ef3539bb584",
         "stored_size": 31856
       }
@@ -588,6 +1115,68 @@
         "function_address": "0x007574B0",
         "resource_name": "stg_024.bin",
         "speaker_count": 94,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xf270"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xf000"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xee70"
+            ],
+            "sr": 0,
+            "victory": [
+              2
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0xecb0"
+            ],
+            "sr": 0,
+            "victory": [
+              3
+            ]
+          },
+          {
+            "part": 4,
+            "set_part_offsets": [
+              "0xe9b0"
+            ],
+            "sr": 0,
+            "victory": [
+              4
+            ]
+          },
+          {
+            "part": 5,
+            "set_part_offsets": [
+              "0xe9d0"
+            ],
+            "sr": 0,
+            "victory": [
+              3
+            ]
+          }
+        ],
         "stored_sha256": "6067cde452320fcb847462bbabe273e498d501754c8e0228f7ac95a67fd58659",
         "stored_size": 40608
       }
@@ -601,6 +1190,38 @@
         "function_address": "0x00756F00",
         "resource_name": "stg_025.bin",
         "speaker_count": 54,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa0d0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x9de0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x9970"
+            ],
+            "sr": 2,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "e8dc233a948a4e11dae328a285e5a53bfabfa72928afcefa90294ffdd07b3951",
         "stored_size": 28288
       }
@@ -614,6 +1235,28 @@
         "function_address": "0x00756FD0",
         "resource_name": "stg_026.bin",
         "speaker_count": 50,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xbd30"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xb260"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "13479f50907e0ba0d35baefd1a2d4310b3e77368f5347b8232f2447a64c02ee6",
         "stored_size": 31456
       }
@@ -627,6 +1270,38 @@
         "function_address": "0x007570F0",
         "resource_name": "stg_027.bin",
         "speaker_count": 56,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xc4a0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xbf90"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0xb4d0"
+            ],
+            "sr": 0,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "23dc4f35784bd51c43f26f27a2d6f5168a4d3db1c47550f5288e1f5675c2cbf0",
         "stored_size": 32336
       }
@@ -640,6 +1315,40 @@
         "function_address": "0x00756EE0",
         "resource_name": "stg_028a.bin",
         "speaker_count": 47,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x8540"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x81e0"
+            ],
+            "sr": 1,
+            "victory": [
+              0,
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x7f30"
+            ],
+            "sr": 1,
+            "victory": [
+              0,
+              1
+            ]
+          }
+        ],
         "stored_sha256": "ac9123b77d619faa360ff4f68e3b76da033678560a8559d2c81eff534343e344",
         "stored_size": 22944
       },
@@ -664,6 +1373,28 @@
         "function_address": "0x00756E90",
         "resource_name": "stg_029.bin",
         "speaker_count": 54,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9370"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x92b0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "f6e200cba11b11781b46fc8545b96aa9f0d5b499509df558f97fa657fae6c4b9",
         "stored_size": 25472
       }
@@ -688,6 +1419,28 @@
         "function_address": "0x00756FF0",
         "resource_name": "stg_030b.bin",
         "speaker_count": 61,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x85f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x80f0"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "41d8af28fc6cd766ddfbe72197cc955e3f4457576e93016bb4cbd73f14b306bc",
         "stored_size": 19824
       }
@@ -701,6 +1454,48 @@
         "function_address": "0x00757210",
         "resource_name": "stg_031.bin",
         "speaker_count": 54,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa620"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa590"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xa4a0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0xa300"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "764ab85d1045fc7924e07f2ea194fd37477cc2a11fcee73779051f066903acf6",
         "stored_size": 25664
       }
@@ -714,6 +1509,38 @@
         "function_address": "0x007574F0",
         "resource_name": "stg_032a.bin",
         "speaker_count": 69,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xcf60"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xce10"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xc5a0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "8a9a5a637b1d9e921cf62e9c36d4e046bd46d32722aa469112e82054c1ca248a",
         "stored_size": 35520
       },
@@ -738,6 +1565,29 @@
         "function_address": "0x007571A0",
         "resource_name": "stg_033.bin",
         "speaker_count": 93,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xd3b0"
+            ],
+            "sr": 0,
+            "victory": [
+              0,
+              1
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xca80"
+            ],
+            "sr": 1,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "9016de62b572032757ee5da3387d5aed44b9aa2231a7a6645e0fc996ef846384",
         "stored_size": 33648
       }
@@ -751,6 +1601,38 @@
         "function_address": "0x00757090",
         "resource_name": "stg_034.bin",
         "speaker_count": 45,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x90a0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x9010"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x8770"
+            ],
+            "sr": 2,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "2c6c1d42f7c197ebbed2b4376b1628123afa23fc98a5bf3aecbf37da95c83c0e",
         "stored_size": 22848
       }
@@ -764,6 +1646,28 @@
         "function_address": "0x00756DC0",
         "resource_name": "stg_035.bin",
         "speaker_count": 41,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7910"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x7860"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "09c050f7a223d3a836fa317a54b8521794ab6f8f2f5a344ac3e4259263599921",
         "stored_size": 22496
       }
@@ -777,6 +1681,38 @@
         "function_address": "0x007571F0",
         "resource_name": "stg_036.bin",
         "speaker_count": 73,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xc3e0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xc340"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xbe30"
+            ],
+            "sr": 2,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "c9c1a5dbb91c14aa54a0775dec2399d7994744587fb52f85a40cd45213200a0e",
         "stored_size": 28128
       }
@@ -801,6 +1737,38 @@
         "function_address": "0x007577A0",
         "resource_name": "stg_037b.bin",
         "speaker_count": 75,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xd1e0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xccb0"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xc740"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "2505b50e5fdc0b19aeda7e20a382e47e7f87824401e23b9a589205f2bd763efc",
         "stored_size": 34800
       }
@@ -825,6 +1793,28 @@
         "function_address": "0x00756FC0",
         "resource_name": "stg_038b.bin",
         "speaker_count": 60,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xb180"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa810"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "e4c15c859aa37d68e9eaf4eb61b8db1917f5ce23e508fd3944ef9e9b9be0d6c5",
         "stored_size": 25200
       }
@@ -838,6 +1828,48 @@
         "function_address": "0x00757240",
         "resource_name": "stg_039a.bin",
         "speaker_count": 116,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xd820"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xd6e0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xd200"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0xcc60"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "ba74e2e61163e5e942aeb9c505f440d6092af5a12e08d0ae2bcb7558bc83d225",
         "stored_size": 38576
       },
@@ -862,6 +1894,28 @@
         "function_address": "0x00756F80",
         "resource_name": "stg_040.bin",
         "speaker_count": 61,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xbb10"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xb640"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "9b1b172800cbf145730c7dafbe9ac267bc94e333fc1faf6079b57ca0d39443b4",
         "stored_size": 32048
       }
@@ -886,6 +1940,38 @@
         "function_address": "0x00757030",
         "resource_name": "stg_041b.bin",
         "speaker_count": 76,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xaa60"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa700"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x9d30"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "a4e15ddf3fcc78021db1cf36150c935dc66f2c2433e375626640d5c6de8d617e",
         "stored_size": 27264
       }
@@ -899,6 +1985,39 @@
         "function_address": "0x00757530",
         "resource_name": "stg_042.bin",
         "speaker_count": 66,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xbc20"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xba20"
+            ],
+            "sr": 1,
+            "victory": [
+              1,
+              2
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xb720"
+            ],
+            "sr": 2,
+            "victory": [
+              3
+            ]
+          }
+        ],
         "stored_sha256": "c0048f5856fbca18daf6976263c5219783042685e8697b9cd463ab56f84e1b92",
         "stored_size": 28448
       }
@@ -912,6 +2031,28 @@
         "function_address": "0x00757780",
         "resource_name": "stg_043.bin",
         "speaker_count": 65,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xe540"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xdf00"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "a8f83b892860112547d9c77780f6a2a3c2ac0527c9282576772c0ede70a6d428",
         "stored_size": 26976
       }
@@ -925,6 +2066,38 @@
         "function_address": "0x007575A0",
         "resource_name": "stg_044.bin",
         "speaker_count": 63,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xe500"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xe320"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xdf00"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "6c35d09e232fde36b91e6539cfac48f21ea70e6095018fb097a15746a2f3ffa2",
         "stored_size": 34304
       }
@@ -938,6 +2111,38 @@
         "function_address": "0x00756F10",
         "resource_name": "stg_045.bin",
         "speaker_count": 46,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x8830"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x8730"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x8410"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "939a3424c1cc3c2080a2c602d976d3899a45b32d114346e319d69af846bbfaf6",
         "stored_size": 24288
       }
@@ -951,6 +2156,38 @@
         "function_address": "0x00756DF0",
         "resource_name": "stg_046.bin",
         "speaker_count": 33,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7f30"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x7de0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x7250"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "51760b2697337dae3b188d22be87932e5bc1a1209231e68dd0f558f4dac298b2",
         "stored_size": 19232
       }
@@ -964,6 +2201,38 @@
         "function_address": "0x00757230",
         "resource_name": "stg_047.bin",
         "speaker_count": 40,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9e40"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x9010"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x8ec0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "e554a289945cf641892f1b9a8d0c70711fe02d7eed5cf558bfd53a73df545562",
         "stored_size": 22400
       }
@@ -988,6 +2257,28 @@
         "function_address": "0x007573D0",
         "resource_name": "stg_048b.bin",
         "speaker_count": 54,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xb920"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xb480"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "0372234d6fe1f3dee8480cb2c2b9c3516495c218e4af757eb2b7737ae23a39bd",
         "stored_size": 30960
       }
@@ -1001,6 +2292,18 @@
         "function_address": "0x007572A0",
         "resource_name": "stg_049.bin",
         "speaker_count": 46,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9460"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "06be92b80cce84e77867497e683122e427023925f177eb07fd0d39f2fd5f0279",
         "stored_size": 25344
       }
@@ -1014,6 +2317,28 @@
         "function_address": "0x00756E30",
         "resource_name": "stg_050.bin",
         "speaker_count": 45,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7200"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x70b0"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "dfe669d2cd11c10331b75649d5920ff43606e6540f7ec95a154835dc648fac8d",
         "stored_size": 20480
       }
@@ -1027,6 +2352,38 @@
         "function_address": "0x00756D60",
         "resource_name": "stg_051.bin",
         "speaker_count": 43,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x8060"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x7e00"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x7950"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "1b7e7c79096050cced2ecf3fa3a4df65cc6e69f17c3ef9ba254fc30df5660bf0",
         "stored_size": 22896
       }
@@ -1051,6 +2408,28 @@
         "function_address": "0x00757190",
         "resource_name": "stg_052b.bin",
         "speaker_count": 40,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7e10"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x7b90"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "e5f3d38478d06e1186c2e0889e8fb7e2e0db1d2f9506a0bcafb41fdb9b022a7f",
         "stored_size": 18480
       }
@@ -1064,6 +2443,28 @@
         "function_address": "0x007579D0",
         "resource_name": "stg_053.bin",
         "speaker_count": 72,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xf780"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xf360"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "7b1b982ff1e84220831f1d871a646ced633ad181d938a172d610b0c16c6ddd33",
         "stored_size": 36848
       }
@@ -1088,6 +2489,18 @@
         "function_address": "0x00756DD0",
         "resource_name": "stg_054b.bin",
         "speaker_count": 62,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7040"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "abb32db061ba8a4fa76933cc0ef442483de45995550c231ac999318fdd45b697",
         "stored_size": 20016
       }
@@ -1101,6 +2514,29 @@
         "function_address": "0x00756E20",
         "resource_name": "stg_055.bin",
         "speaker_count": 72,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x13400"
+            ],
+            "sr": 0,
+            "victory": [
+              0,
+              1
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x12fa0"
+            ],
+            "sr": 1,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "3c8f9bd953381f9dd22859a1ca0ff938c910a06fac3931803fdbd17b3b8ec91f",
         "stored_size": 53072
       }
@@ -1125,6 +2561,18 @@
         "function_address": "0x00756FE0",
         "resource_name": "stg_056b.bin",
         "speaker_count": 51,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x6cf0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "13a2ac7d38c24eafc02a80edab1b670b41ffe69e4040200011926704df560f2a",
         "stored_size": 14752
       }
@@ -1138,6 +2586,18 @@
         "function_address": "0x00757830",
         "resource_name": "stg_057.bin",
         "speaker_count": 64,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa420"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "3386ca9534cf0f56ad476a828599e83760865c342cbea5903c2c11b894cd5ac4",
         "stored_size": 25600
       }
@@ -1151,6 +2611,29 @@
         "function_address": "0x00756E30",
         "resource_name": "stg_058a.bin",
         "speaker_count": 77,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9330"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x9190"
+            ],
+            "sr": 1,
+            "victory": [
+              0,
+              1
+            ]
+          }
+        ],
         "stored_sha256": "0e56979d60123ce2b81b3298b0e2d75bd776a7928e8ab7e97151605d98e71f01",
         "stored_size": 25216
       },
@@ -1175,6 +2658,18 @@
         "function_address": "0x00756C30",
         "resource_name": "stg_059a.bin",
         "speaker_count": 32,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x66c0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "ef74b6831f8dd97465e5bdea82ec4c6615d3dd74703531a0104da9f199755b2b",
         "stored_size": 21328
       },
@@ -1186,6 +2681,38 @@
         "function_address": "0x00757480",
         "resource_name": "stg_059b.bin",
         "speaker_count": 51,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa9f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa460"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xa1c0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "e2692c61978ec6c587d2ce54a0174ca29abbb11a1c8016140b70a9b16d432400",
         "stored_size": 23856
       }
@@ -1199,6 +2726,18 @@
         "function_address": "0x00756B30",
         "resource_name": "stg_060a.bin",
         "speaker_count": 49,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x45b0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "ffb5dca2196c78d25ef1fe54636347fd35f3b7e1d82f1b8589ca50804746ebf6",
         "stored_size": 13984
       },
@@ -1210,6 +2749,38 @@
         "function_address": "0x007571C0",
         "resource_name": "stg_060b.bin",
         "speaker_count": 49,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x89a0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x8780"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x82e0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "944edcfe622f377a43542c916002f3dc566be21ad0ebee26347228ced81f5cd5",
         "stored_size": 21168
       }
@@ -1234,6 +2805,38 @@
         "function_address": "0x00756FC0",
         "resource_name": "stg_061b.bin",
         "speaker_count": 66,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa3d0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa2b0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xa170"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "18292e0a09f44abcde799f0385d55b33c7ebc8735f04ec9b73d398ee6ab5f402",
         "stored_size": 24624
       }
@@ -1258,6 +2861,28 @@
         "function_address": "0x00757370",
         "resource_name": "stg_062b.bin",
         "speaker_count": 64,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa100"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x9ec0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "980918d7053fd77606a4db3d785ed0b55579141ff56eafac5d71c2bfc9d416a8",
         "stored_size": 23648
       }
@@ -1271,6 +2896,38 @@
         "function_address": "0x00757260",
         "resource_name": "stg_063.bin",
         "speaker_count": 73,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xc590"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xc4f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xbcc0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "7baf4ae992a2199c24f8d0cbd0333019b38ed2fbfa684b59de8fa958d61dc32a",
         "stored_size": 32400
       }
@@ -1284,6 +2941,18 @@
         "function_address": "0x00756D60",
         "resource_name": "stg_064.bin",
         "speaker_count": 54,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa850"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "44f8f8d9d17449d505ce087f2300d1a91dcf314f9c9bb4561da2d8536118e6a8",
         "stored_size": 29536
       }
@@ -1297,6 +2966,38 @@
         "function_address": "0x00756F00",
         "resource_name": "stg_065.bin",
         "speaker_count": 23,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7e60"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x7cc0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x7b10"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "bc55df30ab975c3d093fe54f59ec3e522425acf340360d49f8dfe92d61708cc8",
         "stored_size": 22864
       }
@@ -1321,6 +3022,38 @@
         "function_address": "0x00757600",
         "resource_name": "stg_066b.bin",
         "speaker_count": 32,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7c20"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x79e0"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x78a0"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "3f117366411ebc726f33ea2d153ea144b1fae4878d605ec5cbccb51bcbcaad4e",
         "stored_size": 19264
       }
@@ -1334,6 +3067,28 @@
         "function_address": "0x00757130",
         "resource_name": "stg_067a.bin",
         "speaker_count": 34,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa100"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa010"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "e6e413ae985aed817f9fce1134a5f5d94755d9485712abcd999e55de6d521b24",
         "stored_size": 26352
       },
@@ -1358,6 +3113,38 @@
         "function_address": "0x00756EA0",
         "resource_name": "stg_068.bin",
         "speaker_count": 60,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa7f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa710"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xa4b0"
+            ],
+            "sr": 1,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "e1a5d09807f60bd0a74fd1484977990d4a964e5837f26b4cb2775ccc992008f5",
         "stored_size": 28160
       }
@@ -1371,6 +3158,18 @@
         "function_address": "0x00757160",
         "resource_name": "stg_069.bin",
         "speaker_count": 61,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x9e30"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "6fcc2ce8f55e584c8b20680eadb06d9fa7a3f94cdf2b9d4211a6b7f89fd13605",
         "stored_size": 25504
       }
@@ -1384,6 +3183,18 @@
         "function_address": "0x00756FC0",
         "resource_name": "stg_070a.bin",
         "speaker_count": 56,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7530"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "4d34dca8bff419b33119e383a4e626a784340bcac7cfc62fc723c8a661933763",
         "stored_size": 18160
       },
@@ -1419,6 +3230,18 @@
         "function_address": "0x00757170",
         "resource_name": "stg_071.bin",
         "speaker_count": 90,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xbbd0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "e72a2377272ea039d5a4d58b9e308120ea0952229001276f5f1c355c7a4e0763",
         "stored_size": 31296
       }
@@ -1443,6 +3266,18 @@
         "function_address": "0x00756E10",
         "resource_name": "stg_072b.bin",
         "speaker_count": 75,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x7290"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "c77341ef0366535219d9817410c99682e40e0ec12cd945c59e120b1048e24bb7",
         "stored_size": 20720
       }
@@ -1456,6 +3291,19 @@
         "function_address": "0x00756C60",
         "resource_name": "stg_073.bin",
         "speaker_count": 66,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x11a60"
+            ],
+            "sr": 0,
+            "victory": [
+              0,
+              1
+            ]
+          }
+        ],
         "stored_sha256": "0d5dcbd0e8f1af159331bbf056dbc0d0543ae6690c21a85ee839672c762f0b89",
         "stored_size": 47808
       }
@@ -1480,6 +3328,28 @@
         "function_address": "0x00756C50",
         "resource_name": "stg_074b.bin",
         "speaker_count": 71,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xa300"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xa150"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "d1f0b4aecca0c6ba577c2e586e66d69593ac73e7a091de08919ab7cf3c92e5bf",
         "stored_size": 24816
       }
@@ -1493,6 +3363,29 @@
         "function_address": "0x00757590",
         "resource_name": "stg_075.bin",
         "speaker_count": 88,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xc220"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xc140"
+            ],
+            "sr": 1,
+            "victory": [
+              0,
+              1
+            ]
+          }
+        ],
         "stored_sha256": "bca1efd75b6d5d1a265fe045eb1d574c227ecd177fbb904179f722bfc4df7019",
         "stored_size": 31808
       }
@@ -1517,6 +3410,28 @@
         "function_address": "0x00757080",
         "resource_name": "stg_076b.bin",
         "speaker_count": 73,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xad00"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xac30"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "4e532cbdeb3786a079e4debda062b464ff095a97b13d2da18df1be910141c654",
         "stored_size": 25504
       }
@@ -1530,6 +3445,28 @@
         "function_address": "0x00757100",
         "resource_name": "stg_077.bin",
         "speaker_count": 98,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xef60"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xea50"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "6260c6593baa1a43015ec1b6dc4fb574728406fc736a86677789d8e8578d2984",
         "stored_size": 38880
       }
@@ -1543,6 +3480,18 @@
         "function_address": "0x00756E90",
         "resource_name": "stg_078a.bin",
         "speaker_count": 46,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x5630"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "8c0937c4d3792b809281e296e3e33519027e127ed3e91d140d6a842a76efef23",
         "stored_size": 16864
       },
@@ -1554,6 +3503,28 @@
         "function_address": "0x007570C0",
         "resource_name": "stg_078b.bin",
         "speaker_count": 29,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x73b0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x7310"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "bde22ad75bfbd52e3c27d764713b18c56e03555dfba3da5eaac8898e5f9862a5",
         "stored_size": 19232
       }
@@ -1567,6 +3538,38 @@
         "function_address": "0x007576B0",
         "resource_name": "stg_079.bin",
         "speaker_count": 104,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x16890"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x165d0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x15ff0"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "3bad37f496bdd6106002d3bbc6b66a29990562986f94322a12cc4db5c65bb2e6",
         "stored_size": 47280
       }
@@ -1580,6 +3583,38 @@
         "function_address": "0x007573B0",
         "resource_name": "stg_080.bin",
         "speaker_count": 102,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xe280"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xe140"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xdcd0"
+            ],
+            "sr": 1,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "5c15e2e72751950d352fe71b283b40865db3729dfa147ca9b79bc6720b4f47c6",
         "stored_size": 39712
       }
@@ -1593,6 +3628,28 @@
         "function_address": "0x00757440",
         "resource_name": "stg_081.bin",
         "speaker_count": 111,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x133c0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x13170"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "76727c588f5920e30460c637c57949ab5df0c5bc9cbfbda34330a003910b3262",
         "stored_size": 44144
       }
@@ -1606,6 +3663,28 @@
         "function_address": "0x00756F30",
         "resource_name": "stg_082.bin",
         "speaker_count": 96,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xfe20"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xfbc0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "3773b75fa279610b2fdc899dc7999349e767aa11fba81cc84384effddf3f29f7",
         "stored_size": 41888
       }
@@ -1619,6 +3698,38 @@
         "function_address": "0x00757080",
         "resource_name": "stg_083.bin",
         "speaker_count": 97,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x108d0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x10490"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xffa0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "b431a285908edef72bdfbc3a769f96d2ac98277a6b8113ba63f42827254dca43",
         "stored_size": 45424
       }
@@ -1632,6 +3743,28 @@
         "function_address": "0x007572F0",
         "resource_name": "stg_084.bin",
         "speaker_count": 99,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x10d60"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x107c0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "8081854379000493ac98edfae79b11c3545cb13f3e941d9603e13634257e781c",
         "stored_size": 37136
       }
@@ -1645,6 +3778,38 @@
         "function_address": "0x00756DC0",
         "resource_name": "stg_085.bin",
         "speaker_count": 85,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xfd60"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xfbc0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xf580"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "6345db1730ca6fa3f6c65a2d2470d27e7c800da5faffd573e7d931bcea140117",
         "stored_size": 35360
       }
@@ -1691,6 +3856,69 @@
         "function_address": "0x00757920",
         "resource_name": "stg_086d.bin",
         "speaker_count": 90,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x13920"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x13810"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x13520"
+            ],
+            "sr": 0,
+            "victory": [
+              2
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0x11ca0",
+              "0x12400"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 4,
+            "set_part_offsets": [
+              "0x123e0"
+            ],
+            "sr": 1,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 5,
+            "set_part_offsets": [
+              "0x11c80"
+            ],
+            "sr": 0,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "d693a7ebe8204d203cbf8c888e9b8768447d2d31c0f10e186b374c80c92d7b5d",
         "stored_size": 39920
       }
@@ -1704,6 +3932,18 @@
         "function_address": "0x00757870",
         "resource_name": "stg_087.bin",
         "speaker_count": 106,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x117a0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "37bd0cf56302ccaed52da99459bcdc6e4cfcc509c1b00c16496758141ac224f9",
         "stored_size": 43328
       }
@@ -1717,6 +3957,28 @@
         "function_address": "0x00757070",
         "resource_name": "stg_088.bin",
         "speaker_count": 102,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x135c0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x12c00"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "3eb6b28d5eaeddec489c240a161a89cc5aacc583f30e78208d43e442c079b73e",
         "stored_size": 49408
       }
@@ -1730,6 +3992,18 @@
         "function_address": "0x00757110",
         "resource_name": "stg_089.bin",
         "speaker_count": 89,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xe1f0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "f8887e19f1b883ae8c76e206df7e2b56c568ce222d98e6ecd7d0a85402dc3897",
         "stored_size": 34992
       }
@@ -1754,6 +4028,28 @@
         "function_address": "0x00756D50",
         "resource_name": "stg_090b.bin",
         "speaker_count": 82,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xc590"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xc460"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "0a9aa9f1b117cc7282826b37eee3620c4748557fdbc64b8a941835eca37335c3",
         "stored_size": 30688
       },
@@ -1789,6 +4085,18 @@
         "function_address": "0x00756D50",
         "resource_name": "stg_091a.bin",
         "speaker_count": 57,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x4ff0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "7cb4f40e393512c8b2605ede8ba547e2753a253d520afec4c95fdec6472fe7cf",
         "stored_size": 16320
       },
@@ -1800,6 +4108,28 @@
         "function_address": "0x00757580",
         "resource_name": "stg_091b.bin",
         "speaker_count": 62,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xca50"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xc6b0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "a7920471f6d135ade2c6f84454db076a64150f6b1a7611708e6304ad3d1d5a19",
         "stored_size": 27456
       }
@@ -1813,6 +4143,58 @@
         "function_address": "0x007576A0",
         "resource_name": "stg_092.bin",
         "speaker_count": 100,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x16630"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x15b60"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x14e90"
+            ],
+            "sr": 1,
+            "victory": [
+              2
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0x13f60"
+            ],
+            "sr": 1,
+            "victory": [
+              3
+            ]
+          },
+          {
+            "part": 4,
+            "set_part_offsets": [
+              "0x14800"
+            ],
+            "sr": 1,
+            "victory": [
+              4
+            ]
+          }
+        ],
         "stored_sha256": "1622ba1f2ac1e41eae6e3b77284be7823d17ed6881ba65dbd3daffa15be9b080",
         "stored_size": 56288
       }
@@ -1826,6 +4208,48 @@
         "function_address": "0x00757060",
         "resource_name": "stg_093.bin",
         "speaker_count": 99,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x110d0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x10f40"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0xfe00"
+            ],
+            "sr": 0,
+            "victory": [
+              2
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0x10b70"
+            ],
+            "sr": 0,
+            "victory": [
+              3
+            ]
+          }
+        ],
         "stored_sha256": "4237ebc791ec73c0b1a3f55b56be78b4e083d43b2b74724b764dfadfd1981975",
         "stored_size": 40432
       }
@@ -1850,6 +4274,128 @@
         "function_address": "0x00757B30",
         "resource_name": "stg_094b.bin",
         "speaker_count": 74,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x10fa0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x11000"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x11050"
+            ],
+            "sr": 2,
+            "victory": [
+              2
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0x10e20"
+            ],
+            "sr": 0,
+            "victory": [
+              3
+            ]
+          },
+          {
+            "part": 4,
+            "set_part_offsets": [
+              "0x10e70"
+            ],
+            "sr": 1,
+            "victory": [
+              3
+            ]
+          },
+          {
+            "part": 5,
+            "set_part_offsets": [
+              "0x10eb0"
+            ],
+            "sr": 2,
+            "victory": [
+              3
+            ]
+          },
+          {
+            "part": 6,
+            "set_part_offsets": [
+              "0x10b30"
+            ],
+            "sr": 0,
+            "victory": [
+              4
+            ]
+          },
+          {
+            "part": 7,
+            "set_part_offsets": [
+              "0x10b70"
+            ],
+            "sr": 1,
+            "victory": [
+              4
+            ]
+          },
+          {
+            "part": 8,
+            "set_part_offsets": [
+              "0x10ba0"
+            ],
+            "sr": 2,
+            "victory": [
+              4
+            ]
+          },
+          {
+            "part": 9,
+            "set_part_offsets": [
+              "0x10590"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 10,
+            "set_part_offsets": [
+              "0x105d0"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 11,
+            "set_part_offsets": [
+              "0x10600"
+            ],
+            "sr": 2,
+            "victory": [
+              2
+            ]
+          }
+        ],
         "stored_sha256": "59266aff8e342e26fc3c8525a10091b9fd550640dd35787c73738f975f244ed9",
         "stored_size": 32624
       }
@@ -1863,6 +4409,48 @@
         "function_address": "0x007572F0",
         "resource_name": "stg_095.bin",
         "speaker_count": 109,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x15c80"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x15a40"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x158d0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0x13b10"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "04137f6c13a7c7e5aa1eefc0ec21b521076dd81a053858ef9cd0a7e9f4f40d93",
         "stored_size": 48592
       }
@@ -1876,6 +4464,18 @@
         "function_address": "0x00756FF0",
         "resource_name": "stg_096.bin",
         "speaker_count": 84,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x12ee0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "875b0a69981e78860992706f50d7195a404557dafec4c8743a377998ee25266b",
         "stored_size": 34336
       }
@@ -1889,6 +4489,28 @@
         "function_address": "0x00756F20",
         "resource_name": "stg_097a.bin",
         "speaker_count": 86,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xc6a0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0xc480"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "a12e9d43604423b7bb9121a92e8d5b12f7d4fbed4e82fe80ef9ec7a46e3c13e1",
         "stored_size": 23312
       },
@@ -1900,6 +4522,18 @@
         "function_address": "0x00756B40",
         "resource_name": "stg_097b.bin",
         "speaker_count": 20,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x3080"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "2632c0b1d67e2520795b98a0d55300f3cf2c6d16e3361b74bb55c8fa90d08288",
         "stored_size": 7408
       }
@@ -1913,6 +4547,18 @@
         "function_address": "0x00757420",
         "resource_name": "stg_098.bin",
         "speaker_count": 95,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x1aa30"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "8f06748f576225cd6795d5e6bb98d7ab3d2630f58112aadd3e4aa3507d6d4e7a",
         "stored_size": 56432
       }
@@ -1926,6 +4572,58 @@
         "function_address": "0x00757AE0",
         "resource_name": "stg_099a.bin",
         "speaker_count": 91,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x149e0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x14850"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x146a0"
+            ],
+            "sr": 2,
+            "victory": [
+              2
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0x146f0"
+            ],
+            "sr": 2,
+            "victory": [
+              3
+            ]
+          },
+          {
+            "part": 4,
+            "set_part_offsets": [
+              "0x14730"
+            ],
+            "sr": 2,
+            "victory": [
+              4
+            ]
+          }
+        ],
         "stored_sha256": "33d2fcf5cb53d1d3d6759357914405b4ebe4ce9491166e92d32b59e8777b91b6",
         "stored_size": 37824
       },
@@ -1950,6 +4648,18 @@
         "function_address": "0x007574E0",
         "resource_name": "stg_100.bin",
         "speaker_count": 95,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x1da30"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "79e54714adbd74d81b011f3fb3fbb379581daf0abb194651b41a23612d941593",
         "stored_size": 62704
       }
@@ -1963,6 +4673,48 @@
         "function_address": "0x00757AE0",
         "resource_name": "stg_101.bin",
         "speaker_count": 111,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x179b0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x17860"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x17770"
+            ],
+            "sr": 0,
+            "victory": [
+              2
+            ]
+          },
+          {
+            "part": 3,
+            "set_part_offsets": [
+              "0x176b0"
+            ],
+            "sr": 0,
+            "victory": [
+              3
+            ]
+          }
+        ],
         "stored_sha256": "45dd9d973d81c445e207dc4c2f8f61ba84935b2e94bab87342f22c9bca3fd141",
         "stored_size": 48752
       }
@@ -1976,6 +4728,38 @@
         "function_address": "0x007575A0",
         "resource_name": "stg_102.bin",
         "speaker_count": 74,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x115c0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x11430"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 2,
+            "set_part_offsets": [
+              "0x11270"
+            ],
+            "sr": 1,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "b977a817425fbe10a76c68891f04ed2823f5005a0333ce524c67290fe5053994",
         "stored_size": 36960
       }
@@ -2000,6 +4784,18 @@
         "function_address": "0x007570C0",
         "resource_name": "stg_103b.bin",
         "speaker_count": 99,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xe770"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "5596abf792d92e952888bb2e9fb64cc230ff9e08ebda18043511e892e5295b8b",
         "stored_size": 31440
       }
@@ -2013,6 +4809,28 @@
         "function_address": "0x00756F40",
         "resource_name": "stg_104a.bin",
         "speaker_count": 155,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x14f30"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x14640"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "12476953852324de990e2ea593c8def334a2fc86990cc2041bcc344d6ccd3aa0",
         "stored_size": 56928
       },
@@ -2024,6 +4842,28 @@
         "function_address": "0x00756F70",
         "resource_name": "stg_104b.bin",
         "speaker_count": 115,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x16500"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x16120"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "4bce177054649a5bd3b179f774cb8c3711fe7b99c933def05ea5b75037116425",
         "stored_size": 47264
       },
@@ -2059,6 +4899,18 @@
         "function_address": "0x007570C0",
         "resource_name": "stg_105b.bin",
         "speaker_count": 98,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0xefa0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "aeb92c40244418707c561f672c8a224df5a78ede48071875dfa0f30eabf3af45",
         "stored_size": 32160
       }
@@ -2072,6 +4924,28 @@
         "function_address": "0x00756FC0",
         "resource_name": "stg_106a.bin",
         "speaker_count": 157,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x16470"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x15b00"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "281a2b55bd2dcbe9d41f1ec887aa7ad9bdf193b0223765e227deb9d628f92c56",
         "stored_size": 60304
       },
@@ -2083,6 +4957,28 @@
         "function_address": "0x00757840",
         "resource_name": "stg_106b.bin",
         "speaker_count": 119,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x1e2e0"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          },
+          {
+            "part": 1,
+            "set_part_offsets": [
+              "0x1d5b0"
+            ],
+            "sr": 0,
+            "victory": [
+              1
+            ]
+          }
+        ],
         "stored_sha256": "04b6846bef2df273ba6ca7e2df1dd7c65479ba02554e9c809df6804cff454ff5",
         "stored_size": 51680
       },
@@ -2107,6 +5003,18 @@
         "function_address": "0x007574A0",
         "resource_name": "stg_107a.bin",
         "speaker_count": 61,
+        "sr_phases": [
+          {
+            "part": 0,
+            "set_part_offsets": [
+              "0x8370"
+            ],
+            "sr": 0,
+            "victory": [
+              0
+            ]
+          }
+        ],
         "stored_sha256": "aebc5694f2cec7732c6fcf2d9fd18909453a3392b63a554f99ba51ca95f0c9c8",
         "stored_size": 16896
       },
